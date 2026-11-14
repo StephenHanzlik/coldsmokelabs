@@ -2,7 +2,9 @@ import { PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FT_PER_M, ProfilePoint } from '../api/routeFile'
 
 // The route's elevation profile: distance along the foot in miles, elevation
-// up the left in feet. Hovering reads off the distance and elevation.
+// up the left in feet. Hovering reads off the distance and elevation. An
+// overlay profile (the planned route under a recorded track, in Debrief) is
+// drawn dashed behind it on the same scales.
 
 const HEIGHT = 156
 const PAD = { left: 52, right: 12, top: 10, bottom: 24 }
@@ -28,18 +30,27 @@ function useWidth<T extends HTMLElement>() {
   return [ref, width] as const
 }
 
-export default function RouteProfile({ points }: { points: ProfilePoint[] }) {
+// Shared scales for a profile and an optional overlay.
+function extent(points: ProfilePoint[], overlay: ProfilePoint[]) {
+  const all = [...points, ...overlay]
+  const ft = all.map((p) => p.eleM * FT_PER_M)
+  const minFt = ft.reduce((a, b) => Math.min(a, b))
+  const maxFt = ft.reduce((a, b) => Math.max(a, b))
+  const lastMi = (ps: ProfilePoint[]) => (ps.length ? ps[ps.length - 1].distM / MI : 0)
+  return { minFt, maxFt, totalMi: Math.max(lastMi(points), lastMi(overlay)) }
+}
+
+export default function RouteProfile({ points, overlay = [] }: { points: ProfilePoint[]; overlay?: ProfilePoint[] }) {
   const [wrapRef, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
 
   const geo = useMemo(() => {
     if (points.length < 2) return null
     const ft = points.map((p) => p.eleM * FT_PER_M)
-    const minFt = ft.reduce((a, b) => Math.min(a, b))
-    const maxFt = ft.reduce((a, b) => Math.max(a, b))
+    const { minFt, maxFt, totalMi } = extent(points, overlay.length >= 2 ? overlay : [])
     const pad = Math.max(80, (maxFt - minFt) * 0.08)
-    return { ft, lo: minFt - pad, hi: maxFt + pad, totalMi: points[points.length - 1].distM / MI, minFt, maxFt }
-  }, [points])
+    return { ft, lo: minFt - pad, hi: maxFt + pad, totalMi, minFt, maxFt }
+  }, [points, overlay])
 
   if (!geo) return null
 
@@ -49,7 +60,12 @@ export default function RouteProfile({ points }: { points: ProfilePoint[] }) {
   const y = (ft: number) => PAD.top + (1 - (ft - geo.lo) / (geo.hi - geo.lo)) * innerH
 
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.distM / MI).toFixed(1)} ${y(geo.ft[i]).toFixed(1)}`).join(' ')
-  const area = `${line} L${x(geo.totalMi).toFixed(1)} ${PAD.top + innerH} L${PAD.left} ${PAD.top + innerH} Z`
+  const lastX = x(points[points.length - 1].distM / MI)
+  const area = `${line} L${lastX.toFixed(1)} ${PAD.top + innerH} L${PAD.left} ${PAD.top + innerH} Z`
+  const overlayLine =
+    overlay.length >= 2
+      ? overlay.map((p, i) => `${i ? 'L' : 'M'}${x(p.distM / MI).toFixed(1)} ${y(p.eleM * FT_PER_M).toFixed(1)}`).join(' ')
+      : null
 
   const yStep = niceStep(geo.hi - geo.lo, 4, [50, 100, 200, 250, 500, 1000, 2000, 5000])
   const yTicks: number[] = []
@@ -97,6 +113,7 @@ export default function RouteProfile({ points }: { points: ProfilePoint[] }) {
               {i === 0 ? '0 mi' : t}
             </text>
           ))}
+          {overlayLine && <path d={overlayLine} className="rp-overlay" />}
           <path d={area} className="rp-area" />
           <path d={line} className="rp-line" />
           <rect x={PAD.left} y={PAD.top} width={innerW} height={innerH} className="rp-frame" />
@@ -113,5 +130,28 @@ export default function RouteProfile({ points }: { points: ProfilePoint[] }) {
         </svg>
       )}
     </div>
+  )
+}
+
+// A small two-line profile for the graphite overview card: the main route
+// solid, the overlay dashed, on shared scales. Decorative; the card's rows
+// carry the numbers.
+export function RouteSparkline({ points, overlay = [] }: { points: ProfilePoint[]; overlay?: ProfilePoint[] }) {
+  if (points.length < 2) return null
+  const W = 300
+  const H = 54
+  const o = overlay.length >= 2 ? overlay : []
+  const { minFt, maxFt, totalMi } = extent(points, o)
+  const span = Math.max(1, maxFt - minFt)
+  const x = (p: ProfilePoint) => ((p.distM / MI) / (totalMi || 1)) * W
+  const y = (p: ProfilePoint) => 4 + (1 - (p.eleM * FT_PER_M - minFt) / span) * (H - 8)
+  const path = (ps: ProfilePoint[]) => ps.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)} ${y(p).toFixed(1)}`).join(' ')
+  const main = path(points)
+  return (
+    <svg className="ov-sparkline" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      {o.length > 0 && <path d={path(o)} className="ov-spark-overlay" />}
+      <path d={`${main} L${x(points[points.length - 1]).toFixed(1)} ${H} L0 ${H} Z`} className="ov-spark-area" />
+      <path d={main} className="ov-spark-line" />
+    </svg>
   )
 }

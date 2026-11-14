@@ -6,20 +6,30 @@ import type { RouteGeoJSON, RouteLineFeature, RouteWaypointFeature } from '../ap
 
 // Read-only map of an imported route: the line in graphite over topo tiles,
 // a white square at the start, and the file's waypoints as labelled dots.
+// An overlay route (the planned route under a recorded track, in Debrief) is
+// drawn dashed in grey beneath it.
 
 const INK = '#1c1f22'
+const FIELD = '#8c9295'
 
 const startIcon = L.divIcon({ className: 'route-start', iconSize: [14, 14] })
 
 const latLng = (c: number[]): [number, number] => [c[1], c[0]]
 
-export default function RouteMap({ geojson, fitKey }: { geojson: RouteGeoJSON; fitKey: string }) {
-  const { lines, waypoints, bounds } = useMemo(() => {
-    const lines = geojson.features.filter((f): f is RouteLineFeature => f.geometry.type === 'LineString')
+const linesOf = (g: RouteGeoJSON) => g.features.filter((f): f is RouteLineFeature => f.geometry.type === 'LineString')
+
+export default function RouteMap({ geojson, overlay, fitKey }: { geojson: RouteGeoJSON; overlay?: RouteGeoJSON | null; fitKey: string }) {
+  const { lines, overlayLines, waypoints, bounds } = useMemo(() => {
+    const lines = linesOf(geojson)
+    const overlayLines = overlay ? linesOf(overlay) : []
     const waypoints = geojson.features.filter((f): f is RouteWaypointFeature => f.geometry.type === 'Point')
-    const all = [...lines.flatMap((l) => l.geometry.coordinates), ...waypoints.map((w) => w.geometry.coordinates)]
-    return { lines, waypoints, bounds: L.latLngBounds(all.map(latLng)) }
-  }, [geojson])
+    const all = [
+      ...lines.flatMap((l) => l.geometry.coordinates),
+      ...overlayLines.flatMap((l) => l.geometry.coordinates),
+      ...waypoints.map((w) => w.geometry.coordinates),
+    ]
+    return { lines, overlayLines, waypoints, bounds: L.latLngBounds(all.map(latLng)) }
+  }, [geojson, overlay])
 
   const start = lines[0]?.geometry.coordinates[0]
 
@@ -37,6 +47,15 @@ export default function RouteMap({ geojson, fitKey }: { geojson: RouteGeoJSON; f
         url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
         maxZoom={17}
       />
+      {overlayLines.map((l, i) => {
+        const positions = l.geometry.coordinates.map(latLng)
+        return (
+          <Fragment key={`o${i}`}>
+            <Polyline positions={positions} pathOptions={{ color: '#fff', weight: 6, opacity: 0.85, lineJoin: 'round' }} interactive={false} />
+            <Polyline positions={positions} pathOptions={{ color: FIELD, weight: 3, dashArray: '8 7', lineJoin: 'round' }} interactive={false} />
+          </Fragment>
+        )
+      })}
       {lines.map((l, i) => {
         const positions = l.geometry.coordinates.map(latLng)
         return (

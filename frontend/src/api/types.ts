@@ -32,7 +32,8 @@ export type RoutePosition = [number, number] | [number, number, number]
 
 export interface RouteLineFeature {
   type: 'Feature'
-  properties: { name?: string }
+  // coordTimes: ISO timestamps lined up with coordinates, for recorded tracks.
+  properties: { name?: string; coordTimes?: (string | null)[] }
   geometry: { type: 'LineString'; coordinates: RoutePosition[] }
 }
 

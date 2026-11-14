@@ -58,10 +58,31 @@ function dropZeroElevations(coords: RoutePosition[]): RoutePosition[] {
   return allZero ? coords.map((c) => [c[0], c[1]] as RoutePosition) : coords
 }
 
-function line(coords: (RoutePosition | null)[], name?: string): RouteLineFeature | null {
-  const clean = dropZeroElevations(coords.filter((c): c is RoutePosition => c !== null))
+// A timestamp from a file, as ISO 8601, or null. Numbers are epoch time:
+// milliseconds (CalTopo writes these as a fourth coordinate) or seconds.
+function toIso(v: unknown): string | null {
+  if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+    const d = new Date(v > 1e11 ? v : v * 1000)
+    return Number.isNaN(d.getTime()) ? null : d.toISOString()
+  }
+  if (typeof v === 'string' && v.trim() !== '') {
+    const d = new Date(v.trim())
+    return Number.isNaN(d.getTime()) ? null : d.toISOString()
+  }
+  return null
+}
+
+// times, when given, line up with coords. They're kept (as the line's
+// coordTimes) only if at least two points have one, which is what recorded
+// tracks look like; routes drawn in a mapping tool have none.
+function line(coords: (RoutePosition | null)[], name?: string, times?: unknown[]): RouteLineFeature | null {
+  const kept = coords.map((c, i) => ({ c, t: times ? toIso(times[i]) : null })).filter((k) => k.c !== null)
+  const clean = dropZeroElevations(kept.map((k) => k.c as RoutePosition))
   if (clean.length < 2) return null
-  return { type: 'Feature', properties: name ? { name } : {}, geometry: { type: 'LineString', coordinates: clean } }
+  const coordTimes = kept.map((k) => k.t)
+  const properties: RouteLineFeature['properties'] = name ? { name } : {}
+  if (coordTimes.filter((t) => t !== null).length >= 2) properties.coordTimes = coordTimes
+  return { type: 'Feature', properties, geometry: { type: 'LineString', coordinates: clean } }
 }
 
 function waypoint(pos: RoutePosition | null, name: string): RouteWaypointFeature | null {
@@ -100,7 +121,10 @@ function fromGpx(doc: Document) {
   const lines: (RouteLineFeature | null)[] = []
   for (const trk of all(doc, 'trk')) {
     const name = childText(trk, 'name')
-    for (const seg of all(trk, 'trkseg')) lines.push(line(all(seg, 'trkpt').map(gpxPoint), name))
+    for (const seg of all(trk, 'trkseg')) {
+      const pts = all(seg, 'trkpt')
+      lines.push(line(pts.map(gpxPoint), name, pts.map((pt) => childText(pt, 'time'))))
+    }
   }
   for (const rte of all(doc, 'rte')) lines.push(line(all(rte, 'rtept').map(gpxPoint), childText(rte, 'name')))
   const points = all(doc, 'wpt').map((w, i) => waypoint(gpxPoint(w), childText(w, 'name') ?? `Waypoint ${i + 1}`))
@@ -124,13 +148,14 @@ function fromKml(doc: Document) {
   all(doc, 'Placemark').forEach((pm, i) => {
     const name = childText(pm, 'name')
     for (const ls of all(pm, 'LineString')) lines.push(line(kmlCoords(all(ls, 'coordinates')[0]?.textContent ?? null), name))
-    // Google Earth tracks: <gx:Track> with "lon lat alt" in each <gx:coord>.
+    // Google Earth tracks: <gx:Track> with "lon lat alt" in each <gx:coord>
+    // and the matching times in <when>.
     for (const tr of all(pm, 'Track')) {
       const coords = all(tr, 'coord').map((c) => {
         const [lon, lat, ele] = (c.textContent ?? '').trim().split(/\s+/).map(Number)
         return position(lon, lat, ele)
       })
-      lines.push(line(coords, name))
+      lines.push(line(coords, name, all(tr, 'when').map((w) => w.textContent)))
     }
     for (const pt of all(pm, 'Point')) {
       points.push(waypoint(kmlCoords(all(pt, 'coordinates')[0]?.textContent ?? null)[0] ?? null, name ?? `Waypoint ${i + 1}`))
@@ -153,9 +178,16 @@ function fromGeoJSON(text: string) {
   const lines: (RouteLineFeature | null)[] = []
   const points: (RouteWaypointFeature | null)[] = []
   const toPos = (c: unknown) => (Array.isArray(c) ? position(Number(c[0]), Number(c[1]), c.length > 2 ? Number(c[2]) : undefined) : null)
-  const toLine = (cs: unknown, name?: string) => (Array.isArray(cs) ? line(cs.map(toPos), name) : null)
+  // Times come from a fourth coordinate value or, failing that, a
+  // properties.coordTimes array (the convention togeojson writes).
+  const toLine = (cs: unknown, name?: string, propTimes?: unknown) => {
+    if (!Array.isArray(cs)) return null
+    const fourth = cs.map((c) => (Array.isArray(c) && c.length > 3 ? c[3] : undefined))
+    const times = fourth.some((t) => t !== undefined) ? fourth : Array.isArray(propTimes) ? propTimes : undefined
+    return line(cs.map(toPos), name, times)
+  }
 
-  function visit(node: unknown, name?: string) {
+  function visit(node: unknown, name?: string, propTimes?: unknown) {
     if (!node || typeof node !== 'object') return
     const n = node as AnyJson
     switch (n.type) {
@@ -165,17 +197,19 @@ function fromGeoJSON(text: string) {
       case 'Feature': {
         const props = (n.properties ?? {}) as AnyJson
         const label = [props.name, props.title].find((v): v is string => typeof v === 'string' && v.trim() !== '')
-        visit(n.geometry, label?.trim())
+        visit(n.geometry, label?.trim(), props.coordTimes)
         break
       }
       case 'GeometryCollection':
         if (Array.isArray(n.geometries)) n.geometries.forEach((g) => visit(g, name))
         break
       case 'LineString':
-        lines.push(toLine(n.coordinates, name))
+        lines.push(toLine(n.coordinates, name, propTimes))
         break
       case 'MultiLineString':
-        if (Array.isArray(n.coordinates)) n.coordinates.forEach((cs) => lines.push(toLine(cs, name)))
+        if (Array.isArray(n.coordinates)) {
+          n.coordinates.forEach((cs, i) => lines.push(toLine(cs, name, Array.isArray(propTimes) ? propTimes[i] : undefined)))
+        }
         break
       case 'Point':
         points.push(waypoint(toPos(n.coordinates), name ?? `Waypoint ${points.length + 1}`))
@@ -248,6 +282,32 @@ export function routeStats(geojson: RouteGeoJSON): RouteStats {
 // --- Profile -------------------------------------------------------------------
 
 export const FT_PER_M = 3.28084
+
+// Time from the first timestamp in the file to the last, or null when the
+// file has no times (a route drawn in a mapping tool, for example).
+export function routeElapsedMs(geojson: RouteGeoJSON): number | null {
+  let first = Infinity
+  let last = -Infinity
+  for (const f of geojson.features) {
+    if (f.geometry.type !== 'LineString') continue
+    for (const t of (f as RouteLineFeature).properties.coordTimes ?? []) {
+      if (!t) continue
+      const ms = Date.parse(t)
+      if (Number.isNaN(ms)) continue
+      first = Math.min(first, ms)
+      last = Math.max(last, ms)
+    }
+  }
+  return last > first ? last - first : null
+}
+
+// "4 h 56 m", or "45 m" under an hour.
+export function formatElapsed(ms: number): string {
+  const mins = Math.round(ms / 60000)
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return h > 0 ? `${h} h ${String(m).padStart(2, '0')} m` : `${m} m`
+}
 
 export interface ProfilePoint {
   // Distance along the route, counting only the lines themselves (not any gap

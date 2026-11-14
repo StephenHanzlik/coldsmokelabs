@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { api } from '../api/client'
-import type { Debrief, DecisionReflection, Observation, SnowProfileTest } from '../api/types'
+import type { Debrief, DecisionReflection, Observation, SnowProfileTest, TripRoute } from '../api/types'
 import { buildFieldRecord, formatTime } from '../api/records'
 import { stateName } from '../api/states'
 import { formatDate } from '../api/format'
@@ -8,6 +8,8 @@ import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import RouteMapField from '../components/RouteMapField'
+import { RouteSparkline } from '../components/RouteProfile'
+import { formatElapsed, routeElapsedMs, routeProfile, routeStats } from '../api/routeFile'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const newReflection = (): DecisionReflection => ({
@@ -39,6 +41,33 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   const [saving, setSaving] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The planned route is drawn under the recorded track; the recorded track
+  // also fills the overview card's Recorded row.
+  const [planned, setPlanned] = useState<TripRoute | null>(null)
+  const [recorded, setRecorded] = useState<TripRoute | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    api
+      .getRoute(trip.id, 'planned')
+      .then((r) => alive && setPlanned(r))
+      // The overlay is optional: without it the recorded track shows alone.
+      .catch(() => alive && setPlanned(null))
+    return () => {
+      alive = false
+    }
+  }, [trip.id])
+
+  const recordedSummary = useMemo(() => {
+    if (!recorded) return null
+    const miles = (routeStats(recorded.geojson).distanceM / 1609.344).toFixed(1)
+    const elapsed = routeElapsedMs(recorded.geojson)
+    return {
+      text: elapsed !== null ? `${miles} mi · ${formatElapsed(elapsed)}` : `${miles} mi`,
+      points: routeProfile(recorded.geojson),
+      overlay: planned ? routeProfile(planned.geojson) : [],
+    }
+  }, [recorded, planned])
 
   useEffect(() => {
     let alive = true
@@ -132,6 +161,8 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
         label="Debrief"
         value={debrief?.submitted_at ? 'Submitted' : dirty ? 'Unsaved changes' : debrief ? 'Draft saved' : 'Not started'}
       />
+      <OvList rows={[{ label: 'Recorded', value: recordedSummary?.text ?? 'Not yet', empty: !recordedSummary }]} />
+      {recordedSummary && <RouteSparkline points={recordedSummary.points} overlay={recordedSummary.overlay} />}
       <OvList
         rows={[
           { label: 'Field record', value: `${record.length} ${record.length === 1 ? 'entry' : 'entries'}`, empty: record.length === 0 },
@@ -184,7 +215,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
           <div className="card-body">
             <Field label="How did the day go?" help="— where you went, conditions, how the plan held up" htmlFor={`${ids}-sum`}>
               <textarea id={`${ids}-sum`} className="input" rows={4} value={summary} onChange={(e) => edit(setSummary)(e.target.value)} />
-              <RouteMapField tripId={trip.id} kind="recorded" />
+              <RouteMapField tripId={trip.id} kind="recorded" overlay={planned} onRouteChange={setRecorded} />
             </Field>
           </div>
         </Card>
