@@ -38,8 +38,8 @@ export interface PlotEdit {
   onHardness: (id: string, hardness: Hardness) => void
   // Sets the lower edge of a layer, no deeper than `limit`.
   onBoundary: (id: string, bottom: number, limit: number) => void
-  // Adds a layer under the last one, down to `bottom`.
-  onDraw: (bottom: number, hardness: Hardness) => void
+  // Adds a layer under the last one, down to `bottom`, no deeper than `limit`.
+  onDraw: (bottom: number, hardness: Hardness, limit: number) => void
 }
 
 const COL_DEPTH = 30
@@ -450,7 +450,7 @@ export default function SnowProfilePlot({
                     onClick={(e) => {
                       const at = drawFrom(e)
                       setGhost(null)
-                      edit.onDraw(at.bottom, at.hardness)
+                      edit.onDraw(at.bottom, at.hardness, axisMax)
                     }}
                   />
                 </>
