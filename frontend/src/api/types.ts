@@ -10,6 +10,9 @@ export interface Trip {
   end_date: string | null
   created_at: string
   updated_at: string
+  // Near-treeline band in meters; null uses the state's rough default.
+  treeline_low_m: number | null
+  treeline_high_m: number | null
 }
 
 export interface Plan {
@@ -22,6 +25,36 @@ export interface Plan {
   hazards: unknown
   checklist: unknown
   signed_off_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+// A trip's route map: the line(s) and waypoints parsed from an imported GPX,
+// KML, or GeoJSON file. Positions are [lon, lat] or [lon, lat, elevation_m].
+export type RoutePosition = [number, number] | [number, number, number]
+
+export interface RouteLineFeature {
+  type: 'Feature'
+  properties: { name?: string }
+  geometry: { type: 'LineString'; coordinates: RoutePosition[] }
+}
+
+export interface RouteWaypointFeature {
+  type: 'Feature'
+  properties: { name: string }
+  geometry: { type: 'Point'; coordinates: RoutePosition }
+}
+
+export interface RouteGeoJSON {
+  type: 'FeatureCollection'
+  features: (RouteLineFeature | RouteWaypointFeature)[]
+}
+
+export interface TripRoute {
+  id: string
+  trip_id: string
+  file_name: string
+  geojson: RouteGeoJSON
   created_at: string
   updated_at: string
 }

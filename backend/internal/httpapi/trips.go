@@ -2,11 +2,13 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"companion/internal/db"
@@ -133,6 +135,52 @@ func (s *Server) updateTripStatus(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to update trip status")
+		return
+	}
+	writeJSON(w, http.StatusOK, trip)
+}
+
+type updateTripTreelineRequest struct {
+	LowM  *float64 `json:"treeline_low_m"`
+	HighM *float64 `json:"treeline_high_m"`
+}
+
+// Higher than any summit, so a typo in feet-vs-meters is caught.
+const maxTreelineM = 9000
+
+// updateTripTreeline sets the trip's near-treeline band. Send both edges, or
+// both null to go back to the default for the trip's state.
+func (s *Server) updateTripTreeline(w http.ResponseWriter, r *http.Request) {
+	id, err := tripIDFromRequest(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid trip id")
+		return
+	}
+	var req updateTripTreelineRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if (req.LowM == nil) != (req.HighM == nil) {
+		writeError(w, http.StatusBadRequest, "send both treeline_low_m and treeline_high_m, or neither")
+		return
+	}
+	if req.LowM != nil && (*req.LowM < 0 || *req.LowM >= *req.HighM || *req.HighM > maxTreelineM) {
+		writeError(w, http.StatusBadRequest, "treeline_low_m must be at least 0 and below treeline_high_m, which must be at most 9000")
+		return
+	}
+
+	trip, err := s.q.UpdateTripTreeline(r.Context(), db.UpdateTripTreelineParams{
+		ID:            id,
+		TreelineLowM:  req.LowM,
+		TreelineHighM: req.HighM,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "trip not found")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update treeline")
 		return
 	}
 	writeJSON(w, http.StatusOK, trip)

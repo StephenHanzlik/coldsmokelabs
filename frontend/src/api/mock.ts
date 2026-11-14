@@ -1,5 +1,5 @@
 import type { Api } from './client'
-import type { Debrief, Observation, Plan, SnowProfileTest, Trip, WeatherSummary } from './types'
+import type { Debrief, Observation, Plan, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 
@@ -15,6 +15,7 @@ interface Db {
   observations: Observation[]
   tests: SnowProfileTest[]
   debriefs: Debrief[]
+  routes: TripRoute[]
 }
 
 const uid = () =>
@@ -35,6 +36,8 @@ function trip(id: string, title: string, state: string, date: string, status: Tr
     end_date: date,
     created_at: created,
     updated_at: created,
+    treeline_low_m: null,
+    treeline_high_m: null,
   }
 }
 
@@ -200,13 +203,14 @@ function seed(): Db {
     savePlanDraft(t4, { form, savedAt: '2026-11-07T03:00:00Z', signedOffAt: '2026-11-07T03:05:00Z' })
   }
 
-  return { trips, observations, tests, debriefs }
+  return { trips, observations, tests, debriefs, routes: [] }
 }
 
 function load(): Db {
   try {
     const raw = localStorage.getItem(STORE_KEY)
-    if (raw) return JSON.parse(raw) as Db
+    // Stores saved before routes existed load with an empty route list.
+    if (raw) return { routes: [], ...(JSON.parse(raw) as Partial<Db>) } as Db
   } catch {
     // fall through to a fresh seed
   }
@@ -248,6 +252,8 @@ export const mockApi: Api = {
       end_date: input.end_date ?? null,
       created_at: nowIso(),
       updated_at: nowIso(),
+      treeline_low_m: null,
+      treeline_high_m: null,
     }
     getDb().trips.push(t)
     persist(getDb())
@@ -265,10 +271,36 @@ export const mockApi: Api = {
     persist(getDb())
     return delay(t)
   },
+  updateTripTreeline: (tripId, band) => {
+    const t = tripOr404(tripId)
+    if (!t) return notFound('trip')
+    Object.assign(t, band, { updated_at: nowIso() })
+    persist(getDb())
+    return delay(t)
+  },
 
   getPlan: () => notFound('plan') as Promise<Plan>,
   upsertPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
   signOffPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
+
+  getRoute: (tripId) => delay(getDb().routes.find((r) => r.trip_id === tripId) ?? null),
+  saveRoute: (tripId, input) => {
+    if (!tripOr404(tripId)) return notFound('trip')
+    const routes = getDb().routes
+    const existing = routes.find((r) => r.trip_id === tripId)
+    const now = nowIso()
+    const route: TripRoute = existing
+      ? { ...existing, ...input, updated_at: now }
+      : { id: uid(), trip_id: tripId, ...input, created_at: now, updated_at: now }
+    getDb().routes = [...routes.filter((r) => r.trip_id !== tripId), route]
+    persist(getDb())
+    return delay(route)
+  },
+  deleteRoute: (tripId) => {
+    getDb().routes = getDb().routes.filter((r) => r.trip_id !== tripId)
+    persist(getDb())
+    return delay(undefined)
+  },
 
   listObservations: (tripId) => delay(getDb().observations.filter((o) => o.trip_id === tripId)),
   createObservation: (tripId, input) => {

@@ -33,6 +33,7 @@ import Icon from '../components/Icon'
 import { SignOffDialog } from '../components/FieldReminders'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import Rose, { problemColor, roseLabel } from '../components/Rose'
+import RouteMapField from '../components/RouteMapField'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const toggle = (list: string[], value: string) =>
@@ -71,7 +72,7 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
   }
 }
 
-export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
+export default function PlanTab({ trip, sheet, header, onStatusChange, onTripChange, onGoTo }: PhaseProps) {
   const [draft, setDraft] = useState<PlanDraft>(() => loadPlanDraft(trip.id))
   const [open, setOpen] = useState<PlanSectionId | null>(() => firstOpenSection(loadPlanDraft(trip.id).form))
   const [saveFailed, setSaveFailed] = useState(false)
@@ -525,6 +526,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 </ul>
               </Guide>
               <textarea id={`${ids}-route`} className="input" rows={3} value={form.route} onChange={(e) => update('route', e.target.value)} />
+              <RouteMapField trip={trip} onTripChange={onTripChange} />
             </Field>
             <Field label="Alternative route" htmlFor={`${ids}-alt`}>
               <textarea id={`${ids}-alt`} className="input" rows={2} value={form.alternative_route} onChange={(e) => update('alternative_route', e.target.value)} />

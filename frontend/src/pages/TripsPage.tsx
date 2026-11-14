@@ -349,6 +349,7 @@ export default function TripsPage({
             tab={route.tab ?? phaseOf(selected.status)}
             onTab={(tab) => onNavigate({ kind: 'trip', id: selected.id, tab })}
             onStatusChange={(s) => changeStatus(selected.id, s)}
+            onTripChange={(updated) => setTrips((ts) => ts.map((t) => (t.id === updated.id ? updated : t)))}
             onBack={home}
           />
         )}

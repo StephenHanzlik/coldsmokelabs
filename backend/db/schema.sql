@@ -30,7 +30,15 @@ CREATE TABLE trips (
     start_date DATE,
     end_date DATE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Near-treeline elevation band in meters; null uses the state default.
+    treeline_low_m DOUBLE PRECISION,
+    treeline_high_m DOUBLE PRECISION,
+    CONSTRAINT trips_treeline_band CHECK (
+        (treeline_low_m IS NULL AND treeline_high_m IS NULL)
+        OR (treeline_low_m IS NOT NULL AND treeline_high_m IS NOT NULL
+            AND treeline_low_m >= 0 AND treeline_low_m < treeline_high_m)
+    )
 );
 
 CREATE TABLE trip_members (
@@ -92,6 +100,17 @@ CREATE TABLE debriefs (
     decision_reflections JSONB NOT NULL DEFAULT '[]',
     lessons_learned TEXT,
     submitted_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- A trip's route map, imported from a GPX, KML, or GeoJSON file. Stored as
+-- the GeoJSON FeatureCollection the frontend parses from that file.
+CREATE TABLE trip_routes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_id UUID NOT NULL UNIQUE REFERENCES trips(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    geojson JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
