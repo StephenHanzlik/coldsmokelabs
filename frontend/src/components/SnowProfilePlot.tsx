@@ -120,11 +120,14 @@ export default function SnowProfilePlot({
   snowDepth,
   edit,
   className,
+  plotHeight,
 }: {
   layers: PlotLayer[]
   snowDepth: number | null
   edit?: PlotEdit
   className?: string
+  // Fixes the height of the plot area in px, for a compact read-only figure.
+  plotHeight?: number
 }) {
   const uid = useId().replace(/:/g, '')
   const [wrapRef, width] = useWidth()
@@ -142,7 +145,7 @@ export default function SnowProfilePlot({
   // The scale holds still while an edge is being dragged.
   const axisMax = drag ? drag.axisMax : resting
 
-  const plotH = edit ? Math.max(300, Math.min(460, axisMax * 3)) : Math.max(200, Math.min(300, axisMax * 3))
+  const plotH = edit ? Math.max(300, Math.min(460, axisMax * 3)) : (plotHeight ?? Math.max(200, Math.min(300, axisMax * 3)))
   const height = HEAD + plotH + FOOT
   const px0 = COL_DEPTH
   const px1 = Math.max(px0 + 80, width - GUTTER - COL_FORM - COL_SIZE)

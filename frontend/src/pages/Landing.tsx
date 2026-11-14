@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import Icon from '../components/Icon'
-import { OvList, OvNote, OverviewCard, Progress } from '../components/Overview'
+import { OvList, OverviewCard, Progress } from '../components/Overview'
 import Rose, { problemColor } from '../components/Rose'
+import SnowProfilePlot, { PlotLayer } from '../components/SnowProfilePlot'
 
 type Props = {
   onStartTrip: () => void
@@ -20,6 +21,19 @@ const FLOW = [
 const EXAMPLE_PROBLEMS = [
   { name: 'Wind slab', cells: ['N:ALP', 'NE:ALP', 'E:ALP', 'NE:NTL', 'E:NTL'] },
   { name: 'Persistent slab', cells: ['NW:NTL', 'N:NTL', 'NE:NTL', 'N:BTL'] },
+]
+
+// An authored pit: a fresh wind slab over a thin facet layer at 40–44 cm. The
+// ECT below fractured at 40 cm, the top of that layer, where the slab sits on
+// it. Depths are from the snow surface.
+const EXAMPLE_PIT_DEPTH = 115
+const EXAMPLE_PIT: PlotLayer[] = [
+  { id: '1', top: 0, bottom: 12, hardness: 'F', grain_form: 'DFdc', grain_size: '1' },
+  { id: '2', top: 12, bottom: 40, hardness: '1F', grain_form: 'RGwp', grain_size: '0.5' },
+  { id: '3', top: 40, bottom: 44, hardness: '4F-', grain_form: 'FCso', grain_size: '1.5', concern: true },
+  { id: '4', top: 44, bottom: 78, hardness: 'P', grain_form: 'RGsr', grain_size: '0.5' },
+  { id: '5', top: 78, bottom: 100, hardness: '1F+', grain_form: 'FCxr', grain_size: '1.5' },
+  { id: '6', top: 100, bottom: 115, hardness: '4F', grain_form: 'DHcp', grain_size: '3' },
 ]
 
 function Phase({
@@ -75,8 +89,12 @@ export default function Landing({ onStartTrip }: Props) {
             </div>
           </div>
           <div className="lp-hero-card">
-            <OverviewCard label="Example trip overview" title="Current Creek" meta={<><span className="mono">Sheet 014</span> · Berthoud Pass, CO · Example</>}>
-              <Progress steps={['done', 'done', 'current', 'ahead', 'ahead']} label="Plan" value="16 of 24" />
+            <OverviewCard
+              label="Example trip overview"
+              title="Snodgrass Mountain"
+              meta={<><span className="mono">Sheet 014</span> · Crested Butte, CO · Example</>}
+            >
+              <Progress steps={['done', 'done', 'done', 'done', 'done']} label="Plan" value="24 of 24" />
               <div className="ov-rose-grid">
                 {EXAMPLE_PROBLEMS.map((p, i) => (
                   <figure key={p.name} className="ov-rose">
@@ -91,10 +109,10 @@ export default function Landing({ onStartTrip }: Props) {
               <OvList
                 rows={[
                   { label: 'Party', value: '4 members' },
+                  { label: 'Terrain mindset', value: 'Limit exposure' },
                   { label: 'Turnaround', value: '13:00 · second bench' },
                 ]}
               />
-              <OvNote>From your plan entries. Not a hazard rating.</OvNote>
             </OverviewCard>
           </div>
         </div>
@@ -149,7 +167,7 @@ export default function Landing({ onStartTrip }: Props) {
           <figure className="lp-shot">
             <img
               src="/images/plan-preview.png"
-              alt="The Plan tab: the trip rail, the Anticipate the hazard section, and the trip overview with aspect roses"
+              alt="The Plan tab: two avalanche problems placed by clicking cells on their aspect-elevation roses, with the trip overview redrawing the same roses"
               loading="lazy"
             />
             <figcaption>Plan tab · example trip</figcaption>
@@ -160,7 +178,7 @@ export default function Landing({ onStartTrip }: Props) {
           name="Ride"
           heading="Write up the day while it’s fresh."
           lede="Your hand notes become entries with a time, a place, and a reason they matter."
-          points={['Field observations and red flags', 'Snow profile tests', 'Plan changes and tactics used to reduce risk']}
+          points={['Field observations and red flags', 'Snow profiles, layer by layer, and stability tests', 'Plan changes and tactics used to reduce risk']}
         >
           <div className="lp-panel" aria-label="Example field record">
             <div className="lp-panel-head">
@@ -182,10 +200,48 @@ export default function Landing({ onStartTrip }: Props) {
                     <Icon name="pin" size={14} />
                     Below the ridge, NE side, about 11,400 ft
                   </p>
-                  <p className="entry-why">
-                    <span>Why it matters</span>
-                    Matches the wind slab problem. We avoided similar slopes for the rest of the day.
-                  </p>
+                </div>
+              </li>
+              <li className="entry">
+                <div className="entry-when">
+                  <span className="mono">PIT-01</span>
+                  <time>11:05</time>
+                </div>
+                <div className="entry-body">
+                  <div className="badges">
+                    <span className="badge">Snow profile</span>
+                  </div>
+                  <h3 className="entry-title">Facets under the wind slab</h3>
+                  <div className="lp-pit">
+                    <div className="sp-wrap">
+                      <SnowProfilePlot layers={EXAMPLE_PIT} snowDepth={EXAMPLE_PIT_DEPTH} plotHeight={190} />
+                    </div>
+                    <div className="lp-pit-notes">
+                      <dl className="facts">
+                        <div>
+                          <dt>Aspect</dt>
+                          <dd>NE</dd>
+                        </div>
+                        <div>
+                          <dt>Slope</dt>
+                          <dd>32°</dd>
+                        </div>
+                        <div>
+                          <dt>Elevation</dt>
+                          <dd>11,250 ft</dd>
+                        </div>
+                        <div>
+                          <dt>Snow depth</dt>
+                          <dd>115 cm</dd>
+                        </div>
+                      </dl>
+                      <p className="entry-why">
+                        <span>Why it matters</span>
+                        The facets at 40–44 cm are the persistent slab from the plan, now buried under this week’s wind slab. The ECT
+                        propagated on them.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </li>
               <li className="entry">
@@ -214,19 +270,6 @@ export default function Landing({ onStartTrip }: Props) {
                   </dl>
                 </div>
               </li>
-              <li className="entry">
-                <div className="entry-when">
-                  <span className="mono">NOTE-01</span>
-                  <time>12:05</time>
-                </div>
-                <div className="entry-body">
-                  <div className="badges">
-                    <span className="badge">Plan change</span>
-                  </div>
-                  <h3 className="entry-title">Turned around at the first bench</h3>
-                  <p className="entry-text">Group consensus after the test result. Took the treed alternative down.</p>
-                </div>
-              </li>
             </ol>
           </div>
         </Phase>
@@ -245,13 +288,17 @@ export default function Landing({ onStartTrip }: Props) {
             <div className="lp-reflect">
               <h3>Was turning at the first bench the right call?</h3>
               <p>
-                Yes. Two independent signs pointed at the same layer, and the alternative kept us out of the terrain the advisory warned
-                about.
+                Yes. The pit found facets under the new slab, the test propagated on that layer, and the alternative kept us out of the
+                terrain the advisory warned about.
               </p>
               <div className="link-list">
                 <span className="link-pick" aria-pressed="true">
                   <span className="mono">OBS-01</span>
                   <span className="link-pick-title">Shooting cracks on a wind-loaded rollover</span>
+                </span>
+                <span className="link-pick" aria-pressed="true">
+                  <span className="mono">PIT-01</span>
+                  <span className="link-pick-title">Facets under the wind slab, 40–44 cm, NE, 32°</span>
                 </span>
                 <span className="link-pick" aria-pressed="true">
                   <span className="mono">TEST-01</span>

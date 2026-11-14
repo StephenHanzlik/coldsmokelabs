@@ -2976,6 +2976,16 @@ button.link-pick:hover {
   animation: lp-rise 700ms var(--ease) 150ms both;
 }
 
+/* Over the photo the card carries three rows; tighter rows keep it at the
+   footprint it had with two. */
+.lp-hero-card .ov-rose-grid {
+  margin-top: 10px;
+}
+
+.lp-hero-card .ov-list div {
+  padding: 6px 0;
+}
+
 @keyframes lp-rise {
   from {
     transform: translateY(16px);
@@ -3167,6 +3177,46 @@ button.link-pick:hover {
   background: var(--well);
   font-size: 12px;
   color: var(--ink-3);
+}
+
+/* The example pit sets its plot beside the entry's facts and note, so the
+   profile adds about its own height to the panel and no more. */
+.lp-pit {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 12px 24px;
+  align-items: start;
+  margin-top: 4px;
+}
+
+.lp-pit-notes {
+  display: grid;
+  gap: 14px;
+  padding-top: 22px;
+}
+
+.lp-pit .sp-plot {
+  max-width: 236px;
+}
+
+.lp-pit-notes .facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 10px 24px;
+}
+
+.lp-pit-notes .entry-why {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .lp-pit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-pit-notes {
+    padding-top: 0;
+  }
 }
 
 .lp-panel-head {
