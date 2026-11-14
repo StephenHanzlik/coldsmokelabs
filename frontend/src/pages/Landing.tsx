@@ -92,7 +92,7 @@ export default function Landing({ onStartTrip }: Props) {
             <OverviewCard
               label="Example trip overview"
               title="Snodgrass Mountain"
-              meta={<><span className="mono">Sheet 014</span> · Crested Butte, CO · Example</>}
+              meta={<><span className="mono">Sheet 014</span> · Crested Butte, CO · Jan 10, 2026</>}
             >
               <Progress steps={['done', 'done', 'done', 'done', 'done']} label="Plan" value="24 of 24" />
               <div className="ov-rose-grid">

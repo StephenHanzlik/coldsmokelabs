@@ -124,9 +124,13 @@ export default function SnowProfileEditor({ draft, onChange }: { draft: ProfileD
   }
   const patch = (p: Partial<ProfileLayer>) => layer && setLayers(patchLayer(layers, layer.id, p))
 
-  function add(at?: { bottom: number; hardness: Hardness }) {
+  // `toGround` pins the snow depth at the new layer's bottom: a layer drawn
+  // down to 0 stays at 0 instead of the plot adding room beneath it.
+  function add(at?: { bottom: number; hardness: Hardness }, toGround = false) {
     const next = appendLayer(layers, snowDepth, at)
-    setLayers(next)
+    const last = next[next.length - 1].bottom
+    if (toGround && snowDepth === null) set({ snowDepth: String(last), layers: next })
+    else setLayers(next)
     setSelectedId(next[next.length - 1].id)
     setCleared(null)
   }
@@ -197,16 +201,17 @@ export default function SnowProfileEditor({ draft, onChange }: { draft: ProfileD
                 onHardness: (id, hardness) => {
                   if (layers.find((l) => l.id === id)?.hardness !== hardness) setLayers(patchLayer(layers, id, { hardness }))
                 },
-                onBoundary: (id, depth, limit) =>
-                  setLayers(
-                    moveBoundary(
-                      layers,
-                      layers.findIndex((l) => l.id === id),
-                      depth,
-                      limit,
-                    ),
-                  ),
-                onDraw: (depth, hardness) => add({ bottom: depth, hardness }),
+                onBoundary: (id, depth, limit) => {
+                  const i = layers.findIndex((l) => l.id === id)
+                  const next = moveBoundary(layers, i, depth, limit)
+                  // Without a snow depth the plot keeps room below the last layer,
+                  // so 0 would slide away once the drag ends. Dragging the last
+                  // layer to the bottom of the scale pins the ground there instead.
+                  if (snowDepth === null && i === layers.length - 1 && next[i].bottom >= limit) {
+                    set({ snowDepth: String(next[i].bottom), layers: next })
+                  } else setLayers(next)
+                },
+                onDraw: (depth, hardness, limit) => add({ bottom: depth, hardness }, depth >= limit),
               }}
             />
             <div className="sp-actions">
