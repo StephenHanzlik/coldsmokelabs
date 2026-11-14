@@ -4,7 +4,7 @@ import { ASPECTS, ASPECT_NAMES, ELEVATION_BANDS, cellKey } from '../api/planForm
 // Aspect–elevation rose: eight aspects around, three elevation bands from the
 // center out (above treeline in the middle, below treeline on the outside),
 // the way avalanche forecasts draw them. Each cell is one aspect in one band.
-// Pass onToggle to make it the picker: cells toggle on click, Enter or Space,
+// Pass onToggle to make it the picker: cells toggle on click, Enter, or Space,
 // and the aspect letters toggle a whole wedge.
 
 // Fill per avalanche problem, in order. Keep in sync with --problem-* in CSS.

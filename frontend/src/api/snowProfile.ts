@@ -137,7 +137,7 @@ export const GRAIN_CLASSES: GrainClass[] = [
   {
     code: 'IF',
     name: 'Ice formations',
-    looks: 'Solid ice: ice layers, rain crusts and sun crusts.',
+    looks: 'Solid ice: ice layers, rain crusts, and sun crusts.',
     forms: [
       { code: 'IFil', name: 'Ice layer' },
       { code: 'IFic', name: 'Ice column' },
