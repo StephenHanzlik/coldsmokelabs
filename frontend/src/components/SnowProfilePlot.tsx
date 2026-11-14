@@ -47,7 +47,7 @@ const GUTTER = 14
 const COL_FORM = 56
 const COL_SIZE = 32
 const HEAD = 22
-const FOOT = 22
+const FOOT = 26
 // 18 hardness stops plus half a stop of air, so "ice" stops short of the axis.
 const STOPS = HARDNESS.length + 0.5
 const LABEL_GAP = 15
@@ -135,17 +135,14 @@ export default function SnowProfilePlot({
   const [ghost, setGhost] = useState<{ bottom: number; hardness: Hardness } | null>(null)
 
   const bottom = profileBottom(layers)
+  // With a snow depth the plot ends at the ground, or at the layers if they
+  // wrongly run deeper. Without one, the editor leaves room for the next layer.
   const resting =
-    snowDepth !== null && snowDepth >= bottom
-      ? snowDepth
-      : edit
-        ? // Leave room under the last layer to draw the next one.
-          Math.max(100, Math.ceil((bottom + 30) / 10) * 10)
-        : bottom || 100
+    snowDepth !== null ? Math.max(snowDepth, bottom) : edit ? Math.max(100, Math.ceil((bottom + 30) / 10) * 10) : bottom || 100
   // The scale holds still while an edge is being dragged.
   const axisMax = drag ? drag.axisMax : resting
 
-  const plotH = edit ? Math.max(300, Math.min(460, axisMax * 3)) : Math.max(150, Math.min(240, axisMax * 2.2))
+  const plotH = edit ? Math.max(300, Math.min(460, axisMax * 3)) : Math.max(200, Math.min(300, axisMax * 3))
   const height = HEAD + plotH + FOOT
   const px0 = COL_DEPTH
   const px1 = Math.max(px0 + 80, width - GUTTER - COL_FORM - COL_SIZE)
@@ -161,10 +158,17 @@ export default function SnowProfilePlot({
   const hardnessAtX = (x: number) => hardnessAt(((px1 - x) / plotW) * STOPS - 1)
 
   const pxPerCm = plotH / axisMax
-  const step = [5, 10, 20, 50, 100].find((s) => s * pxPerCm >= 22) ?? 100
+  const step = [5, 10, 20, 50, 100].find((s) => s * pxPerCm >= 28) ?? 100
+  // Round depths down the scale, plus the ground and the bottom of the plot;
+  // a round tick too close to one of those gives way to it.
+  // The scale reads as height above the ground: 0 at the bottom, the snow
+  // surface at the top. Positions are still depths from the surface.
+  const ground = snowDepth ?? axisMax
+  const heightOf = (depth: number) => Math.round((ground - depth) * 10) / 10
+  const marks = [...new Set([0, ground, axisMax])]
   const ticks: number[] = []
-  for (let d = 0; d <= axisMax; d += step) ticks.push(d)
-  if (axisMax % step !== 0 && (axisMax - ticks[ticks.length - 1]) * pxPerCm >= 12) ticks.push(axisMax)
+  for (let h = step; h < ground; h += step) if (marks.every((m) => Math.abs(m - (ground - h)) * pxPerCm >= 15)) ticks.push(ground - h)
+  ticks.push(...marks)
 
   // Margin labels (grain form and size), nudged apart where layers are thin.
   const labelled = layers.filter((l) => l.grain_form || l.grain_size)
@@ -303,9 +307,9 @@ export default function SnowProfilePlot({
                 x={px0 - 6}
                 y={Math.min(py1, Math.max(py0 + 8, yOf(d) + 4))}
                 textAnchor="end"
-                className={`sp-tick${d === axisMax && snowDepth !== null && snowDepth === axisMax ? ' sp-tick-ground' : ''}`}
+                className={`sp-tick${d === snowDepth ? ' sp-tick-ground' : ''}`}
               >
-                {d}
+                {heightOf(d)}
               </text>
             </g>
           ))}
@@ -329,18 +333,23 @@ export default function SnowProfilePlot({
             const x0 = Math.round(xOf(l.hardness)) + 0.5
             const h = y1 - y0
             const on = edit?.selectedId === l.id
-            const inside = px1 - x0 >= 34
+            // The hardness code sits in the bar when there is room, otherwise just
+            // left of it. The selected layer's handles need the bar, so its code
+            // steps outside sooner, and always shows.
+            const roomy = px1 - x0 >= (on ? 64 : 40) && h >= (on ? 18 : 14)
+            const inside = roomy || x0 - px0 < 34
+            const pad = on ? 7 : 0
             const fill = l.concern ? `url(#${uid}-hatch${on ? '-on' : ''})` : undefined
             return (
               <g key={l.id} className={`sp-layer${on ? ' is-selected' : ''}${l.concern ? ' is-concern' : ''}`}>
                 <path d={`M${px0} ${y1}H${x0}`} className="sp-guide" />
                 <rect x={x0} y={y0} width={px1 - x0} height={h} className="sp-bar" style={fill ? { fill } : undefined} />
-                {h >= 14 && (
+                {(on || h >= 14) && (
                   <text
-                    x={inside ? x0 + 6 : x0 - 5}
+                    x={inside ? x0 + 6 + pad : x0 - 5 - pad}
                     y={(y0 + y1) / 2 + 4}
                     textAnchor={inside ? 'start' : 'end'}
-                    className={`sp-code${inside ? ' sp-code-in' : ''}`}
+                    className={`sp-code ${inside ? 'sp-code-in' : 'sp-code-out'}`}
                   >
                     {l.hardness}
                   </text>
@@ -370,6 +379,13 @@ export default function SnowProfilePlot({
 
           {/* Frame: snow surface on top, the hardness axis at the right */}
           <rect x={px0 + 0.5} y={py0 + 0.5} width={plotW} height={plotH} className="sp-frame" />
+
+          {/* The ground, where the snow depth puts it */}
+          {snowDepth !== null && (
+            <g className="sp-ground">
+              <path d={`M${px0} ${Math.round(yOf(snowDepth))}H${px1 + 1}`} />
+            </g>
+          )}
 
           {/* Margin columns: grain form and size, with a leader back to the layer */}
           {labelled.map((l, i) => {
@@ -469,7 +485,7 @@ export default function SnowProfilePlot({
               {/* Handles on the selected layer, also keyboard sliders */}
               {selected && (
                 <>
-                  {selectedIndex > 0 && (
+                  {selectedIndex > 0 && yOf(selected.bottom) - yOf(selected.top) >= 18 && (
                     <Handle
                       x={(xOf(selected.hardness) + px1) / 2}
                       y={yOf(selected.top)}
@@ -519,14 +535,14 @@ export default function SnowProfilePlot({
               {/* Axis readouts while an edge is moving */}
               {depthCursor !== null && (
                 <g className="sp-cursor" transform={`translate(0 ${Math.min(py1 - 9, Math.max(py0 - 9, yOf(depthCursor) - 9))})`}>
-                  <rect width={COL_DEPTH - 3} height={18} rx={2} />
-                  <text x={(COL_DEPTH - 3) / 2} y={13} textAnchor="middle">
-                    {depthCursor}
+                  <rect width={COL_DEPTH - 5} height={18} rx={2} />
+                  <text x={(COL_DEPTH - 5) / 2} y={13} textAnchor="middle">
+                    {heightOf(depthCursor)}
                   </text>
                 </g>
               )}
               {hardCursor !== null && (
-                <g className="sp-cursor" transform={`translate(${Math.max(px0, Math.min(px1 - 30, xOf(hardCursor) - 15))} ${py1 + 3})`}>
+                <g className="sp-cursor" transform={`translate(${Math.max(px0, Math.min(px1 - 30, xOf(hardCursor) - 15))} ${py1 + 6})`}>
                   <rect width={30} height={18} rx={2} />
                   <text x={15} y={13} textAnchor="middle">
                     {hardCursor}

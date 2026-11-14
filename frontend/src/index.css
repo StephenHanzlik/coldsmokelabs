@@ -1716,7 +1716,7 @@ legend {
 
 .test-where {
   display: flex;
-  gap: 24px;
+  gap: 0 24px;
   flex-wrap: wrap;
   align-items: flex-start;
 }
@@ -1833,6 +1833,30 @@ legend {
   fill: var(--ink);
 }
 
+/* A code beside its bar keeps a paper ground over the grid. */
+.sp-code-out {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.sp-ground path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.sp-ground text {
+  font: 600 11px var(--font);
+  fill: var(--ink-2);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 .sp-hatch-ground {
   fill: #eceeee;
 }
@@ -1865,6 +1889,9 @@ legend {
 
 .sp-layer.is-selected .sp-code-in {
   fill: #fff;
+}
+
+.sp-layer.is-selected.is-concern .sp-code-in {
   stroke: var(--ink);
 }
 
@@ -1929,7 +1956,16 @@ legend {
 
 .sp-grab {
   fill: transparent;
+  stroke: transparent;
+  pointer-events: all;
   touch-action: none;
+}
+
+/* A fingertip needs more edge to catch than a cursor does. */
+@media (pointer: coarse) {
+  .sp-grab {
+    stroke-width: 16px;
+  }
 }
 
 .sp-grab-x,
@@ -1970,8 +2006,13 @@ legend {
   pointer-events: none;
 }
 
+/* A thin paper halo hides the tick label the readout is standing on without
+   reaching the plot's frame. */
 .sp-cursor rect {
   fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 6px;
+  paint-order: stroke;
 }
 
 .sp-cursor text {
@@ -1982,8 +2023,12 @@ legend {
 .sp-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
   margin-top: 10px;
+}
+
+.sp-actions .band-clear {
+  margin-left: 0;
 }
 
 .sp-summary {
@@ -2011,7 +2056,21 @@ legend {
 }
 
 .sp-warn {
+  max-width: 62ch;
   margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.sp-warn .link-btn {
+  color: inherit;
+  font-weight: 700;
+  text-decoration-color: currentColor;
+}
+
+.sp-range {
+  margin-top: 5px;
   font-size: 12px;
   font-weight: 600;
   color: var(--danger);
@@ -2063,6 +2122,16 @@ legend {
   color: var(--ink-3);
 }
 
+/* The first layer always starts at the snow surface. */
+.sp-fields .input:disabled {
+  border-color: var(--line);
+  background: var(--well);
+  color: var(--ink-2);
+  -webkit-text-fill-color: var(--ink-2);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
 .sp-panel-empty p {
   max-width: 44ch;
   font-size: 13px;
@@ -2071,11 +2140,6 @@ legend {
 
 .sp-panel-empty p + p {
   margin-top: 8px;
-}
-
-.sp-panel-empty .empty-title {
-  font-size: 15px;
-  color: var(--ink);
 }
 
 /* A saved profile in the field record */

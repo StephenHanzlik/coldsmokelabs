@@ -12,7 +12,7 @@ import {
   isSnowProfile,
   localInputToIso,
 } from '../api/records'
-import { draftSnowDepth, emptyProfileDraft, loadProfileDraft, ProfileDraft, saveProfileDraft, toSavedProfile } from '../api/snowProfile'
+import { draftSnowDepth, emptyProfileDraft, isBelowGround, loadProfileDraft, ProfileDraft, saveProfileDraft, toSavedProfile } from '../api/snowProfile'
 import { stateName } from '../api/states'
 import { formatDate } from '../api/format'
 import { ASPECT_NAMES } from '../api/planForm'
@@ -138,7 +138,7 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
   const filled: Record<EntryForm, boolean> = {
     observation: obsText.trim().length > 0,
     test: testResult.trim().length > 0 || testNotes.trim().length > 0,
-    profile: profile.layers.length > 0,
+    profile: profile.layers.length > 0 && !isBelowGround(profile),
     note: noteText.trim().length > 0,
   }
   const canSubmit = !saving && filled[mode]
@@ -417,7 +417,13 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
                 </span>
               ) : (
                 <span className="saved">
-                  {mode === 'profile' && profile.layers.length > 0 ? 'Draft kept in this browser until you add it' : 'Saved to this trip’s record'}
+                  {mode !== 'profile'
+                    ? 'Saved to this trip’s record'
+                    : profile.layers.length === 0
+                      ? 'Add a layer to save this profile'
+                      : isBelowGround(profile)
+                        ? 'The layers run below the ground. Fix that to add the profile.'
+                        : 'Draft kept in this browser until you add it'}
                 </span>
               )}
               <button type="submit" className="btn btn-primary" disabled={!canSubmit}>

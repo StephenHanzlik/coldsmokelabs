@@ -368,6 +368,13 @@ export const draftSnowDepth = (d: ProfileDraft): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
+// Layers that run deeper than the snow depth can't be right; one of the two
+// needs fixing before the profile goes in the record.
+export const isBelowGround = (d: ProfileDraft) => {
+  const depth = draftSnowDepth(d)
+  return depth !== null && profileBottom(d.layers) > depth
+}
+
 const draftKey = (tripId: string) => `companion.profile.v1.${tripId}`
 
 export function loadProfileDraft(tripId: string): ProfileDraft {
