@@ -9,8 +9,10 @@ import {
   buildFieldRecord,
   defaultEntryTime,
   formatTime,
+  isSnowProfile,
   localInputToIso,
 } from '../api/records'
+import { draftSnowDepth, emptyProfileDraft, loadProfileDraft, ProfileDraft, saveProfileDraft, toSavedProfile } from '../api/snowProfile'
 import { stateName } from '../api/states'
 import { formatDate } from '../api/format'
 import { ASPECT_NAMES } from '../api/planForm'
@@ -20,13 +22,15 @@ import { CompassPicker } from '../components/AspectPicker'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote } from '../components/Overview'
+import SnowProfileEditor, { SnowProfileFigure } from '../components/SnowProfileEditor'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
-type EntryForm = 'observation' | 'test' | 'note'
+type EntryForm = 'observation' | 'test' | 'profile' | 'note'
 
 const ENTRY_FORMS: { id: EntryForm; label: string }[] = [
   { id: 'observation', label: 'Observation' },
   { id: 'test', label: 'Snow test' },
+  { id: 'profile', label: 'Snow profile' },
   { id: 'note', label: 'Field note' },
 ]
 
@@ -65,6 +69,7 @@ function EntryRow({ e }: { e: FieldEntry }) {
           </p>
         )}
         {e.body && <p className="entry-text">{e.body}</p>}
+        {e.profile && <SnowProfileFigure profile={e.profile} />}
         {e.why && (
           <p className="entry-why">
             <span>Why it matters</span>
@@ -106,6 +111,13 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
   const [noteKind, setNoteKind] = useState<(typeof FIELD_NOTE_KINDS)[number]['value']>('plan_change')
   const [noteText, setNoteText] = useState('')
 
+  // The profile in progress is kept in this browser, so leaving the tab
+  // doesn't lose a half-drawn pit.
+  const [profile, setProfile] = useState<ProfileDraft>(() => loadProfileDraft(trip.id))
+  useEffect(() => {
+    saveProfileDraft(trip.id, profile)
+  }, [trip.id, profile])
+
   function reload() {
     setLoadError(null)
     return Promise.all([api.listObservations(trip.id), api.listSnowTests(trip.id)])
@@ -123,9 +135,13 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
 
   const record = useMemo(() => buildFieldRecord(observations, tests), [observations, tests])
 
-  const canSubmit =
-    !saving &&
-    (mode === 'observation' ? obsText.trim().length > 0 : mode === 'test' ? testResult.trim().length > 0 || testNotes.trim().length > 0 : noteText.trim().length > 0)
+  const filled: Record<EntryForm, boolean> = {
+    observation: obsText.trim().length > 0,
+    test: testResult.trim().length > 0 || testNotes.trim().length > 0,
+    profile: profile.layers.length > 0,
+    note: noteText.trim().length > 0,
+  }
+  const canSubmit = !saving && filled[mode]
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -169,6 +185,23 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
         setTestNotes('')
         setTestPlace(emptyPlace())
         setTestWhy('')
+      } else if (mode === 'profile') {
+        await api.createSnowTest(trip.id, {
+          test_type: 'pit_profile',
+          recorded_at: at,
+          aspect: profile.aspect || undefined,
+          slope_angle_deg: profile.slope ? Number(profile.slope) : undefined,
+          elevation_m: profile.elevFt ? Math.round(Number(profile.elevFt) / 3.28084) : undefined,
+          notes: profile.notes.trim() || undefined,
+          latitude: profile.place.lat ?? undefined,
+          longitude: profile.place.lon ?? undefined,
+          results: {
+            profile: toSavedProfile(profile.layers, draftSnowDepth(profile)),
+            location_name: profile.place.name.trim() || undefined,
+            relevance: profile.why.trim() || undefined,
+          },
+        })
+        setProfile(emptyProfileDraft())
       } else {
         await api.createObservation(trip.id, {
           observation_type: 'general',
@@ -190,6 +223,7 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
   const byType = (t: ObservationType) => observations.filter((o) => o.observation_type === t && !(o.data as { kind?: string } | null)?.kind).length
   const notesOf = (kind: string) => observations.filter((o) => (o.data as { kind?: string } | null)?.kind === kind).length
   const testInfo = SNOW_TEST_TYPES.find((t) => t.value === testType)
+  const profileCount = tests.filter(isSnowProfile).length
 
   const aside = (
     <OverviewCard
@@ -216,7 +250,8 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
         rows={[
           { label: 'Avalanches observed', value: byType('avalanche'), empty: byType('avalanche') === 0 },
           { label: 'Red flags', value: byType('red_flag'), empty: byType('red_flag') === 0 },
-          { label: 'Snow tests', value: tests.length, empty: tests.length === 0 },
+          { label: 'Snow tests', value: tests.length - profileCount, empty: tests.length - profileCount === 0 },
+          { label: 'Snow profiles', value: profileCount, empty: profileCount === 0 },
           { label: 'Field weather', value: byType('weather'), empty: byType('weather') === 0 },
           { label: 'Plan changes', value: notesOf('plan_change'), empty: notesOf('plan_change') === 0 },
           { label: 'Tactics to reduce risk', value: notesOf('tactic'), empty: notesOf('tactic') === 0 },
@@ -344,6 +379,8 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
               </>
             )}
 
+            {mode === 'profile' && <SnowProfileEditor key={trip.id} draft={profile} onChange={setProfile} />}
+
             {mode === 'note' && (
               <>
                 <fieldset className="field">
@@ -379,7 +416,9 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
                   {justAdded} added to the record
                 </span>
               ) : (
-                <span className="saved">Saved to this trip’s record</span>
+                <span className="saved">
+                  {mode === 'profile' && profile.layers.length > 0 ? 'Draft kept in this browser until you add it' : 'Saved to this trip’s record'}
+                </span>
               )}
               <button type="submit" className="btn btn-primary" disabled={!canSubmit}>
                 {saving ? 'Adding…' : 'Add to record'}
@@ -402,7 +441,7 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
           {!loading && !loadError && record.length === 0 && (
             <div className="empty card-pad">
               <p className="empty-title">Nothing recorded yet</p>
-              <p>Start with what your field book captured: avalanches you saw, signs of instability, snow tests, field weather, and any change of plan.</p>
+              <p>Start with what your field book captured: avalanches you saw, signs of instability, snow tests and profiles, field weather, and any change of plan.</p>
             </div>
           )}
           {record.length > 0 && (

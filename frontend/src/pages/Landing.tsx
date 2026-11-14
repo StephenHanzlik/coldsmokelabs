@@ -270,7 +270,7 @@ export default function Landing({ onStartTrip }: Props) {
       <footer className="lp-close">
         <div className="lp-close-in">
           <div>
-            <h2>Your next tour starts at the desk.</h2>
+            <h2>Your next tour starts at home.</h2>
             <p>
               Companion structures and records your group’s thinking. It doesn’t rate hazard or make go/no-go calls, and it’s no substitute
               for avalanche education and experience.
