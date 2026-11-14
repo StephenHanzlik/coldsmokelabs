@@ -1716,7 +1716,7 @@ legend {
 
 .test-where {
   display: flex;
-  gap: 24px;
+  gap: 0 24px;
   flex-wrap: wrap;
   align-items: flex-start;
 }
@@ -1746,6 +1746,489 @@ legend {
   margin-top: 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
+}
+
+/* Ride: snow profile. The plot is the editor: depth runs down from the snow
+   surface, hand hardness grows left from the right-hand axis. */
+.sp-nums {
+  flex: 1 1 300px;
+  grid-template-columns: repeat(3, minmax(0, 112px));
+}
+
+.sp-wrap {
+  container-type: inline-size;
+}
+
+.sp-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: 20px 24px;
+  align-items: start;
+  margin: 4px 0 22px;
+}
+
+.sp-plot {
+  min-width: 0;
+}
+
+.sp-plot svg {
+  display: block;
+  overflow: visible;
+  user-select: none;
+}
+
+.sp-head {
+  font: 700 11px var(--font);
+  fill: var(--ink-2);
+}
+
+.sp-tick {
+  font: 500 11px var(--mono);
+  fill: var(--ink-3);
+}
+
+.sp-tick-ground {
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.sp-axis {
+  font: 600 11px var(--mono);
+  fill: var(--ink-2);
+}
+
+.sp-code {
+  font: 600 11px var(--mono);
+  fill: var(--ink-2);
+  pointer-events: none;
+}
+
+.sp-margin .sp-code {
+  fill: var(--ink);
+}
+
+.sp-grid {
+  fill: none;
+  stroke: var(--line-soft);
+}
+
+.sp-guide {
+  fill: none;
+  stroke: var(--line);
+}
+
+.sp-frame {
+  fill: none;
+  stroke: var(--ink);
+  pointer-events: none;
+}
+
+.sp-bar {
+  fill: #d7dbdc;
+  stroke: var(--ink);
+  transition: fill 150ms var(--ease);
+}
+
+.sp-code-in {
+  fill: var(--ink);
+}
+
+/* A code beside its bar keeps a paper ground over the grid. */
+.sp-code-out {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.sp-ground path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.sp-ground text {
+  font: 600 11px var(--font);
+  fill: var(--ink-2);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.sp-hatch-ground {
+  fill: #eceeee;
+}
+
+.sp-hatch-line {
+  stroke: var(--ink);
+  stroke-width: 1.4px;
+}
+
+.sp-hatch-ground-on {
+  fill: var(--ink);
+}
+
+.sp-hatch-line-on {
+  stroke: #9aa1a5;
+  stroke-width: 1.4px;
+}
+
+/* The hardness code keeps a clear ground where it sits on the hatch. */
+.is-concern .sp-code-in {
+  paint-order: stroke;
+  stroke: #eceeee;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.sp-layer.is-selected .sp-bar {
+  fill: var(--ink);
+}
+
+.sp-layer.is-selected .sp-code-in {
+  fill: #fff;
+}
+
+.sp-layer.is-selected.is-concern .sp-code-in {
+  stroke: var(--ink);
+}
+
+.sp-leader {
+  fill: none;
+  stroke: var(--field);
+}
+
+.sp-symbol {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sp-solid {
+  fill: var(--ink);
+}
+
+/* Editing */
+.sp-band {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.sp-band:focus-visible {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.sp-plot-edit .sp-layer:not(.is-selected):hover .sp-bar {
+  filter: brightness(0.93);
+}
+
+.sp-plot-edit .sp-margin {
+  cursor: pointer;
+}
+
+.sp-margin.is-selected .sp-leader {
+  stroke: var(--ink);
+}
+
+.sp-draw {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.sp-ghost {
+  fill: rgba(28, 31, 34, 0.06);
+  stroke: var(--ink);
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.sp-hint {
+  font: 500 12px var(--font);
+  fill: var(--ink-3);
+  pointer-events: none;
+}
+
+.sp-grab {
+  fill: transparent;
+  stroke: transparent;
+  pointer-events: all;
+  touch-action: none;
+}
+
+/* A fingertip needs more edge to catch than a cursor does. */
+@media (pointer: coarse) {
+  .sp-grab {
+    stroke-width: 16px;
+  }
+}
+
+.sp-grab-x,
+.sp-handle-x {
+  cursor: ew-resize;
+}
+
+.sp-grab-y,
+.sp-handle-y {
+  cursor: ns-resize;
+}
+
+.sp-handle {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+  outline: none;
+  touch-action: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 120ms var(--ease);
+}
+
+.sp-handle:hover,
+.is-dragging .sp-handle {
+  transform: scale(1.25);
+}
+
+/* A graphite square in a white ring reads on the bar and off it. */
+.sp-handle:focus-visible {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 2px;
+  transform: scale(1.5);
+}
+
+.sp-cursor {
+  pointer-events: none;
+}
+
+/* A thin paper halo hides the tick label the readout is standing on without
+   reaching the plot's frame. */
+.sp-cursor rect {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 6px;
+  paint-order: stroke;
+}
+
+.sp-cursor text {
+  font: 600 11px var(--mono);
+  fill: #fff;
+}
+
+.sp-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.sp-actions .band-clear {
+  margin-left: 0;
+}
+
+.sp-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.sp-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sp-key {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  background: repeating-linear-gradient(135deg, var(--ink) 0 1.2px, #eceeee 1.2px 4px);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.sp-warn {
+  max-width: 62ch;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.sp-warn .link-btn {
+  color: inherit;
+  font-weight: 700;
+  text-decoration-color: currentColor;
+}
+
+.sp-range {
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* Selected layer. Its head rule lines up with the plot's snow surface. */
+.sp-panel {
+  min-width: 0;
+}
+
+.sp-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 23px;
+  margin-bottom: 14px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 13px;
+}
+
+.sp-panel-head h3 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sp-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+.sp-fields .field {
+  margin-bottom: 14px;
+}
+
+.sp-wide,
+.sp-full {
+  grid-column: 1 / -1;
+}
+
+.sp-looks {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* The first layer always starts at the snow surface. */
+.sp-fields .input:disabled {
+  border-color: var(--line);
+  background: var(--well);
+  color: var(--ink-2);
+  -webkit-text-fill-color: var(--ink-2);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.sp-panel-empty p {
+  max-width: 44ch;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.sp-panel-empty p + p {
+  margin-top: 8px;
+}
+
+/* A saved profile in the field record */
+.sp-figure {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 8px 20px;
+  align-items: start;
+  margin: 4px 0;
+}
+
+.sp-rows {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+  font-size: 13px;
+}
+
+.sp-rows li {
+  display: grid;
+  grid-template-columns: 54px 30px minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.sp-rows li:last-child {
+  border-bottom: 0;
+}
+
+.sp-row-depth {
+  color: var(--ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sp-row-hard {
+  font-weight: 600;
+}
+
+.sp-row-text {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sp-row-form {
+  font-weight: 600;
+}
+
+.sp-row-detail {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.sp-row-comment {
+  color: var(--ink-2);
+}
+
+@container (max-width: 619px) {
+  .sp-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sp-wide {
+    grid-column: auto;
+  }
+}
+
+@container (max-width: 499px) {
+  .sp-figure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sp-figure .sp-plot {
+    max-width: 420px;
+  }
+
+  .sp-rows {
+    margin-top: 0;
+  }
+}
+
+@container (max-width: 379px) {
+  .sp-wide {
+    grid-column: 1 / -1;
+  }
 }
 
 .reminders > summary {
@@ -2990,6 +3473,25 @@ button.link-pick:hover {
 
   .field-when {
     width: 100%;
+  }
+
+  /* Four entry types sit two by two */
+  .form-top .segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .form-top .segmented button {
+    justify-content: center;
+  }
+
+  .form-top .segmented button:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .form-top .segmented button:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--ink);
   }
 
   .table-trips th:nth-child(3),

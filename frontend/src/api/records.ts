@@ -1,4 +1,5 @@
 import type { Observation, ObservationType, SnowProfileTest, SnowTestType, Trip, TripStatus } from './types'
+import { SnowProfileData, profileOf, profileTitle } from './snowProfile'
 
 // --- Trips -------------------------------------------------------------------
 
@@ -61,7 +62,7 @@ export const FIELD_NOTE_KINDS = [
   { value: 'tactic', label: 'Tactic used to reduce risk' },
 ] as const
 
-export type EntryKind = 'observation' | 'test' | 'note'
+export type EntryKind = 'observation' | 'test' | 'profile' | 'note'
 
 export interface FieldEntry {
   id: string
@@ -74,12 +75,18 @@ export interface FieldEntry {
   where?: string
   why?: string
   facts?: { label: string; value: string }[]
+  // Layers of a full snow profile, drawn in the entry.
+  profile?: SnowProfileData
 }
 
 const firstLine = (s: string | null | undefined) => (s ?? '').split('\n')[0].trim()
 
-// Merges observations, snow tests, and field notes into one timeline with
-// stable codes (OBS-01, TEST-01, NOTE-01) in the order they happened.
+// A snow test row that carries a full layer-by-layer profile.
+export const isSnowProfile = (t: SnowProfileTest) => profileOf(t.results) !== null
+
+// Merges observations, snow tests, snow profiles, and field notes into one
+// timeline with stable codes (OBS-01, TEST-01, PIT-01, NOTE-01) in the order
+// they happened.
 export function buildFieldRecord(observations: Observation[], tests: SnowProfileTest[]): FieldEntry[] {
   const entries: Omit<FieldEntry, 'code'>[] = []
 
@@ -117,6 +124,23 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
     if (t.aspect) facts.push({ label: 'Aspect', value: t.aspect })
     if (t.slope_angle_deg != null) facts.push({ label: 'Slope', value: `${t.slope_angle_deg}°` })
     if (t.elevation_m != null) facts.push({ label: 'Elevation', value: `${Math.round(t.elevation_m * 3.28084).toLocaleString()} ft` })
+    const profile = profileOf(t.results)
+    if (profile) {
+      if (profile.snow_depth_cm != null) facts.push({ label: 'Snow depth', value: `${profile.snow_depth_cm} cm` })
+      entries.push({
+        id: t.id,
+        kind: 'profile',
+        at: t.recorded_at,
+        badges: [{ label: 'Snow profile' }],
+        title: firstLine(t.notes) || profileTitle(profile),
+        body: (t.notes ?? '').split('\n').slice(1).join('\n').trim() || undefined,
+        where: ctx.location_name,
+        why: ctx.relevance,
+        facts,
+        profile,
+      })
+      continue
+    }
     entries.push({
       id: t.id,
       kind: 'test',
@@ -131,8 +155,8 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
   }
 
   entries.sort((a, b) => a.at.localeCompare(b.at))
-  const counters: Record<EntryKind, number> = { observation: 0, test: 0, note: 0 }
-  const prefix: Record<EntryKind, string> = { observation: 'OBS', test: 'TEST', note: 'NOTE' }
+  const counters: Record<EntryKind, number> = { observation: 0, test: 0, profile: 0, note: 0 }
+  const prefix: Record<EntryKind, string> = { observation: 'OBS', test: 'TEST', profile: 'PIT', note: 'NOTE' }
   return entries.map((e) => {
     counters[e.kind] += 1
     return { ...e, code: `${prefix[e.kind]}-${String(counters[e.kind]).padStart(2, '0')}` }
