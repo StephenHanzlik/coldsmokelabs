@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-14T14:10:25.464640+00:00",
+  "generatedAt": "2026-11-14T19:28:33+00:00",
   "title": "Design System: Companion",
   "extensions": {
     "colorMeta": {
@@ -319,18 +319,26 @@
       "description": "Entry type tag; flag variant for red flags.",
       "html": "<span class=\"ds-badge\">Extended column test</span> <span class=\"ds-badge ds-flag\">Red flag</span>",
       "css": ".ds-badge{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:2px;background:#f6f7f6;box-shadow:inset 0 0 0 1px #d9dcdb;font:700 12px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#1c1f22}.ds-flag{background:#fde7e2;box-shadow:inset 0 0 0 1px #e3a897;color:#8c2b17}"
+    },
+    {
+      "name": "Snow Profile Plot",
+      "kind": "custom",
+      "description": "Layer bars by height and hand hardness; the figure is also the editor. Selected layer fills graphite, the layer of concern is hatched.",
+      "html": "<svg class=\"ds-sp\" width=\"260\" height=\"150\" viewBox=\"0 0 260 150\" role=\"img\" aria-label=\"Snow profile example\"><defs><pattern id=\"ds-sp-hatch\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect width=\"6\" height=\"6\" fill=\"#eceeee\"/><path d=\"M0 0v6\" stroke=\"#1c1f22\" stroke-width=\"1.4\"/></pattern></defs><path class=\"ds-sp-grid\" d=\"M30.5 50.5H180M30.5 90.5H180M80.5 10V130M130.5 10V130\"/><rect class=\"ds-sp-bar\" x=\"150.5\" y=\"10.5\" width=\"30\" height=\"30\"/><rect class=\"ds-sp-bar ds-sp-on\" x=\"90.5\" y=\"40.5\" width=\"90\" height=\"40\"/><rect class=\"ds-sp-bar\" x=\"140.5\" y=\"80.5\" width=\"40\" height=\"12\" style=\"fill:url(#ds-sp-hatch)\"/><rect class=\"ds-sp-bar\" x=\"110.5\" y=\"92.5\" width=\"70\" height=\"38\"/><rect class=\"ds-sp-frame\" x=\"30.5\" y=\"10.5\" width=\"150\" height=\"120\"/><path class=\"ds-sp-ground\" d=\"M30 130H181\"/><rect class=\"ds-sp-handle\" x=\"86\" y=\"56\" width=\"9\" height=\"9\"/><text class=\"ds-sp-tick\" x=\"24\" y=\"18\" text-anchor=\"end\">60</text><text class=\"ds-sp-tick\" x=\"24\" y=\"74\" text-anchor=\"end\">30</text><text class=\"ds-sp-tick ds-sp-zero\" x=\"24\" y=\"134\" text-anchor=\"end\">0</text><text class=\"ds-sp-tick\" x=\"80\" y=\"146\" text-anchor=\"middle\">P</text><text class=\"ds-sp-tick\" x=\"130\" y=\"146\" text-anchor=\"middle\">1F</text><text class=\"ds-sp-code ds-sp-code-on\" x=\"102\" y=\"64\">1F</text><path class=\"ds-sp-leader\" d=\"M181 60h14\"/><text class=\"ds-sp-code\" x=\"200\" y=\"64\">RGwp 0.5</text></svg>",
+      "css": ".ds-sp { display: block; } .ds-sp-grid { fill: none; stroke: var(--line-soft, #e8eae9); } .ds-sp-bar { fill: #d7dbdc; stroke: var(--ink, #1c1f22); } .ds-sp-on { fill: var(--ink, #1c1f22); } .ds-sp-frame { fill: none; stroke: var(--ink, #1c1f22); } .ds-sp-ground { fill: none; stroke: var(--ink, #1c1f22); stroke-width: 2px; } .ds-sp-handle { fill: #fff; stroke: var(--ink, #1c1f22); stroke-width: 1.5px; } .ds-sp-leader { fill: none; stroke: var(--field, #8c9295); } .ds-sp-tick { font: 500 11px var(--mono, ui-monospace, Menlo, monospace); fill: var(--ink-3, #5c6267); } .ds-sp-zero { font-weight: 700; fill: var(--ink, #1c1f22); } .ds-sp-code { font: 600 11px var(--mono, ui-monospace, Menlo, monospace); fill: var(--ink, #1c1f22); } .ds-sp-code-on { fill: #fff; }"
     }
   ],
   "narrative": {
     "northStar": "The Trip Spec Sheet",
-    "overview": "Every trip reads like a technical spec sheet drawn with a Swiss topographic sheet's rigor. The ground is cool stone, the work happens in self-contained white cards with hairline borders, and one graphite overview card summarizes the trip in the margin the way a sheet's legend does. The chrome (top bar, overview card, landing close) is graphite; the paper is white; a single signal lime marks what is done, current or ready to start.\n\nDensity is that of a working document, not a dashboard: 14px body, tabular figures everywhere, numbered sections (1.0 to 5.0), record codes (OBS-01, TEST-01, NOTE-01) and sheet numbers set in monospace. The map-sheet vocabulary arrives through the aspect-elevation rose (which is also the picker), the 3x3 compass picker for snow-test aspect, and the section numbering, not through decoration. The system rejects the generic SaaS sidebar-and-cards look and the endless scrolling form: work is broken into cards you open one at a time while the overview fills in.",
+    "overview": "Every trip reads like a technical spec sheet drawn with a Swiss topographic sheet's rigor. The ground is cool stone, the work happens in self-contained white cards with hairline borders, and one graphite overview card summarizes the trip in the margin the way a sheet's legend does. The chrome (top bar, overview card, landing close) is graphite; the paper is white; a single signal lime marks what is done, current or ready to start.\n\nDensity is that of a working document, not a dashboard: 14px body, tabular figures everywhere, numbered sections (1.0 to 5.0), record codes (OBS-01, TEST-01, PIT-01, NOTE-01) and sheet numbers set in monospace. The map-sheet vocabulary arrives through the aspect-elevation rose (which is also the picker), the 3x3 compass picker for snow-test aspect, and the section numbering, not through decoration. The system rejects the generic SaaS sidebar-and-cards look and the endless scrolling form: work is broken into cards you open one at a time while the overview fills in.",
     "keyCharacteristics": [
       "Cool stone ground, white hairline cards, graphite chrome, one lime accent.",
       "System UI sans for everything; monospace only for record codes and measurements.",
       "Tabular numerals globally.",
       "Flat surfaces; shadow appears only on the open section card, the graphite overview card and a modal dialog.",
       "Shape carries status (square, dot, diamond); colour reinforces it.",
-      "The aspect-elevation rose is the signature graphic. In Plan it is the picker itself, and the overview copy redraws live from it."
+      "The aspect-elevation rose is the signature graphic. In Plan it is the picker itself, and the overview copy redraws live from it.",
+      "The snow profile plot follows the same idea in Ride: the figure is the editor."
     ],
     "rules": [
       {
@@ -361,12 +369,13 @@
     ],
     "dos": [
       "**Do** keep lime to its five roles: progress done segments, the open in-progress section's count chip, the Plan status mark, the primary CTA, and the active top-bar underline and wordmark dot.",
-      "**Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.",
+      "**Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.",
       "**Do** group items inside a card as hairline-divided rows under a 1px graphite rule.",
       "**Do** carry status with shape first (square, dot, diamond) and colour second.",
       "**Do** keep the overview card graphite, read-only and beside the work, filling in as sections complete.",
       "**Do** keep figures tabular.",
-      "**Do** put source links inline in the sentence that needs them, in the one link grammar, with the external icon."
+      "**Do** put source links inline in the sentence that needs them, in the one link grammar, with the external icon.",
+      "Do mark a snow profile's layer of concern with hatch, and show selection in the plot with a graphite fill."
     ],
     "donts": [
       "**Don't** use coloured side stripes on cards, rows, callouts or entries.",
