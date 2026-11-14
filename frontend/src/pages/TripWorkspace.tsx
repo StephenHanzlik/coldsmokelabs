@@ -13,8 +13,6 @@ export interface PhaseProps {
   sheet: string
   header: ReactNode
   onStatusChange: (status: TripStatus) => Promise<void>
-  // For edits saved to the trip itself, such as its treeline band.
-  onTripChange: (trip: Trip) => void
   onGoTo: (phase: Phase) => void
 }
 
@@ -36,7 +34,6 @@ export default function TripWorkspace({
   tab,
   onTab,
   onStatusChange,
-  onTripChange,
   onBack,
 }: {
   trip: Trip
@@ -44,7 +41,6 @@ export default function TripWorkspace({
   tab: Phase
   onTab: (tab: Phase) => void
   onStatusChange: (status: TripStatus) => Promise<void>
-  onTripChange: (trip: Trip) => void
   onBack: () => void
 }) {
   const current = phaseOf(trip.status)
@@ -82,7 +78,7 @@ export default function TripWorkspace({
     </header>
   )
 
-  const props: PhaseProps = { trip, sheet, header, onStatusChange, onTripChange, onGoTo: onTab }
+  const props: PhaseProps = { trip, sheet, header, onStatusChange, onGoTo: onTab }
 
   return (
     <>

@@ -8,15 +8,18 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"companion/internal/db"
 )
 
-// A trip's route map. The frontend parses the GPX, KML, or GeoJSON file the
-// user picked and sends its line(s) and waypoints as a GeoJSON
-// FeatureCollection of LineString and Point features. The backend checks that
-// shape and stores it as-is, one route per trip.
+// A trip's route maps: the planned route (Plan) and the recorded track
+// (Debrief), one of each per trip. The frontend parses the GPX, KML, or
+// GeoJSON file the user picked and sends its line(s) and waypoints as a
+// GeoJSON FeatureCollection of LineString and Point features. The backend
+// checks that shape and stores it as-is.
 
 // Large enough for a long recorded track; small enough to stop a stray upload.
 const maxRouteBodyBytes = 10 << 20
@@ -26,13 +29,28 @@ type putRouteRequest struct {
 	GeoJSON  json.RawMessage `json:"geojson"`
 }
 
-func (s *Server) getRoute(w http.ResponseWriter, r *http.Request) {
+// routeTarget reads the trip id and route kind from the path, writing a 400
+// and returning ok=false if either is invalid.
+func routeTarget(w http.ResponseWriter, r *http.Request) (uuid.UUID, db.RouteKind, bool) {
 	tripID, err := tripIDFromRequest(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid trip id")
+		return uuid.UUID{}, "", false
+	}
+	kind := db.RouteKind(chi.URLParam(r, "kind"))
+	if kind != db.RouteKindPlanned && kind != db.RouteKindRecorded {
+		writeError(w, http.StatusBadRequest, `route kind must be "planned" or "recorded"`)
+		return uuid.UUID{}, "", false
+	}
+	return tripID, kind, true
+}
+
+func (s *Server) getRoute(w http.ResponseWriter, r *http.Request) {
+	tripID, kind, ok := routeTarget(w, r)
+	if !ok {
 		return
 	}
-	route, err := s.q.GetTripRoute(r.Context(), tripID)
+	route, err := s.q.GetTripRoute(r.Context(), db.GetTripRouteParams{TripID: tripID, Kind: kind})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// No route yet is a normal state, not an error: answer null.
 		writeJSON(w, http.StatusOK, nil)
@@ -46,9 +64,8 @@ func (s *Server) getRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) putRoute(w http.ResponseWriter, r *http.Request) {
-	tripID, err := tripIDFromRequest(r)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid trip id")
+	tripID, kind, ok := routeTarget(w, r)
+	if !ok {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxRouteBodyBytes)
@@ -78,6 +95,7 @@ func (s *Server) putRoute(w http.ResponseWriter, r *http.Request) {
 
 	route, err := s.q.UpsertTripRoute(r.Context(), db.UpsertTripRouteParams{
 		TripID:   tripID,
+		Kind:     kind,
 		FileName: fileName,
 		Geojson:  req.GeoJSON,
 	})
@@ -89,12 +107,11 @@ func (s *Server) putRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteRoute(w http.ResponseWriter, r *http.Request) {
-	tripID, err := tripIDFromRequest(r)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid trip id")
+	tripID, kind, ok := routeTarget(w, r)
+	if !ok {
 		return
 	}
-	if err := s.q.DeleteTripRoute(r.Context(), tripID); err != nil {
+	if err := s.q.DeleteTripRoute(r.Context(), db.DeleteTripRouteParams{TripID: tripID, Kind: kind}); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to remove route")
 		return
 	}

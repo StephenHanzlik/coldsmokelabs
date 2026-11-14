@@ -7,6 +7,7 @@ import { formatDate } from '../api/format'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
+import RouteMapField from '../components/RouteMapField'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const newReflection = (): DecisionReflection => ({
@@ -183,6 +184,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
           <div className="card-body">
             <Field label="How did the day go?" help="— where you went, conditions, how the plan held up" htmlFor={`${ids}-sum`}>
               <textarea id={`${ids}-sum`} className="input" rows={4} value={summary} onChange={(e) => edit(setSummary)(e.target.value)} />
+              <RouteMapField tripId={trip.id} kind="recorded" />
             </Field>
           </div>
         </Card>

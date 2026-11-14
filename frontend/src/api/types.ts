@@ -10,9 +10,6 @@ export interface Trip {
   end_date: string | null
   created_at: string
   updated_at: string
-  // Near-treeline band in meters; null uses the state's rough default.
-  treeline_low_m: number | null
-  treeline_high_m: number | null
 }
 
 export interface Plan {
@@ -50,9 +47,14 @@ export interface RouteGeoJSON {
   features: (RouteLineFeature | RouteWaypointFeature)[]
 }
 
+// 'planned' is drawn in a mapping tool before the tour (Plan); 'recorded' is
+// the GPS track from the tour itself (Debrief).
+export type RouteKind = 'planned' | 'recorded'
+
 export interface TripRoute {
   id: string
   trip_id: string
+  kind: RouteKind
   file_name: string
   geojson: RouteGeoJSON
   created_at: string

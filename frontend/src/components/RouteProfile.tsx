@@ -1,18 +1,12 @@
 import { PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ProfilePoint } from '../api/routeFile'
-import { BandKey, TreelineBand, bandOf, mToFt } from '../api/treeline'
-import { BAND_TINTS } from './Rose'
+import { FT_PER_M, ProfilePoint } from '../api/routeFile'
 
-// The route's elevation profile, shaded by elevation band like the rose's
-// rings: above treeline white, near treeline light grey, below treeline
-// darker grey. Distance runs along the foot in miles, elevation up the left
-// in feet. Hovering reads off the distance, elevation, and band.
+// The route's elevation profile: distance along the foot in miles, elevation
+// up the left in feet. Hovering reads off the distance and elevation.
 
 const HEIGHT = 156
-const PAD = { left: 52, right: 40, top: 10, bottom: 24 }
+const PAD = { left: 52, right: 12, top: 10, bottom: 24 }
 const MI = 1609.344
-
-const BAND_FILL: Record<BandKey, string> = { ALP: BAND_TINTS[0], NTL: BAND_TINTS[1], BTL: BAND_TINTS[2] }
 
 const fmtFt = (ft: number) => Math.round(ft).toLocaleString('en-US')
 
@@ -34,13 +28,13 @@ function useWidth<T extends HTMLElement>() {
   return [ref, width] as const
 }
 
-export default function RouteProfile({ points, band }: { points: ProfilePoint[]; band: TreelineBand | null }) {
+export default function RouteProfile({ points }: { points: ProfilePoint[] }) {
   const [wrapRef, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
 
   const geo = useMemo(() => {
     if (points.length < 2) return null
-    const ft = points.map((p) => mToFt(p.eleM))
+    const ft = points.map((p) => p.eleM * FT_PER_M)
     const minFt = ft.reduce((a, b) => Math.min(a, b))
     const maxFt = ft.reduce((a, b) => Math.max(a, b))
     const pad = Math.max(80, (maxFt - minFt) * 0.08)
@@ -53,19 +47,9 @@ export default function RouteProfile({ points, band }: { points: ProfilePoint[];
   const innerH = HEIGHT - PAD.top - PAD.bottom
   const x = (mi: number) => PAD.left + (geo.totalMi > 0 ? (mi / geo.totalMi) * innerW : 0)
   const y = (ft: number) => PAD.top + (1 - (ft - geo.lo) / (geo.hi - geo.lo)) * innerH
-  const clampY = (ft: number) => Math.min(PAD.top + innerH, Math.max(PAD.top, y(ft)))
 
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.distM / MI).toFixed(1)} ${y(geo.ft[i]).toFixed(1)}`).join(' ')
   const area = `${line} L${x(geo.totalMi).toFixed(1)} ${PAD.top + innerH} L${PAD.left} ${PAD.top + innerH} Z`
-
-  // Band stripes, top to bottom, clipped to the plot.
-  const stripes: { key: BandKey; top: number; bottom: number }[] = band
-    ? [
-        { key: 'ALP' as const, top: clampY(geo.hi), bottom: clampY(band.highFt) },
-        { key: 'NTL' as const, top: clampY(band.highFt), bottom: clampY(band.lowFt) },
-        { key: 'BTL' as const, top: clampY(band.lowFt), bottom: clampY(geo.lo) },
-      ].filter((s) => s.bottom - s.top > 0.5)
-    : []
 
   const yStep = niceStep(geo.hi - geo.lo, 4, [50, 100, 200, 250, 500, 1000, 2000, 5000])
   const yTicks: number[] = []
@@ -89,9 +73,7 @@ export default function RouteProfile({ points, band }: { points: ProfilePoint[];
   const hp = hover !== null ? points[hover] : null
   const hFt = hover !== null ? geo.ft[hover] : 0
   const hx = hp ? x(hp.distM / MI) : 0
-  const readout = hp
-    ? `${(hp.distM / MI).toFixed(1)} mi · ${fmtFt(hFt)} ft${band ? ` · ${bandOf(hFt, band)}` : ''}`
-    : ''
+  const readout = hp ? `${(hp.distM / MI).toFixed(1)} mi · ${fmtFt(hFt)} ft` : ''
   const readoutW = readout.length * 6.6 + 14
   const readoutX = Math.min(Math.max(hx - readoutW / 2, PAD.left), PAD.left + innerW - readoutW)
 
@@ -100,18 +82,8 @@ export default function RouteProfile({ points, band }: { points: ProfilePoint[];
   return (
     <div className="route-profile" ref={wrapRef}>
       {width > 0 && (
-        <svg
-          width={width}
-          height={HEIGHT}
-          role="img"
-          aria-label={label}
-          onPointerMove={onMove}
-          onPointerLeave={() => setHover(null)}
-        >
-          <rect x={PAD.left} y={PAD.top} width={innerW} height={innerH} fill={band ? BAND_TINTS[0] : '#fff'} />
-          {stripes.map((s) => (
-            <rect key={s.key} x={PAD.left} y={s.top} width={innerW} height={s.bottom - s.top} fill={BAND_FILL[s.key]} />
-          ))}
+        <svg width={width} height={HEIGHT} role="img" aria-label={label} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+          <rect x={PAD.left} y={PAD.top} width={innerW} height={innerH} fill="#fff" />
           {yTicks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={PAD.left + innerW} y1={y(t)} y2={y(t)} className="rp-grid" />
@@ -120,13 +92,6 @@ export default function RouteProfile({ points, band }: { points: ProfilePoint[];
               </text>
             </g>
           ))}
-          {stripes
-            .filter((s) => s.bottom - s.top >= 14)
-            .map((s) => (
-              <text key={s.key} x={PAD.left + innerW + 6} y={(s.top + s.bottom) / 2 + 4} className="rp-band">
-                {s.key}
-              </text>
-            ))}
           {xTicks.map((t, i) => (
             <text key={t} x={x(t)} y={HEIGHT - 6} textAnchor={i === 0 ? 'start' : 'middle'} className="rp-tick">
               {i === 0 ? '0 mi' : t}

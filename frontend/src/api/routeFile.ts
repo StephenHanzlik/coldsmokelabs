@@ -247,6 +247,8 @@ export function routeStats(geojson: RouteGeoJSON): RouteStats {
 
 // --- Profile -------------------------------------------------------------------
 
+export const FT_PER_M = 3.28084
+
 export interface ProfilePoint {
   // Distance along the route, counting only the lines themselves (not any gap
   // between one line's end and the next one's start).

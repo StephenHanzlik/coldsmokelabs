@@ -33,15 +33,15 @@ func NewRouter(q *db.Queries, weatherClient *weather.Client) http.Handler {
 		r.Route("/{tripID}", func(r chi.Router) {
 			r.Get("/", s.getTrip)
 			r.Patch("/status", s.updateTripStatus)
-			r.Patch("/treeline", s.updateTripTreeline)
 
 			r.Get("/plan", s.getPlan)
 			r.Put("/plan", s.upsertPlan)
 			r.Post("/plan/sign-off", s.signOffPlan)
 
-			r.Get("/route", s.getRoute)
-			r.Put("/route", s.putRoute)
-			r.Delete("/route", s.deleteRoute)
+			// {kind} is "planned" (Plan) or "recorded" (Debrief).
+			r.Get("/routes/{kind}", s.getRoute)
+			r.Put("/routes/{kind}", s.putRoute)
+			r.Delete("/routes/{kind}", s.deleteRoute)
 
 			r.Get("/observations", s.listObservations)
 			r.Post("/observations", s.createObservation)

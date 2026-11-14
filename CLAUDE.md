@@ -118,15 +118,13 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 - **The Plan form is ahead of the backend.** Plan drafts are still saved in
   the browser (`frontend/src/api/planStore.ts`), not through
   `PUT /api/trips/{id}/plan`, because the form's shape hasn't been mapped onto
-  the `plans` table yet. The one exception is the route map under 3.0's
-  "Route, with check-in stops": it's saved through
-  `GET/PUT/DELETE /api/trips/{id}/route` into `trip_routes` as soon as a file
-  is picked. The browser parses GPX/KML/GeoJSON (`frontend/src/api/routeFile.ts`)
-  and the backend only checks the GeoJSON shape and stores it. The route's
-  elevation profile is shaded by the trip's near-treeline band
-  (`trips.treeline_low_m`/`treeline_high_m`, set with
-  `PATCH /api/trips/{id}/treeline`); when unset, the frontend falls back to a
-  rough per-state default in `frontend/src/api/treeline.ts`.
+  the `plans` table yet. The exception is the route maps: the planned route
+  under Plan 3.0's "Route, with check-in stops" and the recorded track under
+  Debrief's summary. Both use `RouteMapField` and are saved through
+  `GET/PUT/DELETE /api/trips/{id}/routes/{planned|recorded}` into
+  `trip_routes` as soon as a file is picked. The browser parses GPX/KML/GeoJSON
+  (`frontend/src/api/routeFile.ts`); the backend only checks the GeoJSON shape
+  and stores it.
 - The Weather POC (`frontend/src/pages/WeatherPoc.tsx`,
   `backend/internal/weather/`) is intentionally decoupled from the Trip
   model — nothing it fetches is persisted. The natural next step, if picked

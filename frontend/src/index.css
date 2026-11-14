@@ -1755,7 +1755,8 @@ legend {
   border-radius: var(--radius-sm);
 }
 
-/* Plan 3.0: the imported route map, tucked under the route field. */
+/* Imported route maps: the planned route under Plan 3.0's route field, the
+   recorded track under Debrief's summary. */
 .route-map {
   display: grid;
   gap: 8px;
@@ -1788,7 +1789,7 @@ legend {
   background: var(--well);
 }
 
-/* Elevation profile under the route map. Band stripes use the rose's tints. */
+/* Elevation profile under the route map. */
 .route-profile {
   width: 100%;
   min-width: 0;
@@ -1806,11 +1807,6 @@ legend {
 
 .rp-tick {
   font: 600 11px var(--mono);
-  fill: var(--ink-3);
-}
-
-.rp-band {
-  font: 700 11px var(--font);
   fill: var(--ink-3);
 }
 
@@ -1855,7 +1851,7 @@ legend {
 /* Route facts: label over value, under a graphite rule. */
 .route-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   border-top: 1px solid var(--ink);
 }
@@ -1886,40 +1882,6 @@ legend {
   color: var(--ink-3);
 }
 
-.treeline-note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.treeline-note strong {
-  color: var(--ink);
-}
-
-.treeline-note .link-btn {
-  font-size: 12px;
-}
-
-.treeline-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.treeline-form .input {
-  width: 96px;
-}
-
-.treeline-error {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: 12px;
-  color: var(--danger);
-}
-
 .route-file-row {
   display: flex;
   flex-wrap: wrap;
@@ -1941,8 +1903,8 @@ legend {
 }
 
 @media (max-width: 560px) {
-  .route-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .route-stats > div {
+    padding-right: 6px;
   }
 }
 

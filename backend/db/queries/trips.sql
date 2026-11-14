@@ -13,8 +13,3 @@ SELECT * FROM trips WHERE id = $1;
 UPDATE trips SET status = $2, updated_at = now()
 WHERE id = $1
 RETURNING *;
-
--- name: UpdateTripTreeline :one
-UPDATE trips SET treeline_low_m = $2, treeline_high_m = $3, updated_at = now()
-WHERE id = $1
-RETURNING *;

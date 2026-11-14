@@ -11,9 +11,8 @@ import { ASPECTS, ASPECT_NAMES, ELEVATION_BANDS, cellKey } from '../api/planForm
 export const PROBLEM_COLORS = ['#d6f25c', '#5fb8e6', '#d9b37a', '#e59a9a']
 export const problemColor = (i: number) => PROBLEM_COLORS[i % PROBLEM_COLORS.length]
 
-// Ring tints from the center out: above, near, below treeline. The route
-// profile shades its elevation bands with the same tints.
-export const BAND_TINTS = ['#ffffff', '#eceeee', '#d7dbdc']
+// Ring tints from the center out: above, near, below treeline.
+const BAND_TINTS = ['#ffffff', '#eceeee', '#d7dbdc']
 const RADII = [0, 24, 48, 72]
 
 function point(r: number, deg: number): [number, number] {

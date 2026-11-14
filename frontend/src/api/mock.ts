@@ -36,8 +36,6 @@ function trip(id: string, title: string, state: string, date: string, status: Tr
     end_date: date,
     created_at: created,
     updated_at: created,
-    treeline_low_m: null,
-    treeline_high_m: null,
   }
 }
 
@@ -252,8 +250,6 @@ export const mockApi: Api = {
       end_date: input.end_date ?? null,
       created_at: nowIso(),
       updated_at: nowIso(),
-      treeline_low_m: null,
-      treeline_high_m: null,
     }
     getDb().trips.push(t)
     persist(getDb())
@@ -271,33 +267,28 @@ export const mockApi: Api = {
     persist(getDb())
     return delay(t)
   },
-  updateTripTreeline: (tripId, band) => {
-    const t = tripOr404(tripId)
-    if (!t) return notFound('trip')
-    Object.assign(t, band, { updated_at: nowIso() })
-    persist(getDb())
-    return delay(t)
-  },
-
   getPlan: () => notFound('plan') as Promise<Plan>,
   upsertPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
   signOffPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
 
-  getRoute: (tripId) => delay(getDb().routes.find((r) => r.trip_id === tripId) ?? null),
-  saveRoute: (tripId, input) => {
+  // Routes saved before kinds existed count as planned.
+  getRoute: (tripId, kind) =>
+    delay(getDb().routes.find((r) => r.trip_id === tripId && (r.kind ?? 'planned') === kind) ?? null),
+  saveRoute: (tripId, kind, input) => {
     if (!tripOr404(tripId)) return notFound('trip')
     const routes = getDb().routes
-    const existing = routes.find((r) => r.trip_id === tripId)
+    const same = (r: TripRoute) => r.trip_id === tripId && (r.kind ?? 'planned') === kind
+    const existing = routes.find(same)
     const now = nowIso()
     const route: TripRoute = existing
-      ? { ...existing, ...input, updated_at: now }
-      : { id: uid(), trip_id: tripId, ...input, created_at: now, updated_at: now }
-    getDb().routes = [...routes.filter((r) => r.trip_id !== tripId), route]
+      ? { ...existing, ...input, kind, updated_at: now }
+      : { id: uid(), trip_id: tripId, kind, ...input, created_at: now, updated_at: now }
+    getDb().routes = [...routes.filter((r) => !same(r)), route]
     persist(getDb())
     return delay(route)
   },
-  deleteRoute: (tripId) => {
-    getDb().routes = getDb().routes.filter((r) => r.trip_id !== tripId)
+  deleteRoute: (tripId, kind) => {
+    getDb().routes = getDb().routes.filter((r) => !(r.trip_id === tripId && (r.kind ?? 'planned') === kind))
     persist(getDb())
     return delay(undefined)
   },

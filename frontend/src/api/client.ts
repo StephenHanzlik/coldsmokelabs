@@ -1,4 +1,4 @@
-import type { Debrief, Observation, Plan, RouteGeoJSON, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
+import type { Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { mockApi } from './mock'
 
 // In dev the API runs on localhost:8080. In a production build the Worker
@@ -38,9 +38,6 @@ const httpApi = {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
-  // Both null goes back to the state default.
-  updateTripTreeline: (tripId: string, band: { treeline_low_m: number | null; treeline_high_m: number | null }) =>
-    request<Trip>(`/api/trips/${tripId}/treeline`, { method: 'PATCH', body: JSON.stringify(band) }),
 
   getPlan: (tripId: string) => request<Plan>(`/api/trips/${tripId}/plan`),
   upsertPlan: (tripId: string, input: Partial<Plan>) =>
@@ -48,11 +45,12 @@ const httpApi = {
   signOffPlan: (tripId: string) =>
     request<Plan>(`/api/trips/${tripId}/plan/sign-off`, { method: 'POST' }),
 
-  // null when the trip has no route yet.
-  getRoute: (tripId: string) => request<TripRoute | null>(`/api/trips/${tripId}/route`),
-  saveRoute: (tripId: string, input: { file_name: string; geojson: RouteGeoJSON }) =>
-    request<TripRoute>(`/api/trips/${tripId}/route`, { method: 'PUT', body: JSON.stringify(input) }),
-  deleteRoute: (tripId: string) => request<void>(`/api/trips/${tripId}/route`, { method: 'DELETE' }),
+  // null when the trip has no route of that kind yet.
+  getRoute: (tripId: string, kind: RouteKind) => request<TripRoute | null>(`/api/trips/${tripId}/routes/${kind}`),
+  saveRoute: (tripId: string, kind: RouteKind, input: { file_name: string; geojson: RouteGeoJSON }) =>
+    request<TripRoute>(`/api/trips/${tripId}/routes/${kind}`, { method: 'PUT', body: JSON.stringify(input) }),
+  deleteRoute: (tripId: string, kind: RouteKind) =>
+    request<void>(`/api/trips/${tripId}/routes/${kind}`, { method: 'DELETE' }),
 
   listObservations: (tripId: string) => request<Observation[]>(`/api/trips/${tripId}/observations`),
   createObservation: (tripId: string, input: Record<string, unknown>) =>
