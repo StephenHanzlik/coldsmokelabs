@@ -12,7 +12,7 @@ Any backcountry ski tourer. That includes people with no formal avalanche
 training, not only course graduates. They use Companion in three situations:
 
 - **Before a tour**, at home, to prepare a trip: who's going, the objective and
-  route, the forecast, the avalanche problems, the terrain plan and the
+  route, the forecast, the avalanche problems, the terrain plan, and the
   emergency plan.
 - **After a tour**, back home at a computer, to write up in full what they
   saw in the field (observations, snow profile tests, plan changes,
@@ -101,10 +101,10 @@ is no offline sync, and building one would be a deliberate future decision.
   Cold Mountain Software.
 - **Naming constraint (binding):** never name or spell out the avalanche
   education organization whose field book inspired the Plan/Ride/Debrief
-  structure. This applies to code, comments, docs, commit messages and UI copy.
+  structure. This applies to code, comments, docs, commit messages, and UI copy.
   Use generic language instead, such as "a structured trip planning framework"
   or "avalanche education programs". See `CLAUDE.md`.
-- Voice so far: plain, direct and imperative, written like field-book prompts
+- Voice so far: plain, direct, and imperative, written like field-book prompts
   ("Prepare before you leave", "Conduct a departure check", "Stay aware").
 
 ## Evidence on Hand
@@ -128,7 +128,7 @@ is no offline sync, and building one would be a deliberate future decision.
    so field terms need plain-language context where they appear. Nothing
    should imply that using the app stands in for avalanche education or
    experience.
-3. **The record connects.** Plan, observations and debrief belong to one trip
+3. **The record connects.** Plan, observations, and debrief belong to one trip
    and refer to each other. Features should strengthen those links, not add
    isolated logs.
 4. **Be honest about where data comes from.** Show the source and how

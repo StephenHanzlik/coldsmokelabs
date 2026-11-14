@@ -98,6 +98,36 @@ function seed(): Db {
       notes: 'Clean, planar failure on facets above the November crust.',
       created_at: '2026-11-08T18:20:00Z',
     },
+    {
+      id: uid(),
+      trip_id: t4,
+      observation_id: null,
+      created_by: USER,
+      test_type: 'pit_profile',
+      recorded_at: '2026-11-08T18:05:00Z',
+      latitude: null,
+      longitude: null,
+      elevation_m: 3429,
+      aspect: 'NE',
+      slope_angle_deg: 32,
+      results: {
+        profile: {
+          version: 1,
+          snow_depth_cm: 68,
+          layers: [
+            { top: 0, bottom: 14, hardness: 'F', grain_form: 'PPsd', grain_size_mm: 1, wetness: 'D', comment: 'New snow since Thursday' },
+            { top: 14, bottom: 36, hardness: '1F', grain_form: 'RGwp', grain_size_mm: 0.5, wetness: 'D', comment: 'Wind slab' },
+            { top: 36, bottom: 40, hardness: 'F+', grain_form: 'FC', grain_size_mm: 1.5, wetness: 'D', comment: 'Sits on the crust', concern: true },
+            { top: 40, bottom: 43, hardness: 'K', grain_form: 'MFcr', comment: 'November crust' },
+            { top: 43, bottom: 68, hardness: '4F', grain_form: 'DHcp', grain_size_mm: 3, wetness: 'D', comment: 'Early-season base, to the ground' },
+          ],
+        },
+        location_name: 'Test slope above the first bench',
+        relevance: 'A stiff slab over weak facets on a crust: the structure for the persistent slab problem.',
+      },
+      notes: 'Wind slab over facets on the November crust\nDug to the ground beside the test slope.',
+      created_at: '2026-11-08T18:05:00Z',
+    },
   ]
 
   const debrief = (trip_id: string, summary: string, lessons: string, at: string): Debrief => ({
