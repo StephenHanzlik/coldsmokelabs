@@ -33,6 +33,12 @@ structure is inspired by their field book model. Use generic language ("a
 structured backcountry trip planning framework," "avalanche education
 programs") instead.
 
+## Writing style
+
+Use the Oxford (serial) comma in every list of three or more: "Plan, Ride,
+and Debrief," not "Plan, Ride and Debrief." This applies everywhere text is
+written: UI copy, code comments, docs, commit messages, and PR descriptions.
+
 ## Stack and why
 
 - **Backend**: Go, `chi` router, `pgx/v5`, `sqlc` for typed SQL — no ORM.
