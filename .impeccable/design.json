@@ -135,7 +135,7 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Card, section, entry, overview and dialog titles."
+        "purpose": "Card, section, entry, overview, and dialog titles."
       },
       "body": {
         "displayName": "Body",
@@ -147,7 +147,7 @@
       },
       "group-label": {
         "displayName": "Group label",
-        "purpose": "Uppercase heading for row groups in cards, rail groups and overview sub-lists."
+        "purpose": "Uppercase heading for row groups in cards, rail groups, and overview sub-lists."
       },
       "record-code": {
         "displayName": "Record code",
@@ -168,7 +168,7 @@
       {
         "name": "overview-hero",
         "value": "0 30px 60px -30px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.2)",
-        "purpose": "The example overview card floating over the landing hero photo."
+        "purpose": "The example overview card floating over the landing hero photo: title, progress, problem roses, and three rows (Party, Terrain mindset, Turnaround), with no closing note."
       },
       {
         "name": "dialog",
@@ -263,7 +263,7 @@
       "name": "Section Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "Numbered disclosure; open state takes an ink border, lift and the lime count chip.",
+      "description": "Numbered disclosure; open state takes an ink border, lift, and the lime count chip.",
       "html": "<div class=\"ds-section ds-open\"><div class=\"ds-sec-head\"><span class=\"ds-no\">2.0</span><span class=\"ds-sec-title\">Anticipate the hazard</span><span class=\"ds-count\">3 of 5</span></div><div class=\"ds-rule\">Read the local avalanche advisory.</div></div>",
       "css": ".ds-section{background:#fff;border:1px solid #d9dcdb;border-radius:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#1c1f22;transition:border-color 150ms,box-shadow 200ms}.ds-open{border-color:#1c1f22;box-shadow:0 10px 28px -18px rgba(28,31,34,0.45)}.ds-sec-head{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:16px 18px}.ds-no{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:#5c6267}.ds-sec-title{font-weight:700;font-size:17px}.ds-count{padding:3px 8px;border-radius:3px;background:#d6f25c;font-size:12px;font-weight:700}.ds-rule{padding:10px 20px 10px 72px;background:#f6f7f6;border-top:1px solid #e8eae9;font-size:13px;color:#454b50}"
     },
@@ -271,7 +271,7 @@
       "name": "Overview Card",
       "kind": "card",
       "refersTo": "overview-card",
-      "description": "Graphite read-only trip summary with punched hole, segmented progress and ruled rows.",
+      "description": "Graphite read-only trip summary with punched hole, segmented progress, and ruled rows.",
       "html": "<section class=\"ds-ov\"><span class=\"ds-hole\"></span><h2>Current Creek</h2><p class=\"ds-meta\"><span class=\"ds-mono\">Sheet 014</span> · Berthoud Pass</p><div class=\"ds-bar\"><i class=\"d\"></i><i class=\"d\"></i><i class=\"c\"></i><i></i><i></i></div><dl><div><dt>Party</dt><dd>4 members</dd></div><div><dt>Turnaround</dt><dd class=\"e\">Not set</dd></div></dl></section>",
       "css": ".ds-ov{position:relative;width:300px;padding:20px 20px 16px;border-radius:6px;background:#1c1f22;color:#f4f4f1;box-shadow:0 18px 40px -28px rgba(0,0,0,0.6);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-hole{position:absolute;top:16px;right:18px;width:11px;height:11px;border-radius:50%;background:#f1f2f1}.ds-ov h2{margin:0;font-size:18px;color:#fff}.ds-meta{margin:4px 0 0;font-size:13px;color:#a9afb3}.ds-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#f4f4f1}.ds-bar{display:flex;gap:3px;margin-top:16px}.ds-bar i{flex:1;height:6px;background:#363a3e}.ds-bar i.d{background:#d6f25c}.ds-bar i.c{background:#f4f4f1}.ds-ov dl{margin:14px 0 0}.ds-ov dl div{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #363a3e;font-size:13px}.ds-ov dt{color:#a9afb3}.ds-ov dd{margin:0;font-weight:700}.ds-ov dd.e{font-weight:400;color:#a9afb3}"
     },
@@ -330,12 +330,12 @@
   ],
   "narrative": {
     "northStar": "The Trip Spec Sheet",
-    "overview": "Every trip reads like a technical spec sheet drawn with a Swiss topographic sheet's rigor. The ground is cool stone, the work happens in self-contained white cards with hairline borders, and one graphite overview card summarizes the trip in the margin the way a sheet's legend does. The chrome (top bar, overview card, landing close) is graphite; the paper is white; a single signal lime marks what is done, current or ready to start.\n\nDensity is that of a working document, not a dashboard: 14px body, tabular figures everywhere, numbered sections (1.0 to 5.0), record codes (OBS-01, TEST-01, PIT-01, NOTE-01) and sheet numbers set in monospace. The map-sheet vocabulary arrives through the aspect-elevation rose (which is also the picker), the 3x3 compass picker for snow-test aspect, and the section numbering, not through decoration. The system rejects the generic SaaS sidebar-and-cards look and the endless scrolling form: work is broken into cards you open one at a time while the overview fills in.",
+    "overview": "Every trip reads like a technical spec sheet drawn with a Swiss topographic sheet's rigor. The ground is cool stone, the work happens in self-contained white cards with hairline borders, and one graphite overview card summarizes the trip in the margin the way a sheet's legend does. The chrome (top bar, overview card, landing close) is graphite; the paper is white; a single signal lime marks what is done, current, or ready to start.\n\nDensity is that of a working document, not a dashboard: 14px body, tabular figures everywhere, numbered sections (1.0 to 5.0), record codes (OBS-01, TEST-01, PIT-01, NOTE-01) and sheet numbers set in monospace. The map-sheet vocabulary arrives through the aspect-elevation rose (which is also the picker), the 3x3 compass picker for snow-test aspect, and the section numbering, not through decoration. The system rejects the generic SaaS sidebar-and-cards look and the endless scrolling form: work is broken into cards you open one at a time while the overview fills in.",
     "keyCharacteristics": [
       "Cool stone ground, white hairline cards, graphite chrome, one lime accent.",
       "System UI sans for everything; monospace only for record codes and measurements.",
       "Tabular numerals globally.",
-      "Flat surfaces; shadow appears only on the open section card, the graphite overview card and a modal dialog.",
+      "Flat surfaces; shadow appears only on the open section card, the graphite overview card, and a modal dialog.",
       "Shape carries status (square, dot, diamond); colour reinforces it.",
       "The aspect-elevation rose is the signature graphic. In Plan it is the picker itself, and the overview copy redraws live from it.",
       "The snow profile plot follows the same idea in Ride: the figure is the editor."
@@ -348,12 +348,12 @@
       },
       {
         "name": "The Separate Palettes Rule",
-        "body": "Phase marks stay outside the avalanche-problem palette: Ride is a graphite dot and Debriefed a **Debriefed Grey** (`debriefed-grey`) diamond, never sky, sand or rose.",
+        "body": "Phase marks stay outside the avalanche-problem palette: Ride is a graphite dot and Debriefed a **Debriefed Grey** (`debriefed-grey`) diamond, never sky, sand, or rose.",
         "section": "colors"
       },
       {
         "name": "The Mono Means Measured Rule",
-        "body": "Monospace is only for record codes and measurements. Never set prose, labels or headings in mono.",
+        "body": "Monospace is only for record codes and measurements. Never set prose, labels, or headings in mono.",
         "section": "typography"
       },
       {
@@ -363,7 +363,7 @@
       },
       {
         "name": "The Lift Means Focus Rule",
-        "body": "Only the open section, the overview card and a modal dialog lift off the page in the app. Closed cards, inputs and rows stay flat.",
+        "body": "Only the open section, the overview card, and a modal dialog lift off the page in the app. Closed cards, inputs, and rows stay flat.",
         "section": "elevation"
       }
     ],
@@ -372,17 +372,17 @@
       "**Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.",
       "**Do** group items inside a card as hairline-divided rows under a 1px graphite rule.",
       "**Do** carry status with shape first (square, dot, diamond) and colour second.",
-      "**Do** keep the overview card graphite, read-only and beside the work, filling in as sections complete.",
+      "**Do** keep the overview card graphite, read-only, and beside the work, filling in as sections complete.",
       "**Do** keep figures tabular.",
       "**Do** put source links inline in the sentence that needs them, in the one link grammar, with the external icon.",
       "Do mark a snow profile's layer of concern with hatch, and show selection in the plot with a graphite fill."
     ],
     "donts": [
-      "**Don't** use coloured side stripes on cards, rows, callouts or entries.",
+      "**Don't** use coloured side stripes on cards, rows, callouts, or entries.",
       "**Don't** nest bordered cards inside cards.",
       "**Don't** give phase marks a colour from the avalanche-problem palette (sky, sand, rose).",
-      "**Don't** add shadows to closed cards, rows or inputs; lift is reserved for the open section, the overview card and a modal dialog.",
-      "**Don't** use monospace for prose, labels or headings."
+      "**Don't** add shadows to closed cards, rows, or inputs; lift is reserved for the open section, the overview card, and a modal dialog.",
+      "**Don't** use monospace for prose, labels, or headings."
     ]
   }
 }

@@ -187,7 +187,7 @@ components:
 
 **Creative North Star: "The Trip Spec Sheet"**
 
-Every trip reads like a technical spec sheet drawn with a Swiss topographic sheet's rigor. The ground is cool stone, the work happens in self-contained white cards with hairline borders, and one graphite overview card summarizes the trip in the margin the way a sheet's legend does. The chrome (top bar, overview card, landing close) is graphite; the paper is white; a single signal lime marks what is done, current or ready to start.
+Every trip reads like a technical spec sheet drawn with a Swiss topographic sheet's rigor. The ground is cool stone, the work happens in self-contained white cards with hairline borders, and one graphite overview card summarizes the trip in the margin the way a sheet's legend does. The chrome (top bar, overview card, landing close) is graphite; the paper is white; a single signal lime marks what is done, current, or ready to start.
 
 Density is that of a working document, not a dashboard: 14px body, tabular figures everywhere, numbered sections (1.0 to 5.0), record codes (OBS-01, TEST-01, PIT-01, NOTE-01) and sheet numbers set in monospace. The map-sheet vocabulary arrives through the aspect-elevation rose (which is also the picker), the 3x3 compass picker for snow-test aspect, and the section numbering, not through decoration. The system rejects the generic SaaS sidebar-and-cards look and the endless scrolling form: work is broken into cards you open one at a time while the overview fills in.
 
@@ -195,7 +195,7 @@ Density is that of a working document, not a dashboard: 14px body, tabular figur
 - Cool stone ground, white hairline cards, graphite chrome, one lime accent.
 - System UI sans for everything; monospace only for record codes and measurements.
 - Tabular numerals globally.
-- Flat surfaces; shadow appears only on the open section card, the graphite overview card and a modal dialog.
+- Flat surfaces; shadow appears only on the open section card, the graphite overview card, and a modal dialog.
 - Shape carries status (square, dot, diamond); colour reinforces it.
 - The aspect-elevation rose is the signature graphic. In Plan it is the picker itself, and the overview copy redraws live from it.
 - The snow profile plot follows the same idea in Ride: the figure is the editor.
@@ -209,11 +209,11 @@ A near-monochrome cool-grey sheet with one acid-lime signal and a separate four-
 
 ### Neutral
 - **Graphite** (`graphite`): primary text, the top bar, the overview card, the landing close band, the primary ink button, pressed picker chips, the selected segment of the Plan / Ride / Debrief control, and the ink rule that heads grouped rows.
-- **Ink Secondary / Ink Muted** (`ink-secondary`, `ink-muted`): supporting text, meta lines, help text, section numbers and record codes at rest.
-- **Field Stroke** (`field-stroke`): borders of inputs, quiet buttons, picker chips and dashed add buttons. Darker than hairlines so controls read as controls.
+- **Ink Secondary / Ink Muted** (`ink-secondary`, `ink-muted`): supporting text, meta lines, help text, section numbers, and record codes at rest.
+- **Field Stroke** (`field-stroke`): borders of inputs, quiet buttons, picker chips, and dashed add buttons. Darker than hairlines so controls read as controls.
 - **Hairline / Hairline Soft** (`hairline`, `hairline-soft`): card borders and in-card row dividers respectively.
 - **Cool Stone** (`cool-stone`): the page ground. **Rail Stone** (`rail-stone`) is the trip rail, a half step darker. **Well** (`well`): inset fills for section rules, callouts, guidance and "why it matters" notes. **Paper White** (`paper-white`): cards and fields.
-- **Overview Ink / Muted / Rule** (`overview-ink`, `overview-muted`, `overview-rule`): text, secondary text and row rules on graphite surfaces.
+- **Overview Ink / Muted / Rule** (`overview-ink`, `overview-muted`, `overview-rule`): text, secondary text, and row rules on graphite surfaces.
 - **Scrim** (`scrim`): the backdrop behind a modal dialog, graphite at 55%.
 
 ### Semantic
@@ -228,7 +228,7 @@ A near-monochrome cool-grey sheet with one acid-lime signal and a separate four-
 ### Named Rules
 **The Five Roles Rule.** Lime appears only in the five roles listed under Primary. A new surface that wants lime must be one of those five things.
 
-**The Separate Palettes Rule.** Phase marks stay outside the avalanche-problem palette: Ride is a graphite dot and Debriefed a **Debriefed Grey** (`debriefed-grey`) diamond, never sky, sand or rose.
+**The Separate Palettes Rule.** Phase marks stay outside the avalanche-problem palette: Ride is a graphite dot and Debriefed a **Debriefed Grey** (`debriefed-grey`) diamond, never sky, sand, or rose.
 
 ## Typography
 
@@ -248,7 +248,7 @@ A near-monochrome cool-grey sheet with one acid-lime signal and a separate four-
 - **Record code** (mono, 600, 0.93em): sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0, trip numbers in the rail, step numbers.
 
 ### Named Rules
-**The Mono Means Measured Rule.** Monospace is only for record codes and measurements. Never set prose, labels or headings in mono.
+**The Mono Means Measured Rule.** Monospace is only for record codes and measurements. Never set prose, labels, or headings in mono.
 
 **The Tabular Rule.** Figures are tabular everywhere (`font-variant-numeric: tabular-nums` on the root), including date and time inputs.
 
@@ -260,9 +260,9 @@ The work column is a stack of cards with a 10px gap. Section cards indent their 
 
 The Ride tab's stack opens with the folded Field reminders card, then the field record form and entries. The form's entry type is a small segmented control (Observation, Snow test, Snow profile, Field note) that sits two by two below 560px. In the Snow profile form the plot and the selected layer's fields sit side by side (plot, then a 272px panel, 24px gap) and stack when the card's content is narrower than 620px; this follows the card's width through a container query, not the window's. The reminders body is two columns (departure check, then the Stay aware loop at 1 : 1.3, 28px gap) and is the same body the sign-off dialog shows.
 
-Responsive behaviour: below 1180px the overview card moves above the work (roses reflow to an auto-fill grid); below 900px the rail is hidden, the overview drops below the work, gutters go to 16px and multi-column rows stack, including the reminders body; below 560px the segmented control goes full width and two-up field grids collapse.
+Responsive behaviour: below 1180px the overview card moves above the work (roses reflow to an auto-fill grid); below 900px the rail is hidden, the overview drops below the work, gutters go to 16px, and multi-column rows stack, including the reminders body; below 560px the segmented control goes full width and two-up field grids collapse.
 
-The landing runs a full-bleed photo hero (viewport height minus the bar, 620-880px) with the copy left and an example overview card floating at the bottom right, then a 1240px wrap with a five-step flow strip, alternating phase bands (4:7 text to figure) and a graphite close band.
+The landing runs a full-bleed photo hero (viewport height minus the bar, 620-880px) with the copy left and an example overview card floating at the bottom right, then a 1240px wrap with a five-step flow strip, alternating phase bands (4:7 text to figure), and a graphite close band. The hero's example card is a compact cut of the in-app one: title and meta, the progress bar, the problem roses, and three rows (Party, Terrain mindset, Turnaround) at 6px row padding, with no closing note. Keep it about the size of a two-row card over the photo; add a row only by taking one away.
 
 Spacing rhythm is 4/8/12/16/20/28 with in-between steps (6, 10, 14, 18, 22) used for optical tuning inside components; card padding is 20px (16px narrow).
 
@@ -277,18 +277,18 @@ Flat by default. Depth comes from tone (stone ground, white cards, graphite chro
 - **Figure** (`0 40px 80px -48px rgba(28,31,34,0.5)`): landing screenshot and example panels only.
 
 ### Named Rules
-**The Lift Means Focus Rule.** Only the open section, the overview card and a modal dialog lift off the page in the app. Closed cards, inputs and rows stay flat.
+**The Lift Means Focus Rule.** Only the open section, the overview card, and a modal dialog lift off the page in the app. Closed cards, inputs, and rows stay flat.
 
 ## Shapes
 
-Small, square-ish corners throughout: 2px for picker chips, badges and tags; 3px for buttons, inputs, callouts and the segmented control; 4px for cards; 6px for the overview card, the dialog and the landing flow strip; 8px for landing figures. The overview card carries a small punched hole (an 11px stone-coloured circle at its top right), like a sheet ready for a ring binder.
+Small, square-ish corners throughout: 2px for picker chips, badges, and tags; 3px for buttons, inputs, callouts, and the segmented control; 4px for cards; 6px for the overview card, the dialog, and the landing flow strip; 8px for landing figures. The overview card carries a small punched hole (an 11px stone-coloured circle at its top right), like a sheet ready for a ring binder.
 
 Status is carried by shape: a 9px square for Plan (lime with an ink ring), a 9px graphite dot for Ride, an 8px grey diamond for Debriefed. Problem keys are 11px squares with an ink ring; band swatches are 10px squares with an ink border. Rows inside a card are divided by hairlines under a 1px graphite rule, never boxed.
 
 ## Components
 
 ### Buttons
-Compact, bold and square-cornered.
+Compact, bold, and square-cornered.
 - **Shape:** 3px radius, 36px tall (32px small, 46px large), 13px bold label, 6px icon gap.
 - **Primary (ink):** graphite fill, white text; hover lightens to graphite-hover. The default action button ("New trip", saves).
 - **Accent:** lime fill, graphite text, a faint 12% graphite border. Reserved for the primary CTA.
@@ -305,12 +305,12 @@ One link grammar: graphite text with a 1px field-stroke underline at a 3px offse
 - **Style:** white fill, 1px field-stroke border, 3px radius, 36px min height, 14px text; labels above in 13px bold with inline muted help.
 - **Hover / Focus:** border darkens on hover; focus becomes a graphite border plus 1px graphite ring, no glow.
 - **Error:** danger-rust border.
-- **Date, time and select:** native controls re-skinned with the same stroked 16px calendar, clock and chevron glyphs in graphite.
+- **Date, time, and select:** native controls re-skinned with the same stroked 16px calendar, clock, and chevron glyphs in graphite.
 
 ### Cards / Containers
 - **Card:** white, 1px hairline border, 4px radius; head and foot bands at 14px x 20px separated by soft hairlines; body 20px.
-- **Section card (Plan):** a disclosure whose header row is mono section number, title, one-line summary, status count and chevron. Closed: plain card. Open: graphite border, the open-section shadow, larger title, lime count chip while incomplete, a well-filled rule line under the header, and a body indented to the title edge. Completed sections show a green "Done" check.
-- **Grouped rows:** avalanche problems, decision-point reflections and checklists sit inside a card as rows under a graphite top rule with hairline dividers between them.
+- **Section card (Plan):** a disclosure whose header row is mono section number, title, one-line summary, status count, and chevron. Closed: plain card. Open: graphite border, the open-section shadow, larger title, lime count chip while incomplete, a well-filled rule line under the header, and a body indented to the title edge. Completed sections show a green "Done" check.
+- **Grouped rows:** avalanche problems, decision-point reflections, and checklists sit inside a card as rows under a graphite top rule with hairline dividers between them.
 - **Folded card:** a `<details>` card (Field reminders) whose summary row is the card head with a chevron; open, a soft hairline separates it from the body.
 
 ### Dialog
@@ -322,28 +322,28 @@ The graphite summary that sits beside the work and is never editable: white titl
 ### Aspect-elevation rose and pickers (signature)
 The rose draws eight aspects around and three elevation bands from the centre outward (above treeline in the middle, below treeline outside), cells stroked in graphite, unselected cells tinted by band, selected cells filled with that problem's colour; cell fills transition over 180ms. A problem's location is a set of individual cells (`NE:ALP`, `NE:NTL`), never an aspect list crossed with a band list, so a problem can sit on N and NE above treeline but only NE near treeline.
 
-In Plan the rose is the picker, drawn 212px wide with graphite 13px aspect letters. Every cell is a focusable checkbox (click, Enter or Space toggles it, hover darkens it, focus thickens its stroke), the eight aspect letters toggle a whole wedge (hover or focus shades the letter's hit area rail-stone), and a row of 28px ALP / NTL / BTL band chips with band-tint swatches toggles a whole ring (pressed chips go graphite and the swatch border turns white), followed by a Clear link (disabled at 40% when empty) and a 12px muted plain-text summary announced politely ("Above treeline: N, NE. Near treeline: NE."). The overview card shows the same rose read-only with N, E, S, W only. Snow tests in Ride still pick a single aspect from a 3x3 compass of 36x30 chips laid out as on a map, with a graphite hub dot at the centre. Chips are white with a field-stroke border and turn graphite with white text when pressed.
+In Plan the rose is the picker, drawn 212px wide with graphite 13px aspect letters. Every cell is a focusable checkbox (click, Enter, or Space toggles it, hover darkens it, focus thickens its stroke), the eight aspect letters toggle a whole wedge (hover or focus shades the letter's hit area rail-stone), and a row of 28px ALP / NTL / BTL band chips with band-tint swatches toggles a whole ring (pressed chips go graphite and the swatch border turns white), followed by a Clear link (disabled at 40% when empty) and a 12px muted plain-text summary announced politely ("Above treeline: N, NE. Near treeline: NE."). The overview card shows the same rose read-only with N, E, S, W only. Snow tests in Ride still pick a single aspect from a 3x3 compass of 36x30 chips laid out as on a map, with a graphite hub dot at the centre. Chips are white with a field-stroke border and turn graphite with white text when pressed.
 
 ### Navigation
 - **Top bar:** graphite, 56px, mountain mark plus "Companion." wordmark with a lime dot; links muted grey turning white on hover, the current page white with a 3px lime underline.
 - **Trip rail:** rail-stone column with a search field, uppercase group labels, and trip rows of mono trip number, bold title, muted date and phase, and a status mark at the right. Rows darken to rail-stone-hover on hover; the current trip is a white row.
 - **Phase control:** a graphite-outlined segmented control; the selected phase fills graphite with white text.
 
-### Badges, callouts and field records
+### Badges, callouts, and field records
 - **Badge:** 22px, 2px radius, well fill with an inset hairline, 12px bold. The flag variant uses flag-wash and flag-ink for red flags.
 - **Callout:** well fill, hairline border, 3px radius, 13px with a leading icon; ok and error variants tint green and rust.
 - **Field record entry:** a 96px time column (mono code above bold time) beside the body (badge, title, place with a pin icon, text, a well-filled "why it matters" note, and fact pairs of muted term over bold value). Entries are hairline-divided rows.
-- **Linked-entry pick:** a selectable row of mono code, title and time; pressed state takes a graphite border and graphite code.
+- **Linked-entry pick:** a selectable row of mono code, title, and time; pressed state takes a graphite border and graphite code.
 
 ### Snow profile plot (signature)
-A second figure that is also the control, drawn flat in graphite on white. Height above the ground runs up the left scale (0 at the bottom, the snow surface at the top) and hand hardness runs across the foot (I K P 1F 4F F, softest at the right). Each layer is a bar anchored to the right-hand axis that grows left as the snow gets harder: band-below fill with a 1px graphite stroke, hairline-soft grid behind, a 1px graphite frame, and a 2px graphite line for the ground when a snow depth is known. Tick labels, hardness codes, grain codes and sizes are mono 11px; column heads are 11px bold sans.
+A second figure that is also the control, drawn flat in graphite on white. Height above the ground runs up the left scale (0 at the bottom, the snow surface at the top) and hand hardness runs across the foot (I K P 1F 4F F, softest at the right). Each layer is a bar anchored to the right-hand axis that grows left as the snow gets harder: band-below fill with a 1px graphite stroke, hairline-soft grid behind, a 1px graphite frame, and a 2px graphite line for the ground when a snow depth is known. Tick labels, hardness codes, grain codes, and sizes are mono 11px; column heads are 11px bold sans.
 
 - **Margin columns:** to the right of the plot, each layer's grain form symbol (one authored 12px stroked glyph per grain class), its code and its size in mm, joined to the layer by a field-stroke leader. Labels are nudged at least 15px apart where layers are thin.
 - **Selected layer:** fills graphite with a white code, the same language as a pressed picker chip. It shows 9px square handles (white fill, 1.5px graphite stroke) on its left edge and its top and bottom lines. A hardness code that does not fit beside the handles sits just left of the bar on a paper halo.
 - **Layer of concern:** hatched (graphite diagonal lines on band-near), one per profile, with an 11px hatched key square and its range under the plot. Hatch is used for nothing else.
 - **Editing:** click the open plot to place the next layer (a dashed ghost previews it), drag a left edge for hardness or a line for depth. Layers are focusable buttons and handles are keyboard sliders; a focused handle becomes a graphite square in a white ring. While an edge moves, a small graphite readout with white mono text marks its value on the axis.
 - **Selected layer panel:** unboxed fields under a group label and a 1px graphite rule that lines up with the plot's top edge.
-- **Read-only:** the same plot, smaller and without handles, sits in a field record entry beside its layers as hairline-divided rows under a graphite rule.
+- **Read-only:** the same plot, smaller and without handles, sits in a field record entry beside its layers as hairline-divided rows under a graphite rule. The landing's Ride example uses a compact cut: a fixed 190px plot (the `plotHeight` prop) in a 236px column, set beside the entry's facts and its "why it matters" note in place of the layer rows, stacking below 560px.
 
 ### Icons
 One stroked set on a 24-unit grid at 1.75 stroke, 16px default (11-18px in use), inheriting text colour. It includes an external-link glyph for links that leave the app.
@@ -355,14 +355,14 @@ One stroked set on a 24-unit grid at 1.75 stroke, 16px default (11-18px in use),
 - **Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.
 - **Do** group items inside a card as hairline-divided rows under a 1px graphite rule.
 - **Do** carry status with shape first (square, dot, diamond) and colour second.
-- **Do** keep the overview card graphite, read-only and beside the work, filling in as sections complete.
+- **Do** keep the overview card graphite, read-only, and beside the work, filling in as sections complete.
 - **Do** keep figures tabular.
 - **Do** mark a snow profile's layer of concern with hatch, and show selection in the plot with a graphite fill.
 - **Do** put source links inline in the sentence that needs them, in the one link grammar, with the external icon.
 
 ### Don't:
-- **Don't** use coloured side stripes on cards, rows, callouts or entries.
+- **Don't** use coloured side stripes on cards, rows, callouts, or entries.
 - **Don't** nest bordered cards inside cards.
 - **Don't** give phase marks a colour from the avalanche-problem palette (sky, sand, rose).
-- **Don't** add shadows to closed cards, rows or inputs; lift is reserved for the open section, the overview card and a modal dialog.
-- **Don't** use monospace for prose, labels or headings.
+- **Don't** add shadows to closed cards, rows, or inputs; lift is reserved for the open section, the overview card, and a modal dialog.
+- **Don't** use monospace for prose, labels, or headings.
