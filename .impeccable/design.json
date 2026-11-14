@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-13T22:00:29.880872+00:00",
+  "generatedAt": "2026-11-14T19:28:33+00:00",
   "title": "Design System: Companion",
   "extensions": {
     "colorMeta": {
@@ -113,6 +113,11 @@
         "role": "neutral",
         "displayName": "Debriefed Grey",
         "canonical": "#8f969b"
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "canonical": "rgba(28, 31, 34, 0.55)"
       }
     },
     "typographyMeta": {
@@ -130,7 +135,7 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Card, section, entry and overview titles."
+        "purpose": "Card, section, entry, overview, and dialog titles."
       },
       "body": {
         "displayName": "Body",
@@ -142,7 +147,7 @@
       },
       "group-label": {
         "displayName": "Group label",
-        "purpose": "Uppercase heading for row groups in cards, rail groups and overview sub-lists."
+        "purpose": "Uppercase heading for row groups in cards, rail groups, and overview sub-lists."
       },
       "record-code": {
         "displayName": "Record code",
@@ -163,7 +168,12 @@
       {
         "name": "overview-hero",
         "value": "0 30px 60px -30px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.2)",
-        "purpose": "The example overview card floating over the landing hero photo."
+        "purpose": "The example overview card floating over the landing hero photo: title, progress, problem roses, and three rows (Party, Terrain mindset, Turnaround), with no closing note."
+      },
+      {
+        "name": "dialog",
+        "value": "0 30px 70px -30px rgba(0,0,0,0.55)",
+        "purpose": "A modal dialog over the scrim, with an ink border."
       },
       {
         "name": "figure",
@@ -181,6 +191,11 @@
         "name": "rose-cell",
         "value": "fill 180ms",
         "purpose": "Rose cells recolour as the pickers change."
+      },
+      {
+        "name": "dialog-rise",
+        "value": "220ms, 10px up with fade",
+        "purpose": "A modal dialog opening."
       },
       {
         "name": "reduced-motion",
@@ -248,7 +263,7 @@
       "name": "Section Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "Numbered disclosure; open state takes an ink border, lift and the lime count chip.",
+      "description": "Numbered disclosure; open state takes an ink border, lift, and the lime count chip.",
       "html": "<div class=\"ds-section ds-open\"><div class=\"ds-sec-head\"><span class=\"ds-no\">2.0</span><span class=\"ds-sec-title\">Anticipate the hazard</span><span class=\"ds-count\">3 of 5</span></div><div class=\"ds-rule\">Read the local avalanche advisory.</div></div>",
       "css": ".ds-section{background:#fff;border:1px solid #d9dcdb;border-radius:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#1c1f22;transition:border-color 150ms,box-shadow 200ms}.ds-open{border-color:#1c1f22;box-shadow:0 10px 28px -18px rgba(28,31,34,0.45)}.ds-sec-head{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:16px 18px}.ds-no{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:#5c6267}.ds-sec-title{font-weight:700;font-size:17px}.ds-count{padding:3px 8px;border-radius:3px;background:#d6f25c;font-size:12px;font-weight:700}.ds-rule{padding:10px 20px 10px 72px;background:#f6f7f6;border-top:1px solid #e8eae9;font-size:13px;color:#454b50}"
     },
@@ -256,16 +271,39 @@
       "name": "Overview Card",
       "kind": "card",
       "refersTo": "overview-card",
-      "description": "Graphite read-only trip summary with punched hole, segmented progress and ruled rows.",
+      "description": "Graphite read-only trip summary with punched hole, segmented progress, and ruled rows.",
       "html": "<section class=\"ds-ov\"><span class=\"ds-hole\"></span><h2>Current Creek</h2><p class=\"ds-meta\"><span class=\"ds-mono\">Sheet 014</span> · Berthoud Pass</p><div class=\"ds-bar\"><i class=\"d\"></i><i class=\"d\"></i><i class=\"c\"></i><i></i><i></i></div><dl><div><dt>Party</dt><dd>4 members</dd></div><div><dt>Turnaround</dt><dd class=\"e\">Not set</dd></div></dl></section>",
       "css": ".ds-ov{position:relative;width:300px;padding:20px 20px 16px;border-radius:6px;background:#1c1f22;color:#f4f4f1;box-shadow:0 18px 40px -28px rgba(0,0,0,0.6);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-hole{position:absolute;top:16px;right:18px;width:11px;height:11px;border-radius:50%;background:#f1f2f1}.ds-ov h2{margin:0;font-size:18px;color:#fff}.ds-meta{margin:4px 0 0;font-size:13px;color:#a9afb3}.ds-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#f4f4f1}.ds-bar{display:flex;gap:3px;margin-top:16px}.ds-bar i{flex:1;height:6px;background:#363a3e}.ds-bar i.d{background:#d6f25c}.ds-bar i.c{background:#f4f4f1}.ds-ov dl{margin:14px 0 0}.ds-ov dl div{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #363a3e;font-size:13px}.ds-ov dt{color:#a9afb3}.ds-ov dd{margin:0;font-weight:700}.ds-ov dd.e{font-weight:400;color:#a9afb3}"
     },
     {
+      "name": "Rose Picker Band Chips",
+      "kind": "custom",
+      "description": "Under the rose picker: ALP / NTL / BTL chips toggle a whole ring; Clear link and a muted text summary follow.",
+      "html": "<div class=\"ds-bands\"><button class=\"ds-band\" aria-pressed=\"true\"><i style=\"background:#fff\"></i>ALP</button><button class=\"ds-band\"><i style=\"background:#eceeee\"></i>NTL</button><button class=\"ds-band\"><i style=\"background:#d7dbdc\"></i>BTL</button><button class=\"ds-linkbtn\">Clear</button></div><p class=\"ds-rsum\">Above treeline: N, NE. Near treeline: NE.</p>",
+      "css": ".ds-bands{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}.ds-band{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid #8c9295;border-radius:2px;background:#fff;color:#1c1f22;font:700 12px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;cursor:pointer;transition:background-color 120ms,color 120ms}.ds-band:hover{border-color:#1c1f22}.ds-band:focus-visible{outline:2px solid #1c1f22;outline-offset:2px}.ds-band i{width:10px;height:10px;border:1px solid #1c1f22}.ds-band[aria-pressed=true]{background:#1c1f22;border-color:#1c1f22;color:#fff}.ds-band[aria-pressed=true] i{border-color:#fff}.ds-linkbtn{margin-left:6px;padding:0;border:0;background:none;color:#1c1f22;font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;text-decoration:underline;text-decoration-color:#8c9295;text-underline-offset:3px;cursor:pointer}.ds-linkbtn:hover{text-decoration-color:#1c1f22}.ds-rsum{max-width:212px;margin:6px 0 0;font:12px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#5c6267}"
+    },
+    {
       "name": "Compass Picker",
       "kind": "custom",
-      "description": "3x3 aspect chips laid out as on a map; pressed chips go graphite.",
+      "description": "3x3 aspect chips laid out as on a map for snow-test aspect in Ride; pressed chips go graphite.",
       "html": "<div class=\"ds-compass\"><button class=\"ds-chip\">NW</button><button class=\"ds-chip\" aria-pressed=\"true\">N</button><button class=\"ds-chip\" aria-pressed=\"true\">NE</button><button class=\"ds-chip\">W</button><span class=\"ds-hub\"></span><button class=\"ds-chip\" aria-pressed=\"true\">E</button><button class=\"ds-chip\">SW</button><button class=\"ds-chip\">S</button><button class=\"ds-chip\">SE</button></div>",
       "css": ".ds-compass{display:grid;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,30px);gap:3px}.ds-chip{display:grid;place-items:center;padding:0;border:1px solid #8c9295;border-radius:2px;background:#fff;color:#1c1f22;font:700 12px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;cursor:pointer;transition:background-color 120ms,color 120ms}.ds-chip:hover{border-color:#1c1f22}.ds-chip[aria-pressed=true]{background:#1c1f22;border-color:#1c1f22;color:#fff}.ds-chip:focus-visible{outline:2px solid #1c1f22;outline-offset:2px}.ds-hub{display:grid;place-items:center}.ds-hub::after{content:'';width:5px;height:5px;border-radius:50%;background:#1c1f22}"
+    },
+    {
+      "name": "Inline Source Link",
+      "kind": "custom",
+      "refersTo": "source-link",
+      "description": "Section-rule sentence with source links read inline; bold ink, field-stroke underline that darkens on hover, external icon.",
+      "html": "<p class=\"ds-srule\">See what expert forecasters are saying at <a class=\"ds-src\" href=\"#\">avalanche.org<svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4\"/></svg></a> or <a class=\"ds-src\" href=\"#\">avalanche.ca<svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4\"/></svg></a>.</p>",
+      "css": ".ds-srule{margin:0;padding:10px 20px;background:#f6f7f6;border-top:1px solid #e8eae9;border-bottom:1px solid #e8eae9;font:13px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#454b50}.ds-src{display:inline-flex;align-items:center;gap:3px;color:#1c1f22;font-weight:700;text-decoration:underline;text-decoration-color:#8c9295;text-decoration-thickness:1px;text-underline-offset:3px;transition:text-decoration-color 150ms cubic-bezier(0.16,1,0.3,1)}.ds-src svg{color:#5c6267}.ds-src:hover{text-decoration-color:#1c1f22}.ds-src:focus-visible{outline:2px solid #1c1f22;outline-offset:2px}"
+    },
+    {
+      "name": "Dialog",
+      "kind": "card",
+      "refersTo": "dialog",
+      "description": "Native modal: ink border, 6px radius, green-check title, scrolling body, well-tinted foot with Close and the primary action.",
+      "html": "<div class=\"ds-dlg\"><div class=\"ds-dh\"><div><h2><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>Plan signed off</h2><p>Copy the essentials into your field book.</p></div></div><div class=\"ds-db\">Departure check and the Stay aware loop.</div><div class=\"ds-df\"><span>These stay on the Ride tab under Field reminders.</span><span><button class=\"ds-q\">Close</button><button class=\"ds-p\">Go to Ride</button></span></div></div>",
+      "css": ".ds-dlg{max-width:560px;border:1px solid #1c1f22;border-radius:6px;background:#fff;color:#1c1f22;box-shadow:0 30px 70px -30px rgba(0,0,0,0.55);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;animation:ds-rise 220ms cubic-bezier(0.16,1,0.3,1)}@keyframes ds-rise{from{opacity:0;transform:translateY(10px)}}.ds-dh{padding:18px 20px 14px;border-bottom:1px solid #e8eae9}.ds-dh h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:18px}.ds-dh h2 svg{color:#3d6a12}.ds-dh p,.ds-df>span:first-child{margin:0;font-size:13px;color:#5c6267}.ds-db{padding:20px;max-height:200px;overflow-y:auto}.ds-df{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding:12px 20px;border-top:1px solid #e8eae9;background:#f6f7f6}.ds-df button{height:36px;padding:0 14px;border-radius:3px;font:700 13px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;cursor:pointer;margin-left:8px}.ds-q{border:1px solid #8c9295;background:#fff;color:#1c1f22}.ds-q:hover{border-color:#1c1f22}.ds-p{border:1px solid transparent;background:#1c1f22;color:#fff}.ds-p:hover{background:#33383c}.ds-df button:focus-visible{outline:2px solid #1c1f22;outline-offset:2px}"
     },
     {
       "name": "Status Marks",
@@ -281,18 +319,26 @@
       "description": "Entry type tag; flag variant for red flags.",
       "html": "<span class=\"ds-badge\">Extended column test</span> <span class=\"ds-badge ds-flag\">Red flag</span>",
       "css": ".ds-badge{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:2px;background:#f6f7f6;box-shadow:inset 0 0 0 1px #d9dcdb;font:700 12px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#1c1f22}.ds-flag{background:#fde7e2;box-shadow:inset 0 0 0 1px #e3a897;color:#8c2b17}"
+    },
+    {
+      "name": "Snow Profile Plot",
+      "kind": "custom",
+      "description": "Layer bars by height and hand hardness; the figure is also the editor. Selected layer fills graphite, the layer of concern is hatched.",
+      "html": "<svg class=\"ds-sp\" width=\"260\" height=\"150\" viewBox=\"0 0 260 150\" role=\"img\" aria-label=\"Snow profile example\"><defs><pattern id=\"ds-sp-hatch\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect width=\"6\" height=\"6\" fill=\"#eceeee\"/><path d=\"M0 0v6\" stroke=\"#1c1f22\" stroke-width=\"1.4\"/></pattern></defs><path class=\"ds-sp-grid\" d=\"M30.5 50.5H180M30.5 90.5H180M80.5 10V130M130.5 10V130\"/><rect class=\"ds-sp-bar\" x=\"150.5\" y=\"10.5\" width=\"30\" height=\"30\"/><rect class=\"ds-sp-bar ds-sp-on\" x=\"90.5\" y=\"40.5\" width=\"90\" height=\"40\"/><rect class=\"ds-sp-bar\" x=\"140.5\" y=\"80.5\" width=\"40\" height=\"12\" style=\"fill:url(#ds-sp-hatch)\"/><rect class=\"ds-sp-bar\" x=\"110.5\" y=\"92.5\" width=\"70\" height=\"38\"/><rect class=\"ds-sp-frame\" x=\"30.5\" y=\"10.5\" width=\"150\" height=\"120\"/><path class=\"ds-sp-ground\" d=\"M30 130H181\"/><rect class=\"ds-sp-handle\" x=\"86\" y=\"56\" width=\"9\" height=\"9\"/><text class=\"ds-sp-tick\" x=\"24\" y=\"18\" text-anchor=\"end\">60</text><text class=\"ds-sp-tick\" x=\"24\" y=\"74\" text-anchor=\"end\">30</text><text class=\"ds-sp-tick ds-sp-zero\" x=\"24\" y=\"134\" text-anchor=\"end\">0</text><text class=\"ds-sp-tick\" x=\"80\" y=\"146\" text-anchor=\"middle\">P</text><text class=\"ds-sp-tick\" x=\"130\" y=\"146\" text-anchor=\"middle\">1F</text><text class=\"ds-sp-code ds-sp-code-on\" x=\"102\" y=\"64\">1F</text><path class=\"ds-sp-leader\" d=\"M181 60h14\"/><text class=\"ds-sp-code\" x=\"200\" y=\"64\">RGwp 0.5</text></svg>",
+      "css": ".ds-sp { display: block; } .ds-sp-grid { fill: none; stroke: var(--line-soft, #e8eae9); } .ds-sp-bar { fill: #d7dbdc; stroke: var(--ink, #1c1f22); } .ds-sp-on { fill: var(--ink, #1c1f22); } .ds-sp-frame { fill: none; stroke: var(--ink, #1c1f22); } .ds-sp-ground { fill: none; stroke: var(--ink, #1c1f22); stroke-width: 2px; } .ds-sp-handle { fill: #fff; stroke: var(--ink, #1c1f22); stroke-width: 1.5px; } .ds-sp-leader { fill: none; stroke: var(--field, #8c9295); } .ds-sp-tick { font: 500 11px var(--mono, ui-monospace, Menlo, monospace); fill: var(--ink-3, #5c6267); } .ds-sp-zero { font-weight: 700; fill: var(--ink, #1c1f22); } .ds-sp-code { font: 600 11px var(--mono, ui-monospace, Menlo, monospace); fill: var(--ink, #1c1f22); } .ds-sp-code-on { fill: #fff; }"
     }
   ],
   "narrative": {
     "northStar": "The Trip Spec Sheet",
-    "overview": "Every trip reads like a technical spec sheet drawn with a Swiss topographic sheet's rigor. The ground is cool stone, the work happens in self-contained white cards with hairline borders, and one graphite overview card summarizes the trip in the margin the way a sheet's legend does. The chrome (top bar, overview card, landing close) is graphite; the paper is white; a single signal lime marks what is done, current or ready to start.\n\nDensity is that of a working document, not a dashboard: 14px body, tabular figures everywhere, numbered sections (1.0 to 5.0), record codes (OBS-01, TEST-01, NOTE-01) and sheet numbers set in monospace. The map-sheet vocabulary arrives through the aspect-elevation rose, the 3x3 compass picker and the section numbering, not through decoration. The system rejects the generic SaaS sidebar-and-cards look and the endless scrolling form: work is broken into cards you open one at a time while the overview fills in.",
+    "overview": "Every trip reads like a technical spec sheet drawn with a Swiss topographic sheet's rigor. The ground is cool stone, the work happens in self-contained white cards with hairline borders, and one graphite overview card summarizes the trip in the margin the way a sheet's legend does. The chrome (top bar, overview card, landing close) is graphite; the paper is white; a single signal lime marks what is done, current, or ready to start.\n\nDensity is that of a working document, not a dashboard: 14px body, tabular figures everywhere, numbered sections (1.0 to 5.0), record codes (OBS-01, TEST-01, PIT-01, NOTE-01) and sheet numbers set in monospace. The map-sheet vocabulary arrives through the aspect-elevation rose (which is also the picker), the 3x3 compass picker for snow-test aspect, and the section numbering, not through decoration. The system rejects the generic SaaS sidebar-and-cards look and the endless scrolling form: work is broken into cards you open one at a time while the overview fills in.",
     "keyCharacteristics": [
       "Cool stone ground, white hairline cards, graphite chrome, one lime accent.",
       "System UI sans for everything; monospace only for record codes and measurements.",
       "Tabular numerals globally.",
-      "Flat surfaces; shadow appears only on the open section card and the graphite overview card.",
+      "Flat surfaces; shadow appears only on the open section card, the graphite overview card, and a modal dialog.",
       "Shape carries status (square, dot, diamond); colour reinforces it.",
-      "The aspect-elevation rose is the signature graphic and redraws live from the pickers."
+      "The aspect-elevation rose is the signature graphic. In Plan it is the picker itself, and the overview copy redraws live from it.",
+      "The snow profile plot follows the same idea in Ride: the figure is the editor."
     ],
     "rules": [
       {
@@ -302,12 +348,12 @@
       },
       {
         "name": "The Separate Palettes Rule",
-        "body": "Phase marks stay outside the avalanche-problem palette: Ride is a graphite dot and Debriefed a **Debriefed Grey** (`debriefed-grey`) diamond, never sky, sand or rose.",
+        "body": "Phase marks stay outside the avalanche-problem palette: Ride is a graphite dot and Debriefed a **Debriefed Grey** (`debriefed-grey`) diamond, never sky, sand, or rose.",
         "section": "colors"
       },
       {
         "name": "The Mono Means Measured Rule",
-        "body": "Monospace is only for record codes and measurements. Never set prose, labels or headings in mono.",
+        "body": "Monospace is only for record codes and measurements. Never set prose, labels, or headings in mono.",
         "section": "typography"
       },
       {
@@ -317,24 +363,26 @@
       },
       {
         "name": "The Lift Means Focus Rule",
-        "body": "Only the open section and the overview card lift off the page in the app. Closed cards, inputs and rows stay flat.",
+        "body": "Only the open section, the overview card, and a modal dialog lift off the page in the app. Closed cards, inputs, and rows stay flat.",
         "section": "elevation"
       }
     ],
     "dos": [
       "**Do** keep lime to its five roles: progress done segments, the open in-progress section's count chip, the Plan status mark, the primary CTA, and the active top-bar underline and wordmark dot.",
-      "**Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.",
+      "**Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.",
       "**Do** group items inside a card as hairline-divided rows under a 1px graphite rule.",
       "**Do** carry status with shape first (square, dot, diamond) and colour second.",
-      "**Do** keep the overview card graphite, read-only and beside the work, filling in as sections complete.",
-      "**Do** keep figures tabular."
+      "**Do** keep the overview card graphite, read-only, and beside the work, filling in as sections complete.",
+      "**Do** keep figures tabular.",
+      "**Do** put source links inline in the sentence that needs them, in the one link grammar, with the external icon.",
+      "Do mark a snow profile's layer of concern with hatch, and show selection in the plot with a graphite fill."
     ],
     "donts": [
-      "**Don't** use coloured side stripes on cards, rows, callouts or entries.",
+      "**Don't** use coloured side stripes on cards, rows, callouts, or entries.",
       "**Don't** nest bordered cards inside cards.",
       "**Don't** give phase marks a colour from the avalanche-problem palette (sky, sand, rose).",
-      "**Don't** add shadows to closed cards, rows or inputs; lift is reserved for the open section and the overview card.",
-      "**Don't** use monospace for prose, labels or headings."
+      "**Don't** add shadows to closed cards, rows, or inputs; lift is reserved for the open section, the overview card, and a modal dialog.",
+      "**Don't** use monospace for prose, labels, or headings."
     ]
   }
 }
