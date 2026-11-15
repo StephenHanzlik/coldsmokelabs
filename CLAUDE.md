@@ -240,6 +240,21 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   browser-stored areas. Terra Draw can't dash a polygon outline, so the hook
   sets the dashes on Terra Draw's own outline layer (`areas-polygon-outline`).
   A Terra Draw upgrade that renames that layer turns the edges solid.
+- **Plan can draw the planned route by hand** instead of adding a file (only
+  Plan; the map lab has the same Line tool). `RoutePrompt` offers "Draw it on
+  the map"; `useDrawLine` (`frontend/src/map/useDrawLine.ts`) draws and
+  reshapes it, and `useTripRoutes.saveDrawn` saves it to `trip_routes` like
+  an import, with terrain elevations filled in. The line keeps its points as
+  drawn in `properties.drawn_points` (`frontend/src/api/drawnRoute.ts`), since
+  the saved line is densified to 20 m; that property is what makes a route
+  reshapeable, and imported files never carry it. Terra Draw never draws the
+  finished line, only its points while reshaping: `useRouteLayers` does, so
+  it looks exactly like an imported plan. Two Terra Draw gotchas: feature ids
+  must be UUIDs (anything else is dropped without an error), and midpoints
+  only drag with `midpoints: { draggable: true }` (plain `true` inserts on a
+  click, and a drag pans the map). A trip map with nothing on it opens on
+  `DEFAULT_CENTER` at `DEFAULT_ZOOM` 13 (`frontend/src/map/PickMap.tsx`); the
+  trip's state and region are meant to choose the spot later.
 - **One route prompt, one rule.** `RoutePrompt` (the boxed invite above the
   map) asks for the routes a phase expects that the trip lacks: Plan expects
   the planned route; Ride (inside the Where field, above its map) and Debrief

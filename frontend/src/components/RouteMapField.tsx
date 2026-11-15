@@ -1,5 +1,6 @@
-import { ChangeEvent, useMemo, useRef, useState } from 'react'
-import { FT_PER_M, ROUTE_FILE_ACCEPT, routeProfile, routeStats } from '../api/routeFile'
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { FT_PER_M, ROUTE_FILE_ACCEPT, routeProfile, routeStats, routeToGpx } from '../api/routeFile'
+import { isDrawnRoute } from '../api/drawnRoute'
 import type { ElevationLookup, MapArea, RouteGeoJSON, RouteKind, RouteLineFeature, TripRoute } from '../api/types'
 import { ROUTE_LABEL, TripRoutes, missingRoutes } from '../api/useTripRoutes'
 import RouteProfile from './RouteProfile'
@@ -16,8 +17,10 @@ import { TERRAIN_SOURCE } from '../map/terrainElevation'
 // row to replace or remove it. Files are saved as soon as they're picked,
 // apart from the rest of the form (useTripRoutes, which also fills in a
 // line's missing elevations from the terrain tiles). Plan also draws its
-// slopes to avoid and its turnaround here; while one of its map tools is on,
-// a bar above the map says what a click does. With `planToggle` (Debrief), a
+// slopes to avoid and its turnaround here, and can draw the planned route
+// itself instead of adding a file (saved the same way, and reshaped later
+// here); while one of its map tools is on, a bar above the map says what a
+// click does. With `planToggle` (Debrief), a
 // Plan toggle on the map hides everything planned (the route, slopes to
 // avoid, and turnaround), leaving the recorded track and the field record.
 
@@ -31,6 +34,8 @@ const TOOL_HINT: Record<Exclude<MapTool, 'off'>, string> = {
   draw: 'Click the map to add corners around the slope. Click the first corner, or press Enter, to close it.',
   edit: 'Click an area, then drag it, a corner, or the dot between two corners. Right-click a corner to remove it.',
   turnaround: 'Click the map where you’ll turn around.',
+  line: 'Click the map to add points along your route. Double-click, or press Enter, to finish.',
+  'line-edit': 'Drag a point, or the dot between two points (which adds one). Right-click a point to remove it.',
 }
 
 export default function RouteMapField({
@@ -61,8 +66,22 @@ export default function RouteMapField({
   const hasPlan = !!(planned || areas.length || turnaround)
   const tool = edit?.tool ?? 'off'
   // Whether there's a map at all doesn't depend on the toggle, so the toggle
-  // can't hide itself.
-  const hasMap = !!(planned || recorded || pins.length || areas.length || turnaround || tool !== 'off')
+  // can't hide itself. A route just drawn stays up while it saves.
+  const hasMap = !!(
+    planned ||
+    recorded ||
+    pins.length ||
+    areas.length ||
+    turnaround ||
+    tool !== 'off' ||
+    (routes.busy === 'planned' && edit?.onLine)
+  )
+  // Plan can draw the planned route on the map instead of adding a file.
+  const onDraw = edit?.onLine ? () => edit.setTool('line') : undefined
+  // Not while it's being drawn or saved, though.
+  const missing = missingRoutes(routes, expects).filter(
+    (k) => !(k === 'planned' && (tool === 'line' || routes.busy === 'planned')),
+  )
   const planShown = !planToggle || showPlan
   const layers = {
     planned: planShown ? (planned?.geojson ?? null) : null,
@@ -94,29 +113,44 @@ export default function RouteMapField({
 
   return (
     <div className="route-map">
-      <RoutePrompt missing={missingRoutes(routes, expects)} routes={routes} />
+      <RoutePrompt missing={missing} routes={routes} onDraw={onDraw} />
 
       {hasMap && (
         <figure className="route-figure" id={id}>
-          {tool !== 'off' && (
-            <div className="map-tool-bar" role="status">
-              <span>{TOOL_HINT[tool]}</span>
-              <button type="button" className="link-btn" onClick={() => edit?.setTool('off')}>
-                {tool === 'edit' ? 'Done' : 'Cancel'}
-              </button>
-            </div>
-          )}
-          <TripMap layers={layers} label="Trip map" edit={edit} toggles={toggles} />
+          <TripMap
+            layers={layers}
+            label="Trip map"
+            edit={edit}
+            toggles={toggles}
+            bar={(line) =>
+              tool !== 'off' && (
+                <div className="map-tool-bar" role="status">
+                  <span>{TOOL_HINT[tool]}</span>
+                  <span className="map-tool-links">
+                    {tool === 'line' && (
+                      <button type="button" className="link-btn" onClick={line.undo} disabled={!line.canUndo}>
+                        Undo point
+                      </button>
+                    )}
+                    <button type="button" className="link-btn" onClick={() => edit?.setTool('off')}>
+                      {tool === 'edit' || tool === 'line-edit' ? 'Done' : 'Cancel'}
+                    </button>
+                  </span>
+                </div>
+              )
+            }
+          />
           {hasLegend && <TripMapLegend layers={layers} />}
           {main && (
             <RouteDetails
               geojson={main.geojson}
               overlay={recorded && planShown ? planned?.geojson : null}
               lookup={main.elevation_lookup}
+              drawn={!recorded && isDrawnRoute(main)}
             />
           )}
           {files.map((r) => (
-            <RouteFileRow key={r.kind} route={r} routes={routes} />
+            <RouteFileRow key={r.kind} route={r} routes={routes} edit={edit} />
           ))}
         </figure>
       )}
@@ -139,10 +173,16 @@ function PlanIcon() {
   )
 }
 
-/** One route file, small and below the map: its name, Replace, and Remove. */
-export function RouteFileRow({ route, routes }: { route: TripRoute; routes: TripRoutes }) {
+/**
+ * One route file, small and below the map: its name, Replace, and Remove. A
+ * route drawn on Plan's map can also be reshaped there and downloaded as GPX.
+ */
+export function RouteFileRow({ route, routes, edit }: { route: TripRoute; routes: TripRoutes; edit?: TripMapEdit }) {
   const input = useRef<HTMLInputElement>(null)
   const kind: RouteKind = route.kind ?? 'planned'
+  const drawn = isDrawnRoute(route)
+  const reshaping = edit?.tool === 'line-edit'
+  const gpx = useGpxUrl(drawn ? route : null)
 
   function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -157,14 +197,33 @@ export function RouteFileRow({ route, routes }: { route: TripRoute; routes: Trip
       <span className="route-file" title={route.file_name}>
         {route.file_name}
       </span>
+      {/* Reshaping saves after each change, so Done stays put while it does. */}
+      {drawn && edit?.onLine && (
+        <button type="button" className="link-btn" onClick={() => edit.setTool(reshaping ? 'off' : 'line-edit')}>
+          {reshaping ? 'Done reshaping' : 'Reshape'}
+        </button>
+      )}
       {routes.busy === kind ? (
         <span>Saving…</span>
       ) : (
         <>
+          {gpx && (
+            <a className="link-btn" href={gpx} download="planned-route.gpx">
+              GPX
+            </a>
+          )}
           <button type="button" className="link-btn" onClick={() => input.current?.click()} disabled={routes.busy !== null}>
             Replace
           </button>
-          <button type="button" className="link-btn" onClick={() => routes.remove(kind)} disabled={routes.busy !== null}>
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => {
+              if (reshaping) edit?.setTool('off')
+              routes.remove(kind)
+            }}
+            disabled={routes.busy !== null}
+          >
             Remove
           </button>
         </>
@@ -173,15 +232,30 @@ export function RouteFileRow({ route, routes }: { route: TripRoute; routes: Trip
   )
 }
 
+/** A download link's address for a route as GPX, for a phone or watch. */
+function useGpxUrl(route: TripRoute | null): string | null {
+  const url = useMemo(
+    () => (route ? URL.createObjectURL(new Blob([routeToGpx(route.geojson, route.file_name)], { type: 'application/gpx+xml' })) : null),
+    [route],
+  )
+  useEffect(() => () => {
+    if (url) URL.revokeObjectURL(url)
+  }, [url])
+  return url
+}
+
 /** A route's elevation profile and its distance, climb, and high point. */
 export function RouteDetails({
   geojson,
   overlay,
   lookup = null,
+  drawn = false,
 }: {
   geojson: RouteGeoJSON
   overlay?: RouteGeoJSON | null
   lookup?: ElevationLookup | null
+  /** A line drawn on the map rather than read from a file. */
+  drawn?: boolean
 }) {
   const stats = useMemo(() => routeStats(geojson), [geojson])
   const points = useMemo(() => routeProfile(geojson), [geojson])
@@ -217,7 +291,11 @@ export function RouteDetails({
           <dd>{stats.highM !== null ? `${fmtFt(stats.highM)} ft` : '—'}</dd>
         </div>
       </dl>
-      {fromTerrain && <p className="route-source">Elevations from terrain data. The file didn’t include them.</p>}
+      {fromTerrain && (
+        <p className="route-source">
+          {drawn ? 'Elevations from terrain data.' : 'Elevations from terrain data. The file didn’t include them.'}
+        </p>
+      )}
     </>
   )
 }

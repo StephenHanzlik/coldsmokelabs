@@ -7,6 +7,10 @@ import { maplibregl } from './maplibre'
 
 // Roughly Berthoud Pass, CO: solid NWS coverage, backcountry-relevant.
 export const DEFAULT_CENTER: [number, number] = [-105.7756, 39.7975] // [lon, lat]
+// How close a trip map with nothing on it opens: a few miles across, close
+// enough to read the contours and start drawing. The trip's state and region
+// will pick the spot instead, eventually.
+export const DEFAULT_ZOOM = 13
 
 export interface LatLon {
   lat: number

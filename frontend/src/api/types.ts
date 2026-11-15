@@ -37,7 +37,14 @@ export interface RouteLineFeature {
   // coordTimes: ISO timestamps lined up with coordinates, for recorded tracks.
   // elevation_source: 'terrain' when the file had no elevations and they were
   // filled in from the terrain tiles (src/map/terrainElevation.ts).
-  properties: { name?: string; coordTimes?: (string | null)[]; elevation_source?: string }
+  // drawn_points: the points of a route drawn on the map, [lon, lat], kept to
+  // reshape it (src/api/drawnRoute.ts).
+  properties: {
+    name?: string
+    coordTimes?: (string | null)[]
+    elevation_source?: string
+    drawn_points?: [number, number][]
+  }
   geometry: { type: 'LineString'; coordinates: RoutePosition[] }
 }
 
