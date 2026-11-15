@@ -23,8 +23,8 @@ export type TopoView =
   | { center: [number, number]; zoom: number } // [lon, lat]
   | { bounds: LngLatBoundsLike }
 
-/** Fitting bounds: clear of the slope toggle and key, zoom buttons, and attribution. */
-export const FIT = { padding: { top: 72, right: 52, bottom: 44, left: 28 }, maxZoom: 15 }
+/** Fitting bounds: clear of the toggles, zoom buttons, and attribution (embedded maps show no slope key). */
+export const FIT = { padding: { top: 56, right: 52, bottom: 44, left: 28 }, maxZoom: 15 }
 
 function showSlope(map: MapLibreMap, on: boolean) {
   map.setLayoutProperty(SLOPE_LAYER, 'visibility', on ? 'visible' : 'none')
@@ -93,6 +93,7 @@ export default function TopoMap({
   className = '',
   style,
   lab: labProp,
+  slopeKey = 'full-screen',
 }: {
   /** Where the map opens. Read once; move the map through `onReady`'s map after that. */
   view: TopoView
@@ -105,6 +106,11 @@ export default function TopoMap({
   style?: CSSProperties
   /** Base map and layers (the Weather page's map lab); other pages get the defaults. */
   lab?: Partial<MapLab>
+  /**
+   * When the slope key shows, with shading on: 'always' (the Weather page), or
+   * only in full screen (embedded maps, where it would crowd a small box).
+   */
+  slopeKey?: 'always' | 'full-screen'
 }) {
   const lab: MapLab = { ...DEFAULT_LAB, ...labProp }
   const labRef = useRef(lab)
@@ -293,7 +299,9 @@ export default function TopoMap({
           </button>
         </div>
         {is3d && <p className="topo-hint">Right-drag or Ctrl-drag to turn and tilt</p>}
-        {slopeOn && (
+        {/* The zoom-in hint shows on every map, so shading that hasn't
+            appeared yet doesn't look broken; the bands follow slopeKey. */}
+        {slopeOn && (tooFar || slopeKey === 'always' || full) && (
           <div className="topo-slope-key">
             {tooFar ? (
               <p>Zoom in to see slope angles</p>
