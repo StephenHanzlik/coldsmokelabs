@@ -1,4 +1,4 @@
-.PHONY: up down build sqlc test logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-test
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-mock dev-test
 
 DEV_DATABASE_URL := postgres://companion:companion@localhost:5432/companion?sslmode=disable
 
@@ -33,6 +33,17 @@ test:
 logs:
 	docker compose logs -f
 
+# The frontend on the in-browser mock API (sample trips, Community reports,
+# and routes) at http://localhost:5174, with no backend. `make up` starts it
+# too; this (re)starts just it. -V refreshes its node_modules from the image,
+# which a branch with different dependencies needs.
+mock:
+	docker compose up -d --build -V --no-deps frontend-mock
+	@echo "Mock frontend: http://localhost:5174"
+
+mock-logs:
+	docker compose logs -f frontend-mock
+
 ## --- Native inner loop: Postgres in Docker, backend/frontend run locally ---
 ## Requires: colima running, and go/node/sqlc installed locally (brew).
 
@@ -50,6 +61,10 @@ dev-backend:
 
 dev-frontend:
 	cd frontend && npm install && VITE_API_URL=http://localhost:8080 npm run dev
+
+# Mock mode natively, on 5174 so it doesn't clash with the Docker frontend.
+dev-mock:
+	cd frontend && npm install && npm run dev:mock -- --port 5174
 
 # Runs go test directly against a local Go toolchain. Still needs Docker
 # (via colima) since testcontainers-go spins up its own Postgres container.

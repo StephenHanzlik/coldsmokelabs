@@ -34,18 +34,27 @@ colima start   # once per reboot / after `colima stop`
 Go/Node/sqlc needed beyond Colima itself):
 
 ```sh
-make up      # builds and starts postgres, migrate, seed, backend, frontend
+make up      # builds and starts postgres, migrate, seed, backend, frontend, frontend-mock
 ```
 
 - Backend: http://localhost:8080 (health check: `GET /healthz`)
-- Frontend: http://localhost:5173
+- Frontend: http://localhost:5173 (against the real backend)
+- Mock frontend: http://localhost:5174 (the in-browser mock API: sample trips,
+  Community reports, and routes; no backend needed, data kept in the browser)
 - Postgres: localhost:5432 (user/pass/db: `companion`/`companion`/`companion`)
 
 ```sh
 make down    # stop and remove containers + the postgres volume
 make test    # run backend integration tests in a container (spins up its own Postgres)
 make sqlc    # regenerate internal/db/ from db/queries/*.sql + db/schema.sql, via Docker
+make mock    # (re)start just the mock frontend on :5174; make mock-logs to follow it
 ```
+
+Both frontends hot-reload: Vite polls the bind-mounted source, since Colima
+sends no file events. After switching to a branch with different frontend
+dependencies, refresh their `node_modules` with
+`docker compose up -d --build -V --no-deps frontend frontend-mock`
+(`make mock` does this for the mock frontend).
 
 **2. Native inner loop** (fast rebuilds/hot reload — Postgres stays in Docker,
 backend/frontend run directly on the host):
@@ -55,7 +64,7 @@ make dev-db        # postgres + migrate + seed only, detached
 make dev-sqlc       # regenerate internal/db/ locally (needs `sqlc` installed)
 make dev-backend    # go run ./cmd/server against localhost:5432, with live recompiles
 make dev-frontend   # npm run dev — Vite HMR
-cd frontend && npm run dev:mock   # frontend only, sample trips in the browser, no backend needed
+make dev-mock       # frontend only on :5174, sample trips in the browser, no backend needed
 make dev-test       # go test ./... locally (still needs Colima running for testcontainers)
 make dev-db-down    # tear down the dev Postgres
 ```
