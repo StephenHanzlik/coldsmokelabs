@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { MapArea, RouteGeoJSON } from '../api/types'
-import TopoMap, { FIT, FIT_PINS } from '../map/TopoMap'
+import TopoMap, { FIT, FIT_PINS, MapToggle } from '../map/TopoMap'
 import { DEFAULT_CENTER, LatLon, usePickMarker } from '../map/PickMap'
 import { boundsOf, routeParts, useRouteLayers } from '../map/useRouteLayers'
 import { MapPin, useRecordPins } from '../map/useRecordPins'
@@ -43,12 +43,15 @@ export default function TripMap({
   className = 'route-map-box',
   pick,
   edit,
+  toggles,
 }: {
   layers: TripMapLayers
   label: string
   className?: string
   pick?: { point: LatLon | null; onPick: (lat: number, lon: number) => void }
   edit?: TripMapEdit
+  /** Toggles of the phase's own, in the map's row. */
+  toggles?: MapToggle[]
 }) {
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const { planned, recorded, pins } = layers
@@ -126,6 +129,7 @@ export default function TripMap({
       cooperative
       onReady={setMap}
       fit={fit}
+      toggles={toggles}
     />
   )
 }

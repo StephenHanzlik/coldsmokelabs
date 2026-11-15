@@ -4982,9 +4982,44 @@ button.link-pick:hover {
   margin-right: 6px;
 }
 
-/* A map prompt under a field's input. */
-.field > .route-invite {
-  margin-top: 10px;
+/* A quiet prompt to draw or place something on the trip map. */
+.map-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  justify-self: start;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.map-link:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.map-link:disabled {
+  cursor: default;
+  text-decoration: none;
+}
+
+.map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.map-links .map-link {
+  margin-top: 0;
 }
 
 /* A prompt elsewhere brings the map into view with its tool bar below the sticky header. */

@@ -224,12 +224,17 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   map. There's deliberately no separate trip map card, and no "use my
   location". Debrief's Summary always shows the full map (track over plan,
   with the pins); the trip reports show the same pins.
-- **Plan draws on the trip map too.** Section 3.0 prompts for slopes to avoid
-  (red areas, coded AREA-01, AREA-02, ... and named in a list under the
-  field) and a turnaround point (a solid TURN pin labelled with the point
-  and time). Both are stored in the Plan draft (`avoid_map_areas`,
-  `turnaround_at`), so they share its browser-only caveat and show only on
-  Plan's map for now, not Ride's or Debrief's. Areas are drawn with Terra Draw
+- **Plan draws on the trip map too.** Section 3.0 leads with the Route field,
+  where the planned route goes in and the trip map sits. Once the map has
+  something on it, quiet links under "Slopes and areas to avoid" and the
+  turnaround fields jump up to it to draw slopes to avoid (red areas, coded
+  AREA-01, AREA-02, ... and named in a list under that field) and to place
+  the turnaround (a solid TURN pin labelled with the point and time). Both are stored in the Plan draft (`avoid_map_areas`,
+  `turnaround_at`), so they share its browser-only caveat. Debrief's map
+  shows them too, read-only, under a Plan toggle in the map's control row
+  that hides everything planned (route, slopes to avoid, and turnaround) and
+  leaves the recorded track and the field record. Ride's map doesn't show
+  them yet. Areas are drawn with Terra Draw
   through `frontend/src/map/useDrawAreas.ts`, which the caller feeds and
   which reports changes back; the map lab uses the same hook with its own
   browser-stored areas. Terra Draw can't dash a polygon outline, so the hook

@@ -13,6 +13,8 @@ import { RouteSparkline } from '../components/RouteProfile'
 import { formatElapsed, routeElapsedMs, routeProfile, routeStats } from '../api/routeFile'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 import { pinsOf } from '../map/useRecordPins'
+import { loadPlanDraft } from '../api/planStore'
+import type { TurnaroundPin } from '../map/useTurnaroundPin'
 
 const newReflection = (): DecisionReflection => ({
   id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()),
@@ -90,6 +92,15 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   const codeOf = useMemo(() => new Map(record.map((e) => [e.id, e.code])), [record])
   // Ride's placed entries stay on the map under the recorded track.
   const pins = useMemo(() => pinsOf(record), [record])
+  // The plan's slopes to avoid and turnaround, from the Plan draft (kept in
+  // this browser), drawn under the day as it went.
+  const [plan] = useState(() => loadPlanDraft(trip.id).form)
+  const turnaround: TurnaroundPin | null = plan.turnaround_at
+    ? {
+        at: plan.turnaround_at,
+        title: [plan.turnaround_point.trim(), plan.turnaround_time].filter(Boolean).join(' · '),
+      }
+    : null
 
   const edit = <T,>(setter: (v: T) => void) => (v: T) => {
     setter(v)
@@ -207,7 +218,14 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
           <div className="card-body">
             <Field label="How did the day go?" help="— where you went, conditions, how the plan held up" htmlFor={`${ids}-sum`}>
               <textarea id={`${ids}-sum`} className="input" rows={4} value={summary} onChange={(e) => edit(setSummary)(e.target.value)} />
-              <RouteMapField routes={routes} expects={['planned', 'recorded']} pins={pins} />
+              <RouteMapField
+                routes={routes}
+                expects={['planned', 'recorded']}
+                pins={pins}
+                areas={plan.avoid_map_areas}
+                turnaround={turnaround}
+                planToggle
+              />
             </Field>
           </div>
         </Card>

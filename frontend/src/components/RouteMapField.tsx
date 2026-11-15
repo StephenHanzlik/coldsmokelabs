@@ -1,4 +1,4 @@
-import { ChangeEvent, useMemo, useRef } from 'react'
+import { ChangeEvent, useMemo, useRef, useState } from 'react'
 import { FT_PER_M, ROUTE_FILE_ACCEPT, routeProfile, routeStats } from '../api/routeFile'
 import type { ElevationLookup, MapArea, RouteGeoJSON, RouteKind, RouteLineFeature, TripRoute } from '../api/types'
 import { ROUTE_LABEL, TripRoutes, missingRoutes } from '../api/useTripRoutes'
@@ -17,7 +17,9 @@ import { TERRAIN_SOURCE } from '../map/terrainElevation'
 // apart from the rest of the form (useTripRoutes, which also fills in a
 // line's missing elevations from the terrain tiles). Plan also draws its
 // slopes to avoid and its turnaround here; while one of its map tools is on,
-// a bar above the map says what a click does.
+// a bar above the map says what a click does. With `planToggle` (Debrief), a
+// Plan toggle on the map hides everything planned (the route, slopes to
+// avoid, and turnaround), leaving the recorded track and the field record.
 
 const MI = 1609.344
 const fmtFt = (m: number) => (Math.round((m * FT_PER_M) / 10) * 10).toLocaleString('en-US')
@@ -39,6 +41,7 @@ export default function RouteMapField({
   turnaround = null,
   edit,
   id,
+  planToggle = false,
 }: {
   routes: TripRoutes
   // The routes this phase draws and prompts for.
@@ -49,15 +52,32 @@ export default function RouteMapField({
   edit?: TripMapEdit
   /** On the map's box, so a prompt elsewhere on the page can bring it into view. */
   id?: string
+  /** A Plan toggle on the map, to hide the planned route, slopes to avoid, and turnaround. */
+  planToggle?: boolean
 }) {
+  const [showPlan, setShowPlan] = useState(true)
   const planned = expects.includes('planned') || expects.includes('recorded') ? routes.planned : null
   const recorded = expects.includes('recorded') ? routes.recorded : null
-  const layers = { planned: planned?.geojson ?? null, recorded: recorded?.geojson ?? null, pins, areas, turnaround }
+  const hasPlan = !!(planned || areas.length || turnaround)
   const tool = edit?.tool ?? 'off'
-  // A map tool turned on opens the map even with nothing on it yet.
-  const hasMap = !!(layers.planned || layers.recorded || pins.length || areas.length || turnaround || tool !== 'off')
-  const hasLegend = !!((layers.planned && layers.recorded) || pins.length || areas.length || turnaround)
-  const main = recorded ?? planned
+  // Whether there's a map at all doesn't depend on the toggle, so the toggle
+  // can't hide itself.
+  const hasMap = !!(planned || recorded || pins.length || areas.length || turnaround || tool !== 'off')
+  const planShown = !planToggle || showPlan
+  const layers = {
+    planned: planShown ? (planned?.geojson ?? null) : null,
+    recorded: recorded?.geojson ?? null,
+    pins,
+    areas: planShown ? areas : NO_AREAS,
+    turnaround: planShown ? turnaround : null,
+  }
+  const hasLegend = !!((layers.planned && layers.recorded) || pins.length || layers.areas.length || layers.turnaround)
+  const toggles =
+    planToggle && hasPlan
+      ? [{ label: 'Plan', pressed: showPlan, onToggle: () => setShowPlan((v) => !v), icon: <PlanIcon /> }]
+      : undefined
+  // The profile and figures follow the map: the track, or the plan while it's shown.
+  const main = recorded ?? (planShown ? planned : null)
   const files = expects.map((k) => (k === 'planned' ? planned : recorded)).filter((r): r is TripRoute => !!r)
 
   if (routes.status === 'loading') return <p className="help">Loading route map…</p>
@@ -86,9 +106,15 @@ export default function RouteMapField({
               </button>
             </div>
           )}
-          <TripMap layers={layers} label="Trip map" edit={edit} />
+          <TripMap layers={layers} label="Trip map" edit={edit} toggles={toggles} />
           {hasLegend && <TripMapLegend layers={layers} />}
-          {main && <RouteDetails geojson={main.geojson} overlay={recorded ? planned?.geojson : null} lookup={main.elevation_lookup} />}
+          {main && (
+            <RouteDetails
+              geojson={main.geojson}
+              overlay={recorded && planShown ? planned?.geojson : null}
+              lookup={main.elevation_lookup}
+            />
+          )}
           {files.map((r) => (
             <RouteFileRow key={r.kind} route={r} routes={routes} />
           ))}
@@ -101,6 +127,15 @@ export default function RouteMapField({
         </p>
       )}
     </div>
+  )
+}
+
+/** The Plan toggle's icon: a dashed line, as the planned route is drawn under a track. */
+function PlanIcon() {
+  return (
+    <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
+      <path d="M1 10 5 6l3 2 7-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="2.5 2.5" />
+    </svg>
   )
 }
 
