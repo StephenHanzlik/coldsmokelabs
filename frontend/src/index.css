@@ -4291,3 +4291,39 @@ button.link-pick:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* Trip report: the field record, opened from under the route figures. */
+.report-record-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.report-record-none {
+  margin: 0;
+}
+
+.report-entries {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.report-entries .entry {
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.row-report-body .report-entries .entry {
+  border-bottom-color: var(--line);
+}
+
+@media (max-width: 900px) {
+  .report-entries .entry {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 0;
+  }
+}

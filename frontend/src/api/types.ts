@@ -1,3 +1,5 @@
+import type { FieldEntry } from './records'
+
 export type TripStatus = 'planning' | 'active' | 'debriefed'
 
 export interface Trip {
@@ -175,4 +177,7 @@ export interface CommunityTrip {
   excerpt: string
   planned_route: RouteGeoJSON | null
   recorded_route: RouteGeoJSON | null
+  // The observations, snow tests, snow profiles, and field notes the author
+  // shared, coded as on their trip (OBS-01, PIT-01, ...).
+  field_record: FieldEntry[]
 }

@@ -1,13 +1,15 @@
 import { RefObject, useEffect, useMemo, useRef, useState } from 'react'
-import { FT_PER_M, formatElapsed, routeElapsedMs, routeProfile, routeStats } from '../api/routeFile'
+import type { FieldEntry } from '../api/records'
+import { FT_PER_M, formatElapsed, routeElapsedMs, routeStats } from '../api/routeFile'
 import type { TripReport } from '../api/tripReport'
+import FieldEntryRow from './FieldEntryRow'
 import Rose, { problemColor } from './Rose'
 import RouteMap from './RouteMap'
-import RouteProfile from './RouteProfile'
 
 // The body of a trip report: the route map with the problem roses beside it,
-// like a map sheet and its legend, then the route figures, an elevation
-// profile on request, and one short note. Used in an opened Trips table row
+// like a map sheet and its legend, then the route figures, the field records
+// (observations, snow tests, snow profiles, and notes) on request, and one
+// short note. Used in an opened Trips table row
 // and in the Reports view, for your trips and for community trips.
 
 const MI = 1609.344
@@ -67,15 +69,28 @@ function Roses({ report }: { report: TripReport }) {
   )
 }
 
+// "1 snow profile · 1 test · 2 obs · 1 note"
+function recordSummary(record: FieldEntry[]): string {
+  const count = (k: FieldEntry['kind']) => record.filter((e) => e.kind === k).length
+  const parts: [number, string, string][] = [
+    [count('profile'), 'snow profile', 'snow profiles'],
+    [count('test'), 'test', 'tests'],
+    [count('observation'), 'obs', 'obs'],
+    [count('note'), 'note', 'notes'],
+  ]
+  return parts
+    .filter(([n]) => n > 0)
+    .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`)
+    .join(' · ')
+}
+
 export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: string }) {
-  const [showProfile, setShowProfile] = useState(false)
+  const [showRecord, setShowRecord] = useState(false)
   const main = report.recorded ?? report.planned
   const overlay = report.recorded ? report.planned : null
   const stats = useMemo(() => (main ? routeStats(main) : null), [main])
   const planStats = useMemo(() => (report.planned ? routeStats(report.planned) : null), [report.planned])
   const elapsed = useMemo(() => (report.recorded ? routeElapsedMs(report.recorded) : null), [report.recorded])
-  const profile = useMemo(() => (main ? routeProfile(main) : []), [main])
-  const overlayProfile = useMemo(() => (overlay ? routeProfile(overlay) : []), [overlay])
   const short = !!(stats && planStats && overlay && stats.distanceM < planStats.distanceM * 0.85)
 
   return (
@@ -151,13 +166,24 @@ export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: 
         </dl>
       )}
 
-      {profile.length >= 2 && (
-        <div className="report-profile">
-          <button type="button" className="link-btn" aria-expanded={showProfile} onClick={() => setShowProfile((v) => !v)}>
-            {showProfile ? 'Hide elevation profile' : 'Show elevation profile'}
-          </button>
-          {showProfile && <RouteProfile points={profile} overlay={overlayProfile} />}
+      {report.record.length > 0 ? (
+        <div className="report-record">
+          <p className="report-record-toggle">
+            <button type="button" className="link-btn" aria-expanded={showRecord} onClick={() => setShowRecord((v) => !v)}>
+              {showRecord ? 'Hide field records' : 'Show field records'}
+            </button>
+            <span className="help">{recordSummary(report.record)}</span>
+          </p>
+          {showRecord && (
+            <ol className="report-entries">
+              {report.record.map((e) => (
+                <FieldEntryRow key={e.id} e={e} plotHeight={190} />
+              ))}
+            </ol>
+          )}
         </div>
+      ) : (
+        <p className="help report-record-none">No field records yet.</p>
       )}
 
       {report.note && (

@@ -1,4 +1,5 @@
 import type { CommunityTrip, TripStatus } from './types'
+import type { FieldEntry } from './records'
 import { cellsFrom } from './planForm'
 import { sampleRoutes } from './sampleRoutes'
 
@@ -7,7 +8,7 @@ import { sampleRoutes } from './sampleRoutes'
 // returns an empty list. Each sample is placed on the map so it can carry a
 // generated planned route and recorded track.
 
-type Sample = Omit<CommunityTrip, 'planned_route' | 'recorded_route'> & {
+type Sample = Omit<CommunityTrip, 'planned_route' | 'recorded_route' | 'field_record'> & {
   lat: number
   lng: number
   max_elevation_ft: number
@@ -192,9 +193,153 @@ const SAMPLES: Sample[] = [
   },
 ]
 
+// What each sample author shared from their field record. Codes match the
+// waypoints on their recorded tracks (api/sampleRoutes.ts).
+const RECORDS: Record<string, FieldEntry[]> = {
+  'c-0218': [
+    {
+      id: 'c-0218-obs-1',
+      kind: 'observation',
+      code: 'OBS-01',
+      at: '2026-11-09T14:55:00Z',
+      badges: [{ label: 'Weather' }],
+      title: 'Clear and cold, NW wind moving snow off the ridge',
+      where: 'Butler Gulch trailhead, 10,400 ft',
+    },
+    {
+      id: 'c-0218-obs-2',
+      kind: 'observation',
+      code: 'OBS-02',
+      at: '2026-11-09T16:10:00Z',
+      badges: [{ label: 'Red flag', tone: 'flag' }],
+      title: 'Whumpf on the approach, below the mine ruins',
+      where: 'Skin track, NE aspect, 11,050 ft',
+      why: 'Collapsing means the buried facets are reactive. It matched the persistent slab problem.',
+    },
+    {
+      id: 'c-0218-pit-1',
+      kind: 'profile',
+      code: 'PIT-01',
+      at: '2026-11-09T16:45:00Z',
+      badges: [{ label: 'Snow profile' }],
+      title: 'ECTP 12 on facets above the October crust',
+      where: 'Test slope below the bench, 11,300 ft',
+      facts: [
+        { label: 'Aspect', value: 'NE' },
+        { label: 'Slope', value: '31°' },
+        { label: 'Snow depth', value: '74 cm' },
+      ],
+      why: 'Propagation at moderate force. The plan hadn’t allowed for this slope near treeline.',
+      profile: {
+        version: 1,
+        snow_depth_cm: 74,
+        layers: [
+          { top: 0, bottom: 18, hardness: 'F', grain_form: 'PPgp', grain_size_mm: 1, wetness: 'D', comment: 'Storm snow' },
+          { top: 18, bottom: 42, hardness: '4F', grain_form: 'RGwp', grain_size_mm: 0.5, wetness: 'D', comment: 'Wind-packed slab' },
+          { top: 42, bottom: 47, hardness: 'F', grain_form: 'FCso', grain_size_mm: 2, wetness: 'D', comment: 'Failed in the ECT', concern: true },
+          { top: 47, bottom: 50, hardness: 'K', grain_form: 'MFcr', comment: 'October crust' },
+          { top: 50, bottom: 74, hardness: '1F', grain_form: 'DHcp', grain_size_mm: 3, wetness: 'D' },
+        ],
+      },
+    },
+    {
+      id: 'c-0218-note-1',
+      kind: 'note',
+      code: 'NOTE-01',
+      at: '2026-11-09T17:05:00Z',
+      badges: [{ label: 'Plan change' }],
+      title: 'Turned around at the bench',
+      body: 'Skied our skin track back down instead of the planned line off the ridge.',
+    },
+  ],
+  'c-0215': [
+    {
+      id: 'c-0215-obs-1',
+      kind: 'observation',
+      code: 'OBS-01',
+      at: '2026-11-07T15:40:00Z',
+      badges: [{ label: 'Weather' }],
+      title: 'Strong W wind, plumes off the Nokhu Crags',
+      where: 'Montgomery Pass trail, 10,500 ft',
+    },
+    {
+      id: 'c-0215-test-1',
+      kind: 'test',
+      code: 'TEST-01',
+      at: '2026-11-07T16:30:00Z',
+      badges: [{ label: 'Compression test' }],
+      title: 'CT 21 Q2, down 30 cm',
+      where: 'Below the pass, N aspect',
+      facts: [
+        { label: 'Aspect', value: 'N' },
+        { label: 'Slope', value: '28°' },
+      ],
+    },
+    {
+      id: 'c-0215-obs-2',
+      kind: 'observation',
+      code: 'OBS-02',
+      at: '2026-11-07T17:00:00Z',
+      badges: [{ label: 'Avalanche' }],
+      title: 'Small natural wind slab, D1, on an east gully',
+      where: 'Seen from the pass',
+    },
+    {
+      id: 'c-0215-obs-3',
+      kind: 'observation',
+      code: 'OBS-03',
+      at: '2026-11-07T17:25:00Z',
+      badges: [{ label: 'Red flag', tone: 'flag' }],
+      title: 'Shooting cracks on the ridge',
+      where: 'Ridge crest, NE side, 11,250 ft',
+      why: 'The only sign all day, but it matched the forecast wind slab. We stayed off loaded slopes.',
+    },
+  ],
+  'c-0211': [
+    {
+      id: 'c-0211-obs-1',
+      kind: 'observation',
+      code: 'OBS-01',
+      at: '2026-11-06T14:30:00Z',
+      badges: [{ label: 'Weather' }],
+      title: '30 cm of new snow overnight, light wind',
+      where: 'Grizzly Gulch trailhead',
+    },
+    {
+      id: 'c-0211-pit-1',
+      kind: 'profile',
+      code: 'PIT-01',
+      at: '2026-11-06T16:20:00Z',
+      badges: [{ label: 'Snow profile' }],
+      title: 'ECTN 18 in the storm snow',
+      where: 'Low-angle bench, N aspect, 9,800 ft',
+      facts: [
+        { label: 'Aspect', value: 'N' },
+        { label: 'Slope', value: '24°' },
+        { label: 'Snow depth', value: '96 cm' },
+      ],
+      profile: {
+        version: 1,
+        snow_depth_cm: 96,
+        layers: [
+          { top: 0, bottom: 30, hardness: 'F', grain_form: 'PPdc', grain_size_mm: 1, wetness: 'D', comment: 'Overnight storm snow' },
+          { top: 30, bottom: 34, hardness: '4F', grain_form: 'DFdc', grain_size_mm: 1, wetness: 'D', concern: true, comment: 'Density change' },
+          { top: 34, bottom: 70, hardness: '1F', grain_form: 'RGsr', grain_size_mm: 0.5, wetness: 'D' },
+          { top: 70, bottom: 96, hardness: 'P', grain_form: 'RGlr', grain_size_mm: 1, wetness: 'D' },
+        ],
+      },
+    },
+  ],
+}
+
 export function sampleCommunityTrips(): CommunityTrip[] {
   return SAMPLES.map(({ lat, lng, max_elevation_ft, ...t }) => {
     const routes = sampleRoutes({ id: t.id, lat, lng, max_elevation_ft, status: t.status })
-    return { ...t, planned_route: routes?.planned ?? null, recorded_route: routes?.recorded ?? null }
+    return {
+      ...t,
+      planned_route: routes?.planned ?? null,
+      recorded_route: routes?.recorded ?? null,
+      field_record: RECORDS[t.id] ?? [],
+    }
   })
 }

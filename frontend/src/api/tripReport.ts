@@ -1,7 +1,7 @@
 import { api } from './client'
 import { describedProblems, mindsetShort, namedMembers } from './planForm'
 import { loadPlanDraft } from './planStore'
-import { buildFieldRecord } from './records'
+import { FieldEntry, buildFieldRecord } from './records'
 import { routeStats } from './routeFile'
 import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
 
@@ -18,6 +18,8 @@ export interface TripReport {
   side: { label: string; value: string } | null
   party: number | null
   records: { obs: number; tests: number; flags: number }
+  // The field record itself, in the order it happened.
+  record: FieldEntry[]
   note: { label: string; text: string } | null
 }
 
@@ -62,6 +64,7 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
       tests: record.filter((e) => e.kind === 'test' || e.kind === 'profile').length,
       flags: record.filter((e) => e.badges.some((b) => b.tone === 'flag')).length,
     },
+    record,
     note: lessons
       ? { label: 'Lesson learned', text: lessons }
       : summary
@@ -80,6 +83,7 @@ export function communityReport(t: CommunityTrip): TripReport {
     side: { label: 'Forecast', value: t.danger },
     party: t.party,
     records: t.records,
+    record: t.field_record,
     note: { label: t.status === 'planning' ? 'Objective' : t.status === 'active' ? 'Status' : 'Lesson learned', text: t.excerpt },
   }
 }
