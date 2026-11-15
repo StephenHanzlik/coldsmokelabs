@@ -1,4 +1,4 @@
-import type { Debrief, Observation, Plan, SnowProfileTest, Trip, WeatherSummary } from './types'
+import type { Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { mockApi } from './mock'
 
 // In dev the API runs on localhost:8080. In a production build the Worker
@@ -44,6 +44,13 @@ const httpApi = {
     request<Plan>(`/api/trips/${tripId}/plan`, { method: 'PUT', body: JSON.stringify(input) }),
   signOffPlan: (tripId: string) =>
     request<Plan>(`/api/trips/${tripId}/plan/sign-off`, { method: 'POST' }),
+
+  // null when the trip has no route of that kind yet.
+  getRoute: (tripId: string, kind: RouteKind) => request<TripRoute | null>(`/api/trips/${tripId}/routes/${kind}`),
+  saveRoute: (tripId: string, kind: RouteKind, input: { file_name: string; geojson: RouteGeoJSON }) =>
+    request<TripRoute>(`/api/trips/${tripId}/routes/${kind}`, { method: 'PUT', body: JSON.stringify(input) }),
+  deleteRoute: (tripId: string, kind: RouteKind) =>
+    request<void>(`/api/trips/${tripId}/routes/${kind}`, { method: 'DELETE' }),
 
   listObservations: (tripId: string) => request<Observation[]>(`/api/trips/${tripId}/observations`),
   createObservation: (tripId: string, input: Record<string, unknown>) =>

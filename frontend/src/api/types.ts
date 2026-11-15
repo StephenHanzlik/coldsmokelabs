@@ -26,6 +26,42 @@ export interface Plan {
   updated_at: string
 }
 
+// A trip's route map: the line(s) and waypoints parsed from an imported GPX,
+// KML, or GeoJSON file. Positions are [lon, lat] or [lon, lat, elevation_m].
+export type RoutePosition = [number, number] | [number, number, number]
+
+export interface RouteLineFeature {
+  type: 'Feature'
+  // coordTimes: ISO timestamps lined up with coordinates, for recorded tracks.
+  properties: { name?: string; coordTimes?: (string | null)[] }
+  geometry: { type: 'LineString'; coordinates: RoutePosition[] }
+}
+
+export interface RouteWaypointFeature {
+  type: 'Feature'
+  properties: { name: string }
+  geometry: { type: 'Point'; coordinates: RoutePosition }
+}
+
+export interface RouteGeoJSON {
+  type: 'FeatureCollection'
+  features: (RouteLineFeature | RouteWaypointFeature)[]
+}
+
+// 'planned' is drawn in a mapping tool before the tour (Plan); 'recorded' is
+// the GPS track from the tour itself (Debrief).
+export type RouteKind = 'planned' | 'recorded'
+
+export interface TripRoute {
+  id: string
+  trip_id: string
+  kind: RouteKind
+  file_name: string
+  geojson: RouteGeoJSON
+  created_at: string
+  updated_at: string
+}
+
 export type ObservationType = 'weather' | 'terrain' | 'avalanche' | 'red_flag' | 'general'
 
 export interface Observation {

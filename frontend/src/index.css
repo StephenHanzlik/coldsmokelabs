@@ -1740,12 +1740,221 @@ legend {
   color: var(--ink-3);
 }
 
+/* Leaflet stacks its panes at z-index 400 and its controls at 1000. Keep
+   those inside each map, so a map scrolls under the sticky top bar (z 30)
+   instead of over it. */
+.leaflet-container {
+  isolation: isolate;
+}
+
 .map-box {
   height: 240px;
   width: 100%;
   margin-top: 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
+}
+
+/* Imported route maps: the planned route under Plan 3.0's route field, the
+   recorded track under Debrief's summary. */
+.route-map {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.route-map .callout {
+  margin: 0;
+}
+
+.route-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.route-figure {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.route-map-box {
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  max-height: 420px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+}
+
+/* Elevation profile under the route map. */
+.route-profile {
+  width: 100%;
+  min-width: 0;
+}
+
+.route-profile svg {
+  display: block;
+  touch-action: pan-y;
+}
+
+.rp-grid {
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+
+.rp-tick {
+  font: 600 11px var(--mono);
+  fill: var(--ink-3);
+}
+
+.rp-area {
+  fill: var(--ink);
+  fill-opacity: 0.08;
+}
+
+.rp-overlay {
+  fill: none;
+  stroke: var(--field);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  stroke-linejoin: round;
+}
+
+.rp-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.rp-frame {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.rp-cursor {
+  stroke: var(--ink);
+  stroke-dasharray: 2 3;
+}
+
+.rp-dot {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.rp-readout-bg {
+  fill: var(--ink);
+}
+
+.rp-readout {
+  font: 600 11px var(--mono);
+  fill: #fff;
+}
+
+/* Route facts: label over value, under a graphite rule. */
+.route-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.route-stats > div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--line-soft);
+  min-width: 0;
+}
+
+.route-stats dt {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.route-stats dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.route-stats dd small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.route-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.route-key {
+  display: inline-block;
+  width: 22px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 3px solid var(--ink);
+}
+
+.route-key-overlay {
+  border-top-style: dashed;
+  border-top-color: var(--field);
+}
+
+.route-file-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.route-file-row .link-btn {
+  font-size: 12px;
+}
+
+.route-file {
+  max-width: 32ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .route-stats > div {
+    padding-right: 6px;
+  }
+}
+
+.route-start {
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  box-sizing: border-box;
+}
+
+.leaflet-tooltip.route-tip {
+  padding: 2px 6px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: none;
+  color: var(--ink);
+  font: 600 11px/1.3 var(--font);
+}
+
+.leaflet-tooltip.route-tip::before {
+  display: none;
 }
 
 /* Ride: snow profile. The plot is the editor: depth runs down from the snow
@@ -2620,6 +2829,39 @@ button.link-pick:hover {
   color: var(--ov-2);
 }
 
+/* Debrief: the recorded track's profile under its row, with the plan dashed. */
+.ov-sparkline {
+  display: block;
+  width: 100%;
+  height: 54px;
+  margin: 2px 0 4px;
+}
+
+.ov-sparkline + .ov-list,
+.ov-list + .ov-list {
+  margin-top: 0;
+}
+
+.ov-spark-line {
+  fill: none;
+  stroke: var(--ov-ink);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.ov-spark-area {
+  fill: var(--ov-ink);
+  fill-opacity: 0.12;
+}
+
+.ov-spark-overlay {
+  fill: none;
+  stroke: var(--ov-2);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
 .ov-roses {
   margin-top: 4px;
   padding-top: 12px;
@@ -3011,6 +3253,11 @@ button.link-pick:hover {
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 56px;
+}
+
+/* "How it works" links land here; keep the sticky top bar off the section. */
+#how-it-works {
+  scroll-margin-top: var(--topbar);
 }
 
 .lp-intro {

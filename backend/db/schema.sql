@@ -6,6 +6,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TYPE trip_status AS ENUM ('planning', 'active', 'debriefed');
 CREATE TYPE observation_type AS ENUM ('weather', 'terrain', 'avalanche', 'red_flag', 'general');
 CREATE TYPE snow_test_type AS ENUM ('compression_test', 'extended_column_test', 'propagation_saw_test', 'pit_profile', 'other');
+CREATE TYPE route_kind AS ENUM ('planned', 'recorded');
 
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -94,6 +95,20 @@ CREATE TABLE debriefs (
     submitted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- A trip's route maps, imported from GPX, KML, or GeoJSON files: the planned
+-- route (Plan) and the recorded track (Debrief), at most one of each. Stored
+-- as the GeoJSON FeatureCollection the frontend parses from the file.
+CREATE TABLE trip_routes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    kind route_kind NOT NULL,
+    file_name TEXT NOT NULL,
+    geojson JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (trip_id, kind)
 );
 
 CREATE INDEX idx_trips_owner ON trips(owner_id);

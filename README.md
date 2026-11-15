@@ -72,6 +72,7 @@ of everything you create.
 User
 Trip (owner, party, state, status: planning → active → debriefed)
  ├── Plan (1:1)            — objectives, route, forecasts, hazards, checklist, sign-off
+ ├── TripRoute (0..2)      — planned route (Plan) and recorded track (Debrief), from GPX/KML/GeoJSON files
  ├── Observation (1:many)  — timestamped field notes: weather/terrain/avalanche/red flag
  ├── SnowProfileTest (1:many) — CT/ECT/PST/pit profile; structured core + JSONB results
  └── Debrief (1:1)         — summary, decision reflections, lessons learned, submission

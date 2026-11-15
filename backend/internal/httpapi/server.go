@@ -38,6 +38,11 @@ func NewRouter(q *db.Queries, weatherClient *weather.Client) http.Handler {
 			r.Put("/plan", s.upsertPlan)
 			r.Post("/plan/sign-off", s.signOffPlan)
 
+			// {kind} is "planned" (Plan) or "recorded" (Debrief).
+			r.Get("/routes/{kind}", s.getRoute)
+			r.Put("/routes/{kind}", s.putRoute)
+			r.Delete("/routes/{kind}", s.deleteRoute)
+
 			r.Get("/observations", s.listObservations)
 			r.Post("/observations", s.createObservation)
 
