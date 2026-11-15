@@ -8,7 +8,7 @@
 // uses to show or hide the groups: the base itself, hillshade, contours, and
 // labels. Fills sit under the slope shading; lines and labels sit over it.
 
-import type { LayerSpecification, SourceSpecification } from 'maplibre-gl'
+import type { FilterSpecification, LayerSpecification, SourceSpecification } from 'maplibre-gl'
 
 export type WinterGroup = 'winter' | 'winter-hillshade' | 'winter-contours' | 'winter-labels'
 
@@ -113,6 +113,11 @@ export function winterUnderLayers(): LayerSpecification[] {
     },
   ]
 }
+
+// mountain_peak also carries ridges, arêtes, and cliffs as lines, and a
+// circle layer on a line dots every vertex: unlabelled dots along every
+// ridge. Only named points (summits, saddles like Gunsight Pass) get a dot.
+const NAMED_POINT: FilterSpecification = ['all', ['==', ['geometry-type'], 'Point'], ['has', 'name']]
 
 const lineWidth = (stops: [number, number][]) =>
   ['interpolate', ['exponential', 1.4], ['zoom'], ...stops.flat()] as unknown as number
@@ -233,6 +238,7 @@ export function winterOverLayers(): LayerSpecification[] {
       'source-layer': 'mountain_peak',
       metadata: meta('winter-labels'),
       minzoom: 10,
+      filter: NAMED_POINT,
       paint: { 'circle-radius': 2.5, 'circle-color': C.label, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 },
     },
     {
@@ -242,6 +248,7 @@ export function winterOverLayers(): LayerSpecification[] {
       'source-layer': 'mountain_peak',
       metadata: meta('winter-labels'),
       minzoom: 10,
+      filter: NAMED_POINT,
       layout: {
         'text-field': [
           'case',
