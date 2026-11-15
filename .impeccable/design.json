@@ -109,10 +109,25 @@
         "displayName": "Danger Rust",
         "canonical": "#a3321b"
       },
-      "debriefed-grey": {
+      "step-done": {
+        "role": "accent",
+        "displayName": "Step Done",
+        "canonical": "#e8f5a8"
+      },
+      "step-done-ink": {
+        "role": "accent",
+        "displayName": "Step Done Ink",
+        "canonical": "#4b6000"
+      },
+      "step-done-link": {
+        "role": "accent",
+        "displayName": "Step Done Link",
+        "canonical": "#b9c48c"
+      },
+      "step-ahead": {
         "role": "neutral",
-        "displayName": "Debriefed Grey",
-        "canonical": "#8f969b"
+        "displayName": "Step Ahead",
+        "canonical": "#b3b9bb"
       },
       "scrim": {
         "role": "neutral",
@@ -306,11 +321,11 @@
       "css": ".ds-dlg{max-width:560px;border:1px solid #1c1f22;border-radius:6px;background:#fff;color:#1c1f22;box-shadow:0 30px 70px -30px rgba(0,0,0,0.55);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;animation:ds-rise 220ms cubic-bezier(0.16,1,0.3,1)}@keyframes ds-rise{from{opacity:0;transform:translateY(10px)}}.ds-dh{padding:18px 20px 14px;border-bottom:1px solid #e8eae9}.ds-dh h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:18px}.ds-dh h2 svg{color:#3d6a12}.ds-dh p,.ds-df>span:first-child{margin:0;font-size:13px;color:#5c6267}.ds-db{padding:20px;max-height:200px;overflow-y:auto}.ds-df{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding:12px 20px;border-top:1px solid #e8eae9;background:#f6f7f6}.ds-df button{height:36px;padding:0 14px;border-radius:3px;font:700 13px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;cursor:pointer;margin-left:8px}.ds-q{border:1px solid #8c9295;background:#fff;color:#1c1f22}.ds-q:hover{border-color:#1c1f22}.ds-p{border:1px solid transparent;background:#1c1f22;color:#fff}.ds-p:hover{background:#33383c}.ds-df button:focus-visible{outline:2px solid #1c1f22;outline-offset:2px}"
     },
     {
-      "name": "Status Marks",
+      "name": "Phase Steps",
       "kind": "chip",
-      "description": "Shape carries phase: lime square Plan, graphite dot Ride, grey diamond Debriefed.",
-      "html": "<span class=\"ds-st\"><i class=\"ds-m ds-plan\"></i>Plan</span> <span class=\"ds-st\"><i class=\"ds-m ds-ride\"></i>Ride</span> <span class=\"ds-st\"><i class=\"ds-m ds-done\"></i>Debriefed</span>",
-      "css": ".ds-st{display:inline-flex;align-items:center;gap:7px;margin-right:16px;font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#1c1f22}.ds-m{display:inline-block;width:9px;height:9px}.ds-plan{background:#d6f25c;box-shadow:0 0 0 1px #1c1f22}.ds-ride{background:#1c1f22;border-radius:50%}.ds-done{width:8px;height:8px;background:#8f969b;transform:rotate(45deg)}"
+      "description": "Three linked steps for Plan, Ride, and Debrief: pale lime when done, a graphite ring for the current step, a faint icon for steps ahead.",
+      "html": "<span class=\"ds-st\"><span class=\"ds-ch\"><i class=\"ds-s current\"><svg viewBox=\"0 0 24 24\"><path d=\"M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13\"/></svg></i><i class=\"ds-l\"></i><i class=\"ds-s ahead\"><svg viewBox=\"0 0 24 24\"><path d=\"M2.5 17.5L9.5 4.5l3.6 6.4 2.4-3.4 6 10zM6.5 16l3-1.6-1.4-1.4 2.6-1.4\"/></svg></i><i class=\"ds-l\"></i><i class=\"ds-s ahead\"><svg viewBox=\"0 0 24 24\"><path d=\"M6.5 3.5h11v17h-11zM4.5 7.5h4M4.5 12h4M4.5 16.5h4M11 8.5h4M11 12h4\"/></svg></i></span>Planning</span> <span class=\"ds-st\"><span class=\"ds-ch\"><i class=\"ds-s done\"><svg viewBox=\"0 0 24 24\"><path d=\"M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13\"/></svg></i><i class=\"ds-l on\"></i><i class=\"ds-s current\"><svg viewBox=\"0 0 24 24\"><path d=\"M2.5 17.5L9.5 4.5l3.6 6.4 2.4-3.4 6 10zM6.5 16l3-1.6-1.4-1.4 2.6-1.4\"/></svg></i><i class=\"ds-l\"></i><i class=\"ds-s ahead\"><svg viewBox=\"0 0 24 24\"><path d=\"M6.5 3.5h11v17h-11zM4.5 7.5h4M4.5 12h4M4.5 16.5h4M11 8.5h4M11 12h4\"/></svg></i></span>Ride</span> <span class=\"ds-st\"><span class=\"ds-ch\"><i class=\"ds-s done\"><svg viewBox=\"0 0 24 24\"><path d=\"M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13\"/></svg></i><i class=\"ds-l on\"></i><i class=\"ds-s done\"><svg viewBox=\"0 0 24 24\"><path d=\"M2.5 17.5L9.5 4.5l3.6 6.4 2.4-3.4 6 10zM6.5 16l3-1.6-1.4-1.4 2.6-1.4\"/></svg></i><i class=\"ds-l on\"></i><i class=\"ds-s done\"><svg viewBox=\"0 0 24 24\"><path d=\"M6.5 3.5h11v17h-11zM4.5 7.5h4M4.5 12h4M4.5 16.5h4M11 8.5h4M11 12h4\"/></svg></i></span>Debriefed</span>",
+      "css": ".ds-st{display:inline-flex;align-items:center;gap:8px;margin-right:18px;font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#454b50}.ds-ch{display:inline-flex;align-items:center}.ds-s{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;color:#b3b9bb}.ds-s svg{width:66%;height:66%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ds-s.done{background:#e8f5a8;color:#4b6000}.ds-s.current{background:#fff;color:#1c1f22;box-shadow:inset 0 0 0 1.5px #1c1f22}.ds-l{width:4px;height:1px;background:#d9dcdb}.ds-l.on{background:#b9c48c}"
     },
     {
       "name": "Badge",
@@ -344,7 +359,7 @@
       "System UI sans for everything; monospace only for record codes and measurements.",
       "Tabular numerals globally.",
       "Flat surfaces; shadow appears only on the open section card, the graphite overview card, and a modal dialog.",
-      "Shape carries status (square, dot, diamond); colour reinforces it.",
+      "A trip's phase is three linked steps (Plan, Ride, and Debrief), each with its own icon; done steps are pale lime.",
       "The aspect-elevation rose is the signature graphic. In Plan it is the picker itself, and the overview copy redraws live from it.",
       "The snow profile plot follows the same idea in Ride: the figure is the editor."
     ],
@@ -356,7 +371,7 @@
       },
       {
         "name": "The Separate Palettes Rule",
-        "body": "Phase marks stay outside the avalanche-problem palette: Ride is a graphite dot and Debriefed a **Debriefed Grey** (`debriefed-grey`) diamond, never sky, sand, or rose.",
+        "body": "Phase steps stay outside the avalanche-problem palette: done is a pale lime tint, current is graphite, and ahead is grey, never sky, sand, or rose.",
         "section": "colors"
       },
       {
@@ -376,10 +391,10 @@
       }
     ],
     "dos": [
-      "**Do** keep lime to its five roles: progress done segments, the open in-progress section's count chip, the Plan status mark, the primary CTA, and the active top-bar underline and wordmark dot.",
+      "**Do** keep lime to its five roles: progress done segments, the open in-progress section's count chip, done phase steps (as a pale tint), the primary CTA, and the active top-bar underline and wordmark dot.",
       "**Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.",
       "**Do** group items inside a card as hairline-divided rows under a 1px graphite rule.",
-      "**Do** carry status with shape first (square, dot, diamond) and colour second.",
+      "**Do** show a trip's phase as the three linked phase steps, with its name beside them where there's room.",
       "**Do** keep the overview card graphite, read-only, and beside the work, filling in as sections complete.",
       "**Do** keep figures tabular.",
       "**Do** mark a snow profile's layer of concern with hatch, and show selection in the plot with a graphite fill.",

@@ -17,6 +17,11 @@
 
   --accent: #d6f25c;
   --accent-hover: #c8e646;
+  /* Phase steps (StatusMark): done steps are a pale lime with an olive icon */
+  --step-done: #e8f5a8;
+  --step-done-ink: #4b6000;
+  --step-done-link: #b9c48c;
+  --step-ahead: #b3b9bb;
   --ok: #3d6a12;
   --danger: #a3321b;
   --danger-bg: #fbeae5;
@@ -1083,8 +1088,8 @@ legend {
 
 .rail-trip {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 14px;
-  gap: 2px 6px;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 2px 8px;
   width: 100%;
   padding: 10px 16px 10px 13px;
   border: 0;
@@ -1119,7 +1124,12 @@ legend {
 .rail-trip .status {
   grid-row: 1;
   grid-column: 3;
-  padding-top: 4px;
+  padding-top: 2px;
+}
+
+.rail-trip .steps {
+  --step: 14px;
+  --step-gap: 3px;
 }
 
 .rail-trip-meta {
@@ -1131,34 +1141,59 @@ legend {
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 13px;
   font-weight: 600;
+  color: var(--ink-2);
   white-space: nowrap;
 }
 
-.status-mark {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
+/* Linked phase steps: Plan, Ride, and Debrief on a hairline. Done steps
+   are pale lime, the current step is a white node in a graphite ring, and
+   steps still ahead are a faint icon. */
+.steps {
+  --step: 16px;
+  --step-gap: 4px;
+  display: inline-flex;
+  align-items: center;
   flex: none;
 }
 
-.status-plan {
-  background: var(--accent);
-  box-shadow: 0 0 0 1px var(--ink);
-}
-
-.status-ride {
-  background: var(--ink);
+.step {
+  display: grid;
+  place-items: center;
+  width: var(--step);
+  height: var(--step);
+  flex: none;
   border-radius: 50%;
+  color: var(--step-ahead);
 }
 
-.status-done {
-  width: 8px;
-  height: 8px;
-  background: #8f969b;
-  transform: rotate(45deg);
+.step svg {
+  width: 66%;
+  height: 66%;
+  stroke-width: 2;
+}
+
+.step.is-done {
+  background: var(--step-done);
+  color: var(--step-done-ink);
+}
+
+.step.is-current {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.step-link {
+  width: var(--step-gap);
+  height: 1px;
+  background: var(--line);
+}
+
+.step-link.is-on {
+  background: var(--step-done-link);
 }
 
 .trips-content {
@@ -4283,7 +4318,7 @@ button.link-pick:hover {
 }
 
 .col-phase {
-  width: 128px;
+  width: 172px;
 }
 
 .col-danger {

@@ -27,7 +27,10 @@ colors:
   problem-rose: "#e59a9a"
   band-near: "#eceeee"
   band-below: "#d7dbdc"
-  debriefed-grey: "#8f969b"
+  step-done: "#e8f5a8"
+  step-done-ink: "#4b6000"
+  step-done-link: "#b9c48c"
+  step-ahead: "#b3b9bb"
   scrim: "rgba(28, 31, 34, 0.55)"
 typography:
   display:
@@ -189,7 +192,7 @@ Density is that of a working document, not a dashboard: 14px body, tabular figur
 - System UI sans for everything; monospace only for record codes and measurements.
 - Tabular numerals globally.
 - Flat surfaces; shadow appears only on the open section card, the graphite overview card, and a modal dialog.
-- Shape carries status (square, dot, diamond); colour reinforces it.
+- A trip's phase is three linked steps (Plan, Ride, and Debrief), each with its own icon; done steps are pale lime.
 - The aspect-elevation rose is the signature graphic. In Plan it is the picker itself, and the overview copy redraws live from it.
 - The snow profile plot follows the same idea in Ride: the figure is the editor.
 
@@ -198,7 +201,7 @@ Density is that of a working document, not a dashboard: 14px body, tabular figur
 A near-monochrome cool-grey sheet with one acid-lime signal and a separate four-colour palette reserved for avalanche problems.
 
 ### Primary
-- **Signal Lime** (`signal-lime`): the only accent. It has exactly five roles: done segments of the overview progress bar; the count chip on the open, in-progress section card; the Plan status mark; the primary call to action (accent button, including "Start a trip" and "Open trips"); the active top-bar underline and the wordmark dot. Pressed/hover state uses `signal-lime-pressed`. Two system affordances also use it and are not roles: the focus outline on graphite surfaces (where a graphite outline would vanish) and text selection.
+- **Signal Lime** (`signal-lime`): the only accent. It has exactly five roles: done segments of the overview progress bar; the count chip on the open, in-progress section card; done steps of the phase steps, as a pale tint (see Phase steps below); the primary call to action (accent button, including "Start a trip" and "Open trips"); the active top-bar underline and the wordmark dot. Pressed/hover state uses `signal-lime-pressed`. Two system affordances also use it and are not roles: the focus outline on graphite surfaces (where a graphite outline would vanish) and text selection.
 
 ### Neutral
 - **Graphite** (`graphite`): primary text, the top bar, the overview card, the landing close band, the primary ink button, pressed picker chips, the selected segment of the Plan / Ride / Debrief control, and the ink rule that heads grouped rows.
@@ -213,6 +216,10 @@ A near-monochrome cool-grey sheet with one acid-lime signal and a separate four-
 - **Done Green** (`done-green`): "Done" counts and saved confirmations.
 - **Danger Rust** (`danger-rust`, `danger-wash`): errors and invalid fields.
 
+### Phase steps
+- **Step Done** (`step-done`, `step-done-ink`, `step-done-link`): a pale lime fill with an olive icon for finished steps, and the hairline between them. A tint of Signal Lime, used for nothing else.
+- **Step Ahead** (`step-ahead`): the faint icon of a step not reached yet.
+
 ### Avalanche problem palette
 - Problems fill in order: Signal Lime, **Problem Sky** (`problem-sky`), **Problem Sand** (`problem-sand`), **Problem Rose** (`problem-rose`), mirrored by `--problem-1..4` in CSS and `PROBLEM_COLORS` in the rose component.
 - Unselected rose rings are tinted by elevation band from the centre out: Paper White (above treeline), **Band Near** (`band-near`), **Band Below** (`band-below`).
@@ -220,7 +227,7 @@ A near-monochrome cool-grey sheet with one acid-lime signal and a separate four-
 ### Named Rules
 **The Five Roles Rule.** Lime appears only in the five roles listed under Primary. A new surface that wants lime must be one of those five things.
 
-**The Separate Palettes Rule.** Phase marks stay outside the avalanche-problem palette: Ride is a graphite dot and Debriefed a **Debriefed Grey** (`debriefed-grey`) diamond, never sky, sand, or rose.
+**The Separate Palettes Rule.** Phase steps stay outside the avalanche-problem palette: done is a pale lime tint, current is graphite, and ahead is grey, never sky, sand, or rose.
 
 ## Typography
 
@@ -275,7 +282,7 @@ Flat by default. Depth comes from tone (stone ground, white cards, graphite chro
 
 Small, square-ish corners throughout: 2px for picker chips, badges, and tags; 3px for buttons, inputs, callouts, and the segmented control; 4px for cards; 6px for the overview card, the dialog, and the landing flow strip; 8px for landing figures. The overview card carries a small punched hole (an 11px stone-coloured circle at its top right), like a sheet ready for a ring binder.
 
-Status is carried by shape: a 9px square for Plan (lime with an ink ring), a 9px graphite dot for Ride, an 8px grey diamond for Debriefed. Problem keys are 11px squares with an ink ring; band swatches are 10px squares with an ink border. Rows inside a card are divided by hairlines under a 1px graphite rule, never boxed.
+A trip's phase is shown as **phase steps**: three 16px circles (14px in the rail) for Plan, Ride, and Debrief, each with its icon (a folded map, a slope with a skin track, and a field notebook), joined by 4px hairlines. Done steps are Step Done with an olive icon and no ring; the current step is white with a 1.5px graphite ring and a graphite icon; steps ahead are only a faint Step Ahead icon. A debriefed trip has all three done. The phase name sits beside it in 13px ink-secondary where there's room, and screen readers get the name alone. Problem keys are 11px squares with an ink ring; band swatches are 10px squares with an ink border. Rows inside a card are divided by hairlines under a 1px graphite rule, never boxed.
 
 ## Components
 
@@ -318,7 +325,7 @@ In Plan the rose is the picker, drawn 212px wide with graphite 13px aspect lette
 
 ### Navigation
 - **Top bar:** graphite, 56px, mountain mark plus "Companion." wordmark with a lime dot; links muted grey turning white on hover, the current page white with a 3px lime underline.
-- **Trip rail:** rail-stone column with a search field, uppercase group labels, and trip rows of mono trip number, bold title, muted date and phase, and a status mark at the right. Rows darken to rail-stone-hover on hover; the current trip is a white row.
+- **Trip rail:** rail-stone column with a search field, uppercase group labels, and trip rows of mono trip number, bold title, muted date and phase, and the phase steps at the right. Rows darken to rail-stone-hover on hover; the current trip is a white row.
 - **Phase control:** a graphite-outlined segmented control; the selected phase fills graphite with white text.
 
 ### Badges, callouts, and field records
@@ -344,7 +351,7 @@ Every map is the same instrument: the Winter sheet (snow-white ground, pale blue
 One trip has one map, and each phase adds a layer to it: the planned route, the recorded track over it, and the trip's own entries as pins. The lines are the route files exactly as imported; entries are drawn over them, never written into them.
 
 - **Lines:** the main line is solid graphite at 3.5px over a 7px white casing so it reads over any terrain or shading. It's the recorded track once there is one, otherwise the planned route. Under a track, the plan is a 3px dashed field-stroke line on a 6px white casing.
-- **Record pins:** a 14px white dot with a 3px graphite ring, round for an observation and square (2px radius) for a snow test or snow profile, so the kind reads by shape, as status marks do. Each carries a label to its right: a white box with a 1px graphite border and 2px radius, the mono 10.5px bold code (OBS-01, TEST-01) and the 11px headline, capped at 160px with an ellipsis. A hovered pin rises above its neighbours. Maps with pins fit with 180px extra room on the right for the labels.
+- **Record pins:** a 14px white dot with a 3px graphite ring, round for an observation and square (2px radius) for a snow test or snow profile, so the kind reads by shape, as the phase steps do by icon. Each carries a label to its right: a white box with a 1px graphite border and 2px radius, the mono 10.5px bold code (OBS-01, TEST-01) and the 11px headline, capped at 160px with an ellipsis. A hovered pin rises above its neighbours. Maps with pins fit with 180px extra room on the right for the labels.
 - **Pick pin:** the point being placed for the entry in progress is the one filled graphite pin among the white ones.
 - **Legend:** a 12px ink-secondary row under the map, keys first: a 22px line key (solid graphite for the track, dashed field-stroke for the plan beneath it) and 11px pin keys in the pin's own shape. It names only what the map shows.
 - **Route file row:** each route file sits in one 12px muted line under the map: the kind in 600 ink-secondary, the file name (held to 32ch with an ellipsis), and Replace and Remove as 12px text-button links.
@@ -356,21 +363,21 @@ The Trips list pages (Your trips and Community) are one full-width table each, u
 
 - **Title tabs:** the tab names are the page title. Your trips and Community sit at 22px bold on a hairline; the current one is graphite with a 2px graphite underline, the other ink-muted. The lime New trip button sits at the right on Your trips. No counts in the tabs.
 - **Toolbar:** one row at the head of the card: a 280px search field, the filters, and at the right a muted "N of M" while a filter is on and an **Expand all / Collapse all** text button. Your trips filters by phase with **filter chips** (32px, 2px radius, white with a field-stroke border, pressed graphite; All, Planning, Ride, and Debriefed, each with its count in regular weight). Community filters with a state select and an avalanche-problem select. This is the only place a trip count appears.
-- **Table:** sortable column headers (a 13px chevron marks the sorted column and its direction; `aria-sort` on the header), cells aligned to the top edge. Your trips: Sheet (mono), Trip, State, Dates (with "in N days" under a planned trip's date), Phase (status mark and label), Problems, and Field record. Community: Trip (with zone and state beneath), Date, Forecast danger, Problems, Field record, and Shared by. Problems are always named in text; problem colours are ordinal, so a bare colour square says nothing across trips. A trip's name opens the trip (Your trips); the rest of the row, or its chevron, opens the report in place on a well-filled band closed by a graphite rule.
+- **Table:** sortable column headers (a 13px chevron marks the sorted column and its direction; `aria-sort` on the header), cells aligned to the top edge. Your trips: Sheet (mono), Trip, State, Dates (one line, so collapsed rows keep an even height), Phase (phase steps and label), Problems, and Field record. Community: Trip (with zone and state beneath), Date, Forecast danger, Problems, Field record, and Shared by. Problems are always named in text; problem colours are ordinal, so a bare colour square says nothing across trips. A trip's name opens the trip (Your trips); the rest of the row, or its chevron, opens the report in place on a well-filled band closed by a graphite rule.
 - **Report:** two columns. Left, the route map (recorded track solid graphite over the dashed planned route) with a 132px column beside it of read-only problem roses on white, each with its key caption, and one fact under a graphite rule (forecast danger for shared trips, terrain mindset for yours), like a map sheet's legend in the margin. Right, the route figures (distance, climb, high point, and time, with "of N planned" when the track falls short), one white note (lesson learned, debrief summary, or planned route), and the **field records**: a group label with a muted count ("1 snow profile · 1 test · 2 obs") over a graphite rule, then field-record entries with snow profiles at a compact 190px plot. The right column takes the map's height and the records scroll inside it, so every open row is about the same size however much was written down; the scroll region is focusable. Your trips' reports end with a quiet button named for the next step (Continue plan, Write up the day, or Open trip). Reports load and draw their maps only as they near the viewport.
 - **Narrower:** below 1100px the State, Field record, and Shared by columns drop and the report becomes one column, its records scrolling in at most 420px. Below 900px the roses move under the map. Below 760px each table row stacks as the trip over a line of details, and a sort select in the toolbar stands in for the column headers.
 - **Community footnote:** one muted line under the card says shared trips are their authors' records, not a forecast.
 
 ### Icons
-One stroked set on a 24-unit grid at 1.75 stroke, 16px default (11-18px in use), inheriting text colour. It includes an external-link glyph for links that leave the app.
+One stroked set on a 24-unit grid at 1.75 stroke, 16px default (11-18px in use), inheriting text colour. It includes an external-link glyph for links that leave the app, and the three phase glyphs (`phase-plan`, `phase-ride`, `phase-debrief`), drawn at 2 stroke inside the phase steps.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep lime to its five roles: progress done segments, the open in-progress section's count chip, the Plan status mark, the primary CTA, and the active top-bar underline and wordmark dot.
+- **Do** keep lime to its five roles: progress done segments, the open in-progress section's count chip, done phase steps (as a pale tint), the primary CTA, and the active top-bar underline and wordmark dot.
 - **Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.
 - **Do** group items inside a card as hairline-divided rows under a 1px graphite rule.
-- **Do** carry status with shape first (square, dot, diamond) and colour second.
+- **Do** show a trip's phase as the three linked phase steps, with its name beside them where there's room.
 - **Do** keep the overview card graphite, read-only, and beside the work, filling in as sections complete.
 - **Do** keep figures tabular.
 - **Do** mark a snow profile's layer of concern with hatch, and show selection in the plot with a graphite fill.
