@@ -69,6 +69,7 @@ export interface FieldEntry {
   kind: EntryKind
   code: string
   at: string
+  // tone marks a red flag, for counting; it draws like any other badge.
   badges: { label: string; tone?: 'flag' }[]
   title: string
   body?: string

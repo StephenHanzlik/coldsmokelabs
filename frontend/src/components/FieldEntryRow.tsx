@@ -16,7 +16,7 @@ export default function FieldEntryRow({ e, plotHeight }: { e: FieldEntry; plotHe
       <div className="entry-body">
         <div className="badges">
           {e.badges.map((b) => (
-            <span key={b.label} className={`badge${b.tone === 'flag' ? ' badge-flag' : ''}`}>
+            <span key={b.label} className="badge">
               {b.label}
             </span>
           ))}

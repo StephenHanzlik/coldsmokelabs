@@ -193,7 +193,7 @@ export default function Landing({ onStartTrip }: Props) {
                 </div>
                 <div className="entry-body">
                   <div className="badges">
-                    <span className="badge badge-flag">Red flag</span>
+                    <span className="badge">Red flag</span>
                   </div>
                   <h3 className="entry-title">Shooting cracks on a wind-loaded rollover</h3>
                   <p className="entry-where">

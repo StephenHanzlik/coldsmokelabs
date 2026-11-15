@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import type { CommunityTrip } from '../api/types'
 import { US_STATES, stateName } from '../api/states'
 import { formatDate, formatDateRange } from '../api/format'
-import { communityReport, isSharedReport, turnedAround } from '../api/tripReport'
+import { communityReport, isSharedReport } from '../api/tripReport'
 import { Card } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote } from '../components/Overview'
@@ -139,14 +139,6 @@ function CommunityReportEntry({ t }: { t: CommunityTrip }) {
         <span className="entry-when-sub">Shared</span>
       </div>
       <div className="entry-body">
-        <div className="badges">
-          {t.records.flags > 0 && (
-            <span className="badge badge-flag">
-              {t.records.flags} red flag{t.records.flags === 1 ? '' : 's'}
-            </span>
-          )}
-          {turnedAround(report) && <span className="badge">Turned around</span>}
-        </div>
         <h3 className="entry-title">{t.title}</h3>
         <p className="entry-where">
           <Icon name="pin" size={14} />

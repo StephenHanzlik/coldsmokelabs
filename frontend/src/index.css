@@ -20,9 +20,6 @@
   --ok: #3d6a12;
   --danger: #a3321b;
   --danger-bg: #fbeae5;
-  --flag-bg: #fde7e2;
-  --flag-line: #e3a897;
-  --flag-ink: #8c2b17;
 
   /* Graphite overview card and top bar */
   --ov: #1c1f22;
@@ -697,11 +694,6 @@ legend {
   font-weight: 700;
 }
 
-.badge-flag {
-  background: var(--flag-bg);
-  box-shadow: inset 0 0 0 1px var(--flag-line);
-  color: var(--flag-ink);
-}
 
 /* Folded field-book guidance */
 .guide {
