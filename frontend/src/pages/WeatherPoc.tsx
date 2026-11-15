@@ -5,6 +5,7 @@ import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs } fro
 import type { RouteGeoJSON, WeatherSummary } from '../api/types'
 import { RouteDetails } from '../components/RouteMapField'
 import { DEFAULT_LAB, MapLab } from '../map/maplibre'
+import { withTerrainElevations } from '../map/terrainElevation'
 import { DEFAULT_CENTER, usePickMarker } from '../map/PickMap'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
@@ -102,7 +103,7 @@ export default function WeatherPoc() {
         (['planned', 'recorded'] as const).map(async (slot) => {
           const res = await fetch(SAMPLE[slot].url)
           if (!res.ok) throw new Error(String(res.status))
-          return { name: SAMPLE[slot].name, geojson: parseRouteFile(`${slot}.json`, await res.text()) }
+          return { name: SAMPLE[slot].name, geojson: await withTerrainElevations(parseRouteFile(`${slot}.json`, await res.text())) }
         }),
       )
       setRoutes({ planned: plan, recorded: track })
@@ -119,7 +120,7 @@ export default function WeatherPoc() {
     e.target.value = ''
     if (!file) return
     try {
-      const geojson = parseRouteFile(file.name, await file.text())
+      const geojson = await withTerrainElevations(parseRouteFile(file.name, await file.text()))
       const slot: Slot = routeElapsedMs(geojson) !== null ? 'recorded' : 'planned'
       setRoutes((r) => ({ ...r, [slot]: { name: file.name.replace(/\.[^.]+$/, ''), geojson } }))
       setShown((v) => ({ ...v, [slot]: true }))

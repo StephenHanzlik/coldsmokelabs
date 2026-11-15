@@ -1,6 +1,7 @@
--- Routes drawn in a mapping tool often have no elevations. The backend looks
--- them up from USGS after the route is saved; this tracks that lookup.
--- Null: the file had elevations, or there was nothing to look up.
+-- Routes drawn in a mapping tool often have no elevations. The browser fills
+-- them in from the terrain tiles before saving; a line that still arrives
+-- without them is filled in by the backend after the save, and this tracks
+-- that. Null: the route arrived with elevations, so nothing was needed.
 ALTER TABLE trip_routes
     ADD COLUMN elevation_lookup TEXT
         CHECK (elevation_lookup IN ('pending', 'done', 'failed'));

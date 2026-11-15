@@ -3,13 +3,13 @@ import { api } from './client'
 import type { TripRoute } from './types'
 
 // A route saved without elevations comes back with elevation_lookup
-// 'pending' while the backend looks them up from USGS. This fetches it again
-// every few seconds until that settles, then hands back the updated route.
-// The backend reports a lookup stuck for over eight minutes as failed, so
-// polling a little past that always ends.
+// 'pending' while the backend fills them in from the terrain tiles. This
+// fetches it again every few seconds until that settles, then hands back the
+// updated route. The backend reports a lookup stuck for over three minutes as
+// failed, so polling a little past that always ends.
 
 const INTERVAL_MS = 4000
-const MAX_TRIES = 130 // about 8.7 minutes
+const MAX_TRIES = 50 // about 3.3 minutes
 
 export function usePendingLookup(route: TripRoute | null, onUpdate: (route: TripRoute | null) => void) {
   const update = useRef(onUpdate)

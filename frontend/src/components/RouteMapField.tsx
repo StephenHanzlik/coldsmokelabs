@@ -3,6 +3,7 @@ import { api } from '../api/client'
 import { FT_PER_M, ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeProfile, routeStats } from '../api/routeFile'
 import type { ElevationLookup, RouteGeoJSON, RouteKind, RouteLineFeature, TripRoute } from '../api/types'
 import { usePendingLookup } from '../api/usePendingLookup'
+import { TERRAIN_SOURCE, withTerrainElevations } from '../map/terrainElevation'
 import Icon from './Icon'
 import RouteMap from './RouteMap'
 import RouteProfile from './RouteProfile'
@@ -11,9 +12,10 @@ import RouteProfile from './RouteProfile'
 // Plan 3.0 shows the planned route (drawn in a mapping tool); Debrief's
 // Summary shows the recorded track, with the planned route dashed under it
 // as an overlay. Both work the same way, and each is saved to the API as soon
-// as a file is picked, apart from the rest of the form. A file without
-// elevations shows on the map straight away; its profile and climb follow
-// once the backend has looked the elevations up.
+// as a file is picked, apart from the rest of the form. A line without
+// elevations (a plan drawn in a mapping tool, say) gets them from the terrain
+// tiles before it's saved; if that fails, the backend fills them in after the
+// save, and the profile and climb follow once it has.
 
 type Status = 'loading' | 'load-error' | 'ready' | 'saving'
 
@@ -90,6 +92,7 @@ export default function RouteMapField({
     }
     setStatus('saving')
     try {
+      geojson = await withTerrainElevations(geojson)
       setRoute(await api.saveRoute(tripId, kind, { file_name: file.name, geojson }))
     } catch {
       setError('The route couldn’t be saved. Check your connection and try again.')
@@ -203,8 +206,8 @@ export function RouteDetails({
   const stats = useMemo(() => routeStats(geojson), [geojson])
   const points = useMemo(() => routeProfile(geojson), [geojson])
   const overlayPoints = useMemo(() => (overlay ? routeProfile(overlay) : []), [overlay])
-  const fromUsgs = geojson.features.some(
-    (f) => f.geometry.type === 'LineString' && (f as RouteLineFeature).properties.elevation_source === 'usgs',
+  const fromTerrain = geojson.features.some(
+    (f) => f.geometry.type === 'LineString' && (f as RouteLineFeature).properties.elevation_source === TERRAIN_SOURCE,
   )
 
   return (
@@ -213,10 +216,10 @@ export function RouteDetails({
         <RouteProfile points={points} overlay={overlayPoints} />
       ) : lookup === 'pending' ? (
         <p className="help" role="status">
-          Looking up elevations from USGS. The profile, climb, and high point will appear here.
+          Looking up elevations from terrain data. The profile, climb, and high point will appear here.
         </p>
       ) : lookup === 'failed' ? (
-        <p className="help">This file has no elevations, and looking them up from USGS didn’t work. Replace the file to try again.</p>
+        <p className="help">This file has no elevations, and looking them up from terrain data didn’t work. Replace the file to try again.</p>
       ) : (
         <p className="help">This file has no elevations, so there’s no profile.</p>
       )}
@@ -234,7 +237,7 @@ export function RouteDetails({
           <dd>{stats.highM !== null ? `${fmtFt(stats.highM)} ft` : '—'}</dd>
         </div>
       </dl>
-      {fromUsgs && <p className="route-source">Elevations from USGS. The file didn’t include them.</p>}
+      {fromTerrain && <p className="route-source">Elevations from terrain data. The file didn’t include them.</p>}
     </>
   )
 }

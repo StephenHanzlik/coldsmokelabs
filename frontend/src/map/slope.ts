@@ -49,7 +49,8 @@ const OUT = DEM_TILE * 2
 const TAN2 = SLOPE_BANDS.map((b) => Math.tan((b.min * Math.PI) / 180) ** 2)
 const RGB = SLOPE_BANDS.map((b) => [1, 3, 5].map((i) => parseInt(b.color.slice(i, i + 2), 16)))
 
-async function demPixels(z: number, x: number, y: number, signal: AbortSignal): Promise<Uint8ClampedArray | null> {
+/** One DEM tile's RGBA pixels, or null where there is no tile. Route elevations read these too. */
+export async function demPixels(z: number, x: number, y: number, signal?: AbortSignal): Promise<Uint8ClampedArray | null> {
   const res = await fetch(DEM_URL(z, x, y), { signal })
   // Open ocean and the poles have no tiles; draw nothing there.
   if (res.status === 404 || res.status === 403) return null

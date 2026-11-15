@@ -1,11 +1,9 @@
 package httpapi
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -16,30 +14,18 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"companion/internal/db"
+	"companion/internal/terrain"
 )
 
 // A trip's route maps: the planned route (Plan) and the recorded track
 // (Debrief), one of each per trip. The frontend parses the GPX, KML, or
 // GeoJSON file the user picked and sends its line(s) and waypoints as a
 // GeoJSON FeatureCollection of LineString and Point features. The backend
-// checks that shape and stores it as-is.
+// checks that shape and stores it as-is, apart from filling in elevations for
+// a line that has none (see route_elevations.go).
 
 // Large enough for a long recorded track; small enough to stop a stray upload.
 const maxRouteBodyBytes = 10 << 20
-
-// How long a background elevation lookup may run before it's marked failed.
-// Generous, because USGS can take 15-30 seconds a point when it's busy.
-const elevationLookupTimeout = 6 * time.Minute
-
-// A lookup still pending after this long was cut off (by a restart, say) and
-// is reported as failed. Longer than elevationLookupTimeout, with room to spare.
-const elevationLookupStale = 8 * time.Minute
-
-var (
-	lookupPending = "pending"
-	lookupDone    = "done"
-	lookupFailed  = "failed"
-)
 
 type putRouteRequest struct {
 	FileName string          `json:"file_name"`
@@ -114,10 +100,11 @@ func (s *Server) putRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A route without elevations saves right away as pending; its elevations
-	// are looked up afterward, so a slow USGS never holds up the save.
+	// The browser normally fills in missing elevations before saving. A line
+	// that still has none saves right away as pending and is filled in
+	// afterward, so a slow tile never holds up the save.
 	var lookup *string
-	if s.elevations != nil && routeNeedsElevations(req.GeoJSON) {
+	if s.terrain != nil && terrain.NeedsElevations(req.GeoJSON) {
 		lookup = &lookupPending
 	}
 
@@ -139,32 +126,6 @@ func (s *Server) putRoute(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// lookUpRouteElevations fills in a just-saved route's missing elevations and
-// records the outcome. It runs after the save's response is sent, so it uses
-// its own context. If the route was replaced meanwhile, the result is dropped.
-func (s *Server) lookUpRouteElevations(route db.TripRoute) {
-	ctx, cancel := context.WithTimeout(context.Background(), elevationLookupTimeout)
-	defer cancel()
-
-	geojson, filled := fillMissingElevations(ctx, route.Geojson, s.elevations)
-	status := &lookupDone
-	if !filled {
-		status = &lookupFailed
-	}
-	// A fresh context: the lookup's may have run out, but the result still
-	// needs recording.
-	saveCtx, saveCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer saveCancel()
-	if _, err := s.q.FinishTripRouteElevationLookup(saveCtx, db.FinishTripRouteElevationLookupParams{
-		ID:              route.ID,
-		UpdatedAt:       route.UpdatedAt,
-		Geojson:         geojson,
-		ElevationLookup: status,
-	}); err != nil {
-		log.Printf("route %s: recording elevation lookup: %v", route.ID, err)
-	}
-}
-
 func (s *Server) deleteRoute(w http.ResponseWriter, r *http.Request) {
 	tripID, kind, ok := routeTarget(w, r)
 	if !ok {
@@ -178,8 +139,9 @@ func (s *Server) deleteRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 type routeFeature struct {
-	Type     string `json:"type"`
-	Geometry *struct {
+	Type       string                     `json:"type"`
+	Properties map[string]json.RawMessage `json:"properties"`
+	Geometry   *struct {
 		Type        string          `json:"type"`
 		Coordinates json.RawMessage `json:"coordinates"`
 	} `json:"geometry"`
@@ -187,7 +149,9 @@ type routeFeature struct {
 
 // validateRouteGeoJSON accepts a FeatureCollection holding at least one
 // LineString, plus any number of Point waypoints. Positions are
-// [lon, lat] or [lon, lat, elevation_m].
+// [lon, lat] or [lon, lat, elevation_m]. A line marked "elevation_source":
+// "terrain" (filled in by the browser) must have a plausible elevation for
+// every position.
 func validateRouteGeoJSON(raw json.RawMessage) error {
 	if len(raw) == 0 {
 		return errors.New("geojson is required")
@@ -215,6 +179,11 @@ func validateRouteGeoJSON(raw json.RawMessage) error {
 			}
 			for _, c := range coords {
 				if err := checkPosition(c); err != nil {
+					return fmt.Errorf("feature %d: %w", i, err)
+				}
+			}
+			if routeLineSource(f.Properties) == terrain.Source {
+				if err := checkTerrainLine(coords); err != nil {
 					return fmt.Errorf("feature %d: %w", i, err)
 				}
 			}

@@ -43,10 +43,10 @@ function addSampleRoutes(db: Db): Db {
     const routes = sampleRoutes(site)
     if (!routes) continue
     if (!has(site.id, 'planned')) {
-      added.push({ id: uid(), trip_id: site.id, kind: 'planned', file_name: `${site.file}-plan.gpx`, geojson: routes.planned, created_at: now, updated_at: now })
+      added.push({ id: uid(), trip_id: site.id, kind: 'planned', file_name: `${site.file}-plan.gpx`, geojson: routes.planned, elevation_lookup: null, created_at: now, updated_at: now })
     }
     if (routes.recorded && !has(site.id, 'recorded')) {
-      added.push({ id: uid(), trip_id: site.id, kind: 'recorded', file_name: `${site.file}-track.gpx`, geojson: routes.recorded, created_at: now, updated_at: now })
+      added.push({ id: uid(), trip_id: site.id, kind: 'recorded', file_name: `${site.file}-track.gpx`, geojson: routes.recorded, elevation_lookup: null, created_at: now, updated_at: now })
     }
   }
   return { ...db, routes: [...db.routes, ...added], sampleRoutesAdded: true }

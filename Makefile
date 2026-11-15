@@ -24,8 +24,8 @@ sqlc:
 test:
 	docker run --rm \
 		-v $(HOME)/.colima/default/docker.sock:/var/run/docker.sock \
-		-v $(PWD)/backend:/src \
-		-w /src \
+		-v $(PWD):/src \
+		-w /src/backend \
 		-e DOCKER_HOST=unix:///var/run/docker.sock \
 		-e TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock \
 		golang:1.26 go test ./...
