@@ -75,6 +75,10 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
   }
 }
 
+// Only finished reports are shared for now: a trip has to be debriefed before
+// it shows on the Community tab. Plans and trips still in Ride stay private.
+export const isSharedReport = (t: CommunityTrip) => t.status === 'debriefed'
+
 export function communityReport(t: CommunityTrip): TripReport {
   return {
     problems: t.problems,
@@ -84,6 +88,6 @@ export function communityReport(t: CommunityTrip): TripReport {
     party: t.party,
     records: t.records,
     record: t.field_record,
-    note: { label: t.status === 'planning' ? 'Objective' : t.status === 'active' ? 'Status' : 'Lesson learned', text: t.excerpt },
+    note: { label: 'Lesson learned', text: t.excerpt },
   }
 }

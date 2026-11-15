@@ -1,35 +1,25 @@
 import { Fragment, ReactNode, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
-import type { CommunityTrip, TripStatus } from '../api/types'
+import type { CommunityTrip } from '../api/types'
 import { US_STATES, stateName } from '../api/states'
 import { formatDate, formatDateRange } from '../api/format'
-import { communityReport, turnedAround } from '../api/tripReport'
+import { communityReport, isSharedReport, turnedAround } from '../api/tripReport'
 import { Card } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote } from '../components/Overview'
 import Rose, { problemColor } from '../components/Rose'
-import StatusMark from '../components/StatusMark'
 import { ProblemKeys, RecordCounts, ReportDetails, useNearViewport } from '../components/TripReport'
 import { PhaseFrame } from './TripWorkspace'
 import ViewSwitch, { TripsView } from '../components/ViewSwitch'
 
-// Trips other tourers have shared, as a table or as reports. Sharing isn't
-// built yet, so against the real API this is empty; mock mode shows sample
-// shared trips (api/sampleCommunity.ts).
-
-// The phase a trip was in when it was shared.
-const SHARED_AT: Record<TripStatus, string> = {
-  planning: 'Plan',
-  active: 'Ride',
-  debriefed: 'Debrief',
-}
-
-type PhaseFilter = 'all' | 'planning' | 'debriefed'
+// Trips other tourers have shared, as a table or as reports. Only debriefed
+// trips are shared (isSharedReport). Sharing isn't built yet, so against the
+// real API this is empty; mock mode shows sample shared trips
+// (api/sampleCommunity.ts).
 
 function useFilters(items: CommunityTrip[], yourStates: Set<string>) {
   const [query, setQuery] = useState('')
   const [state, setState] = useState('')
-  const [phase, setPhase] = useState<PhaseFilter>('all')
   const [nearYou, setNearYou] = useState(false)
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -37,11 +27,10 @@ function useFilters(items: CommunityTrip[], yourStates: Set<string>) {
       (t) =>
         (!q || t.title.toLowerCase().includes(q) || t.zone.toLowerCase().includes(q) || t.author.toLowerCase().includes(q)) &&
         (!state || t.state === state) &&
-        (phase === 'all' || t.status === phase) &&
         (!nearYou || yourStates.has(t.state)),
     )
-  }, [items, query, state, phase, nearYou, yourStates])
-  return { shown, query, setQuery, state, setState, phase, setPhase, nearYou, setNearYou }
+  }, [items, query, state, nearYou, yourStates])
+  return { shown, query, setQuery, state, setState, nearYou, setNearYou }
 }
 
 function Filters({ f, items, canNearYou }: { f: ReturnType<typeof useFilters>; items: CommunityTrip[]; canNearYou: boolean }) {
@@ -66,19 +55,6 @@ function Filters({ f, items, canNearYou }: { f: ReturnType<typeof useFilters>; i
           </option>
         ))}
       </select>
-      <div className="segmented segmented-sm" role="group" aria-label="Shared at">
-        {(
-          [
-            ['all', 'All'],
-            ['planning', 'Plans'],
-            ['debriefed', 'Debriefs'],
-          ] as const
-        ).map(([v, label]) => (
-          <button key={v} aria-pressed={f.phase === v} onClick={() => f.setPhase(v)}>
-            {label}
-          </button>
-        ))}
-      </div>
       {canNearYou && (
         <label className="check-inline">
           <input type="checkbox" checked={f.nearYou} onChange={(e) => f.setNearYou(e.target.checked)} />
@@ -105,7 +81,6 @@ function CommunityTable({ items }: { items: CommunityTrip[] }) {
           <tr>
             <th scope="col">Trip</th>
             <th scope="col">Dates</th>
-            <th scope="col">Shared at</th>
             <th scope="col">Problems</th>
             <th scope="col">Field record</th>
             <th scope="col">
@@ -132,11 +107,7 @@ function CommunityTable({ items }: { items: CommunityTrip[] }) {
                       {stateName(t.state)} · {t.author}, party of {t.party}
                     </span>
                   </td>
-                  <td className="cell-nowrap">{formatDateRange(t.start_date, t.end_date)}</td>
-                  <td className="cell-nowrap">
-                    <StatusMark status={t.status} />
-                    <span className="shared-at">{SHARED_AT[t.status]}</span>
-                  </td>
+                  <td>{formatDateRange(t.start_date, t.end_date)}</td>
                   <td>
                     <ProblemKeys problems={t.problems} />
                   </td>
@@ -149,7 +120,7 @@ function CommunityTable({ items }: { items: CommunityTrip[] }) {
                 </tr>
                 {isOpen && (
                   <tr className="row-report" id={`report-${t.id}`}>
-                    <td colSpan={6}>
+                    <td colSpan={5}>
                       <div className="row-report-body">
                         <ReportDetails report={communityReport(t)} mapKey={t.id} />
                       </div>
@@ -177,10 +148,6 @@ function CommunityReportEntry({ t }: { t: CommunityTrip }) {
       </div>
       <div className="entry-body">
         <div className="badges">
-          <span className="badge">
-            <StatusMark status={t.status} />
-            {SHARED_AT[t.status]}
-          </span>
           {t.records.flags > 0 && (
             <span className="badge badge-flag">
               {t.records.flags} red flag{t.records.flags === 1 ? '' : 's'}
@@ -286,7 +253,7 @@ export default function CommunityTrips({
       .listCommunityTrips()
       .then((list) => {
         if (!live) return
-        const sorted = [...list].sort((a, b) => b.shared_at.localeCompare(a.shared_at))
+        const sorted = list.filter(isSharedReport).sort((a, b) => b.shared_at.localeCompare(a.shared_at))
         setItems(sorted)
         onCount(sorted.length)
       })

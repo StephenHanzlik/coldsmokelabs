@@ -4,7 +4,7 @@ import type { Trip } from '../api/types'
 import { stateName } from '../api/states'
 import { formatDate, formatDateRange } from '../api/format'
 import { isInProgress } from '../api/records'
-import { TripReport, isEmptyReport, loadTripReport, turnedAround } from '../api/tripReport'
+import { TripReport, isEmptyReport, isSharedReport, loadTripReport, turnedAround } from '../api/tripReport'
 import { Card } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote } from '../components/Overview'
@@ -323,7 +323,7 @@ function CommunityCount({ onCount }: { onCount: (n: number) => void }) {
   useEffect(() => {
     let live = true
     api.listCommunityTrips().then(
-      (items) => live && onCount(items.length),
+      (items) => live && onCount(items.filter(isSharedReport).length),
       () => undefined,
     )
     return () => {

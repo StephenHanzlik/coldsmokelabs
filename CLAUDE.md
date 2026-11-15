@@ -135,6 +135,9 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   rows open into a trip report, or as a list of reports. Sharing isn't built,
   so `api.listCommunityTrips()` resolves to an empty list against the real
   API; mock mode returns sample shared trips (`frontend/src/api/sampleCommunity.ts`).
+  Only debriefed trips are shown as shared (`isSharedReport` in
+  `frontend/src/api/tripReport.ts`): plans and trips still in Ride stay
+  private. The sample data still includes a plan and a Ride trip, filtered out.
   Your own trips' reports are assembled in the browser
   (`frontend/src/api/tripReport.ts`) from the routes, field record, debrief,
   and the browser-stored Plan draft, so they inherit the Plan caveat above.
