@@ -11,7 +11,6 @@ import {
   openLabel,
   problemNames,
   recordText,
-  untilText,
   useMedia,
   useOwnReport,
 } from '../api/tripLists'
@@ -146,7 +145,6 @@ export function YoursTable({
             const isOpen = open.has(t.id)
             const r = summaries.get(t.id)
             const problems = r ? problemNames(r.problems) : ''
-            const until = t.status === 'planning' ? untilText(t.start_date) : null
             return (
               <Fragment key={t.id}>
                 <tr onClick={() => open.toggle(t.id)} className={isOpen ? 'is-open' : undefined}>
@@ -159,7 +157,6 @@ export function YoursTable({
                   {wide && <td>{stateName(t.state) ?? dash}</td>}
                   <td className="cell-detail">
                     {formatDateRange(t.start_date, t.end_date)}
-                    {until && <span className="row-sub">{until}</span>}
                   </td>
                   <td className="cell-detail">
                     <StatusMark status={t.status} withLabel />

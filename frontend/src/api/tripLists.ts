@@ -101,16 +101,6 @@ export function recordText(r: TripReport['records']): string {
   return parts.join(' · ')
 }
 
-// "in 7 days" for a date still ahead; null once it has passed.
-export function untilText(date: string | null): string | null {
-  if (!date) return null
-  const [y, m, d] = date.split('-').map(Number)
-  const now = new Date()
-  const days = Math.round((new Date(y, m - 1, d).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000)
-  if (days < 0) return null
-  return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`
-}
-
 // What opening a trip leads to, by the phase it is in.
 export const openLabel = (status: TripStatus | string) =>
   status === 'planning' ? 'Continue plan' : status === 'active' ? 'Write up the day' : 'Open trip'
