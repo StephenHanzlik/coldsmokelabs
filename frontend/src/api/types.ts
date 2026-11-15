@@ -35,7 +35,9 @@ export type RoutePosition = [number, number] | [number, number, number]
 export interface RouteLineFeature {
   type: 'Feature'
   // coordTimes: ISO timestamps lined up with coordinates, for recorded tracks.
-  properties: { name?: string; coordTimes?: (string | null)[] }
+  // elevation_source: 'usgs' when the file had no elevations and the backend
+  // looked them up.
+  properties: { name?: string; coordTimes?: (string | null)[]; elevation_source?: string }
   geometry: { type: 'LineString'; coordinates: RoutePosition[] }
 }
 
@@ -54,12 +56,18 @@ export interface RouteGeoJSON {
 // the GPS track from the tour itself (Debrief).
 export type RouteKind = 'planned' | 'recorded'
 
+// For a file saved without elevations, the backend looks them up from USGS
+// in the background: 'pending' until that settles, then 'done' or 'failed'.
+// null when no lookup was needed.
+export type ElevationLookup = 'pending' | 'done' | 'failed' | null
+
 export interface TripRoute {
   id: string
   trip_id: string
   kind: RouteKind
   file_name: string
   geojson: RouteGeoJSON
+  elevation_lookup: ElevationLookup
   created_at: string
   updated_at: string
 }

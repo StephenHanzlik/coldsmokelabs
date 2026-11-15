@@ -2031,6 +2031,12 @@ legend {
   color: var(--ink-3);
 }
 
+.route-source {
+  margin: -2px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
 .route-legend {
   display: flex;
   flex-wrap: wrap;

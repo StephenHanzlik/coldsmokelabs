@@ -13,11 +13,20 @@ import (
 type Server struct {
 	q       *db.Queries
 	weather *weather.Client
+	// Fills in elevations for saved routes that lack them; nil skips that.
+	elevations elevationLookup
 }
 
 func NewRouter(q *db.Queries, weatherClient *weather.Client) http.Handler {
 	s := &Server{q: q, weather: weatherClient}
+	if weatherClient != nil {
+		s.elevations = weatherClient
+	}
+	return s.routes()
+}
 
+// routes builds the handler for s; tests use it to swap in fakes.
+func (s *Server) routes() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)

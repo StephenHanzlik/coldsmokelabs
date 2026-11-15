@@ -325,7 +325,7 @@ export const mockApi: Api = {
     const now = nowIso()
     const route: TripRoute = existing
       ? { ...existing, ...input, kind, updated_at: now }
-      : { id: uid(), trip_id: tripId, kind, ...input, created_at: now, updated_at: now }
+      : { id: uid(), trip_id: tripId, kind, ...input, elevation_lookup: null, created_at: now, updated_at: now }
     getDb().routes = [...routes.filter((r) => !same(r)), route]
     persist(getDb())
     return delay(route)

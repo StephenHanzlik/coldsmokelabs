@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
@@ -23,6 +26,20 @@ import (
 
 // Large enough for a long recorded track; small enough to stop a stray upload.
 const maxRouteBodyBytes = 10 << 20
+
+// How long a background elevation lookup may run before it's marked failed.
+// Generous, because USGS can take 15-30 seconds a point when it's busy.
+const elevationLookupTimeout = 6 * time.Minute
+
+// A lookup still pending after this long was cut off (by a restart, say) and
+// is reported as failed. Longer than elevationLookupTimeout, with room to spare.
+const elevationLookupStale = 8 * time.Minute
+
+var (
+	lookupPending = "pending"
+	lookupDone    = "done"
+	lookupFailed  = "failed"
+)
 
 type putRouteRequest struct {
 	FileName string          `json:"file_name"`
@@ -60,6 +77,10 @@ func (s *Server) getRoute(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load route")
 		return
 	}
+	if route.ElevationLookup != nil && *route.ElevationLookup == lookupPending &&
+		route.UpdatedAt.Valid && time.Since(route.UpdatedAt.Time) > elevationLookupStale {
+		route.ElevationLookup = &lookupFailed
+	}
 	writeJSON(w, http.StatusOK, route)
 }
 
@@ -93,17 +114,55 @@ func (s *Server) putRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A route without elevations saves right away as pending; its elevations
+	// are looked up afterward, so a slow USGS never holds up the save.
+	var lookup *string
+	if s.elevations != nil && routeNeedsElevations(req.GeoJSON) {
+		lookup = &lookupPending
+	}
+
 	route, err := s.q.UpsertTripRoute(r.Context(), db.UpsertTripRouteParams{
-		TripID:   tripID,
-		Kind:     kind,
-		FileName: fileName,
-		Geojson:  req.GeoJSON,
+		TripID:          tripID,
+		Kind:            kind,
+		FileName:        fileName,
+		Geojson:         req.GeoJSON,
+		ElevationLookup: lookup,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to save route")
 		return
 	}
 	writeJSON(w, http.StatusOK, route)
+
+	if lookup != nil {
+		go s.lookUpRouteElevations(route)
+	}
+}
+
+// lookUpRouteElevations fills in a just-saved route's missing elevations and
+// records the outcome. It runs after the save's response is sent, so it uses
+// its own context. If the route was replaced meanwhile, the result is dropped.
+func (s *Server) lookUpRouteElevations(route db.TripRoute) {
+	ctx, cancel := context.WithTimeout(context.Background(), elevationLookupTimeout)
+	defer cancel()
+
+	geojson, filled := fillMissingElevations(ctx, route.Geojson, s.elevations)
+	status := &lookupDone
+	if !filled {
+		status = &lookupFailed
+	}
+	// A fresh context: the lookup's may have run out, but the result still
+	// needs recording.
+	saveCtx, saveCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer saveCancel()
+	if _, err := s.q.FinishTripRouteElevationLookup(saveCtx, db.FinishTripRouteElevationLookupParams{
+		ID:              route.ID,
+		UpdatedAt:       route.UpdatedAt,
+		Geojson:         geojson,
+		ElevationLookup: status,
+	}); err != nil {
+		log.Printf("route %s: recording elevation lookup: %v", route.ID, err)
+	}
 }
 
 func (s *Server) deleteRoute(w http.ResponseWriter, r *http.Request) {

@@ -108,6 +108,9 @@ CREATE TABLE trip_routes (
     geojson JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Background USGS elevation lookup for files without elevations:
+    -- 'pending', 'done', or 'failed'; null when none was needed.
+    elevation_lookup TEXT CHECK (elevation_lookup IN ('pending', 'done', 'failed')),
     UNIQUE (trip_id, kind)
 );
 

@@ -24,17 +24,25 @@ var ErrNoCoverage = errors.New("no NWS forecast coverage for this location")
 
 type Client struct {
 	httpClient *http.Client
-	userAgent  string
+	// For route elevation lookups, which run in the background and can wait
+	// out a slow USGS (its own gateway gives up at about 29 seconds).
+	patientClient *http.Client
+	userAgent     string
 }
 
 func NewClient(userAgent string) *Client {
 	return &Client{
-		httpClient: &http.Client{Timeout: 10 * time.Second},
-		userAgent:  userAgent,
+		httpClient:    &http.Client{Timeout: 10 * time.Second},
+		patientClient: &http.Client{Timeout: 35 * time.Second},
+		userAgent:     userAgent,
 	}
 }
 
 func (c *Client) get(ctx context.Context, url string, out any) (int, error) {
+	return c.getWith(ctx, c.httpClient, url, out)
+}
+
+func (c *Client) getWith(ctx context.Context, client *http.Client, url string, out any) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return 0, err
@@ -42,7 +50,7 @@ func (c *Client) get(ctx context.Context, url string, out any) (int, error) {
 	req.Header.Set("User-Agent", c.userAgent)
 	req.Header.Set("Accept", "application/geo+json")
 
-	resp, err := c.httpClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return 0, err
 	}
@@ -266,4 +274,65 @@ func (c *Client) PointSummary(ctx context.Context, lat, lon float64) (*PointSumm
 	}
 
 	return summary, nil
+}
+
+// LatLon is a point for ElevationsMeters.
+type LatLon struct {
+	Lat, Lon float64
+}
+
+// USGS EPQS answers this (or another large negative value) for points it has
+// no elevation data for, such as outside the US.
+const usgsNoData = -1000
+
+// elevationConcurrency caps parallel EPQS requests for one batch. EPQS slows
+// down and returns 504s under load, so keep it modest.
+const elevationConcurrency = 4
+
+// elevationAttempts is how many times one point is tried before giving up.
+const elevationAttempts = 3
+
+// patientElevationMeters asks EPQS for one point, retrying failed requests,
+// until it gets an answer, runs out of attempts, or ctx ends.
+func (c *Client) patientElevationMeters(ctx context.Context, p LatLon) *float64 {
+	url := fmt.Sprintf(
+		"https://epqs.nationalmap.gov/v1/json?x=%.6f&y=%.6f&units=Meters&wkid=4326&includeDate=false",
+		p.Lon, p.Lat,
+	)
+	for attempt := 0; attempt < elevationAttempts && ctx.Err() == nil; attempt++ {
+		var resp usgsElevationResponse
+		status, err := c.getWith(ctx, c.patientClient, url, &resp)
+		if err == nil && status == http.StatusOK {
+			if resp.Value <= usgsNoData {
+				return nil // no data here; retrying won't help
+			}
+			v := resp.Value
+			return &v
+		}
+	}
+	return nil
+}
+
+// ElevationsMeters looks up each point's terrain elevation from USGS EPQS,
+// a few requests at a time with retries. A nil entry means that point
+// couldn't be looked up (repeated failures, or no data there).
+func (c *Client) ElevationsMeters(ctx context.Context, pts []LatLon) []*float64 {
+	out := make([]*float64, len(pts))
+	sem := make(chan struct{}, elevationConcurrency)
+	var wg sync.WaitGroup
+	for i, p := range pts {
+		wg.Add(1)
+		go func(i int, p LatLon) {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+			case <-ctx.Done():
+				return
+			}
+			defer func() { <-sem }()
+			out[i] = c.patientElevationMeters(ctx, p)
+		}(i, p)
+	}
+	wg.Wait()
+	return out
 }
