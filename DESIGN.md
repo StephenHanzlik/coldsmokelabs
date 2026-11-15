@@ -337,6 +337,9 @@ A second figure that is also the control, drawn flat in graphite on white. Heigh
 - **Selected layer panel:** unboxed fields under a group label and a 1px graphite rule that lines up with the plot's top edge.
 - **Read-only:** the same plot, smaller and without handles, sits in a field record entry beside its layers as hairline-divided rows under a graphite rule. The landing's Ride example uses a compact cut: a fixed 190px plot (the `plotHeight` prop) in a 236px column, set beside the entry's facts and its "why it matters" note in place of the layer rows, stacking below 560px.
 
+### Maps
+Every map is the same instrument: the OpenTopoMap outdoor topo sheet, north-up (no rotate or tilt), in a box with the card's border. Top left, a 28px **Slope angle** toggle (white with a graphite border and a small four-colour strip of the shading; graphite with white text when pressed). When on, slope-angle shading lays over the terrain at 55% and a key sits under the toggle on translucent white: 11px mono labels, each after a 10px swatch, in the avalanche-map bands 27–29° yellow, 30–31° light orange, 32–34° orange, 35–45° red, 46–50° purple, 51–59° blue, and 60°+ black. These bands keep their conventional colours and are used for nothing else. Zoomed out past where the slope can be measured honestly, the key says "Zoom in to see slope angles." Top right, 28px zoom buttons in a graphite-bordered group; bottom right, an imperial scale over a compact attribution. Route maps take Ctrl/⌘ + scroll to zoom so the page scrolls past them, and fit the route clear of all of that. Pins are graphite.
+
 ### Trips home and trip reports
 The Trips list pages (Your trips and Community) are one full-width table each, up to 1440px, with no trip rail and no overview card beside them: the rail would list the same trips twice. The rail returns once a trip or the new-trip form is open.
 

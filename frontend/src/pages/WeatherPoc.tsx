@@ -1,34 +1,7 @@
 import { useState } from 'react'
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import { api } from '../api/client'
 import type { WeatherSummary } from '../api/types'
-
-// Vite bundles Leaflet's marker images under hashed URLs; Leaflet's default
-// icon setup assumes classic script-tag paths, so point it at the bundled
-// URLs directly instead.
-delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-})
-
-// Roughly Berthoud Pass, CO -- solid NWS coverage, backcountry-relevant.
-const DEFAULT_CENTER: [number, number] = [39.7975, -105.7756]
-
-function ClickHandler({ onSelect }: { onSelect: (lat: number, lon: number) => void }) {
-  useMapEvents({
-    click(e) {
-      onSelect(e.latlng.lat, e.latlng.lng)
-    },
-  })
-  return null
-}
+import PickMap from '../map/PickMap'
 
 export default function WeatherPoc() {
   const [position, setPosition] = useState<[number, number] | null>(null)
@@ -59,14 +32,13 @@ export default function WeatherPoc() {
       </p>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        <MapContainer center={DEFAULT_CENTER} zoom={9} style={{ height: 420, width: '100%' }}>
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <ClickHandler onSelect={handleSelect} />
-          {position && <Marker position={position} />}
-        </MapContainer>
+        <PickMap
+          label="Pick a point for weather"
+          zoom={9}
+          point={position ? { lat: position[0], lon: position[1] } : null}
+          onPick={handleSelect}
+          style={{ height: 420, width: '100%' }}
+        />
       </div>
 
       <div className="card">
