@@ -1,13 +1,25 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react'
 import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl'
-import { MAX_ZOOM, SLOPE_LAYER, maplibregl, topoStyle } from './maplibre'
+import { MAX_ZOOM, SLOPE_LAYER, TERRAIN_SOURCE, maplibregl, topoStyle } from './maplibre'
 import { SLOPE_BANDS, SLOPE_MIN_ZOOM } from './slope'
 import { setSlopeShading, useSlopeShading } from './slopePref'
 
-// Every map in the app: the outdoor topo base, zoom buttons, a scale, and a
+// Every map in the app: the outdoor topo base, zoom buttons, a scale, a
 // Slope angle toggle that lays avalanche slope-angle shading over the terrain
-// and shows its key. Pages draw their own things (a route, a picked point) on
-// the map handed to `onReady`.
+// and shows its key, and a 3D toggle that raises the terrain and tilts the
+// map. Pages draw their own things (a route, a picked point) on the map
+// handed to `onReady`; lines and markers follow the ground in 3D.
+
+/** Tilt when 3D turns on: steep enough to read the relief, low enough to keep the route in view. */
+const TILT_3D = 60
+/** True scale. Exaggerated relief would make every slope look steeper than its shading says. */
+const EXAGGERATION = 1
+/** Tile detail toward the horizon in 3D: at most this many zoom levels on screen... */
+const LOD_LEVELS = 2.5
+/** ...within this many times the tiles a flat view loads. */
+const LOD_TILE_RATIO = 4
+/** Turning 3D on from further out zooms in to here: any further and the relief is too small to read. */
+const ZOOM_3D = 11
 
 export type TopoView =
   | { center: [number, number]; zoom: number } // [lon, lat]
@@ -18,6 +30,41 @@ export const FIT = { padding: { top: 72, right: 52, bottom: 44, left: 28 }, maxZ
 
 function showSlope(map: MapLibreMap, on: boolean) {
   map.setLayoutProperty(SLOPE_LAYER, 'visibility', on ? 'visible' : 'none')
+}
+
+// 2D is a north-up sheet; 3D lets you turn and tilt it (right-drag or
+// Ctrl-drag, two fingers on touch, Shift + arrows on the keyboard).
+function allowTurning(map: MapLibreMap, on: boolean) {
+  if (on) {
+    map.dragRotate.enable()
+    map.touchPitch.enable()
+    map.touchZoomRotate.enableRotation()
+    map.keyboard.enableRotation()
+  } else {
+    map.dragRotate.disable()
+    map.touchPitch.disable()
+    map.touchZoomRotate.disableRotation()
+    map.keyboard.disableRotation()
+  }
+}
+
+/** Raises or lowers the terrain; the style must have loaded. */
+function show3d(map: MapLibreMap, on: boolean, animate: boolean) {
+  map.setTerrain(on ? { source: TERRAIN_SOURCE, exaggeration: EXAGGERATION } : null)
+  allowTurning(map, on)
+  const camera = on
+    ? { pitch: TILT_3D, zoom: Math.max(map.getZoom(), ZOOM_3D) }
+    : { pitch: 0, bearing: 0 }
+  if (animate) map.easeTo({ ...camera, duration: 900 })
+  else map.jumpTo(camera)
+}
+
+function MountainIcon() {
+  return (
+    <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
+      <path d="M1 11 6 3l3 4.5L11 5l4 6Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  )
 }
 
 export default function TopoMap({
@@ -49,6 +96,12 @@ export default function TopoMap({
   const slopeRef = useRef(slopeOn)
   slopeRef.current = slopeOn
   const [tooFar, setTooFar] = useState(false)
+  // 3D is per map, not remembered: it's for looking around, not a setting.
+  const [is3d, setIs3d] = useState(false)
+  const is3dRef = useRef(is3d)
+  is3dRef.current = is3d
+  // Once someone moves the map (or tilts it), stop refitting it for them.
+  const movedRef = useRef(false)
 
   useEffect(() => {
     const v = viewRef.current
@@ -59,16 +112,14 @@ export default function TopoMap({
         ? { bounds: v.bounds, fitBoundsOptions: FIT }
         : { center: v.center, zoom: v.zoom }),
       maxZoom: MAX_ZOOM,
-      // A topo sheet reads north-up: no rotating or tilting.
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
+      maxPitch: 70,
       cooperativeGestures: cooperative,
       attributionControl: { compact: true },
     })
-    map.touchZoomRotate.disableRotation()
-    map.keyboard.disableRotation()
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+    // Starts as a north-up sheet; 3D turns rotating and tilting on.
+    allowTurning(map, false)
+    // The compass (hidden in 2D) shows the heading and tilt, and resets both.
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
     // Above the attribution, which can run the map's full width.
     map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 90 }), 'bottom-right')
 
@@ -77,13 +128,12 @@ export default function TopoMap({
     if ('bounds' in v) {
       const refit = () => {
         const now = viewRef.current
-        if ('bounds' in now) map.fitBounds(now.bounds, { ...FIT, duration: 0 })
-      }
-      const stopRefitting = (e: { originalEvent?: unknown }) => {
-        if (e.originalEvent) map.off('resize', refit)
+        if (!movedRef.current && 'bounds' in now) map.fitBounds(now.bounds, { ...FIT, duration: 0 })
       }
       map.on('resize', refit)
-      map.on('movestart', stopRefitting)
+      map.on('movestart', (e: { originalEvent?: unknown }) => {
+        if (e.originalEvent) movedRef.current = true
+      })
     }
 
     // Raster tiles load at the rounded zoom, so shading shows from minzoom - 0.5.
@@ -93,7 +143,13 @@ export default function TopoMap({
     map.on('load', () => {
       // The preference may have changed while the style loaded.
       loadedRef.current = map
+      // Tilted, distant ground is drawn from coarser tiles. Keep the topo and
+      // slope tiles within fewer zoom levels of the centre than MapLibre's
+      // default, so the far side doesn't drop into OpenTopoMap's brown
+      // low-zoom tint or lose its shading; fog hides what's left.
+      for (const id of ['topo', 'slope']) map.setSourceTileLodParams(LOD_LEVELS, LOD_TILE_RATIO, id)
       showSlope(map, slopeRef.current)
+      if (is3dRef.current) show3d(map, true, true)
       onReadyRef.current?.(map)
     })
 
@@ -108,19 +164,38 @@ export default function TopoMap({
     if (loadedRef.current) showSlope(loadedRef.current, slopeOn)
   }, [slopeOn])
 
+  function toggle3d() {
+    const on = !is3d
+    setIs3d(on)
+    movedRef.current = true
+    if (loadedRef.current) show3d(loadedRef.current, on, true)
+  }
+
   return (
-    <div className={`topo-map ${className}`} style={style}>
+    <div className={`topo-map${is3d ? ' is-3d' : ''} ${className}`} style={style}>
       <div ref={container} className="topo-map-canvas" role="region" aria-label={label} />
       <div className="topo-slope">
-        <button
-          type="button"
-          className="topo-slope-btn"
-          aria-pressed={slopeOn}
-          onClick={() => setSlopeShading(!slopeOn)}
-        >
-          <i aria-hidden="true" />
-          Slope angle
-        </button>
+        <div className="topo-toggles">
+          <button
+            type="button"
+            className="topo-toggle"
+            aria-pressed={slopeOn}
+            onClick={() => setSlopeShading(!slopeOn)}
+          >
+            <i className="topo-slope-swatch" aria-hidden="true" />
+            Slope angle
+          </button>
+          <button
+            type="button"
+            className="topo-toggle"
+            aria-pressed={is3d}
+            onClick={toggle3d}
+          >
+            <MountainIcon />
+            3D
+          </button>
+        </div>
+        {is3d && <p className="topo-hint">Right-drag or Ctrl-drag to turn and tilt</p>}
         {slopeOn && (
           <div className="topo-slope-key">
             {tooFar ? (

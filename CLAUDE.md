@@ -60,7 +60,8 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   Zero API keys. A Slope angle toggle on each map adds avalanche slope-angle
   shading (27° to 60°+ bands) computed in the browser from AWS Terrain Tiles
   (`frontend/src/map/slope.ts`); the on/off choice is one browser-stored
-  preference shared by every map.
+  preference shared by every map. A 3D toggle raises the same elevation tiles
+  as terrain (true scale, tilted 60°, turnable) on that one map only.
 - **Local dev / test fixtures**: Docker throughout. `docker-compose.yml` runs
   the full stack; `testcontainers-go` spins up a real ephemeral Postgres for
   backend integration tests rather than mocking the DB layer. The local

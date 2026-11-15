@@ -1749,6 +1749,11 @@ legend {
   height: 28px;
 }
 
+/* The compass only matters once the map can turn and tilt. */
+.topo-map:not(.is-3d) .maplibregl-ctrl-compass {
+  display: none;
+}
+
 .topo-map .maplibregl-ctrl-scale {
   border-color: var(--ink);
   background: rgb(255 255 255 / 0.8);
@@ -1776,7 +1781,13 @@ legend {
   pointer-events: auto;
 }
 
-.topo-slope-btn {
+.topo-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.topo-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1791,27 +1802,36 @@ legend {
   transition: background 150ms var(--ease), color 150ms var(--ease);
 }
 
-.topo-slope-btn:hover {
+.topo-toggle:hover {
   background: var(--rail);
 }
 
-.topo-slope-btn[aria-pressed='true'] {
+.topo-toggle[aria-pressed='true'] {
   background: var(--ink);
   color: #fff;
 }
 
-.topo-slope-btn:focus-visible {
+.topo-toggle:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
 /* A small strip of the shading's own colours, so the toggle says what it does. */
-.topo-slope-btn i {
+.topo-slope-swatch {
   width: 14px;
   height: 10px;
   border: 1px solid currentColor;
   border-radius: 1px;
   background: linear-gradient(90deg, #f4ea2a 0 25%, #f08326 25% 50%, #e5302a 50% 75%, #8d3ad6 75%);
+}
+
+.topo-hint {
+  margin: 0;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.9);
+  color: var(--ink-2);
+  font: 600 11px/1.5 var(--font);
 }
 
 .topo-slope-key {

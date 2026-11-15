@@ -33,8 +33,13 @@ export const SLOPE_PROTOCOL = 'slope'
 export const SLOPE_ATTRIBUTION =
   'Slope: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen Terrain Tiles</a>'
 
+/** The elevation tiles, as a tile URL template (3D terrain reads them too). */
+export const DEM_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+/** The deepest DEM zoom worth reading; see the note at the top. */
+export const DEM_MAX_ZOOM = SLOPE_MAX_ZOOM + 1
+
 const DEM_URL = (z: number, x: number, y: number) =>
-  `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`
+  DEM_TILES.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))
 
 const EARTH_CIRCUMFERENCE_M = 2 * Math.PI * 6378137
 const DEM_TILE = 256
