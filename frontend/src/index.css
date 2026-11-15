@@ -3255,6 +3255,11 @@ button.link-pick:hover {
   padding: 0 56px;
 }
 
+/* "How it works" links land here; keep the sticky top bar off the section. */
+#how-it-works {
+  scroll-margin-top: var(--topbar);
+}
+
 .lp-intro {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);

@@ -14,13 +14,17 @@ export default function App() {
 
   useEffect(() => {
     const onChange = () => {
-      const next = parseRoute(window.location.hash)
+      const hash = window.location.hash
+      const next = parseRoute(hash)
+      // An in-page anchor such as #how-it-works isn't a route: the browser has
+      // already scrolled to it, so don't send the page back to the top.
+      const isAnchor = hash !== '' && !hash.startsWith('#/')
       setRoute((prev) => {
         // Moving between screens starts at the top; switching tabs within a
         // trip keeps the scroll position.
         const sameTrip =
           prev.view === 'trips' && next.view === 'trips' && prev.sub.kind === 'trip' && next.sub.kind === 'trip' && prev.sub.id === next.sub.id
-        if (!sameTrip) window.scrollTo({ top: 0 })
+        if (!sameTrip && !isAnchor) window.scrollTo({ top: 0 })
         return next
       })
     }
