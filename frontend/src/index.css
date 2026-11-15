@@ -2470,6 +2470,10 @@ legend {
   pointer-events: none;
 }
 
+.sp-hint-sub {
+  font-weight: 400;
+}
+
 .sp-grab {
   fill: transparent;
   stroke: transparent;

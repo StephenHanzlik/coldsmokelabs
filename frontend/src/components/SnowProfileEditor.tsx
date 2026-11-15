@@ -133,13 +133,9 @@ export default function SnowProfileEditor({
   }
   const patch = (p: Partial<ProfileLayer>) => layer && setLayers(patchLayer(layers, layer.id, p))
 
-  // `toGround` pins the snow depth at the new layer's bottom: a layer drawn
-  // down to 0 stays at 0 instead of the plot adding room beneath it.
-  function add(at?: { bottom: number; hardness: Hardness }, toGround = false) {
+  function add(at?: { bottom: number; hardness: Hardness }) {
     const next = appendLayer(layers, snowDepth, at)
-    const last = next[next.length - 1].bottom
-    if (toGround && snowDepth === null) set({ snowDepth: String(last), layers: next })
-    else setLayers(next)
+    setLayers(next)
     setSelectedId(next[next.length - 1].id)
     setCleared(null)
   }
@@ -179,7 +175,7 @@ export default function SnowProfileEditor({
               <span>ft</span>
             </div>
           </Field>
-          <Field label="Snow depth" htmlFor={`${ids}-hs`}>
+          <Field label="Snow depth" help={snowDepth === null ? '— measure this first' : undefined} htmlFor={`${ids}-hs`}>
             <div className="input-unit">
               <input
                 id={`${ids}-hs`}
@@ -210,21 +206,12 @@ export default function SnowProfileEditor({
                 onHardness: (id, hardness) => {
                   if (layers.find((l) => l.id === id)?.hardness !== hardness) setLayers(patchLayer(layers, id, { hardness }))
                 },
-                onBoundary: (id, depth, limit) => {
-                  const i = layers.findIndex((l) => l.id === id)
-                  const next = moveBoundary(layers, i, depth, limit)
-                  // Without a snow depth the plot keeps room below the last layer,
-                  // so 0 would slide away once the drag ends. Dragging the last
-                  // layer to the bottom of the scale pins the ground there instead.
-                  if (snowDepth === null && i === layers.length - 1 && next[i].bottom >= limit) {
-                    set({ snowDepth: String(next[i].bottom), layers: next })
-                  } else setLayers(next)
-                },
-                onDraw: (depth, hardness, limit) => add({ bottom: depth, hardness }, depth >= limit),
+                onBoundary: (id, depth, limit) => setLayers(moveBoundary(layers, layers.findIndex((l) => l.id === id), depth, limit)),
+                onDraw: (depth, hardness) => add({ bottom: depth, hardness }),
               }}
             />
             <div className="sp-actions">
-              <button type="button" className="btn btn-dashed btn-sm" onClick={() => add()} disabled={atGround || bottom >= MAX_DEPTH}>
+              <button type="button" className="btn btn-dashed btn-sm" onClick={() => add()} disabled={snowDepth === null || atGround || bottom >= MAX_DEPTH}>
                 <Icon name="plus" size={14} />
                 Add layer
               </button>
@@ -270,6 +257,15 @@ export default function SnowProfileEditor({
                 </span>
               )}
             </p>
+            {snowDepth === null && layers.length > 0 && (
+              <p className="sp-warn">
+                Enter the snow depth so the heights have a ground to measure from, or{' '}
+                <button type="button" className="link-btn" onClick={() => set({ snowDepth: String(bottom) })}>
+                  use {bottom} cm, where the last layer ends
+                </button>
+                .
+              </p>
+            )}
             {tooDeep && (
               <p className="sp-warn">
                 The layers reach {bottom} cm, below the ground at {snowDepth} cm. Shorten a layer, or{' '}
@@ -396,8 +392,9 @@ export default function SnowProfileEditor({
               <div className="sp-panel-head">
                 <h3>Layers</h3>
               </div>
+              <p>Start with the snow depth: heights are measured up from the ground.</p>
               <p>
-                Draw the pit from the snow surface down. Click in the plot where a layer ends and how hard it is, or use Add layer. Then drag an edge
+                Then draw the pit from the snow surface down. Click in the plot where a layer ends and how hard it is, or use Add layer. Then drag an edge
                 to adjust it, or type the numbers here.
               </p>
               <p>Hardness reads from soft at the right (F, fist) to hard at the left (I, ice).</p>
