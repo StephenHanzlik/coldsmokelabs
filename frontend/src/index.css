@@ -20,9 +20,6 @@
   --ok: #3d6a12;
   --danger: #a3321b;
   --danger-bg: #fbeae5;
-  --flag-bg: #fde7e2;
-  --flag-line: #e3a897;
-  --flag-ink: #8c2b17;
 
   /* Graphite overview card and top bar */
   --ov: #1c1f22;
@@ -697,11 +694,6 @@ legend {
   font-weight: 700;
 }
 
-.badge-flag {
-  background: var(--flag-bg);
-  box-shadow: inset 0 0 0 1px var(--flag-line);
-  color: var(--flag-ink);
-}
 
 /* Folded field-book guidance */
 .guide {
@@ -3552,6 +3544,484 @@ button.link-pick:hover {
   color: var(--ov-2);
 }
 
+/* --- Trips home: Your trips and Community, as a table or reports --------- */
+
+.trip-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.seg-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.segmented button[aria-selected='true'] .seg-count {
+  background: #3a3f43;
+  box-shadow: none;
+  color: var(--ov-ink);
+}
+
+/* Toggle groups (not tabs) mark the chosen button with aria-pressed. */
+.segmented button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.segmented button[aria-pressed='true']:hover {
+  background: var(--ink);
+}
+
+.view-switch button {
+  gap: 6px;
+}
+
+/* Rows that open into a report */
+.table-expand .cell-chevron {
+  width: 44px;
+  padding: 0 10px 0 0;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.table-expand td.cell-chevron {
+  padding-top: 8px;
+}
+
+.table-expand .cell-chevron svg {
+  transition: transform 200ms var(--ease);
+}
+
+.table-expand tr.is-open {
+  background: var(--well);
+}
+
+.table-expand tr.is-open td {
+  border-bottom-color: transparent;
+}
+
+.table-expand tr.is-open .cell-chevron svg {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
+
+.table-expand tr.row-report > td {
+  padding: 0;
+  background: var(--well);
+  border-bottom: 1px solid var(--ink);
+  cursor: default;
+}
+
+.table-expand tbody tr.row-report:hover {
+  background: var(--well);
+}
+
+.row-report-body {
+  padding: 4px 18px 18px;
+}
+
+.row-report-body .report-roses,
+.row-report-body .route-stats > div {
+  border-color: var(--line);
+}
+
+.row-report-body .entry-why {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.report-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.table-yours {
+  table-layout: fixed;
+  min-width: 600px;
+}
+
+.table-yours th:nth-child(1) {
+  width: 72px;
+}
+
+.table-yours th:nth-child(3) {
+  width: 120px;
+}
+
+.table-yours th:nth-child(4) {
+  width: 132px;
+}
+
+.table-yours th:nth-child(5) {
+  width: 124px;
+}
+
+.table-yours th:nth-child(6) {
+  width: 52px;
+}
+
+.table-yours td.cell-chevron {
+  padding: 6px 10px 6px 0;
+}
+
+/* Community table */
+.table-community {
+  table-layout: fixed;
+  min-width: 640px;
+}
+
+.table-community td {
+  vertical-align: top;
+  padding: 12px 14px;
+}
+
+.table-community th {
+  padding: 10px 14px;
+}
+
+.table-community td:first-child,
+.table-community th:first-child {
+  padding-left: 18px;
+}
+
+.table-community th:nth-child(2) {
+  width: 132px;
+}
+
+.table-community th:nth-child(3) {
+  width: 96px;
+}
+
+.table-community th:nth-child(4) {
+  width: 144px;
+}
+
+.table-community th:nth-child(5) {
+  width: 44px;
+}
+
+.row-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.pkeys {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 3px;
+}
+
+.pkey i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.rec-counts {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.list-empty {
+  padding: 24px 18px;
+  color: var(--ink-3);
+}
+
+/* Phase filter on Your trips: status mark, label, and count per phase. */
+.phase-filter button {
+  gap: 7px;
+}
+
+.phase-filter button[aria-pressed='true'] .seg-count {
+  background: #3a3f43;
+  box-shadow: none;
+  color: var(--ov-ink);
+}
+
+.phase-filter button[aria-pressed='true'] .status-plan {
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.phase-filter button[aria-pressed='true'] .status-ride {
+  background: #fff;
+}
+
+.phase-filter button[aria-pressed='true'] .status-done {
+  background: #c9cdd0;
+}
+
+.community-empty {
+  padding: 24px 18px;
+  color: var(--ink-3);
+}
+
+/* Community filters */
+.list-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--well);
+}
+
+.filter-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 220px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+.filter-search:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.filter-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.list-filters select.input {
+  width: auto;
+}
+
+/* Reports list */
+.feed .entry {
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+
+.entry-when-sub {
+  color: var(--ink-3);
+}
+
+.entry-report .entry-body {
+  gap: 8px;
+}
+
+.entry-report .badge {
+  gap: 6px;
+}
+
+.entry-report .badge .status {
+  font-size: 12px;
+}
+
+.report-placeholder {
+  height: 320px;
+  border-radius: var(--radius-sm);
+  background: var(--well);
+}
+
+.report-loading {
+  padding: 8px 0;
+}
+
+/* Report body: the map with the problem roses beside it, like a map sheet
+   and its legend, then the route figures and one note. */
+.report {
+  display: grid;
+  gap: 8px;
+}
+
+.report-figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 16px;
+  margin: 6px 0 0;
+}
+
+.report-figure.is-map-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.report-map {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Keep Leaflet's panes under the sticky top bar. */
+.report-map .route-map-box {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  aspect-ratio: 16 / 10;
+}
+
+.report-roses {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line-soft);
+}
+
+.report-roses figure {
+  margin: 0;
+}
+
+.report-roses .rose-label {
+  fill: var(--ink);
+  font-size: 18px;
+}
+
+.report-roses figcaption {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.report-roses figcaption i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  margin-top: 2px;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.report-none {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.report-side {
+  padding-top: 10px;
+  border-top: 1px solid var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.report-side span {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.report-noroute {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.report-noroute .report-roses {
+  grid-template-columns: repeat(auto-fill, 100px);
+  padding-left: 0;
+  border-left: 0;
+}
+
+.report-noroute .report-side {
+  grid-column: 1 / -1;
+  max-width: 220px;
+}
+
+.report-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 4px;
+}
+
+.report-profile {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.report-profile .route-profile {
+  justify-self: stretch;
+}
+
+/* Community overview: the most reported problem's rose */
+.ov-pulse {
+  margin-top: 14px;
+}
+
+.ov-pulse .ov-rose {
+  max-width: 180px;
+}
+
+@media (max-width: 900px) {
+  .feed .entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list-filters {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .row-report-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .report-figure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-figure .report-roses {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .report-figure .report-side {
+    grid-column: 1 / -1;
+  }
+
+  .report-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .trip-head-actions,
+  .trip-head-actions .segmented {
+    width: 100%;
+  }
+
+  .trip-head-actions .segmented button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
 /* --- Responsive ---------------------------------------------------------- */
 
 @media (max-width: 1180px) {
@@ -3807,5 +4277,41 @@ button.link-pick:hover {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Trip report: the field record, opened from under the route figures. */
+.report-record-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.report-record-none {
+  margin: 0;
+}
+
+.report-entries {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.report-entries .entry {
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.row-report-body .report-entries .entry {
+  border-bottom-color: var(--line);
+}
+
+@media (max-width: 900px) {
+  .report-entries .entry {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 0;
   }
 }

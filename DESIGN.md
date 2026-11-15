@@ -22,9 +22,6 @@ colors:
   done-green: "#3d6a12"
   danger-rust: "#a3321b"
   danger-wash: "#fbeae5"
-  flag-wash: "#fde7e2"
-  flag-line: "#e3a897"
-  flag-ink: "#8c2b17"
   problem-sky: "#5fb8e6"
   problem-sand: "#d9b37a"
   problem-rose: "#e59a9a"
@@ -175,10 +172,6 @@ components:
     rounded: "{rounded.hair}"
     padding: "0 7px"
     height: "22px"
-  badge-flag:
-    backgroundColor: "{colors.flag-wash}"
-    textColor: "{colors.flag-ink}"
-    rounded: "{rounded.hair}"
 ---
 
 # Design System: Companion
@@ -219,7 +212,6 @@ A near-monochrome cool-grey sheet with one acid-lime signal and a separate four-
 ### Semantic
 - **Done Green** (`done-green`): "Done" counts and saved confirmations.
 - **Danger Rust** (`danger-rust`, `danger-wash`): errors and invalid fields.
-- **Flag** (`flag-wash`, `flag-line`, `flag-ink`): the red-flag badge on field observations.
 
 ### Avalanche problem palette
 - Problems fill in order: Signal Lime, **Problem Sky** (`problem-sky`), **Problem Sand** (`problem-sand`), **Problem Rose** (`problem-rose`), mirrored by `--problem-1..4` in CSS and `PROBLEM_COLORS` in the rose component.
@@ -330,7 +322,7 @@ In Plan the rose is the picker, drawn 212px wide with graphite 13px aspect lette
 - **Phase control:** a graphite-outlined segmented control; the selected phase fills graphite with white text.
 
 ### Badges, callouts, and field records
-- **Badge:** 22px, 2px radius, well fill with an inset hairline, 12px bold. The flag variant uses flag-wash and flag-ink for red flags.
+- **Badge:** 22px, 2px radius, well fill with an inset hairline, 12px bold. A red flag uses the same badge as any other observation type; no badge is coloured.
 - **Callout:** well fill, hairline border, 3px radius, 13px with a leading icon; ok and error variants tint green and rust.
 - **Field record entry:** a 96px time column (mono code above bold time) beside the body (badge, title, place with a pin icon, text, a well-filled "why it matters" note, and fact pairs of muted term over bold value). Entries are hairline-divided rows.
 - **Linked-entry pick:** a selectable row of mono code, title, and time; pressed state takes a graphite border and graphite code.
@@ -344,6 +336,14 @@ A second figure that is also the control, drawn flat in graphite on white. Heigh
 - **Editing:** click the open plot to place the next layer (a dashed ghost previews it), drag a left edge for hardness or a line for depth. Layers are focusable buttons and handles are keyboard sliders; a focused handle becomes a graphite square in a white ring. While an edge moves, a small graphite readout with white mono text marks its value on the axis.
 - **Selected layer panel:** unboxed fields under a group label and a 1px graphite rule that lines up with the plot's top edge.
 - **Read-only:** the same plot, smaller and without handles, sits in a field record entry beside its layers as hairline-divided rows under a graphite rule. The landing's Ride example uses a compact cut: a fixed 190px plot (the `plotHeight` prop) in a 236px column, set beside the entry's facts and its "why it matters" note in place of the layer rows, stacking below 560px.
+
+### Trips home and trip reports
+The Trips page header carries a **Your trips / Community** control (the phase control's grammar, with a mono count chip in each segment) and, on Your trips, the lime New trip button. The list card's head holds a small **Table / Reports** toggle with list and map icons; it is one setting for both tabs, remembered per browser. Under the head, a well-filled filter band: on Your trips a small phase control (All, Planning, Ride, and Debriefed, each with its status mark and a mono count), on Community a search field and a state select.
+
+- **Table:** the trips table gains a chevron column. A trip's name opens the trip; the rest of the row opens its report in place, on a well-filled band closed by a graphite rule. Community rows add a muted sub-line (state, author, and party), 11px problem key squares, and mono `OBS` / `TEST` counts.
+- **Report:** the route map (recorded track solid graphite over the dashed planned route) with a 112px column beside it of read-only problem roses on white, each with its key caption, and one fact under a graphite rule (forecast danger for shared trips, terrain mindset for yours), like a map sheet's legend in the margin. Under it: route figures (distance, climb, high point, and time, with "of N planned" when the track falls short), the field records behind a "Show field records" text button with a muted count ("1 snow profile · 1 test · 2 obs"), opening as field-record entries under a graphite rule with snow profiles at a compact 190px plot, and one well-filled note (lesson learned, debrief summary, objective, or planned route). Below 900px the roses move under the map.
+- **Reports view:** field-record entry grammar: sheet number (or shared code) and date in the 84px left column, then a title, a pin line, and the report. Your trips' entries carry only their phase badge (Planning, Ride, or Debriefed); community entries carry no badges, to keep the feed quiet. Reports load and draw their maps only as they near the viewport.
+- **Community overview card:** shared-trip counts, problems reported, and the most reported problem drawn as one rose of every cell authors recorded, with a note that shared trips are their authors' records, not a forecast.
 
 ### Icons
 One stroked set on a 24-unit grid at 1.75 stroke, 16px default (11-18px in use), inheriting text colour. It includes an external-link glyph for links that leave the app.

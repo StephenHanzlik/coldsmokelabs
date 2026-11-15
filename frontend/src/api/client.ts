@@ -1,4 +1,4 @@
-import type { Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
+import type { CommunityTrip, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { mockApi } from './mock'
 
 // In dev the API runs on localhost:8080. In a production build the Worker
@@ -27,6 +27,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const httpApi = {
   listTrips: () => request<Trip[]>('/api/trips'),
+  // Sharing isn't built, so there's no endpoint yet and nobody has shared a
+  // trip. The mock API returns sample shared trips.
+  listCommunityTrips: (): Promise<CommunityTrip[]> => Promise.resolve([]),
   createTrip: (input: { title: string; state: string; start_date?: string; end_date?: string }) =>
     request<Trip>('/api/trips', {
       method: 'POST',

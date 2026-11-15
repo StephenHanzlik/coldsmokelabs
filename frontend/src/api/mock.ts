@@ -2,6 +2,8 @@ import type { Api } from './client'
 import type { Debrief, Observation, Plan, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
+import { sampleCommunityTrips } from './sampleCommunity'
+import { SampleSite, sampleRoutes } from './sampleRoutes'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -16,6 +18,38 @@ interface Db {
   tests: SnowProfileTest[]
   debriefs: Debrief[]
   routes: TripRoute[]
+  // Set once the sample trips' routes have been added, so a route you
+  // remove stays removed.
+  sampleRoutesAdded?: boolean
+}
+
+// Where each sample trip is, for its generated planned route and recorded
+// track (api/sampleRoutes.ts).
+const SAMPLE_SITES: (SampleSite & { file: string })[] = [
+  { id: 'mock-trip-snoqualmie', lat: 47.445, lng: -121.43, max_elevation_ft: 4700, status: 'debriefed', file: 'source-lake' },
+  { id: 'mock-trip-red-mountain', lat: 37.88, lng: -107.74, max_elevation_ft: 12100, status: 'debriefed', file: 'hayden' },
+  { id: 'mock-trip-teton', lat: 43.49, lng: -110.97, max_elevation_ft: 10086, status: 'debriefed', file: 'glory-bowl' },
+  { id: 'mock-trip-loveland', lat: 39.665, lng: -105.885, max_elevation_ft: 12450, status: 'active', file: 'dry-gulch' },
+  { id: 'mock-trip-berthoud', lat: 39.8, lng: -105.78, max_elevation_ft: 11900, status: 'planning', file: 'current-creek' },
+]
+
+// Adds the sample routes to trips that don't have one of that kind yet.
+function addSampleRoutes(db: Db): Db {
+  const now = nowIso()
+  const has = (tripId: string, kind: string) => db.routes.some((r) => r.trip_id === tripId && (r.kind ?? 'planned') === kind)
+  const added: TripRoute[] = []
+  for (const site of SAMPLE_SITES) {
+    if (!db.trips.some((t) => t.id === site.id)) continue
+    const routes = sampleRoutes(site)
+    if (!routes) continue
+    if (!has(site.id, 'planned')) {
+      added.push({ id: uid(), trip_id: site.id, kind: 'planned', file_name: `${site.file}-plan.gpx`, geojson: routes.planned, created_at: now, updated_at: now })
+    }
+    if (routes.recorded && !has(site.id, 'recorded')) {
+      added.push({ id: uid(), trip_id: site.id, kind: 'recorded', file_name: `${site.file}-track.gpx`, geojson: routes.recorded, created_at: now, updated_at: now })
+    }
+  }
+  return { ...db, routes: [...db.routes, ...added], sampleRoutesAdded: true }
 }
 
 const uid = () =>
@@ -208,11 +242,17 @@ function load(): Db {
   try {
     const raw = localStorage.getItem(STORE_KEY)
     // Stores saved before routes existed load with an empty route list.
-    if (raw) return { routes: [], ...(JSON.parse(raw) as Partial<Db>) } as Db
+    if (raw) {
+      const stored = { routes: [], ...(JSON.parse(raw) as Partial<Db>) } as Db
+      if (stored.sampleRoutesAdded) return stored
+      const upgraded = addSampleRoutes(stored)
+      persist(upgraded)
+      return upgraded
+    }
   } catch {
     // fall through to a fresh seed
   }
-  const db = seed()
+  const db = addSampleRoutes(seed())
   persist(db)
   return db
 }
@@ -237,8 +277,11 @@ function tripOr404(id: string) {
   return getDb().trips.find((t) => t.id === id)
 }
 
+let community: ReturnType<typeof sampleCommunityTrips> | null = null
+
 export const mockApi: Api = {
   listTrips: () => delay([...getDb().trips].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+  listCommunityTrips: () => delay((community ??= sampleCommunityTrips())),
   createTrip: (input) => {
     const t: Trip = {
       id: uid(),

@@ -3,7 +3,6 @@ import { api } from '../api/client'
 import type { Observation, ObservationType, SnowProfileTest, SnowTestType } from '../api/types'
 import {
   FIELD_NOTE_KINDS,
-  FieldEntry,
   OBSERVATION_TYPES,
   SNOW_TEST_TYPES,
   buildFieldRecord,
@@ -22,7 +21,8 @@ import { CompassPicker } from '../components/AspectPicker'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote } from '../components/Overview'
-import SnowProfileEditor, { SnowProfileFigure } from '../components/SnowProfileEditor'
+import SnowProfileEditor from '../components/SnowProfileEditor'
+import FieldEntryRow from '../components/FieldEntryRow'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 type EntryForm = 'observation' | 'test' | 'profile' | 'note'
@@ -35,51 +35,6 @@ const ENTRY_FORMS: { id: EntryForm; label: string }[] = [
 ]
 
 const emptyPlace = (): PlaceValue => ({ name: '', lat: null, lon: null })
-
-function EntryRow({ e }: { e: FieldEntry }) {
-  return (
-    <li className="entry">
-      <div className="entry-when">
-        <span className="mono">{e.code}</span>
-        <time dateTime={e.at}>{formatTime(e.at)}</time>
-      </div>
-      <div className="entry-body">
-        <div className="badges">
-          {e.badges.map((b) => (
-            <span key={b.label} className={`badge${b.tone === 'flag' ? ' badge-flag' : ''}`}>
-              {b.label}
-            </span>
-          ))}
-        </div>
-        <h3 className="entry-title">{e.title}</h3>
-        {e.facts && e.facts.length > 0 && (
-          <dl className="facts">
-            {e.facts.map((f) => (
-              <div key={f.label}>
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {e.where && (
-          <p className="entry-where">
-            <Icon name="pin" size={14} />
-            {e.where}
-          </p>
-        )}
-        {e.body && <p className="entry-text">{e.body}</p>}
-        {e.profile && <SnowProfileFigure profile={e.profile} />}
-        {e.why && (
-          <p className="entry-why">
-            <span>Why it matters</span>
-            {e.why}
-          </p>
-        )}
-      </div>
-    </li>
-  )
-}
 
 export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
   const ids = useId()
@@ -453,7 +408,7 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
           {record.length > 0 && (
             <ol className="entries">
               {record.map((e) => (
-                <EntryRow key={e.id} e={e} />
+                <FieldEntryRow key={e.id} e={e} />
               ))}
             </ol>
           )}

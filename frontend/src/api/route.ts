@@ -2,12 +2,13 @@ import type { Phase } from './records'
 
 // Hash routes, so a refresh or a shared link lands on the same screen:
 //   #/                      landing
-//   #/trips                 all trips
+//   #/trips                 your trips
+//   #/trips/community       trips other tourers have shared
 //   #/trips/new             new trip
 //   #/trips/<id>[/<phase>]  a trip, optionally on a phase tab
 //   #/weather               Weather POC
 
-export type TripsRoute = { kind: 'home' } | { kind: 'new' } | { kind: 'trip'; id: string; tab?: Phase }
+export type TripsRoute = { kind: 'home' } | { kind: 'community' } | { kind: 'new' } | { kind: 'trip'; id: string; tab?: Phase }
 
 export type Route = { view: 'home' } | { view: 'weather' } | { view: 'trips'; sub: TripsRoute }
 
@@ -19,6 +20,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] !== 'trips') return { view: 'home' }
   if (!parts[1]) return { view: 'trips', sub: { kind: 'home' } }
   if (parts[1] === 'new') return { view: 'trips', sub: { kind: 'new' } }
+  if (parts[1] === 'community') return { view: 'trips', sub: { kind: 'community' } }
   const tab = PHASE_IDS.find((p) => p === parts[2])
   return { view: 'trips', sub: { kind: 'trip', id: parts[1], tab } }
 }
@@ -29,6 +31,7 @@ export function formatRoute(r: Route): string {
   const s = r.sub
   if (s.kind === 'home') return '#/trips'
   if (s.kind === 'new') return '#/trips/new'
+  if (s.kind === 'community') return '#/trips/community'
   return `#/trips/${encodeURIComponent(s.id)}${s.tab ? `/${s.tab}` : ''}`
 }
 

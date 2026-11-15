@@ -416,7 +416,7 @@ export default function SnowProfileEditor({ draft, onChange }: { draft: ProfileD
 }
 
 // A saved profile in the field record: the plot, read-only, beside its layers.
-export function SnowProfileFigure({ profile }: { profile: SnowProfileData }) {
+export function SnowProfileFigure({ profile, plotHeight }: { profile: SnowProfileData; plotHeight?: number }) {
   const plot: PlotLayer[] = profile.layers.map((l, i) => ({
     id: String(i),
     top: l.top,
@@ -430,7 +430,7 @@ export function SnowProfileFigure({ profile }: { profile: SnowProfileData }) {
   return (
     <div className="sp-wrap">
       <div className="sp-figure">
-        <SnowProfilePlot layers={plot} snowDepth={profile.snow_depth_cm} />
+        <SnowProfilePlot layers={plot} snowDepth={profile.snow_depth_cm} plotHeight={plotHeight} />
         <ol className="sp-rows">
           {profile.layers.map((l, i) => {
             const detail = [l.grain_size_mm !== undefined ? `${l.grain_size_mm} mm` : '', l.wetness ? wetnessName(l.wetness) : ''].filter(Boolean)

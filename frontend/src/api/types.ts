@@ -1,3 +1,5 @@
+import type { FieldEntry } from './records'
+
 export type TripStatus = 'planning' | 'active' | 'debriefed'
 
 export interface Trip {
@@ -146,4 +148,36 @@ export interface WeatherSummary {
   wind_kph: number | null
   relative_humidity_pct: number | null
   forecast: ForecastPeriod[]
+}
+
+// A trip another tourer has shared, as the Community tab shows it. Sharing
+// isn't built yet; in mock mode these come from api/sampleCommunity.ts.
+export interface CommunityProblem {
+  type: string
+  cells: string[]
+}
+
+export interface CommunityTrip {
+  id: string
+  code: string
+  author: string
+  title: string
+  state: string
+  zone: string
+  start_date: string
+  end_date: string
+  shared_at: string
+  // The phase the trip was in when it was shared.
+  status: TripStatus
+  party: number
+  danger: string
+  problems: CommunityProblem[]
+  records: { obs: number; tests: number; flags: number }
+  // Debriefed trips share a lesson learned; plans share their objective.
+  excerpt: string
+  planned_route: RouteGeoJSON | null
+  recorded_route: RouteGeoJSON | null
+  // The observations, snow tests, snow profiles, and field notes the author
+  // shared, coded as on their trip (OBS-01, PIT-01, ...).
+  field_record: FieldEntry[]
 }
