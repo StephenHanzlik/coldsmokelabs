@@ -132,6 +132,10 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
    module URL**, which Vite's dependency pre-bundling moves. `src/map/maplibre.ts`
    imports the worker with `?worker&url` and calls `setWorkerUrl` before any
    map exists; import MapLibre from there, not from `maplibre-gl` directly.
+9. **`npx tsc -p .` in `frontend/` type-checks nothing.** The root
+   `tsconfig.json` only holds references. Use
+   `npx tsc -p tsconfig.app.json --noEmit` (or `tsc -b`, as `npm run build`
+   does).
 
 ## Where things stand / deliberately deferred
 
@@ -220,14 +224,25 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   map. There's deliberately no separate trip map card, and no "use my
   location". Debrief's Summary always shows the full map (track over plan,
   with the pins); the trip reports show the same pins.
+- **Plan draws on the trip map too.** Section 3.0 prompts for slopes to avoid
+  (red areas, coded AREA-01, AREA-02, ... and named in a list under the
+  field) and a turnaround point (a solid TURN pin labelled with the point
+  and time). Both are stored in the Plan draft (`avoid_map_areas`,
+  `turnaround_at`), so they share its browser-only caveat and show only on
+  Plan's map for now, not Ride's or Debrief's. Areas are drawn with Terra Draw
+  through `frontend/src/map/useDrawAreas.ts`, which the caller feeds and
+  which reports changes back; the map lab uses the same hook with its own
+  browser-stored areas. Terra Draw can't dash a polygon outline, so the hook
+  sets the dashes on Terra Draw's own outline layer (`areas-polygon-outline`).
+  A Terra Draw upgrade that renames that layer turns the edges solid.
 - **One route prompt, one rule.** `RoutePrompt` (the boxed invite above the
   map) asks for the routes a phase expects that the trip lacks: Plan expects
   the planned route; Ride (inside the Where field, above its map) and Debrief
   expect both, so normally Ride asks only
   for the GPS track and Debrief asks for nothing. With neither in, Ride and
   Debrief ask for both. Once a route is in, its file sits in a small row
-  under the map (Replace, Remove). Plan's stops and Debrief's decision points are
-  the intended next layers. Mock mode places the Loveland Ride trip's entries
+  under the map (Replace, Remove). Debrief's decision points are the intended
+  next layer. Mock mode places the Loveland Ride trip's entries
   on its track (`sampleTrackPoint`); other sample trips still bake their
   field record into the track as waypoints.
 - No offline-first sync for field capture. Worth revisiting if this ever

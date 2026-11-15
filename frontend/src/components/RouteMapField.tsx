@@ -1,11 +1,12 @@
 import { ChangeEvent, useMemo, useRef } from 'react'
 import { FT_PER_M, ROUTE_FILE_ACCEPT, routeProfile, routeStats } from '../api/routeFile'
-import type { ElevationLookup, RouteGeoJSON, RouteKind, RouteLineFeature, TripRoute } from '../api/types'
+import type { ElevationLookup, MapArea, RouteGeoJSON, RouteKind, RouteLineFeature, TripRoute } from '../api/types'
 import { ROUTE_LABEL, TripRoutes, missingRoutes } from '../api/useTripRoutes'
 import RouteProfile from './RouteProfile'
 import RoutePrompt from './RoutePrompt'
-import TripMap, { TripMapLegend } from './TripMap'
+import TripMap, { MapTool, TripMapEdit, TripMapLegend } from './TripMap'
 import type { MapPin } from '../map/useRecordPins'
+import type { TurnaroundPin } from '../map/useTurnaroundPin'
 import { TERRAIN_SOURCE } from '../map/terrainElevation'
 
 // A trip's route map in a phase form: Plan 3.0 shows the planned route,
@@ -14,27 +15,48 @@ import { TERRAIN_SOURCE } from '../map/terrainElevation'
 // lacks; below, the route's profile and figures, then each file in a small
 // row to replace or remove it. Files are saved as soon as they're picked,
 // apart from the rest of the form (useTripRoutes, which also fills in a
-// line's missing elevations from the terrain tiles).
+// line's missing elevations from the terrain tiles). Plan also draws its
+// slopes to avoid and its turnaround here; while one of its map tools is on,
+// a bar above the map says what a click does.
 
 const MI = 1609.344
 const fmtFt = (m: number) => (Math.round((m * FT_PER_M) / 10) * 10).toLocaleString('en-US')
 
 const NO_PINS: MapPin[] = []
+const NO_AREAS: MapArea[] = []
+
+const TOOL_HINT: Record<Exclude<MapTool, 'off'>, string> = {
+  draw: 'Click the map to add corners around the slope. Click the first corner, or press Enter, to close it.',
+  edit: 'Click an area, then drag it, a corner, or the dot between two corners. Right-click a corner to remove it.',
+  turnaround: 'Click the map where you’ll turn around.',
+}
 
 export default function RouteMapField({
   routes,
   expects,
   pins = NO_PINS,
+  areas = NO_AREAS,
+  turnaround = null,
+  edit,
+  id,
 }: {
   routes: TripRoutes
   // The routes this phase draws and prompts for.
   expects: RouteKind[]
   pins?: MapPin[]
+  areas?: MapArea[]
+  turnaround?: TurnaroundPin | null
+  edit?: TripMapEdit
+  /** On the map's box, so a prompt elsewhere on the page can bring it into view. */
+  id?: string
 }) {
   const planned = expects.includes('planned') || expects.includes('recorded') ? routes.planned : null
   const recorded = expects.includes('recorded') ? routes.recorded : null
-  const layers = { planned: planned?.geojson ?? null, recorded: recorded?.geojson ?? null, pins }
-  const hasMap = !!(layers.planned || layers.recorded || pins.length)
+  const layers = { planned: planned?.geojson ?? null, recorded: recorded?.geojson ?? null, pins, areas, turnaround }
+  const tool = edit?.tool ?? 'off'
+  // A map tool turned on opens the map even with nothing on it yet.
+  const hasMap = !!(layers.planned || layers.recorded || pins.length || areas.length || turnaround || tool !== 'off')
+  const hasLegend = !!((layers.planned && layers.recorded) || pins.length || areas.length || turnaround)
   const main = recorded ?? planned
   const files = expects.map((k) => (k === 'planned' ? planned : recorded)).filter((r): r is TripRoute => !!r)
 
@@ -55,9 +77,17 @@ export default function RouteMapField({
       <RoutePrompt missing={missingRoutes(routes, expects)} routes={routes} />
 
       {hasMap && (
-        <figure className="route-figure">
-          <TripMap layers={layers} label="Trip map" />
-          {((layers.planned && layers.recorded) || pins.length > 0) && <TripMapLegend layers={layers} />}
+        <figure className="route-figure" id={id}>
+          {tool !== 'off' && (
+            <div className="map-tool-bar" role="status">
+              <span>{TOOL_HINT[tool]}</span>
+              <button type="button" className="link-btn" onClick={() => edit?.setTool('off')}>
+                {tool === 'edit' ? 'Done' : 'Cancel'}
+              </button>
+            </div>
+          )}
+          <TripMap layers={layers} label="Trip map" edit={edit} />
+          {hasLegend && <TripMapLegend layers={layers} />}
           {main && <RouteDetails geojson={main.geojson} overlay={recorded ? planned?.geojson : null} lookup={main.elevation_lookup} />}
           {files.map((r) => (
             <RouteFileRow key={r.kind} route={r} routes={routes} />
