@@ -1127,9 +1127,29 @@ legend {
   padding-top: 2px;
 }
 
-.rail-trip .steps {
-  --step: 14px;
-  --step-gap: 3px;
+/* The rail's phase badge: one phase icon in a 22px disc with a hairline
+   graphite ring, white for Plan and Ride and lime once debriefed. */
+.phase-badge {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: -3px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.phase-badge svg {
+  width: 62%;
+  height: 62%;
+  stroke-width: 2;
+}
+
+.phase-badge.is-done {
+  background: var(--accent);
 }
 
 .rail-trip-meta {
@@ -1152,8 +1172,8 @@ legend {
    are pale lime, the current step is a white node in a graphite ring, and
    steps still ahead are a faint icon. */
 .steps {
-  --step: 16px;
-  --step-gap: 4px;
+  --step: 20px;
+  --step-gap: 5px;
   display: inline-flex;
   align-items: center;
   flex: none;
@@ -1170,8 +1190,8 @@ legend {
 }
 
 .step svg {
-  width: 66%;
-  height: 66%;
+  width: 64%;
+  height: 64%;
   stroke-width: 2;
 }
 
@@ -1183,7 +1203,7 @@ legend {
 .step.is-current {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+  box-shadow: inset 0 0 0 1.25px var(--ink);
 }
 
 .step-link {
@@ -4292,7 +4312,7 @@ button.link-pick:hover {
 }
 
 .col-phase {
-  width: 172px;
+  width: 186px;
 }
 
 .col-danger {

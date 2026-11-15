@@ -4,7 +4,7 @@ import { formatDate } from '../api/format'
 import { isInProgress, phaseLabel } from '../api/records'
 import { stateName } from '../api/states'
 import Icon from './Icon'
-import StatusMark from './StatusMark'
+import PhaseBadge from './PhaseBadge'
 
 export default function TripRail({
   trips,
@@ -91,7 +91,7 @@ export default function TripRail({
                     >
                       <span className="rail-trip-no">{sheets.get(t.id)}</span>
                       <span className="rail-trip-title">{t.title}</span>
-                      <StatusMark status={t.status} />
+                      <PhaseBadge status={t.status} />
                       <span className="rail-trip-meta">
                         {t.start_date ? formatDate(t.start_date) : 'No date'}
                         {isInProgress(t) && ` · ${phaseLabel(t.status)}`}
