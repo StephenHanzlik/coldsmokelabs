@@ -108,6 +108,10 @@ CREATE TABLE trip_routes (
     geojson JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Server-side elevation fill for a line saved without elevations (the
+    -- browser normally fills them in first): 'pending', 'done', or 'failed';
+    -- null when none was needed.
+    elevation_lookup TEXT CHECK (elevation_lookup IN ('pending', 'done', 'failed')),
     UNIQUE (trip_id, kind)
 );
 

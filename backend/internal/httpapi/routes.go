@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
@@ -13,13 +14,15 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"companion/internal/db"
+	"companion/internal/terrain"
 )
 
 // A trip's route maps: the planned route (Plan) and the recorded track
 // (Debrief), one of each per trip. The frontend parses the GPX, KML, or
 // GeoJSON file the user picked and sends its line(s) and waypoints as a
 // GeoJSON FeatureCollection of LineString and Point features. The backend
-// checks that shape and stores it as-is.
+// checks that shape and stores it as-is, apart from filling in elevations for
+// a line that has none (see route_elevations.go).
 
 // Large enough for a long recorded track; small enough to stop a stray upload.
 const maxRouteBodyBytes = 10 << 20
@@ -60,6 +63,10 @@ func (s *Server) getRoute(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load route")
 		return
 	}
+	if route.ElevationLookup != nil && *route.ElevationLookup == lookupPending &&
+		route.UpdatedAt.Valid && time.Since(route.UpdatedAt.Time) > elevationLookupStale {
+		route.ElevationLookup = &lookupFailed
+	}
 	writeJSON(w, http.StatusOK, route)
 }
 
@@ -93,17 +100,30 @@ func (s *Server) putRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The browser normally fills in missing elevations before saving. A line
+	// that still has none saves right away as pending and is filled in
+	// afterward, so a slow tile never holds up the save.
+	var lookup *string
+	if s.terrain != nil && terrain.NeedsElevations(req.GeoJSON) {
+		lookup = &lookupPending
+	}
+
 	route, err := s.q.UpsertTripRoute(r.Context(), db.UpsertTripRouteParams{
-		TripID:   tripID,
-		Kind:     kind,
-		FileName: fileName,
-		Geojson:  req.GeoJSON,
+		TripID:          tripID,
+		Kind:            kind,
+		FileName:        fileName,
+		Geojson:         req.GeoJSON,
+		ElevationLookup: lookup,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to save route")
 		return
 	}
 	writeJSON(w, http.StatusOK, route)
+
+	if lookup != nil {
+		go s.lookUpRouteElevations(route)
+	}
 }
 
 func (s *Server) deleteRoute(w http.ResponseWriter, r *http.Request) {
@@ -119,8 +139,9 @@ func (s *Server) deleteRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 type routeFeature struct {
-	Type     string `json:"type"`
-	Geometry *struct {
+	Type       string                     `json:"type"`
+	Properties map[string]json.RawMessage `json:"properties"`
+	Geometry   *struct {
 		Type        string          `json:"type"`
 		Coordinates json.RawMessage `json:"coordinates"`
 	} `json:"geometry"`
@@ -128,7 +149,9 @@ type routeFeature struct {
 
 // validateRouteGeoJSON accepts a FeatureCollection holding at least one
 // LineString, plus any number of Point waypoints. Positions are
-// [lon, lat] or [lon, lat, elevation_m].
+// [lon, lat] or [lon, lat, elevation_m]. A line marked "elevation_source":
+// "terrain" (filled in by the browser) must have a plausible elevation for
+// every position.
 func validateRouteGeoJSON(raw json.RawMessage) error {
 	if len(raw) == 0 {
 		return errors.New("geojson is required")
@@ -156,6 +179,11 @@ func validateRouteGeoJSON(raw json.RawMessage) error {
 			}
 			for _, c := range coords {
 				if err := checkPosition(c); err != nil {
+					return fmt.Errorf("feature %d: %w", i, err)
+				}
+			}
+			if routeLineSource(f.Properties) == terrain.Source {
+				if err := checkTerrainLine(coords); err != nil {
 					return fmt.Errorf("feature %d: %w", i, err)
 				}
 			}

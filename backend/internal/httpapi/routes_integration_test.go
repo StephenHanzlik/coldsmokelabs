@@ -38,7 +38,7 @@ func TestTripRouteLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}
-	h := httpapi.NewRouter(q, nil)
+	h := httpapi.NewRouter(q, nil, nil)
 	path := "/api/trips/" + trip.ID.String() + "/routes/planned"
 
 	// No route yet: 200 with a null body.
@@ -119,7 +119,7 @@ func TestPutRouteRejectsBadInput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}
-	h := httpapi.NewRouter(q, nil)
+	h := httpapi.NewRouter(q, nil, nil)
 	path := "/api/trips/" + trip.ID.String() + "/routes/planned"
 
 	cases := map[string]string{

@@ -7,17 +7,24 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"companion/internal/db"
+	"companion/internal/terrain"
 	"companion/internal/weather"
 )
 
 type Server struct {
 	q       *db.Queries
 	weather *weather.Client
+	// Elevation tiles for filling in routes saved without elevations; nil
+	// stores such routes without them.
+	terrain terrain.TileSource
 }
 
-func NewRouter(q *db.Queries, weatherClient *weather.Client) http.Handler {
-	s := &Server{q: q, weather: weatherClient}
+func NewRouter(q *db.Queries, weatherClient *weather.Client, tiles terrain.TileSource) http.Handler {
+	return (&Server{q: q, weather: weatherClient, terrain: tiles}).routes()
+}
 
+// routes builds the handler for s; tests use it to swap in fakes.
+func (s *Server) routes() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)

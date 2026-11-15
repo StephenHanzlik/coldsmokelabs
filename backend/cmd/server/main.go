@@ -13,6 +13,7 @@ import (
 	"companion/internal/config"
 	"companion/internal/db"
 	"companion/internal/httpapi"
+	"companion/internal/terrain"
 	"companion/internal/weather"
 )
 
@@ -36,7 +37,7 @@ func main() {
 
 	queries := db.New(pool)
 	weatherClient := weather.NewClient(cfg.WeatherUserAgent)
-	router := httpapi.NewRouter(queries, weatherClient)
+	router := httpapi.NewRouter(queries, weatherClient, terrain.NewHTTPSource())
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,

@@ -10,6 +10,7 @@ import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import RouteMapField from '../components/RouteMapField'
 import { RouteSparkline } from '../components/RouteProfile'
 import { formatElapsed, routeElapsedMs, routeProfile, routeStats } from '../api/routeFile'
+import { usePendingLookup } from '../api/usePendingLookup'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const newReflection = (): DecisionReflection => ({
@@ -57,6 +58,9 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       alive = false
     }
   }, [trip.id])
+  // A planned route still having its elevations looked up gets its dashed
+  // profile line once they arrive.
+  usePendingLookup(planned, setPlanned)
 
   const recordedSummary = useMemo(() => {
     if (!recorded) return null

@@ -147,8 +147,25 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   Debrief's summary. Both use `RouteMapField` and are saved through
   `GET/PUT/DELETE /api/trips/{id}/routes/{planned|recorded}` into
   `trip_routes` as soon as a file is picked. The browser parses GPX/KML/GeoJSON
-  (`frontend/src/api/routeFile.ts`); the backend only checks the GeoJSON shape
-  and stores it.
+  (`frontend/src/api/routeFile.ts`); the backend checks the GeoJSON shape and
+  stores it.
+- **Route elevations come from the AWS Terrain Tiles, by one method written
+  twice.** A line with no elevations (a plan drawn in CalTopo, say) is filled
+  in by the browser at parse time (`frontend/src/map/terrainElevation.ts`):
+  densified to a point at least every 20 m along its segments, each elevation
+  read bilinearly from the z13 tiles, and the line marked
+  `elevation_source: "terrain"`. That works in mock mode and the map lab too.
+  The backend stores such lines as sent, after a range check. Only a line
+  that still arrives with no elevations (offline, a tile failed, another
+  client) is filled in by the server with the Go copy
+  (`backend/internal/terrain/`), tracked in `trip_routes.elevation_lookup`
+  (pending, done, or failed; null for most saves). Elevations from the user's
+  own file are never replaced. The two copies must agree: the Go tests write
+  golden files from the Red Lady Bowl samples and two fixture tiles in
+  `backend/internal/terrain/testdata/`, and the frontend tests
+  (`npm test`, Vitest) compare against them. After a deliberate change, run
+  `go test ./internal/terrain -update` and update both copies. The Weather
+  page's single-point elevation still comes from USGS (gotcha 5).
 - The Weather POC (`frontend/src/pages/WeatherPoc.tsx`,
   `backend/internal/weather/`) is intentionally decoupled from the Trip
   model — nothing it fetches is persisted. It also hosts the **map lab**, the
