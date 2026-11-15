@@ -17,26 +17,24 @@ import ViewSwitch, { TripsView } from '../components/ViewSwitch'
 // real API this is empty; mock mode shows sample shared trips
 // (api/sampleCommunity.ts).
 
-function useFilters(items: CommunityTrip[], yourStates: Set<string>) {
+function useFilters(items: CommunityTrip[]) {
   const [query, setQuery] = useState('')
   const [state, setState] = useState('')
-  const [nearYou, setNearYou] = useState(false)
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
     return items.filter(
       (t) =>
         (!q || t.title.toLowerCase().includes(q) || t.zone.toLowerCase().includes(q) || t.author.toLowerCase().includes(q)) &&
-        (!state || t.state === state) &&
-        (!nearYou || yourStates.has(t.state)),
+        (!state || t.state === state),
     )
-  }, [items, query, state, nearYou, yourStates])
-  return { shown, query, setQuery, state, setState, nearYou, setNearYou }
+  }, [items, query, state])
+  return { shown, query, setQuery, state, setState }
 }
 
-function Filters({ f, items, canNearYou }: { f: ReturnType<typeof useFilters>; items: CommunityTrip[]; canNearYou: boolean }) {
+function Filters({ f, items }: { f: ReturnType<typeof useFilters>; items: CommunityTrip[] }) {
   const states = US_STATES.filter(([code]) => items.some((t) => t.state === code))
   return (
-    <div className="community-filters">
+    <div className="list-filters">
       <label className="filter-search">
         <Icon name="search" size={15} />
         <input
@@ -55,12 +53,6 @@ function Filters({ f, items, canNearYou }: { f: ReturnType<typeof useFilters>; i
           </option>
         ))}
       </select>
-      {canNearYou && (
-        <label className="check-inline">
-          <input type="checkbox" checked={f.nearYou} onChange={(e) => f.setNearYou(e.target.checked)} />
-          In states you tour
-        </label>
-      )}
     </div>
   )
 }
@@ -231,19 +223,17 @@ export default function CommunityTrips({
   view,
   onView,
   onCount,
-  yourStates,
 }: {
   header: ReactNode
   view: TripsView
   onView: (v: TripsView) => void
   onCount: (n: number) => void
-  yourStates: Set<string>
 }) {
   const [items, setItems] = useState<CommunityTrip[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const f = useFilters(items, yourStates)
+  const f = useFilters(items)
 
   useEffect(() => {
     let live = true
@@ -295,7 +285,7 @@ export default function CommunityTrips({
   } else {
     body = (
       <Card title="Shared trips" aside={<ViewSwitch view={view} onView={onView} />}>
-        <Filters f={f} items={items} canNearYou={yourStates.size > 0} />
+        <Filters f={f} items={items} />
         {f.shown.length === 0 ? (
           <p className="community-empty">No shared trips match these filters.</p>
         ) : view === 'table' ? (

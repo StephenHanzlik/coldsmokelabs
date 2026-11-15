@@ -3751,13 +3751,41 @@ button.link-pick:hover {
   color: var(--ink-2);
 }
 
+.list-empty {
+  padding: 24px 18px;
+  color: var(--ink-3);
+}
+
+/* Phase filter on Your trips: status mark, label, and count per phase. */
+.phase-filter button {
+  gap: 7px;
+}
+
+.phase-filter button[aria-pressed='true'] .seg-count {
+  background: #3a3f43;
+  box-shadow: none;
+  color: var(--ov-ink);
+}
+
+.phase-filter button[aria-pressed='true'] .status-plan {
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.phase-filter button[aria-pressed='true'] .status-ride {
+  background: #fff;
+}
+
+.phase-filter button[aria-pressed='true'] .status-done {
+  background: #c9cdd0;
+}
+
 .community-empty {
   padding: 24px 18px;
   color: var(--ink-3);
 }
 
 /* Community filters */
-.community-filters {
+.list-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3796,23 +3824,8 @@ button.link-pick:hover {
   color: var(--ink);
 }
 
-.community-filters select.input {
+.list-filters select.input {
   width: auto;
-}
-
-.check-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.check-inline input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
 }
 
 /* Reports list */
@@ -3979,7 +3992,7 @@ button.link-pick:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .community-filters {
+  .list-filters {
     padding-left: 16px;
     padding-right: 16px;
   }

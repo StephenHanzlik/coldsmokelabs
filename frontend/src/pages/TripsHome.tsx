@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useState } from 'react'
 import { api } from '../api/client'
-import type { Trip } from '../api/types'
+import type { Trip, TripStatus } from '../api/types'
 import { stateName } from '../api/states'
 import { formatDate, formatDateRange } from '../api/format'
-import { isInProgress } from '../api/records'
+import { PHASES, isInProgress } from '../api/records'
 import { TripReport, isEmptyReport, isSharedReport, loadTripReport, turnedAround } from '../api/tripReport'
 import { Card } from '../components/Form'
 import Icon from '../components/Icon'
@@ -209,6 +209,31 @@ function YourReportEntry({ trip, sheet, onOpen }: { trip: Trip; sheet: string; o
   )
 }
 
+// --- Phase filter ----------------------------------------------------------------
+
+type PhaseChoice = 'all' | TripStatus
+
+// All, Planning, Ride, or Debriefed, each with its count and status mark.
+function PhaseFilter({ trips, phase, onPhase }: { trips: Trip[]; phase: PhaseChoice; onPhase: (p: PhaseChoice) => void }) {
+  const options: { value: PhaseChoice; label: string; count: number }[] = [
+    { value: 'all', label: 'All', count: trips.length },
+    ...PHASES.map((p) => ({ value: p.status, label: p.statusLabel, count: trips.filter((t) => t.status === p.status).length })),
+  ]
+  return (
+    <div className="list-filters">
+      <div className="segmented segmented-sm phase-filter" role="group" aria-label="Phase">
+        {options.map((o) => (
+          <button key={o.value} aria-pressed={phase === o.value} onClick={() => onPhase(o.value)}>
+            {o.value !== 'all' && <StatusMark status={o.value} />}
+            {o.label}
+            <span className="seg-count">{o.count}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // --- Page ---------------------------------------------------------------------------
 
 export default function TripsHome({
@@ -233,6 +258,8 @@ export default function TripsHome({
   onRetry: () => void
 }) {
   const [view, setView] = useViewPreference()
+  const [phase, setPhase] = useState<PhaseChoice>('all')
+  const shown = phase === 'all' ? trips : trips.filter((t) => t.status === phase)
   const [communityCount, setCommunityCount] = useState<number | null>(null)
 
   // Reports are rebuilt each time the page is visited, so edits made inside a
@@ -268,7 +295,6 @@ export default function TripsHome({
         view={view}
         onView={setView}
         onCount={setCommunityCount}
-        yourStates={new Set(trips.map((t) => t.state ?? '').filter(Boolean))}
       />
     )
   }
@@ -303,11 +329,14 @@ export default function TripsHome({
         </div>
       ) : (
         <Card title="All trips" aside={<ViewSwitch view={view} onView={setView} />}>
-          {view === 'table' ? (
-            <YourTripsTable trips={trips} sheets={sheets} onOpen={onOpen} />
+          <PhaseFilter trips={trips} phase={phase} onPhase={setPhase} />
+          {shown.length === 0 ? (
+            <p className="list-empty">No trips in {PHASES.find((p) => p.status === phase)?.statusLabel ?? 'this phase'}.</p>
+          ) : view === 'table' ? (
+            <YourTripsTable trips={shown} sheets={sheets} onOpen={onOpen} />
           ) : (
             <div className="feed">
-              {trips.map((t) => (
+              {shown.map((t) => (
                 <YourReportEntry key={t.id} trip={t} sheet={sheets.get(t.id) ?? '—'} onOpen={onOpen} />
               ))}
             </div>
