@@ -130,6 +130,16 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   model — nothing it fetches is persisted. The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
+- **Community trips have no backend yet.** The Trips page has Your trips and
+  Community tabs (`#/trips`, `#/trips/community`), each shown as a table whose
+  rows open into a trip report, or as a list of reports. Sharing isn't built,
+  so `api.listCommunityTrips()` resolves to an empty list against the real
+  API; mock mode returns sample shared trips (`frontend/src/api/sampleCommunity.ts`).
+  Your own trips' reports are assembled in the browser
+  (`frontend/src/api/tripReport.ts`) from the routes, field record, debrief,
+  and the browser-stored Plan draft, so they inherit the Plan caveat above.
+  Mock mode also seeds generated planned and recorded routes for its sample
+  trips (`frontend/src/api/sampleRoutes.ts`), once per stored mock database.
 - No production frontend build/Dockerfile yet — only the Vite dev-server
   image (`frontend/Dockerfile.dev`).
 - `go.sum` and `backend/internal/db/` (sqlc-generated) are the only backend

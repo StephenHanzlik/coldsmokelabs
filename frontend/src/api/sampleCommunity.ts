@@ -1,0 +1,200 @@
+import type { CommunityTrip, TripStatus } from './types'
+import { cellsFrom } from './planForm'
+import { sampleRoutes } from './sampleRoutes'
+
+// Mock mode only. Trips "shared by other tourers" for the Community tab.
+// Sharing isn't built, so there's no API behind these yet; the HTTP client
+// returns an empty list. Each sample is placed on the map so it can carry a
+// generated planned route and recorded track.
+
+type Sample = Omit<CommunityTrip, 'planned_route' | 'recorded_route'> & {
+  lat: number
+  lng: number
+  max_elevation_ft: number
+  status: TripStatus
+}
+
+const ALL = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+
+const SAMPLES: Sample[] = [
+  {
+    id: 'c-0218',
+    code: 'C-0218',
+    author: 'A. Kowalski',
+    title: 'Jones Pass — Butler Gulch',
+    state: 'CO',
+    zone: 'Front Range',
+    start_date: '2026-11-09',
+    end_date: '2026-11-09',
+    shared_at: '2026-11-12',
+    status: 'debriefed',
+    party: 3,
+    danger: '3 · Considerable',
+    max_elevation_ft: 12100,
+    problems: [
+      { type: 'Persistent slab', cells: cellsFrom(['NW', 'N', 'NE', 'E'], ['ALP', 'NTL']) },
+      { type: 'Wind slab', cells: cellsFrom(['NE', 'E', 'SE'], ['ALP']) },
+    ],
+    records: { obs: 6, tests: 2, flags: 1 },
+    excerpt: 'ECTP 12 on a northeast slope near treeline. The plan hadn’t allowed for that, so we turned around at the bench.',
+    lat: 39.79,
+    lng: -105.86,
+  },
+  {
+    id: 'c-0215',
+    code: 'C-0215',
+    author: 'J. Whitfield',
+    title: 'Cameron Pass — Montgomery Pass',
+    state: 'CO',
+    zone: 'Front Range',
+    start_date: '2026-11-07',
+    end_date: '2026-11-07',
+    shared_at: '2026-11-10',
+    status: 'debriefed',
+    party: 2,
+    danger: '2 · Moderate',
+    max_elevation_ft: 11300,
+    problems: [{ type: 'Wind slab', cells: cellsFrom(['N', 'NE', 'E'], ['ALP']) }],
+    records: { obs: 4, tests: 1, flags: 1 },
+    excerpt: 'Shooting cracks on the ridge were the only sign all day. Worth logging even when nothing else shows up.',
+    lat: 40.55,
+    lng: -105.88,
+  },
+  {
+    id: 'c-0211',
+    code: 'C-0211',
+    author: 'R. Okafor',
+    title: 'Little Cottonwood — Grizzly Gulch',
+    state: 'UT',
+    zone: 'Salt Lake',
+    start_date: '2026-11-06',
+    end_date: '2026-11-06',
+    shared_at: '2026-11-09',
+    status: 'debriefed',
+    party: 4,
+    danger: '3 · Considerable',
+    max_elevation_ft: 10400,
+    problems: [
+      { type: 'Storm slab', cells: cellsFrom(ALL, ['ALP', 'NTL']) },
+      { type: 'Persistent slab', cells: cellsFrom(['NW', 'N', 'NE'], ['NTL']) },
+    ],
+    records: { obs: 5, tests: 3, flags: 0 },
+    excerpt: 'Four of us made it hard to keep spacing on the skin track. Next time, agree on regroup spots before the first slope.',
+    lat: 40.59,
+    lng: -111.6,
+  },
+  {
+    id: 'c-0209',
+    code: 'C-0209',
+    author: 'S. Lindqvist',
+    title: 'Mount Baker — Table Mountain',
+    state: 'WA',
+    zone: 'West Slopes North',
+    start_date: '2026-11-05',
+    end_date: '2026-11-05',
+    shared_at: '2026-11-08',
+    status: 'debriefed',
+    party: 3,
+    danger: '2 · Moderate',
+    max_elevation_ft: 5700,
+    problems: [
+      { type: 'Storm slab', cells: cellsFrom(['W', 'NW', 'N'], ['ALP']) },
+      { type: 'Wet loose', cells: cellsFrom(['SE', 'S', 'SW'], ['BTL', 'NTL']) },
+    ],
+    records: { obs: 3, tests: 1, flags: 0 },
+    excerpt: 'Sun hit the south faces by eleven. We should have set the turnaround by the clock, not by the summit.',
+    lat: 48.86,
+    lng: -121.68,
+  },
+  {
+    id: 'c-0204',
+    code: 'C-0204',
+    author: 'D. Haverford',
+    title: 'Teton Pass — Mount Glory',
+    state: 'WY',
+    zone: 'Tetons',
+    start_date: '2026-11-02',
+    end_date: '2026-11-02',
+    shared_at: '2026-11-04',
+    status: 'debriefed',
+    party: 2,
+    danger: '2 · Moderate',
+    max_elevation_ft: 10086,
+    problems: [{ type: 'Persistent slab', cells: cellsFrom(['N', 'NE', 'E'], ['ALP', 'NTL']) }],
+    records: { obs: 2, tests: 2, flags: 0 },
+    excerpt: 'Two stable tests made it easy to stop asking questions. The debrief is a reminder to keep the loop going all day.',
+    lat: 43.5,
+    lng: -110.95,
+  },
+  {
+    id: 'c-0201',
+    code: 'C-0201',
+    author: 'E. Marsh',
+    title: 'Bridger Range — Saddle Peak',
+    state: 'MT',
+    zone: 'Bridger Range',
+    start_date: '2026-11-22',
+    end_date: '2026-11-22',
+    shared_at: '2026-11-13',
+    status: 'planning',
+    party: 5,
+    danger: 'Not yet issued',
+    max_elevation_ft: 9159,
+    problems: [{ type: 'Wind slab', cells: cellsFrom(['NE', 'E', 'SE'], ['ALP', 'NTL']) }],
+    records: { obs: 0, tests: 0, flags: 0 },
+    excerpt: 'The east ridge if the wind loading stays light. Bail plan is the low-angle trees off the saddle.',
+    lat: 45.78,
+    lng: -110.93,
+  },
+  {
+    id: 'c-0198',
+    code: 'C-0198',
+    author: 'M. Reyes',
+    title: 'Snoqualmie Pass — Kendall Peak',
+    state: 'WA',
+    zone: 'Snoqualmie Pass',
+    start_date: '2026-11-10',
+    end_date: '2026-11-10',
+    shared_at: '2026-11-11',
+    status: 'active',
+    party: 2,
+    danger: '3 · Considerable',
+    max_elevation_ft: 5784,
+    problems: [{ type: 'Storm slab', cells: cellsFrom(ALL, ['ALP', 'NTL']) }],
+    records: { obs: 4, tests: 1, flags: 2 },
+    excerpt: 'Field record written up. Debrief still to come.',
+    lat: 47.43,
+    lng: -121.41,
+  },
+  {
+    id: 'c-0193',
+    code: 'C-0193',
+    author: 'T. Nakamura',
+    title: 'Red Mountain Pass — McMillan Peak',
+    state: 'CO',
+    zone: 'Northern San Juan',
+    start_date: '2026-10-31',
+    end_date: '2026-11-01',
+    shared_at: '2026-11-03',
+    status: 'debriefed',
+    party: 3,
+    danger: '2 · Moderate',
+    max_elevation_ft: 12804,
+    problems: [
+      { type: 'Wind slab', cells: cellsFrom(['N', 'NE', 'E', 'SE'], ['ALP']) },
+      { type: 'Persistent slab', cells: cellsFrom(['NW', 'N', 'NE'], ['ALP', 'NTL']) },
+      { type: 'Cornice', cells: cellsFrom(['NE', 'E'], ['ALP']) },
+    ],
+    records: { obs: 7, tests: 3, flags: 1 },
+    excerpt: 'The early-season snowpack was thinner than the forecast suggested near rocks. We probed before every transition.',
+    lat: 37.9,
+    lng: -107.71,
+  },
+]
+
+export function sampleCommunityTrips(): CommunityTrip[] {
+  return SAMPLES.map(({ lat, lng, max_elevation_ft, ...t }) => {
+    const routes = sampleRoutes({ id: t.id, lat, lng, max_elevation_ft, status: t.status })
+    return { ...t, planned_route: routes?.planned ?? null, recorded_route: routes?.recorded ?? null }
+  })
+}

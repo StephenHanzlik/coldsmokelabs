@@ -1,16 +1,15 @@
 import { FormEvent, useEffect, useId, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import type { Trip, TripStatus } from '../api/types'
-import { US_STATES, stateName } from '../api/states'
-import { formatDate, formatDateRange } from '../api/format'
-import { isInProgress, phaseOf, sheetNumbers } from '../api/records'
+import { US_STATES } from '../api/states'
+import { phaseOf, sheetNumbers } from '../api/records'
 import type { TripsRoute } from '../api/route'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
-import { OverviewCard, OvList, OvNote } from '../components/Overview'
-import StatusMark from '../components/StatusMark'
+import { OverviewCard } from '../components/Overview'
 import TripRail from '../components/TripRail'
 import TripWorkspace, { PhaseFrame } from './TripWorkspace'
+import TripsHome from './TripsHome'
 
 function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; onCreated: (t: Trip) => void; onCancel: () => void }) {
   const id = useId()
@@ -136,142 +135,6 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
   )
 }
 
-function TripsHome({
-  trips,
-  sheets,
-  loading,
-  error,
-  onOpen,
-  onNew,
-  onRetry,
-}: {
-  trips: Trip[]
-  sheets: Map<string, string>
-  loading: boolean
-  error: string | null
-  onOpen: (id: string) => void
-  onNew: () => void
-  onRetry: () => void
-}) {
-  const planning = trips.filter((t) => t.status === 'planning')
-  const riding = trips.filter((t) => t.status === 'active')
-  const done = trips.filter((t) => t.status === 'debriefed')
-  const today = new Date().toISOString().slice(0, 10)
-  const next = [...planning].filter((t) => t.start_date && t.start_date >= today).sort((a, b) => a.start_date!.localeCompare(b.start_date!))[0]
-
-  const header = (
-    <header className="trip-head">
-      <div className="trip-head-text">
-        <h1>Trips</h1>
-        <p className="trip-meta">
-          {loading ? 'Loading…' : `${trips.length} ${trips.length === 1 ? 'trip' : 'trips'} · ${trips.filter(isInProgress).length} in progress`}
-        </p>
-      </div>
-      <button className="btn btn-accent" onClick={onNew}>
-        <Icon name="plus" size={14} />
-        New trip
-      </button>
-    </header>
-  )
-
-  const aside = (
-    <OverviewCard label="Trips overview" title="Your trips" meta="All seasons">
-      <OvList
-        rows={[
-          { label: 'Planning', value: loading ? '—' : planning.length, empty: loading || planning.length === 0 },
-          { label: 'In Ride, not yet debriefed', value: loading ? '—' : riding.length, empty: loading || riding.length === 0 },
-          { label: 'Debriefed', value: loading ? '—' : done.length, empty: loading || done.length === 0 },
-          {
-            label: 'Next trip',
-            value: loading ? '—' : next ? `${formatDate(next.start_date)} · ${sheets.get(next.id)}` : 'None scheduled',
-            empty: loading || !next,
-          },
-        ]}
-      />
-      {riding.length > 0 && (
-        <>
-          <h3 className="ov-subhead">Waiting for a debrief</h3>
-          <ul className="ov-decisions">
-            {riding.map((t) => (
-              <li key={t.id}>
-                <button className="ov-link" onClick={() => onOpen(t.id)}>
-                  {t.title}
-                </button>
-                <span className="mono">{sheets.get(t.id)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <OvNote>A trip moves to Ride when its plan is signed off, and to Debriefed when the debrief is submitted.</OvNote>
-    </OverviewCard>
-  )
-
-  return (
-    <PhaseFrame header={header} aside={aside}>
-      {error ? (
-        <div className="card card-pad">
-          <p className="callout callout-error">Couldn’t load trips. {error}</p>
-          <button className="btn btn-quiet" onClick={onRetry}>
-            Try again
-          </button>
-        </div>
-      ) : loading ? (
-        <div className="skeleton-list" aria-label="Loading trips">
-          <span />
-          <span />
-          <span />
-        </div>
-      ) : trips.length === 0 ? (
-        <div className="card empty empty-lg">
-          <p className="empty-title">Plan your first trip</p>
-          <p>
-            Each trip moves through Plan, Ride, and Debrief. Start with the plan at your desk: who’s going, the hazard, your terrain
-            choices, and an emergency plan.
-          </p>
-          <button className="btn btn-accent" onClick={onNew}>
-            <Icon name="plus" size={14} />
-            New trip
-          </button>
-        </div>
-      ) : (
-        <Card title="All trips" aside={<span className="count">{trips.length}</span>}>
-          <div className="table-wrap">
-            <table className="table table-trips">
-              <thead>
-                <tr>
-                  <th scope="col">Sheet</th>
-                  <th scope="col">Trip</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Dates</th>
-                  <th scope="col">Phase</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trips.map((t) => (
-                  <tr key={t.id} onClick={() => onOpen(t.id)}>
-                    <td className="mono cell-muted">{sheets.get(t.id)}</td>
-                    <td>
-                      <button className="row-link" onClick={(e) => (e.stopPropagation(), onOpen(t.id))}>
-                        {t.title}
-                      </button>
-                    </td>
-                    <td>{stateName(t.state) ?? '—'}</td>
-                    <td className="cell-nowrap">{formatDateRange(t.start_date, t.end_date)}</td>
-                    <td>
-                      <StatusMark status={t.status} withLabel />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-    </PhaseFrame>
-  )
-}
-
 export default function TripsPage({
   route,
   onNavigate,
@@ -321,7 +184,7 @@ export default function TripsPage({
   const missing = route.kind === 'trip' && !loading && !selected
 
   return (
-    <div className={`trips-page${route.kind === 'home' ? '' : ' has-focus'}`}>
+    <div className={`trips-page${route.kind === 'home' || route.kind === 'community' ? '' : ' has-focus'}`}>
       <TripRail
         trips={trips}
         sheets={sheets}
@@ -352,8 +215,10 @@ export default function TripsPage({
             onBack={home}
           />
         )}
-        {(route.kind === 'home' || missing || (route.kind === 'trip' && loading)) && (
+        {(route.kind === 'home' || route.kind === 'community' || missing || (route.kind === 'trip' && loading)) && (
           <TripsHome
+            scope={route.kind === 'community' ? 'community' : 'yours'}
+            onScope={(s) => onNavigate({ kind: s === 'community' ? 'community' : 'home' })}
             trips={trips}
             sheets={sheets}
             loading={loading}

@@ -345,6 +345,14 @@ A second figure that is also the control, drawn flat in graphite on white. Heigh
 - **Selected layer panel:** unboxed fields under a group label and a 1px graphite rule that lines up with the plot's top edge.
 - **Read-only:** the same plot, smaller and without handles, sits in a field record entry beside its layers as hairline-divided rows under a graphite rule. The landing's Ride example uses a compact cut: a fixed 190px plot (the `plotHeight` prop) in a 236px column, set beside the entry's facts and its "why it matters" note in place of the layer rows, stacking below 560px.
 
+### Trips home and trip reports
+The Trips page header carries a **Your trips / Community** control (the phase control's grammar, with a mono count chip in each segment) and, on Your trips, the lime New trip button. The list card's head holds a small **Table / Reports** toggle with list and map icons; it is one setting for both tabs, remembered per browser.
+
+- **Table:** the trips table gains a chevron column. A trip's name opens the trip; the rest of the row opens its report in place, on a well-filled band closed by a graphite rule. Community rows add a muted sub-line (state, author, and party), 11px problem key squares, and mono `OBS` / `TEST` counts with a flag badge.
+- **Report:** the route map (recorded track solid graphite over the dashed planned route) with a 112px column beside it of read-only problem roses on white, each with its key caption, and one fact under a graphite rule (forecast danger for shared trips, terrain mindset for yours), like a map sheet's legend in the margin. Under it: route figures (distance, climb, high point, and time, with "of N planned" when the track falls short, plus a "Turned around" badge), an elevation profile behind a text button, and one well-filled note (lesson learned, debrief summary, objective, or planned route). Below 900px the roses move under the map.
+- **Reports view:** field-record entry grammar: sheet number (or shared code) and date in the 84px left column, then badges, title, a pin line, and the report. Reports load and draw their maps only as they near the viewport.
+- **Community overview card:** shared-trip counts, problems reported, and the most reported problem drawn as one rose of every cell authors recorded, with a note that shared trips are their authors' records, not a forecast.
+
 ### Icons
 One stroked set on a 24-unit grid at 1.75 stroke, 16px default (11-18px in use), inheriting text colour. It includes an external-link glyph for links that leave the app.
 
