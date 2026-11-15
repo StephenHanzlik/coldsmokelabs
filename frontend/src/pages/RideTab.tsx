@@ -15,7 +15,7 @@ import { draftSnowDepth, emptyProfileDraft, isBelowGround, loadProfileDraft, Pro
 import { stateName } from '../api/states'
 import { formatDate } from '../api/format'
 import { ASPECT_NAMES } from '../api/planForm'
-import LocationPicker, { PlaceValue } from '../components/LocationPicker'
+import LocationPicker, { PlaceValue, WhereMap } from '../components/LocationPicker'
 import FieldReminders from '../components/FieldReminders'
 import { CompassPicker } from '../components/AspectPicker'
 import { Card, Field } from '../components/Form'
@@ -23,6 +23,9 @@ import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote } from '../components/Overview'
 import SnowProfileEditor from '../components/SnowProfileEditor'
 import FieldEntryRow from '../components/FieldEntryRow'
+import type { TripMapLayers } from '../components/TripMap'
+import { useTripRoutes } from '../api/useTripRoutes'
+import { pinsOf } from '../map/useRecordPins'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 type EntryForm = 'observation' | 'test' | 'profile' | 'note'
@@ -42,6 +45,11 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
   const [tests, setTests] = useState<SnowProfileTest[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // The trip's routes, under the field record on the Where map. Either can
+  // be missing: the map shows whatever there is, and the prompt above the
+  // form asks for what's not in yet.
+  const routes = useTripRoutes(trip.id)
+  const { planned, recorded } = routes
 
   const [mode, setMode] = useState<EntryForm>('observation')
   const [when, setWhen] = useState(() => defaultEntryTime(trip.start_date))
@@ -89,6 +97,13 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
   }, [trip.id])
 
   const record = useMemo(() => buildFieldRecord(observations, tests), [observations, tests])
+  const pins = useMemo(() => pinsOf(record), [record])
+  const layers: TripMapLayers = useMemo(
+    () => ({ planned: planned?.geojson ?? null, recorded: recorded?.geojson ?? null, pins }),
+    [planned, recorded, pins],
+  )
+  // The Where map: the trip map, with the prompt for routes not in yet.
+  const whereMap: WhereMap = { layers, routes }
 
   const filled: Record<EntryForm, boolean> = {
     observation: obsText.trim().length > 0,
@@ -194,6 +209,11 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
             empty: record.length === 0,
           },
           {
+            label: 'On the map',
+            value: record.length ? `${pins.length} of ${record.length}` : '—',
+            empty: pins.length === 0,
+          },
+          {
             label: 'Time span',
             value: record.length > 1 ? `${formatTime(record[0].at)}–${formatTime(record[record.length - 1].at)}` : '—',
             empty: record.length < 2,
@@ -274,7 +294,7 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
                     onChange={(e) => setObsText(e.target.value)}
                   />
                 </Field>
-                <LocationPicker value={obsPlace} onChange={setObsPlace} />
+                <LocationPicker value={obsPlace} onChange={setObsPlace} map={whereMap} />
                 <Field label="Why it matters" help="— for today’s decisions" htmlFor={`${ids}-owhy`}>
                   <textarea
                     id={`${ids}-owhy`}
@@ -327,14 +347,14 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
                 <Field label="Notes" help="— layer, depth, fracture character" htmlFor={`${ids}-tnotes`}>
                   <textarea id={`${ids}-tnotes`} className="input" rows={2} value={testNotes} onChange={(e) => setTestNotes(e.target.value)} />
                 </Field>
-                <LocationPicker value={testPlace} onChange={setTestPlace} />
+                <LocationPicker value={testPlace} onChange={setTestPlace} map={whereMap} />
                 <Field label="Why it matters" htmlFor={`${ids}-twhy`}>
                   <textarea id={`${ids}-twhy`} className="input" rows={2} value={testWhy} onChange={(e) => setTestWhy(e.target.value)} />
                 </Field>
               </>
             )}
 
-            {mode === 'profile' && <SnowProfileEditor key={trip.id} draft={profile} onChange={setProfile} />}
+            {mode === 'profile' && <SnowProfileEditor key={trip.id} draft={profile} onChange={setProfile} map={whereMap} />}
 
             {mode === 'note' && (
               <>

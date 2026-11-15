@@ -1,193 +1,108 @@
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
-import { api } from '../api/client'
-import { FT_PER_M, ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeProfile, routeStats } from '../api/routeFile'
+import { ChangeEvent, useMemo, useRef } from 'react'
+import { FT_PER_M, ROUTE_FILE_ACCEPT, routeProfile, routeStats } from '../api/routeFile'
 import type { ElevationLookup, RouteGeoJSON, RouteKind, RouteLineFeature, TripRoute } from '../api/types'
-import { usePendingLookup } from '../api/usePendingLookup'
-import { TERRAIN_SOURCE, withTerrainElevations } from '../map/terrainElevation'
-import Icon from './Icon'
-import RouteMap from './RouteMap'
+import { ROUTE_LABEL, TripRoutes, missingRoutes } from '../api/useTripRoutes'
 import RouteProfile from './RouteProfile'
+import RoutePrompt from './RoutePrompt'
+import TripMap, { TripMapLegend } from './TripMap'
+import type { MapPin } from '../map/useRecordPins'
+import { TERRAIN_SOURCE } from '../map/terrainElevation'
 
-// A route map imported from a file, with its elevation profile and facts.
-// Plan 3.0 shows the planned route (drawn in a mapping tool); Debrief's
-// Summary shows the recorded track, with the planned route dashed under it
-// as an overlay. Both work the same way, and each is saved to the API as soon
-// as a file is picked, apart from the rest of the form. A line without
-// elevations (a plan drawn in a mapping tool, say) gets them from the terrain
-// tiles before it's saved; if that fails, the backend fills them in after the
-// save, and the profile and climb follow once it has.
-
-type Status = 'loading' | 'load-error' | 'ready' | 'saving'
+// A trip's route map in a phase form: Plan 3.0 shows the planned route,
+// Debrief's Summary the GPS track over the plan, both with the field record's
+// pins. Above it, the prompt for the routes this phase expects and the trip
+// lacks; below, the route's profile and figures, then each file in a small
+// row to replace or remove it. Files are saved as soon as they're picked,
+// apart from the rest of the form (useTripRoutes, which also fills in a
+// line's missing elevations from the terrain tiles).
 
 const MI = 1609.344
 const fmtFt = (m: number) => (Math.round((m * FT_PER_M) / 10) * 10).toLocaleString('en-US')
 
-const ADD_LABEL: Record<RouteKind, string> = {
-  planned: 'Add planned route map',
-  recorded: 'Add recorded route map',
-}
-
-const LEGEND_LABEL: Record<RouteKind, string> = {
-  planned: 'Planned route',
-  recorded: 'Recorded track',
-}
+const NO_PINS: MapPin[] = []
 
 export default function RouteMapField({
-  tripId,
-  kind,
-  overlay = null,
-  onRouteChange,
+  routes,
+  expects,
+  pins = NO_PINS,
 }: {
-  tripId: string
-  kind: RouteKind
-  // Another of the trip's routes, drawn dashed beneath this one.
-  overlay?: TripRoute | null
-  // Told about this route once it loads, and after each save or removal.
-  onRouteChange?: (route: TripRoute | null) => void
+  routes: TripRoutes
+  // The routes this phase draws and prompts for.
+  expects: RouteKind[]
+  pins?: MapPin[]
 }) {
-  const [route, setRoute] = useState<TripRoute | null>(null)
-  const [status, setStatus] = useState<Status>('loading')
-  const [error, setError] = useState<string | null>(null)
-  const [attempt, setAttempt] = useState(0)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const report = useRef(onRouteChange)
-  report.current = onRouteChange
+  const planned = expects.includes('planned') || expects.includes('recorded') ? routes.planned : null
+  const recorded = expects.includes('recorded') ? routes.recorded : null
+  const layers = { planned: planned?.geojson ?? null, recorded: recorded?.geojson ?? null, pins }
+  const hasMap = !!(layers.planned || layers.recorded || pins.length)
+  const main = recorded ?? planned
+  const files = expects.map((k) => (k === 'planned' ? planned : recorded)).filter((r): r is TripRoute => !!r)
 
-  useEffect(() => {
-    if (status === 'ready') report.current?.(route)
-  }, [route, status])
-
-  usePendingLookup(route, setRoute)
-
-  useEffect(() => {
-    let live = true
-    setStatus('loading')
-    api
-      .getRoute(tripId, kind)
-      .then((r) => {
-        if (!live) return
-        setRoute(r)
-        setStatus('ready')
-      })
-      .catch(() => live && setStatus('load-error'))
-    return () => {
-      live = false
-    }
-  }, [tripId, kind, attempt])
-
-  const chooseFile = () => fileInput.current?.click()
-
-  async function onFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    // Clear the input so picking the same file again still fires a change.
-    e.target.value = ''
-    if (!file) return
-    setError(null)
-    let geojson
-    try {
-      geojson = parseRouteFile(file.name, await file.text())
-    } catch (err) {
-      setError(err instanceof RouteFileError ? err.message : 'That file couldn’t be read. Choose a GPX, KML, or GeoJSON file.')
-      return
-    }
-    setStatus('saving')
-    try {
-      geojson = await withTerrainElevations(geojson)
-      setRoute(await api.saveRoute(tripId, kind, { file_name: file.name, geojson }))
-    } catch {
-      setError('The route couldn’t be saved. Check your connection and try again.')
-    } finally {
-      setStatus('ready')
-    }
+  if (routes.status === 'loading') return <p className="help">Loading route map…</p>
+  if (routes.status === 'load-error') {
+    return (
+      <p className="callout callout-error" role="alert">
+        The route map couldn’t be loaded.{' '}
+        <button type="button" className="link-btn" onClick={routes.retry}>
+          Try again
+        </button>
+      </p>
+    )
   }
-
-  async function remove() {
-    setError(null)
-    setStatus('saving')
-    try {
-      await api.deleteRoute(tripId, kind)
-      setRoute(null)
-    } catch {
-      setError('The route couldn’t be removed. Try again.')
-    } finally {
-      setStatus('ready')
-    }
-  }
-
-  const saving = status === 'saving'
 
   return (
     <div className="route-map">
-      <input
-        ref={fileInput}
-        type="file"
-        accept={ROUTE_FILE_ACCEPT}
-        onChange={onFile}
-        hidden
-        aria-label={`${kind === 'planned' ? 'Planned' : 'Recorded'} route file (GPX, KML, or GeoJSON)`}
-      />
+      <RoutePrompt missing={missingRoutes(routes, expects)} routes={routes} />
 
-      {status === 'loading' && <p className="help">Loading route map…</p>}
-
-      {status === 'load-error' && (
-        <p className="callout callout-error" role="alert">
-          The route map couldn’t be loaded.{' '}
-          <button type="button" className="link-btn" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
-          </button>
-        </p>
-      )}
-
-      {(status === 'ready' || saving) && !route && (
-        <div className="route-empty">
-          <button type="button" className="btn btn-dashed btn-sm" onClick={chooseFile} disabled={saving}>
-            <Icon name="plus" size={14} />
-            {saving ? 'Saving route…' : ADD_LABEL[kind]}
-          </button>
-          <p className="help">A GPX, KML, or GeoJSON file. Waypoints show as labels on the map.</p>
-        </div>
-      )}
-
-      {route && (
+      {hasMap && (
         <figure className="route-figure">
-          <RouteMap geojson={route.geojson} overlay={overlay?.geojson} fitKey={`${route.updated_at}|${overlay?.updated_at ?? ''}`} />
-          {overlay && (
-            <p className="route-legend">
-              <span>
-                <i className="route-key" aria-hidden="true" />
-                {LEGEND_LABEL[kind]}
-              </span>
-              <span>
-                <i className="route-key route-key-overlay" aria-hidden="true" />
-                {LEGEND_LABEL[overlay.kind]}
-              </span>
-            </p>
-          )}
-          <RouteDetails geojson={route.geojson} overlay={overlay?.geojson} lookup={route.elevation_lookup} />
-          <figcaption className="route-file-row">
-            <span className="route-file" title={route.file_name}>
-              {route.file_name}
-            </span>
-            {saving ? (
-              <span>Saving…</span>
-            ) : (
-              <>
-                <button type="button" className="link-btn" onClick={chooseFile}>
-                  Replace
-                </button>
-                <button type="button" className="link-btn" onClick={remove}>
-                  Remove
-                </button>
-              </>
-            )}
-          </figcaption>
+          <TripMap layers={layers} label="Trip map" />
+          {((layers.planned && layers.recorded) || pins.length > 0) && <TripMapLegend layers={layers} />}
+          {main && <RouteDetails geojson={main.geojson} overlay={recorded ? planned?.geojson : null} lookup={main.elevation_lookup} />}
+          {files.map((r) => (
+            <RouteFileRow key={r.kind} route={r} routes={routes} />
+          ))}
         </figure>
       )}
 
-      {error && (
+      {routes.error && (
         <p className="callout callout-error" role="alert">
-          {error}
+          {routes.error}
         </p>
+      )}
+    </div>
+  )
+}
+
+/** One route file, small and below the map: its name, Replace, and Remove. */
+export function RouteFileRow({ route, routes }: { route: TripRoute; routes: TripRoutes }) {
+  const input = useRef<HTMLInputElement>(null)
+  const kind: RouteKind = route.kind ?? 'planned'
+
+  function onFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) routes.add(kind, file)
+  }
+
+  return (
+    <div className="route-file-row">
+      <input ref={input} type="file" accept={ROUTE_FILE_ACCEPT} onChange={onFile} hidden aria-label={`Replace the ${ROUTE_LABEL[kind].toLowerCase()} file`} />
+      <span className="route-file-kind">{ROUTE_LABEL[kind]}</span>
+      <span className="route-file" title={route.file_name}>
+        {route.file_name}
+      </span>
+      {routes.busy === kind ? (
+        <span>Saving…</span>
+      ) : (
+        <>
+          <button type="button" className="link-btn" onClick={() => input.current?.click()} disabled={routes.busy !== null}>
+            Replace
+          </button>
+          <button type="button" className="link-btn" onClick={() => routes.remove(kind)} disabled={routes.busy !== null}>
+            Remove
+          </button>
+        </>
       )}
     </div>
   )

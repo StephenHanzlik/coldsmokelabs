@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { api } from '../api/client'
-import type { Debrief, DecisionReflection, Observation, SnowProfileTest, TripRoute } from '../api/types'
+import type { Debrief, DecisionReflection, Observation, SnowProfileTest } from '../api/types'
 import { buildFieldRecord, formatTime } from '../api/records'
 import { stateName } from '../api/states'
 import { formatDate } from '../api/format'
@@ -8,10 +8,11 @@ import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import RouteMapField from '../components/RouteMapField'
+import { useTripRoutes } from '../api/useTripRoutes'
 import { RouteSparkline } from '../components/RouteProfile'
 import { formatElapsed, routeElapsedMs, routeProfile, routeStats } from '../api/routeFile'
-import { usePendingLookup } from '../api/usePendingLookup'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
+import { pinsOf } from '../map/useRecordPins'
 
 const newReflection = (): DecisionReflection => ({
   id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()),
@@ -42,25 +43,10 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   const [saving, setSaving] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // The planned route is drawn under the recorded track; the recorded track
-  // also fills the overview card's Recorded row.
-  const [planned, setPlanned] = useState<TripRoute | null>(null)
-  const [recorded, setRecorded] = useState<TripRoute | null>(null)
-
-  useEffect(() => {
-    let alive = true
-    api
-      .getRoute(trip.id, 'planned')
-      .then((r) => alive && setPlanned(r))
-      // The overlay is optional: without it the recorded track shows alone.
-      .catch(() => alive && setPlanned(null))
-    return () => {
-      alive = false
-    }
-  }, [trip.id])
-  // A planned route still having its elevations looked up gets its dashed
-  // profile line once they arrive.
-  usePendingLookup(planned, setPlanned)
+  // The trip map's routes: the GPS track over the plan. The track also fills
+  // the overview card's Recorded row.
+  const routes = useTripRoutes(trip.id)
+  const { planned, recorded } = routes
 
   const recordedSummary = useMemo(() => {
     if (!recorded) return null
@@ -102,6 +88,8 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
 
   const record = useMemo(() => buildFieldRecord(observations, tests), [observations, tests])
   const codeOf = useMemo(() => new Map(record.map((e) => [e.id, e.code])), [record])
+  // Ride's placed entries stay on the map under the recorded track.
+  const pins = useMemo(() => pinsOf(record), [record])
 
   const edit = <T,>(setter: (v: T) => void) => (v: T) => {
     setter(v)
@@ -219,7 +207,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
           <div className="card-body">
             <Field label="How did the day go?" help="— where you went, conditions, how the plan held up" htmlFor={`${ids}-sum`}>
               <textarea id={`${ids}-sum`} className="input" rows={4} value={summary} onChange={(e) => edit(setSummary)(e.target.value)} />
-              <RouteMapField tripId={trip.id} kind="recorded" overlay={planned} onRouteChange={setRecorded} />
+              <RouteMapField routes={routes} expects={['planned', 'recorded']} pins={pins} />
             </Field>
           </div>
         </Card>

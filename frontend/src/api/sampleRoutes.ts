@@ -4,7 +4,9 @@ import type { RouteGeoJSON, RouteLineFeature, RoutePosition, RouteWaypointFeatur
 // trips (yours and the community's), generated from a few numbers per trip so
 // each looks like a skin track up and a ski line down. The planned route is a
 // clean loop; the recorded track wanders off it, carries timestamps, and puts
-// the trip's field record (PIT-01, OBS-02, ...) on the map as waypoints.
+// the trip's field record (PIT-01, OBS-02, ...) on the map as waypoints. The
+// sample trip still in Ride is the exception: its entries carry their own
+// points instead (sampleTrackPoint), as real ones do, and draw as pins.
 
 // Where a sample trip starts and how high it goes.
 export interface SampleSite {
@@ -201,11 +203,8 @@ const SPECS: Record<string, RouteSpec> = {
     start: '2026-11-08T08:30:00-07:00',
     hours: 3.9,
     planStops: [],
-    fieldStops: [
-      { at: 0.2, name: 'OBS-02 · Shooting cracks' },
-      { at: 0.36, name: 'PIT-01' },
-      { at: 0.5, name: 'Turned around: first bench' },
-    ],
+    // Its observations and tests are placed with sampleTrackPoint.
+    fieldStops: [{ at: 0.5, name: 'Turned around: first bench' }],
   },
   'mock-trip-berthoud': {
     heading: 330,
@@ -338,4 +337,13 @@ export function sampleRoutes(trip: SampleSite): SampleRoutes | null {
   const recorded: RouteGeoJSON = { type: 'FeatureCollection', features: [recordedLine, ...stopsOn(recCoords, spec.fieldStops)] }
 
   return { planned, recorded }
+}
+
+/** A point [lon, lat] this far (0 to 1) along a sample trip's recorded track, for placing its entries. */
+export function sampleTrackPoint(trip: SampleSite, at: number): [number, number] | null {
+  const line = sampleRoutes(trip)?.recorded?.features[0]
+  if (!line || line.geometry.type !== 'LineString') return null
+  const coords = line.geometry.coordinates
+  const [lon, lat] = coords[Math.min(coords.length - 1, Math.round(at * (coords.length - 1)))]
+  return [lon, lat]
 }

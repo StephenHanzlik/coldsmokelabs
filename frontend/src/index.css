@@ -1888,14 +1888,6 @@ legend {
   font: 600 11px/1.5 var(--font);
 }
 
-.map-box {
-  height: 240px;
-  width: 100%;
-  margin-top: 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-}
-
 /* Imported route maps: the planned route under Plan 3.0's route field, the
    recorded track under Debrief's summary. */
 .route-map {
@@ -1913,6 +1905,46 @@ legend {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
+}
+
+/* Debrief, before a track is added: an invitation to add one, above the
+   trip map so far. */
+.route-invite {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.route-invite > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ink);
+}
+
+.route-invite > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.route-invite-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.route-invite .route-empty {
+  margin-top: 6px;
+}
+
+.route-invite-add {
+  display: contents;
 }
 
 .route-figure {
@@ -2072,6 +2104,11 @@ legend {
   font-size: 12px;
 }
 
+.route-file-kind {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
 .route-file {
   max-width: 32ch;
   overflow: hidden;
@@ -2116,6 +2153,80 @@ legend {
   color: var(--ink);
   font: 600 11px/1.3 var(--font);
   white-space: nowrap;
+}
+
+/* A trip's own entries on its map (useRecordPins): a white dot ringed in
+   graphite, round for observations and square for snow tests and profiles,
+   with its code and headline boxed to the right. */
+.record-pin {
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.record-pin.is-test,
+.record-pin.is-profile {
+  border-radius: 2px;
+}
+
+.record-pin span {
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  transform: translateY(-50%);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 6px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--ink);
+  font: 500 11px/1.3 var(--font);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.record-pin b {
+  font: 700 10.5px/1.3 var(--mono);
+}
+
+/* Hovering a pin brings its label over its neighbours'. */
+.record-pin:hover {
+  z-index: 2;
+}
+
+.pin-key {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  box-sizing: border-box;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.pin-key-test {
+  border-radius: 2px;
+}
+
+/* The trip map under a Where field: pick a point among the entries already
+   placed, with the route prompt above it. */
+.location-map {
+  margin-top: 10px;
+}
+
+.location .route-invite {
+  margin-top: 10px;
+}
+
+.location .route-file-row {
+  margin-top: 6px;
 }
 
 /* Ride: snow profile. The plot is the editor: depth runs down from the snow

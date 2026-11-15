@@ -1,5 +1,8 @@
 import { useId, useState } from 'react'
-import PickMap from '../map/PickMap'
+import { TripRoutes, missingRoutes } from '../api/useTripRoutes'
+import RoutePrompt from './RoutePrompt'
+import { RouteFileRow } from './RouteMapField'
+import TripMap, { TripMapLayers, TripMapLegend } from './TripMap'
 
 export interface PlaceValue {
   name: string
@@ -7,31 +10,34 @@ export interface PlaceValue {
   lon: number | null
 }
 
-// A place name plus an optional point. The map stays folded until asked for,
-// since most write-ups only need the name.
-export default function LocationPicker({ value, onChange }: { value: PlaceValue; onChange: (next: PlaceValue) => void }) {
+/** The trip map behind Ride's Where fields: what's on it, and the routes to prompt for. */
+export interface WhereMap {
+  layers: TripMapLayers
+  routes: TripRoutes
+}
+
+// A place name plus an optional point, picked on the trip map: the route and
+// every entry already placed, so the field record builds up on this one map.
+// Above it, the prompt for the routes the trip doesn't have yet; below, each
+// route file to replace or remove. A trip with nothing to draw keeps the map
+// folded until asked for, so nobody gets an arbitrary map they didn't want.
+export default function LocationPicker({
+  value,
+  onChange,
+  map,
+}: {
+  value: PlaceValue
+  onChange: (next: PlaceValue) => void
+  map: WhereMap
+}) {
   const id = useId()
-  const [geoError, setGeoError] = useState<string | null>(null)
+  const { layers, routes } = map
   const hasPoint = value.lat !== null && value.lon !== null
-  const [showMap, setShowMap] = useState(hasPoint)
-
-  function setPoint(lat: number, lon: number) {
-    onChange({ ...value, lat, lon })
-  }
-
-  function useMyLocation() {
-    setGeoError(null)
-    setShowMap(true)
-    if (!navigator.geolocation) {
-      setGeoError('This browser can’t share its location. Click the map instead.')
-      return
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => setPoint(pos.coords.latitude, pos.coords.longitude),
-      () => setGeoError('Couldn’t get your location. Click the map instead.'),
-      { enableHighAccuracy: true, timeout: 15000 },
-    )
-  }
+  const hasContent = !!(layers.planned || layers.recorded || layers.pins.length)
+  const [asked, setAsked] = useState(false)
+  const showMap = hasContent || hasPoint || asked
+  // Only a map with nothing on it folds away; fold or unfold it here.
+  const foldable = !hasContent && !hasPoint && routes.status !== 'loading'
 
   return (
     <div className="field location">
@@ -45,16 +51,14 @@ export default function LocationPicker({ value, onChange }: { value: PlaceValue;
         placeholder="e.g. Treeline bowl below the ridge"
         onChange={(e) => onChange({ ...value, name: e.target.value })}
       />
+      <RoutePrompt missing={missingRoutes(routes, ['planned', 'recorded'])} routes={routes} />
+      {routes.error && (
+        <p className="callout callout-error" role="alert">
+          {routes.error}
+        </p>
+      )}
       <div className="location-actions">
-        <button type="button" className="link-btn" aria-expanded={showMap} onClick={() => setShowMap((s) => !s)}>
-          {showMap ? 'Hide map' : hasPoint ? 'Show point on map' : 'Add a point on the map'}
-        </button>
-        {showMap && (
-          <button type="button" className="link-btn" onClick={useMyLocation}>
-            Use my location
-          </button>
-        )}
-        {hasPoint && (
+        {hasPoint ? (
           <>
             <span className="mono location-coords">
               {(value.lat as number).toFixed(4)}, {(value.lon as number).toFixed(4)}
@@ -63,18 +67,39 @@ export default function LocationPicker({ value, onChange }: { value: PlaceValue;
               Clear point
             </button>
           </>
+        ) : foldable && !asked ? (
+          <>
+            <button type="button" className="link-btn" aria-expanded={false} onClick={() => setAsked(true)}>
+              Place this entry on a map
+            </button>
+            <span className="help">It’s optional.</span>
+          </>
+        ) : (
+          showMap && (
+            <>
+              <span className="help">Click the map to place this entry. It’s optional.</span>
+              {foldable && (
+                <button type="button" className="link-btn" aria-expanded onClick={() => setAsked(false)}>
+                  Hide map
+                </button>
+              )}
+            </>
+          )
         )}
       </div>
       {showMap && (
-        <PickMap
-          className="map-box"
-          label="Pick a point"
-          zoom={9}
-          point={hasPoint ? { lat: value.lat as number, lon: value.lon as number } : null}
-          onPick={setPoint}
-        />
+        <>
+          <TripMap
+            className="route-map-box location-map"
+            label="Trip map: click to place this entry"
+            layers={layers}
+            pick={{ point: hasPoint ? { lat: value.lat as number, lon: value.lon as number } : null, onPick: (lat, lon) => onChange({ ...value, lat, lon }) }}
+          />
+          {hasContent && <TripMapLegend layers={layers} />}
+        </>
       )}
-      {geoError && <p className="help">{geoError}</p>}
+      {/* The trip's route files, small and below, as on Plan and Debrief. */}
+      {[routes.planned, routes.recorded].map((r) => r && <RouteFileRow key={r.kind} route={r} routes={routes} />)}
     </div>
   )
 }
