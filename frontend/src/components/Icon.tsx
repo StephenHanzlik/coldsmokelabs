@@ -11,6 +11,7 @@ export type IconName =
   | 'link'
   | 'pin'
   | 'mark'
+  | 'route'
   | 'external'
   | 'phase-plan'
   | 'phase-ride'
@@ -27,6 +28,7 @@ const PATHS: Record<IconName, string> = {
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   pin: 'M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   mark: 'M1.5 20.5L9 7.5l4 6 3-4 6.5 11z',
+  route: 'M4 19.5l5.5-7 4 3 6.5-9',
   external: 'M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4',
   // The three trip phases: a folded map, a slope with a skin track, and a field notebook.
   'phase-plan': 'M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13',

@@ -2146,6 +2146,13 @@ legend {
   border-top-color: var(--field);
 }
 
+/* The map lab's drawn line: its GPX, quietly beside its name. */
+.route-legend-link {
+  margin-left: 6px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
 .route-file-row {
   display: flex;
   flex-wrap: wrap;
@@ -4856,6 +4863,11 @@ button.link-pick:hover {
   font-size: 13px;
 }
 
+/* A link that doesn't apply yet, holding its place. */
+.lab-route .is-held {
+  visibility: hidden;
+}
+
 .lab-range {
   display: flex;
   align-items: center;
@@ -5004,6 +5016,12 @@ button.link-pick:hover {
   background: var(--well);
   font-size: 13px;
   color: var(--ink);
+}
+
+/* The tool bar's links: Undo point while drawing the route, then Cancel or Done. */
+.map-tool-links {
+  display: inline-flex;
+  gap: 14px;
 }
 
 /* In the trip map's key, spaced like the other keys. */

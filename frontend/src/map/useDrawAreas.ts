@@ -247,7 +247,8 @@ export function useDrawAreas(
               feature: {
                 draggable: true,
                 selfIntersectable: false,
-                coordinates: { draggable: true, midpoints: true, deletable: true },
+                // A plain `midpoints: true` adds a corner on a click; dragging one would pan the map.
+                coordinates: { draggable: true, midpoints: { draggable: true }, deletable: true },
               },
             },
           },

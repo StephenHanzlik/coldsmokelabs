@@ -7,7 +7,8 @@ import Icon from './Icon'
 // The prompt to add a trip's route files, above its map: the planned route on
 // Plan, the GPS track on Ride and Debrief, or both when neither is in yet.
 // Each phase shows it only for the routes it expects and the trip lacks, so
-// once both are added nothing prompts.
+// once both are added nothing prompts. Plan can also draw the planned route
+// on its map (`onDraw`).
 
 const COPY: Record<'planned' | 'recorded' | 'both', { title: string; body: string }> = {
   planned: {
@@ -24,15 +25,28 @@ const COPY: Record<'planned' | 'recorded' | 'both', { title: string; body: strin
   },
 }
 
+const DRAW_BODY =
+  'Add the file from a mapping tool, or draw the route on the map here. It starts the trip map: Ride’s field record and your GPS track build up on it.'
+
 const BUTTON: Record<RouteKind, string> = {
   planned: 'Add planned route',
   recorded: 'Add GPS track',
 }
 
-export default function RoutePrompt({ missing, routes }: { missing: RouteKind[]; routes: TripRoutes }) {
+export default function RoutePrompt({
+  missing,
+  routes,
+  onDraw,
+}: {
+  missing: RouteKind[]
+  routes: TripRoutes
+  /** Draw the planned route on the map instead. */
+  onDraw?: () => void
+}) {
   const inputs = { planned: useRef<HTMLInputElement>(null), recorded: useRef<HTMLInputElement>(null) }
   if (missing.length === 0) return null
   const copy = COPY[missing.length > 1 ? 'both' : missing[0]]
+  const canDraw = !!onDraw && missing.includes('planned')
 
   const onFile = (kind: RouteKind) => (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -46,7 +60,7 @@ export default function RoutePrompt({ missing, routes }: { missing: RouteKind[];
       <Icon name="mark" size={18} />
       <div>
         <p className="route-invite-title">{copy.title}</p>
-        <p>{copy.body}</p>
+        <p>{canDraw && missing.length === 1 ? DRAW_BODY : copy.body}</p>
         <div className="route-empty">
           {missing.map((kind, i) => (
             <span key={kind} className="route-invite-add">
@@ -69,6 +83,12 @@ export default function RoutePrompt({ missing, routes }: { missing: RouteKind[];
               </button>
             </span>
           ))}
+          {canDraw && (
+            <button type="button" className="btn btn-sm btn-quiet" onClick={onDraw} disabled={routes.busy !== null}>
+              <Icon name="route" size={14} />
+              Draw it on the map
+            </button>
+          )}
           <span className="help">A GPX, KML, or GeoJSON file. Most tracking apps export GPX.</span>
         </div>
       </div>

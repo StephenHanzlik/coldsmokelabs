@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './client'
+import { DRAWN_ROUTE_NAME, drawnRouteGeoJSON } from './drawnRoute'
 import { RouteFileError, parseRouteFile } from './routeFile'
 import type { RouteKind, TripRoute } from './types'
 import { usePendingLookup } from './usePendingLookup'
@@ -10,7 +11,8 @@ import { withTerrainElevations } from '../map/terrainElevation'
 // and removing. Plan, Ride, and Debrief each hold one of these. A line
 // without elevations (a plan drawn in a mapping tool, say) gets them from the
 // terrain tiles before it's saved; if that fails, the backend fills them in
-// after the save, and the route is fetched again until it has.
+// after the save, and the route is fetched again until it has. Plan can also
+// save a planned route drawn on its map (saveDrawn).
 
 export type RouteStatus = 'loading' | 'load-error' | 'ready'
 
@@ -22,6 +24,8 @@ export interface TripRoutes {
   busy: RouteKind | null
   error: string | null
   add: (kind: RouteKind, file: File) => Promise<void>
+  /** Saves a planned route drawn on the map, as drawn or reshaped. */
+  saveDrawn: (points: [number, number][]) => Promise<void>
   remove: (kind: RouteKind) => Promise<void>
   retry: () => void
 }
@@ -77,6 +81,26 @@ export function useTripRoutes(tripId: string): TripRoutes {
     [tripId],
   )
 
+  // Each reshape saves; only the latest one's answer is kept.
+  const drawnSave = useRef(0)
+  const saveDrawn = useCallback(
+    async (points: [number, number][]) => {
+      const n = ++drawnSave.current
+      setError(null)
+      setBusy('planned')
+      try {
+        const geojson = await withTerrainElevations(drawnRouteGeoJSON(points))
+        const saved = await api.saveRoute(tripId, 'planned', { file_name: DRAWN_ROUTE_NAME, geojson })
+        if (n === drawnSave.current) setRoutes((r) => ({ ...r, planned: saved }))
+      } catch {
+        if (n === drawnSave.current) setError('The drawn route couldn’t be saved. Check your connection and try again.')
+      } finally {
+        if (n === drawnSave.current) setBusy(null)
+      }
+    },
+    [tripId],
+  )
+
   const remove = useCallback(
     async (kind: RouteKind) => {
       setError(null)
@@ -99,7 +123,7 @@ export function useTripRoutes(tripId: string): TripRoutes {
   usePendingLookup(routes.planned, (r) => setRoutes((cur) => ({ ...cur, planned: r })))
   usePendingLookup(routes.recorded, (r) => setRoutes((cur) => ({ ...cur, recorded: r })))
 
-  return { ...routes, status, busy, error, add, remove, retry }
+  return { ...routes, status, busy, error, add, saveDrawn, remove, retry }
 }
 
 /** The routes a phase expects that the trip doesn't have yet. */

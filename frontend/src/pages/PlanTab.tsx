@@ -110,8 +110,8 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [showReminders, setShowReminders] = useState(false)
   const form = draft.form
   const ids = useId()
-  // What a click on the trip map does: Plan draws its slopes to avoid and
-  // places its turnaround there.
+  // What a click on the trip map does: Plan draws its slopes to avoid, places
+  // its turnaround, and can draw the planned route itself there.
   const [mapTool, setMapTool] = useState<MapTool>('off')
   const mapId = `${ids}-trip-map`
 
@@ -175,6 +175,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     setTool: setMapTool,
     onAreas: (areas) => update('avoid_map_areas', areas),
     onTurnaround: (at) => update('turnaround_at', at),
+    onLine: routes.saveDrawn,
   }
   // The prompts to draw on the map show once it has something on it: the
   // planned route, normally, which the Route field above asks for first.
