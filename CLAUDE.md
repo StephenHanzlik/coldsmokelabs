@@ -54,8 +54,17 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 - **Frontend**: React + Vite + TypeScript, plain `fetch`, no router library
   (state-based view switching is enough at this scale) and no query-caching
   library yet.
-- **Mapping** (Weather POC only): Leaflet + react-leaflet + OpenStreetMap
-  tiles — zero API keys, simplest path to "click a point, get lat/lng."
+- **Mapping**: MapLibre GL JS, used by every map (Weather, Ride's "Where"
+  points, Plan's planned route, Debrief's recorded track, and the Trips
+  reports) through `frontend/src/map/TopoMap.tsx`, all on the Winter base
+  (`frontend/src/map/winterStyle.ts`: OpenFreeMap vector tiles, blue-grey
+  hillshade, and maplibre-contour contours in feet). Zero API keys. Each map
+  has three toggles: Slope angle, 3D, and Full screen (the browser's
+  Fullscreen API, or filling the window where it has none). A Slope angle toggle on each map adds avalanche slope-angle
+  shading (27° to 60°+ bands) computed in the browser from AWS Terrain Tiles
+  (`frontend/src/map/slope.ts`); the on/off choice is one browser-stored
+  preference shared by every map. A 3D toggle raises the same elevation tiles
+  as terrain (true scale, tilted 60°, turnable) on that one map only.
 - **Local dev / test fixtures**: Docker throughout. `docker-compose.yml` runs
   the full stack; `testcontainers-go` spins up a real ephemeral Postgres for
   backend integration tests rather than mocking the DB layer. The local
@@ -108,6 +117,17 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
    proxies through the Go backend instead of the frontend calling
    `api.weather.gov` directly — NWS asks for an identifying User-Agent, and
    only server-side code can set one.
+7. **Slope shading reads elevation tiles no deeper than z13.** The AWS
+   Terrain Tiles go to z15, but past z13 they're upsampled from ~10 m source
+   data, and the stair-stepped elevations compute as false steep bands
+   (streaks of 46°+ through low-angle forest, seen on Mount Baker). The
+   `slope://` source stops at z12 (each tile reads the four z13 DEM tiles
+   beneath it) and MapLibre enlarges it past that. Don't raise
+   `SLOPE_MAX_ZOOM` for "more detail."
+8. **MapLibre v6 is ESM-only and finds its worker relative to its own
+   module URL**, which Vite's dependency pre-bundling moves. `src/map/maplibre.ts`
+   imports the worker with `?worker&url` and calls `setWorkerUrl` before any
+   map exists; import MapLibre from there, not from `maplibre-gl` directly.
 
 ## Where things stand / deliberately deferred
 
@@ -127,7 +147,17 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   and stores it.
 - The Weather POC (`frontend/src/pages/WeatherPoc.tsx`,
   `backend/internal/weather/`) is intentionally decoupled from the Trip
-  model — nothing it fetches is persisted. The natural next step, if picked
+  model — nothing it fetches is persisted. It also hosts the **map lab**, the
+  only place with the full controls: a switch between Winter and Topo
+  (OpenTopoMap raster), Winter's hillshade, contours, and labels, slope
+  opacity and 3D relief sliders, and a sample trip in
+  `frontend/public/samples/` (Red Lady Bowl on Mount Emmons: the user's own
+  track recorded 2/20/2022 over a made-up plan, both CalTopo GeoJSON exports
+  stripped to geometry and title; the OBS and TEST labels are invented, placed
+  at stops in the track) or files you open (timestamps mean recorded). Both bases live
+  in one style and switch by layer visibility (`MapLab` / `applyLab` in
+  `frontend/src/map/maplibre.ts`); other maps get `DEFAULT_LAB` (Winter, all
+  layers on). The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
 - **Community trips have no backend yet.** The Trips page has Your trips and

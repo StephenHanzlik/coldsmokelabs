@@ -1,35 +1,10 @@
 import { useId, useState } from 'react'
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import markerShadow from 'leaflet/dist/images/marker-shadow.png'
-
-// Same icon fix as the Weather page: point Leaflet at Vite's bundled marker images.
-delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-})
-
-// Roughly Berthoud Pass, CO.
-const DEFAULT_CENTER: [number, number] = [39.7975, -105.7756]
+import PickMap from '../map/PickMap'
 
 export interface PlaceValue {
   name: string
   lat: number | null
   lon: number | null
-}
-
-function ClickHandler({ onPick }: { onPick: (lat: number, lon: number) => void }) {
-  useMapEvents({
-    click(e) {
-      onPick(e.latlng.lat, e.latlng.lng)
-    },
-  })
-  return null
 }
 
 // A place name plus an optional point. The map stays folded until asked for,
@@ -39,7 +14,6 @@ export default function LocationPicker({ value, onChange }: { value: PlaceValue;
   const [geoError, setGeoError] = useState<string | null>(null)
   const hasPoint = value.lat !== null && value.lon !== null
   const [showMap, setShowMap] = useState(hasPoint)
-  const center: [number, number] = hasPoint ? [value.lat as number, value.lon as number] : DEFAULT_CENTER
 
   function setPoint(lat: number, lon: number) {
     onChange({ ...value, lat, lon })
@@ -92,14 +66,13 @@ export default function LocationPicker({ value, onChange }: { value: PlaceValue;
         )}
       </div>
       {showMap && (
-        <MapContainer key={hasPoint ? 'pt' : 'none'} center={center} zoom={hasPoint ? 13 : 9} className="map-box">
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <ClickHandler onPick={setPoint} />
-          {hasPoint && <Marker position={center} />}
-        </MapContainer>
+        <PickMap
+          className="map-box"
+          label="Pick a point"
+          zoom={9}
+          point={hasPoint ? { lat: value.lat as number, lon: value.lon as number } : null}
+          onPick={setPoint}
+        />
       )}
       {geoError && <p className="help">{geoError}</p>}
     </div>
