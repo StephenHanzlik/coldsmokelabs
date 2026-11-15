@@ -1,4 +1,4 @@
-.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-mock dev-test
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-mock dev-test prod-migrate-version prod-migrate
 
 DEV_DATABASE_URL := postgres://companion:companion@localhost:5432/companion?sslmode=disable
 
@@ -70,3 +70,22 @@ dev-mock:
 # (via colima) since testcontainers-go spins up its own Postgres container.
 dev-test:
 	cd backend && go test ./...
+
+## --- Production (Neon) -------------------------------------------------------
+# Nothing in the deploy applies migrations: Compose's `migrate` service is
+# local only. Run `make prod-migrate` BEFORE deploying a backend whose queries
+# need a new migration, or every request that touches the new column fails
+# (#27's elevation_lookup took down every route map this way).
+#
+# The connection string comes from NEON_DATABASE_URL in your environment, so
+# it never goes in this file. golang-migrate's postgres driver can't take
+# Neon's channel_binding parameter, so it's dropped here (sslmode stays).
+PROD_MIGRATE_URL = $$(printf '%s' "$$NEON_DATABASE_URL" | sed -E 's/channel_binding=[^&]*&?//; s/[?&]$$//')
+
+prod-migrate-version:
+	@test -n "$$NEON_DATABASE_URL" || { echo "Set NEON_DATABASE_URL to the Neon connection string first."; exit 1; }
+	@migrate -path backend/db/migrate -database "$(PROD_MIGRATE_URL)" version
+
+prod-migrate:
+	@test -n "$$NEON_DATABASE_URL" || { echo "Set NEON_DATABASE_URL to the Neon connection string first."; exit 1; }
+	@migrate -path backend/db/migrate -database "$(PROD_MIGRATE_URL)" up

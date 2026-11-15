@@ -132,6 +132,15 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
    module URL**, which Vite's dependency pre-bundling moves. `src/map/maplibre.ts`
    imports the worker with `?worker&url` and calls `setWorkerUrl` before any
    map exists; import MapLibre from there, not from `maplibre-gl` directly.
+9. **Production migrations are manual.** Production (Cloudflare Worker +
+   Container, Neon Postgres) applies no migrations on deploy; only Compose's
+   `migrate` service runs them, and only locally. sqlc expands `SELECT *` into
+   explicit columns, so a backend deployed ahead of its migration fails every
+   query on that table: #27's `elevation_lookup` column made every route
+   request 500 ("The route map couldn't be loaded." on every map). Any PR
+   with a new migration: run `make prod-migrate` (with `NEON_DATABASE_URL`
+   set) before deploying it; `make prod-migrate-version` shows where
+   production is.
 
 ## Where things stand / deliberately deferred
 
