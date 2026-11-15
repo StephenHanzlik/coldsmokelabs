@@ -192,7 +192,7 @@ Density is that of a working document, not a dashboard: 14px body, tabular figur
 - System UI sans for everything; monospace only for record codes and measurements.
 - Tabular numerals globally.
 - Flat surfaces; shadow appears only on the open section card, the graphite overview card, and a modal dialog.
-- A trip's phase is three linked steps (Plan, Ride, and Debrief), each with its own icon; done steps are pale lime.
+- A trip's phase is three linked steps (Plan, Ride, and Debrief), each with its own icon; done steps are pale lime. The trip rail shows only the current phase, as one ringed badge that turns lime once the trip is debriefed.
 - The aspect-elevation rose is the signature graphic. In Plan it is the picker itself, and the overview copy redraws live from it.
 - The snow profile plot follows the same idea in Ride: the figure is the editor.
 
@@ -201,7 +201,7 @@ Density is that of a working document, not a dashboard: 14px body, tabular figur
 A near-monochrome cool-grey sheet with one acid-lime signal and a separate four-colour palette reserved for avalanche problems.
 
 ### Primary
-- **Signal Lime** (`signal-lime`): the only accent. It has exactly five roles: done segments of the overview progress bar; the count chip on the open, in-progress section card; done steps of the phase steps, as a pale tint (see Phase steps below); the primary call to action (accent button, including "Start a trip" and "Open trips"); the active top-bar underline and the wordmark dot. Pressed/hover state uses `signal-lime-pressed`. Two system affordances also use it and are not roles: the focus outline on graphite surfaces (where a graphite outline would vanish) and text selection.
+- **Signal Lime** (`signal-lime`): the only accent. It has exactly five roles: done segments of the overview progress bar; the count chip on the open, in-progress section card; done steps of the phase steps, as a pale tint, and the debriefed phase badge in the trip rail (see Phase steps below); the primary call to action (accent button, including "Start a trip" and "Open trips"); the active top-bar underline and the wordmark dot. Pressed/hover state uses `signal-lime-pressed`. Two system affordances also use it and are not roles: the focus outline on graphite surfaces (where a graphite outline would vanish) and text selection.
 
 ### Neutral
 - **Graphite** (`graphite`): primary text, the top bar, the overview card, the landing close band, the primary ink button, pressed picker chips, the selected segment of the Plan / Ride / Debrief control, and the ink rule that heads grouped rows.
@@ -282,7 +282,7 @@ Flat by default. Depth comes from tone (stone ground, white cards, graphite chro
 
 Small, square-ish corners throughout: 2px for picker chips, badges, and tags; 3px for buttons, inputs, callouts, and the segmented control; 4px for cards; 6px for the overview card, the dialog, and the landing flow strip; 8px for landing figures. The overview card carries a small punched hole (an 11px stone-coloured circle at its top right), like a sheet ready for a ring binder.
 
-A trip's phase is shown as **phase steps**: three 16px circles (14px in the rail) for Plan, Ride, and Debrief, each with its icon (a folded map, a slope with a skin track, and a field notebook), joined by 4px hairlines. Done steps are Step Done with an olive icon and no ring; the current step is white with a 1.5px graphite ring and a graphite icon; steps ahead are only a faint Step Ahead icon. A debriefed trip has all three done. The phase name sits beside it in 13px ink-secondary where there's room, and screen readers get the name alone. Problem keys are 11px squares with an ink ring; band swatches are 10px squares with an ink border. Rows inside a card are divided by hairlines under a 1px graphite rule, never boxed.
+A trip's phase is shown as **phase steps**: three 16px circles for Plan, Ride, and Debrief, each with its icon (a folded map, a slope with a skin track, and a field notebook), joined by 4px hairlines. Done steps are Step Done with an olive icon and no ring; the current step is white with a 1.5px graphite ring and a graphite icon; steps ahead are only a faint Step Ahead icon. A debriefed trip has all three done. The trip rail, where three steps crowd the title, shows a **phase badge** instead: only the current phase's icon in a 22px disc with a 1px graphite ring, white for Plan and Ride and Signal Lime once debriefed, with the icon in graphite either way. The phase name sits beside it in 13px ink-secondary where there's room, and screen readers get the name alone. Problem keys are 11px squares with an ink ring; band swatches are 10px squares with an ink border. Rows inside a card are divided by hairlines under a 1px graphite rule, never boxed.
 
 ## Components
 
@@ -325,7 +325,7 @@ In Plan the rose is the picker, drawn 212px wide with graphite 13px aspect lette
 
 ### Navigation
 - **Top bar:** graphite, 56px, mountain mark plus "Companion." wordmark with a lime dot; links muted grey turning white on hover, the current page white with a 3px lime underline.
-- **Trip rail:** rail-stone column with a search field, uppercase group labels, and trip rows of mono trip number, bold title, muted date and phase, and the phase steps at the right. Rows darken to rail-stone-hover on hover; the current trip is a white row.
+- **Trip rail:** rail-stone column with a search field, uppercase group labels, and trip rows of mono trip number, bold title, muted date and phase, and the phase badge at the right. Rows darken to rail-stone-hover on hover; the current trip is a white row.
 - **Phase control:** a graphite-outlined segmented control; the selected phase fills graphite with white text.
 
 ### Badges, callouts, and field records
@@ -369,15 +369,15 @@ The Trips list pages (Your trips and Community) are one full-width table each, u
 - **Community footnote:** one muted line under the card says shared trips are their authors' records, not a forecast.
 
 ### Icons
-One stroked set on a 24-unit grid at 1.75 stroke, 16px default (11-18px in use), inheriting text colour. It includes an external-link glyph for links that leave the app, and the three phase glyphs (`phase-plan`, `phase-ride`, `phase-debrief`), drawn at 2 stroke inside the phase steps.
+One stroked set on a 24-unit grid at 1.75 stroke, 16px default (11-18px in use), inheriting text colour. It includes an external-link glyph for links that leave the app, and the three phase glyphs (`phase-plan`, `phase-ride`, `phase-debrief`), drawn at 2 stroke inside the phase steps and the rail's phase badge.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep lime to its five roles: progress done segments, the open in-progress section's count chip, done phase steps (as a pale tint), the primary CTA, and the active top-bar underline and wordmark dot.
+- **Do** keep lime to its five roles: progress done segments, the open in-progress section's count chip, done phase steps (as a pale tint) and the rail's debriefed badge, the primary CTA, and the active top-bar underline and wordmark dot.
 - **Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.
 - **Do** group items inside a card as hairline-divided rows under a 1px graphite rule.
-- **Do** show a trip's phase as the three linked phase steps, with its name beside them where there's room.
+- **Do** show a trip's phase as the three linked phase steps in the Your trips table, with its name beside them, and as the one phase badge in the trip rail.
 - **Do** keep the overview card graphite, read-only, and beside the work, filling in as sections complete.
 - **Do** keep figures tabular.
 - **Do** mark a snow profile's layer of concern with hatch, and show selection in the plot with a graphite fill.
