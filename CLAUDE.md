@@ -69,6 +69,10 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   the full stack; `testcontainers-go` spins up a real ephemeral Postgres for
   backend integration tests rather than mocking the DB layer. The local
   Docker runtime is **Colima**, not Docker Desktop (see gotchas below).
+  Compose also runs `frontend-mock` on :5174: the same frontend on the in-browser
+  mock API (sample trips, Community reports, and routes) with no backend.
+  Both frontends poll for file changes (`CHOKIDAR_USEPOLLING`), since
+  Colima's bind mount sends no file events.
 
 ## Hard-won gotchas — don't re-derive these
 
