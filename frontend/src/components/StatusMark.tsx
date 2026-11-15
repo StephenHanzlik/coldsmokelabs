@@ -21,7 +21,7 @@ export default function StatusMark({ status, withLabel = false }: { status: Trip
           <Fragment key={s.id}>
             {i > 0 && <i className={`step-link${s.step === 'ahead' ? '' : ' is-on'}`} />}
             <i className={`step is-${s.step}`}>
-              <Icon name={`phase-${s.id}`} size={16} />
+              <Icon name={`phase-${s.id}`} size={20} />
             </i>
           </Fragment>
         ))}

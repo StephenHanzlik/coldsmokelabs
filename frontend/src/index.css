@@ -1172,8 +1172,8 @@ legend {
    are pale lime, the current step is a white node in a graphite ring, and
    steps still ahead are a faint icon. */
 .steps {
-  --step: 16px;
-  --step-gap: 4px;
+  --step: 20px;
+  --step-gap: 5px;
   display: inline-flex;
   align-items: center;
   flex: none;
@@ -1190,8 +1190,8 @@ legend {
 }
 
 .step svg {
-  width: 66%;
-  height: 66%;
+  width: 64%;
+  height: 64%;
   stroke-width: 2;
 }
 
@@ -1203,7 +1203,7 @@ legend {
 .step.is-current {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+  box-shadow: inset 0 0 0 1.25px var(--ink);
 }
 
 .step-link {
@@ -4312,7 +4312,7 @@ button.link-pick:hover {
 }
 
 .col-phase {
-  width: 172px;
+  width: 186px;
 }
 
 .col-danger {
