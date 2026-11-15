@@ -139,10 +139,27 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 
 ## Where things stand / deliberately deferred
 
-- No auth. A fixed-UUID demo user
-  (`00000000-0000-0000-0000-000000000001`, seeded by
-  `backend/db/seed/seed.sql`) stands in for a real user everywhere
-  `owner_id`/`created_by` is needed.
+- **Accounts and sessions** (`backend/internal/auth/`,
+  `internal/httpapi/{auth,session,profile,access}.go`). Passwords are hashed
+  with Argon2id (PHC strings in `users.password_hash`, never encrypted or
+  reversible). Sessions are server-side: a random token in an HttpOnly,
+  SameSite=Lax cookie (`__Host-companion_session` when Secure), with only its
+  SHA-256 in `sessions`. Every `/api/trips` and `/api/me` route sits behind
+  `requireUser`, and every `/api/trips/{tripID}/...` route behind
+  `requireTripAccess` (owner or `trip_members`, else 404). `owner_id` and
+  `created_by` always come from the session; request bodies can't set them.
+  Cross-site writes are refused by Go's `http.CrossOriginProtection`, so a GET
+  handler must never change anything. Sign-in and sign-up are rate-limited in
+  memory, which assumes the single backend instance the Worker runs. The
+  profile is a username, email, city/state, and an avatar stored in
+  `user_avatars` (cropped, resized, and re-encoded server-side, which drops
+  EXIF and GPS). Without a photo, `frontend/src/components/Avatar.tsx` draws a
+  small aspect–elevation rose in the forecast roses' colors, picked from the
+  user ID. The seeded demo user
+  (`00000000-0000-0000-0000-000000000001`) has no password and owns the
+  pre-account trips; `make dev-claim-demo-trips EMAIL=...` (or
+  `backend/db/claim_demo_trips.sql`) moves them to a real account. Not built
+  yet: email verification and password reset by email.
 - **The Plan form is ahead of the backend.** Plan drafts are still saved in
   the browser (`frontend/src/api/planStore.ts`), not through
   `PUT /api/trips/{id}/plan`, because the form's shape hasn't been mapped onto

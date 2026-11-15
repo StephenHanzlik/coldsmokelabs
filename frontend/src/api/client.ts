@@ -1,31 +1,84 @@
-import type { CommunityTrip, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
+import type { CommunityTrip, Profile, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { mockApi } from './mock'
 
 // In dev the API runs on localhost:8080. In a production build the Worker
 // serves both the app and /api, so calls go to the same origin.
 const BASE_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8080' : '')
 
-// Seeded by db/seed/seed.sql. Stands in for auth until the real thing exists.
-export const DEMO_USER_ID = '00000000-0000-0000-0000-000000000001'
-
 // `npm run dev:mock` sets this, so the frontend can be worked on without the
 // backend running. Production builds never set it.
 export const USING_MOCK_API = import.meta.env.VITE_MOCK_API === '1'
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+// An API error, with the HTTP status and the server's own message (the
+// `error` field of its JSON body) so forms can show it as written.
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+// Fired when the API says the session is gone (expired, signed out
+// elsewhere, password changed), so the app can show the sign-in screen.
+export const SIGNED_OUT_EVENT = 'companion:signed-out'
+
+async function request<T>(path: string, init?: RequestInit & { quiet401?: boolean }): Promise<T> {
+  // JSON bodies are labelled as such; a Blob (an image) carries its own type,
+  // and a request without a body gets no Content-Type, which also spares
+  // plain GETs a CORS preflight in dev.
+  const jsonBody = typeof init?.body === 'string'
   const res = await fetch(`${BASE_URL}${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    // Sends the session cookie. Needed in dev, where the API is another
+    // origin (localhost:8080); same-origin in production.
+    credentials: 'include',
+    headers: jsonBody ? { 'Content-Type': 'application/json', ...init?.headers } : init?.headers,
   })
   if (!res.ok) {
-    const body = await res.text()
-    throw new Error(`${res.status} ${res.statusText}: ${body}`)
+    const text = await res.text()
+    let message = text || res.statusText
+    try {
+      message = (JSON.parse(text) as { error?: string }).error ?? message
+    } catch {
+      // not JSON: keep the text
+    }
+    if (res.status === 401 && !init?.quiet401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
+    throw new ApiError(res.status, message)
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
 }
 
+// An avatar_url from the API as an <img> src.
+export function apiUrl(path: string): string {
+  return path.startsWith('data:') || path.startsWith('blob:') ? path : `${BASE_URL}${path}`
+}
+
+const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
+
 const httpApi = {
+  // null when nobody is signed in.
+  me: () =>
+    request<Profile>('/api/me', { quiet401: true }).catch((e) => {
+      if (e instanceof ApiError && e.status === 401) return null
+      throw e
+    }),
+  signup: (input: { email: string; username: string; password: string }) =>
+    request<Profile>('/api/auth/signup', json('POST', input)),
+  login: (input: { email: string; password: string }) =>
+    request<Profile>('/api/auth/login', { ...json('POST', input), quiet401: true }),
+  logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+  updateProfile: (input: { username: string; city: string; state: string }) =>
+    request<Profile>('/api/me', json('PUT', input)),
+  changeEmail: (input: { email: string; current_password: string }) =>
+    request<Profile>('/api/me/email', json('PUT', input)),
+  changePassword: (input: { current_password: string; new_password: string }) =>
+    request<void>('/api/me/password', json('PUT', input)),
+  uploadAvatar: (image: Blob) => request<Profile>('/api/me/avatar', { method: 'PUT', body: image }),
+  deleteAvatar: () => request<Profile>('/api/me/avatar', { method: 'DELETE' }),
+
   listTrips: () => request<Trip[]>('/api/trips'),
   // Sharing isn't built, so there's no endpoint yet and nobody has shared a
   // trip. The mock API returns sample shared trips.
@@ -33,7 +86,7 @@ const httpApi = {
   createTrip: (input: { title: string; state: string; start_date?: string; end_date?: string }) =>
     request<Trip>('/api/trips', {
       method: 'POST',
-      body: JSON.stringify({ owner_id: DEMO_USER_ID, ...input }),
+      body: JSON.stringify(input),
     }),
   getTrip: (tripId: string) => request<Trip>(`/api/trips/${tripId}`),
   updateTripStatus: (tripId: string, status: string) =>
@@ -59,14 +112,14 @@ const httpApi = {
   createObservation: (tripId: string, input: Record<string, unknown>) =>
     request<Observation>(`/api/trips/${tripId}/observations`, {
       method: 'POST',
-      body: JSON.stringify({ created_by: DEMO_USER_ID, ...input }),
+      body: JSON.stringify(input),
     }),
 
   listSnowTests: (tripId: string) => request<SnowProfileTest[]>(`/api/trips/${tripId}/snow-tests`),
   createSnowTest: (tripId: string, input: Record<string, unknown>) =>
     request<SnowProfileTest>(`/api/trips/${tripId}/snow-tests`, {
       method: 'POST',
-      body: JSON.stringify({ created_by: DEMO_USER_ID, ...input }),
+      body: JSON.stringify(input),
     }),
 
   getDebrief: (tripId: string) => request<Debrief>(`/api/trips/${tripId}/debrief`),

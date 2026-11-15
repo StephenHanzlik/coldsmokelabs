@@ -1,11 +1,22 @@
 package config
 
-import "os"
+import (
+	"os"
+	"strings"
+)
 
 type Config struct {
 	Port             string
 	DatabaseURL      string
 	WeatherUserAgent string
+	// CookieSecure marks the session cookie HTTPS-only. Defaults to true;
+	// only plain-http local dev sets COOKIE_SECURE=false.
+	CookieSecure bool
+	// AllowedOrigins (comma-separated ALLOWED_ORIGINS) may call the API from
+	// another origin with the session cookie. Production serves the app and
+	// API from one origin and sets "none"; the default covers the local Vite
+	// dev server.
+	AllowedOrigins []string
 }
 
 func Load() Config {
@@ -15,6 +26,8 @@ func Load() Config {
 		// api.weather.gov asks every client to identify itself; set
 		// WEATHER_USER_AGENT to "your-app (contact@example.com)" per their guidelines.
 		WeatherUserAgent: getEnv("WEATHER_USER_AGENT", "companion-poc (local dev, no contact set)"),
+		CookieSecure:     getEnv("COOKIE_SECURE", "true") != "false",
+		AllowedOrigins:   splitList(getEnv("ALLOWED_ORIGINS", "http://localhost:5173")),
 	}
 }
 
@@ -23,4 +36,17 @@ func getEnv(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func splitList(s string) []string {
+	if s == "none" {
+		return nil
+	}
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }

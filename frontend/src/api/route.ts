@@ -7,16 +7,24 @@ import type { Phase } from './records'
 //   #/trips/new             new trip
 //   #/trips/<id>[/<phase>]  a trip, optionally on a phase tab
 //   #/weather               Weather POC
+//   #/signin, #/signup      sign in, create an account
+//   #/profile               your profile
 
 export type TripsRoute = { kind: 'home' } | { kind: 'community' } | { kind: 'new' } | { kind: 'trip'; id: string; tab?: Phase }
 
-export type Route = { view: 'home' } | { view: 'weather' } | { view: 'trips'; sub: TripsRoute }
+export type Route =
+  | { view: 'home' }
+  | { view: 'weather' }
+  | { view: 'signin' }
+  | { view: 'signup' }
+  | { view: 'profile' }
+  | { view: 'trips'; sub: TripsRoute }
 
 const PHASE_IDS: Phase[] = ['plan', 'ride', 'debrief']
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
-  if (parts[0] === 'weather') return { view: 'weather' }
+  if (parts[0] === 'weather' || parts[0] === 'signin' || parts[0] === 'signup' || parts[0] === 'profile') return { view: parts[0] }
   if (parts[0] !== 'trips') return { view: 'home' }
   if (!parts[1]) return { view: 'trips', sub: { kind: 'home' } }
   if (parts[1] === 'new') return { view: 'trips', sub: { kind: 'new' } }
@@ -27,7 +35,7 @@ export function parseRoute(hash: string): Route {
 
 export function formatRoute(r: Route): string {
   if (r.view === 'home') return '#/'
-  if (r.view === 'weather') return '#/weather'
+  if (r.view !== 'trips') return `#/${r.view}`
   const s = r.sub
   if (s.kind === 'home') return '#/trips'
   if (s.kind === 'new') return '#/trips/new'

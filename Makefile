@@ -1,4 +1,4 @@
-.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-mock dev-test
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-claim-demo-trips
 
 DEV_DATABASE_URL := postgres://companion:companion@localhost:5432/companion?sslmode=disable
 
@@ -57,7 +57,7 @@ dev-sqlc:
 	cd backend && sqlc generate
 
 dev-backend:
-	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 go run ./cmd/server
+	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 go run ./cmd/server
 
 dev-frontend:
 	cd frontend && npm install && VITE_API_URL=http://localhost:8080 npm run dev
@@ -70,3 +70,12 @@ dev-mock:
 # (via colima) since testcontainers-go spins up its own Postgres container.
 dev-test:
 	cd backend && go test ./...
+
+# Trips made before accounts existed belong to the passwordless demo user.
+# After signing up locally, this moves them (and their entries) to you:
+#   make dev-claim-demo-trips EMAIL=you@example.com
+DEMO_USER_ID := 00000000-0000-0000-0000-000000000001
+dev-claim-demo-trips:
+	@test -n "$(EMAIL)" || (echo "usage: make dev-claim-demo-trips EMAIL=you@example.com" && exit 1)
+	docker compose exec -T postgres psql -U companion -d companion -v ON_ERROR_STOP=1 \
+		-v email="$(EMAIL)" -v demo="$(DEMO_USER_ID)" -f - < backend/db/claim_demo_trips.sql

@@ -8,11 +8,46 @@ CREATE TYPE observation_type AS ENUM ('weather', 'terrain', 'avalanche', 'red_fl
 CREATE TYPE snow_test_type AS ENUM ('compression_test', 'extended_column_test', 'propagation_saw_test', 'pit_profile', 'other');
 CREATE TYPE route_kind AS ENUM ('planned', 'recorded');
 
+-- Emails and usernames are stored lowercased, so UNIQUE is case-insensitive.
+-- password_hash is an Argon2id PHC string, never the password; null means the
+-- user can't sign in (the seeded demo user).
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email TEXT NOT NULL UNIQUE,
-    display_name TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    email TEXT NOT NULL UNIQUE
+        CONSTRAINT users_email_lower CHECK (email = lower(email) AND char_length(email) <= 254),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    username TEXT NOT NULL
+        CONSTRAINT users_username_key UNIQUE
+        CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9][a-z0-9_-]{2,29}$'),
+    password_hash TEXT,
+    city TEXT CHECK (char_length(city) BETWEEN 1 AND 100),
+    state CHAR(2)
+        CHECK (state IN (
+            'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA',
+            'HI','ID','IL','IN','IA','KS','KY','LA','ME','MD',
+            'MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ',
+            'NM','NY','NC','ND','OH','OK','OR','PA','RI','SC',
+            'SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'
+        )),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- A signed-in browser. The cookie holds a random token; only its SHA-256 is
+-- stored here.
+CREATE TABLE sessions (
+    token_hash BYTEA PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+-- A profile photo, cropped, resized, and re-encoded (EXIF dropped) by the
+-- backend before it's stored.
+CREATE TABLE user_avatars (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    content_type TEXT NOT NULL CHECK (content_type IN ('image/jpeg', 'image/png')),
+    data BYTEA NOT NULL CHECK (octet_length(data) <= 2097152),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE trips (
@@ -118,3 +153,5 @@ CREATE TABLE trip_routes (
 CREATE INDEX idx_trips_owner ON trips(owner_id);
 CREATE INDEX idx_observations_trip ON observations(trip_id);
 CREATE INDEX idx_snow_tests_trip ON snow_profile_tests(trip_id);
+CREATE INDEX idx_sessions_user ON sessions(user_id);
+CREATE INDEX idx_sessions_expires ON sessions(expires_at);

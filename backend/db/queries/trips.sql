@@ -3,11 +3,22 @@ INSERT INTO trips (owner_id, title, state, start_date, end_date)
 VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
--- name: ListTrips :many
-SELECT * FROM trips ORDER BY created_at DESC;
+-- The trips a user can see: ones they own, and ones they're a member of.
+-- name: ListTripsForUser :many
+SELECT * FROM trips
+WHERE owner_id = $1
+   OR id IN (SELECT trip_id FROM trip_members WHERE user_id = $1)
+ORDER BY created_at DESC;
 
 -- name: GetTrip :one
 SELECT * FROM trips WHERE id = $1;
+
+-- One trip, only if the user owns it or is a member of it.
+-- name: GetTripForUser :one
+SELECT * FROM trips
+WHERE id = @id
+  AND (owner_id = @user_id
+       OR EXISTS (SELECT 1 FROM trip_members m WHERE m.trip_id = @id AND m.user_id = @user_id));
 
 -- name: UpdateTripStatus :one
 UPDATE trips SET status = $2, updated_at = now()

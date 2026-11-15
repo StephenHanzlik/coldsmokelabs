@@ -11,9 +11,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
+	"companion/internal/auth"
 	"companion/internal/db"
 	"companion/internal/terrain"
 )
@@ -165,6 +168,27 @@ func call(t *testing.T, h http.Handler, method, path, body string) routeResponse
 	return r
 }
 
+// signedIn wraps h so every request carries a fresh session cookie for
+// userID.
+func signedIn(t *testing.T, q *db.Queries, userID uuid.UUID, h http.Handler) http.Handler {
+	t.Helper()
+	token, hash, err := auth.NewSessionToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := q.CreateSession(context.Background(), db.CreateSessionParams{
+		TokenHash: hash,
+		UserID:    userID,
+		ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(time.Hour), Valid: true},
+	}); err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.AddCookie(&http.Cookie{Name: "companion_session", Value: token})
+		h.ServeHTTP(w, r)
+	})
+}
+
 func lookupOf(r routeResponse) string {
 	if r.ElevationLookup == nil {
 		return "null"
@@ -190,7 +214,7 @@ func waitForLookup(t *testing.T, h http.Handler, path string) routeResponse {
 func TestServerElevationFill(t *testing.T) {
 	q := newTestQueries(t)
 	ctx := context.Background()
-	user, err := q.CreateUser(ctx, db.CreateUserParams{Email: "lookup@example.com", DisplayName: "Lookup Tester"})
+	user, err := q.CreateUser(ctx, db.CreateUserParams{Email: "lookup@example.com", Username: "lookup_tester"})
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
@@ -201,7 +225,7 @@ func TestServerElevationFill(t *testing.T) {
 	path := "/api/trips/" + trip.ID.String() + "/routes/planned"
 
 	t.Run("a line without elevations saves pending, then fills in", func(t *testing.T) {
-		h := (&Server{q: q, terrain: &fakeTiles{}}).routes()
+		h := signedIn(t, q, user.ID, (&Server{q: q, terrain: &fakeTiles{}}).routes())
 		saved := call(t, h, http.MethodPut, path, `{"file_name":"drawn.json","geojson":`+drawnRoute(5)+`}`)
 		if lookupOf(saved) != "pending" {
 			t.Fatalf("save: elevation_lookup = %s, want pending", lookupOf(saved))
@@ -221,7 +245,7 @@ func TestServerElevationFill(t *testing.T) {
 	})
 
 	t.Run("routes that arrive with elevations are stored as they are", func(t *testing.T) {
-		h := (&Server{q: q, terrain: &fakeTiles{fail: true}}).routes()
+		h := signedIn(t, q, user.ID, (&Server{q: q, terrain: &fakeTiles{fail: true}}).routes())
 		for _, route := range []string{browserFilled, recordedTrack} {
 			r := call(t, h, http.MethodPut, path, `{"file_name":"route.json","geojson":`+route+`}`)
 			if lookupOf(r) != "null" {
@@ -237,7 +261,7 @@ func TestServerElevationFill(t *testing.T) {
 	})
 
 	t.Run("a fill that fails is recorded as failed", func(t *testing.T) {
-		h := (&Server{q: q, terrain: &fakeTiles{fail: true}}).routes()
+		h := signedIn(t, q, user.ID, (&Server{q: q, terrain: &fakeTiles{fail: true}}).routes())
 		call(t, h, http.MethodPut, path, `{"file_name":"drawn.json","geojson":`+drawnRoute(5)+`}`)
 		r := waitForLookup(t, h, path)
 		if lookupOf(r) != "failed" {
@@ -250,7 +274,7 @@ func TestServerElevationFill(t *testing.T) {
 
 	t.Run("a route replaced mid-fill keeps the new file", func(t *testing.T) {
 		gate := make(chan struct{})
-		h := (&Server{q: q, terrain: &fakeTiles{gate: gate}}).routes()
+		h := signedIn(t, q, user.ID, (&Server{q: q, terrain: &fakeTiles{gate: gate}}).routes())
 		call(t, h, http.MethodPut, path, `{"file_name":"first.json","geojson":`+drawnRoute(5)+`}`)
 
 		// Replace it with a file that has elevations while the first fill waits.
@@ -265,7 +289,7 @@ func TestServerElevationFill(t *testing.T) {
 	})
 
 	t.Run("no tile source: stored without elevations", func(t *testing.T) {
-		h := (&Server{q: q}).routes()
+		h := signedIn(t, q, user.ID, (&Server{q: q}).routes())
 		if r := call(t, h, http.MethodPut, path, `{"file_name":"drawn.json","geojson":`+drawnRoute(5)+`}`); lookupOf(r) != "null" {
 			t.Errorf("elevation_lookup = %s, want null", lookupOf(r))
 		}

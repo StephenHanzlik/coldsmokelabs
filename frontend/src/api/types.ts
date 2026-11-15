@@ -1,5 +1,17 @@
 import type { FieldEntry } from './records'
 
+// The signed-in user's own profile (GET /api/me).
+export interface Profile {
+  id: string
+  email: string
+  username: string
+  city: string | null
+  state: string | null
+  // Relative to the API; null shows the default avatar.
+  avatar_url: string | null
+  created_at: string
+}
+
 export type TripStatus = 'planning' | 'active' | 'debriefed'
 
 export interface Trip {

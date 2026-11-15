@@ -15,7 +15,6 @@ var validObservationTypes = map[string]bool{
 }
 
 type createObservationRequest struct {
-	CreatedBy       string          `json:"created_by"`
 	ObservationType string          `json:"observation_type"`
 	ObservedAt      *string         `json:"observed_at"` // RFC3339; defaults to now
 	Latitude        *float64        `json:"latitude"`
@@ -57,11 +56,6 @@ func (s *Server) createObservation(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid observation_type")
 		return
 	}
-	createdBy, err := parseUUIDField(req.CreatedBy)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid created_by")
-		return
-	}
 
 	observedAt := time.Now().UTC()
 	if req.ObservedAt != nil && *req.ObservedAt != "" {
@@ -75,7 +69,7 @@ func (s *Server) createObservation(w http.ResponseWriter, r *http.Request) {
 
 	observation, err := s.q.CreateObservation(r.Context(), db.CreateObservationParams{
 		TripID:          tripID,
-		CreatedBy:       createdBy,
+		CreatedBy:       currentUserID(r),
 		ObservationType: db.ObservationType(req.ObservationType),
 		ObservedAt:      pgtype.Timestamptz{Time: observedAt, Valid: true},
 		Latitude:        req.Latitude,

@@ -40,6 +40,10 @@ export default {
       PORT: '8080',
       DATABASE_URL: env.DATABASE_URL,
       WEATHER_USER_AGENT: env.WEATHER_USER_AGENT,
+      // HTTPS-only session cookie, and no cross-origin callers: the app and
+      // the API share this origin.
+      COOKIE_SECURE: 'true',
+      ALLOWED_ORIGINS: 'none',
     })
 
     return container.fetch(request)
