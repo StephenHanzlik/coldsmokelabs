@@ -149,9 +149,11 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   (OpenTopoMap raster) and Winter (`frontend/src/map/winterStyle.ts`: keyless
   OpenFreeMap vector tiles, blue-grey hillshade, and maplibre-contour contour
   lines in feet from the same AWS elevation tiles), layer toggles, slope
-  opacity and 3D relief sliders, and a sample GPX
-  (`frontend/public/samples/red-lady-bowl.gpx`, Red Lady Bowl on Mount Emmons,
-  drawn from DEM and OSM data, not surveyed) or one you open. Both bases live
+  opacity and 3D relief sliders, and a sample trip in
+  `frontend/public/samples/` (Red Lady Bowl on Mount Emmons: the user's own
+  track recorded 2/20/2022 over a made-up plan, both CalTopo GeoJSON exports
+  stripped to geometry and title; the OBS and TEST labels are invented, placed
+  at stops in the track) or files you open (timestamps mean recorded). Both bases live
   in one style and switch by layer visibility (`MapLab` / `applyLab` in
   `frontend/src/map/maplibre.ts`), so other pages could take a `lab` prop
   on `TopoMap` when it graduates. The natural next step, if picked

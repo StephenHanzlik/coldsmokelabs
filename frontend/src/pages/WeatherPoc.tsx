@@ -1,7 +1,7 @@
 import { ChangeEvent, useEffect, useRef, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { api } from '../api/client'
-import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile } from '../api/routeFile'
+import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs } from '../api/routeFile'
 import type { RouteGeoJSON, WeatherSummary } from '../api/types'
 import { RouteDetails } from '../components/RouteMapField'
 import { DEFAULT_LAB, MapLab } from '../map/maplibre'
@@ -10,10 +10,15 @@ import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
 
 // Weather POC, and for now the map lab: try base maps and layers on one map,
-// with a sample tour (Red Lady Bowl on Mount Emmons, Crested Butte) or a GPX
-// of your own. Clicking the map still looks up weather for that point.
+// with a sample trip (Red Lady Bowl on Mount Emmons, Crested Butte: a plan and
+// the track recorded on 2/20/2022, with field record labels) or files of your
+// own. Clicking the map still looks up weather for that point.
 
-const SAMPLE = { url: '/samples/red-lady-bowl.gpx', file: 'red-lady-bowl.gpx', name: 'Red Lady Bowl, Mount Emmons' }
+const SAMPLE = {
+  planned: { url: '/samples/red-lady-bowl-planned.json', name: 'Red Lady Bowl plan' },
+  recorded: { url: '/samples/red-lady-bowl-recorded.json', name: 'Red Lady Bowl, 2/20/2022' },
+}
+type Slot = keyof typeof SAMPLE
 const LAB_KEY = 'companion.mapLab'
 
 // The lab's settings, remembered in this browser.
@@ -52,18 +57,24 @@ export default function WeatherPoc() {
 
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [lab, updateLab] = useStoredLab()
-  const [route, setRoute] = useState<LoadedRoute | null>(null)
+  const [routes, setRoutes] = useState<Record<Slot, LoadedRoute | null>>({ planned: null, recorded: null })
+  const [shown, setShown] = useState<Record<Slot, boolean>>({ planned: true, recorded: true })
   const [routeError, setRouteError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const winter = lab.basemap === 'winter'
 
   usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, handleSelect)
-  const { bounds } = useRouteLayers(map, route?.geojson ?? null)
+  // Drawn as in Debrief: the recorded track solid over the dashed plan.
+  const recorded = shown.recorded ? routes.recorded : null
+  const planned = shown.planned ? routes.planned : null
+  const main = recorded ?? planned
+  const overlay = recorded ? planned : null
+  const { bounds } = useRouteLayers(map, main?.geojson ?? null, overlay?.geojson)
 
-  // Fly to a route when one is loaded.
+  // Fly to the routes when they're loaded.
   useEffect(() => {
-    if (map && route && bounds) map.fitBounds(bounds, { ...FIT, duration: 900 })
-  }, [map, route])
+    if (map && bounds) map.fitBounds(bounds, { ...FIT, duration: 900 })
+  }, [map, routes])
 
   // Start with the sample, so there's something to look at.
   useEffect(() => {
@@ -85,29 +96,37 @@ export default function WeatherPoc() {
     }
   }
 
-  function showRoute(name: string, fileName: string, text: string) {
-    try {
-      setRoute({ name, geojson: parseRouteFile(fileName, text) })
-      setRouteError(null)
-    } catch (e) {
-      setRouteError(e instanceof RouteFileError ? e.message : 'That file couldn’t be read as a route.')
-    }
-  }
-
   async function loadSample() {
     try {
-      const res = await fetch(SAMPLE.url)
-      if (!res.ok) throw new Error(String(res.status))
-      showRoute(SAMPLE.name, SAMPLE.file, await res.text())
+      const [plan, track] = await Promise.all(
+        (['planned', 'recorded'] as const).map(async (slot) => {
+          const res = await fetch(SAMPLE[slot].url)
+          if (!res.ok) throw new Error(String(res.status))
+          return { name: SAMPLE[slot].name, geojson: parseRouteFile(`${slot}.json`, await res.text()) }
+        }),
+      )
+      setRoutes({ planned: plan, recorded: track })
+      setShown({ planned: true, recorded: true })
+      setRouteError(null)
     } catch {
-      setRouteError('The sample route couldn’t be loaded.')
+      setRouteError('The sample trip couldn’t be loaded.')
     }
   }
 
+  // A file with timestamps is a recorded track; one without is a plan.
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (file) showRoute(file.name.replace(/\.[^.]+$/, ''), file.name, await file.text())
+    if (!file) return
+    try {
+      const geojson = parseRouteFile(file.name, await file.text())
+      const slot: Slot = routeElapsedMs(geojson) !== null ? 'recorded' : 'planned'
+      setRoutes((r) => ({ ...r, [slot]: { name: file.name.replace(/\.[^.]+$/, ''), geojson } }))
+      setShown((v) => ({ ...v, [slot]: true }))
+      setRouteError(null)
+    } catch (err) {
+      setRouteError(err instanceof RouteFileError ? err.message : 'That file couldn’t be read as a route.')
+    }
   }
 
   return (
@@ -194,22 +213,30 @@ export default function WeatherPoc() {
           </fieldset>
 
           <fieldset className="lab-group">
-            <legend>Route</legend>
+            <legend>Trip</legend>
             <div className="lab-route">
               <button type="button" className="btn btn-sm" onClick={loadSample}>
                 Red Lady Bowl
               </button>
               <button type="button" className="btn btn-sm btn-quiet" onClick={() => fileInput.current?.click()}>
-                Open a GPX…
+                Open a file…
               </button>
-              {route && (
-                <button type="button" className="link-btn" onClick={() => setRoute(null)}>
+              {(['planned', 'recorded'] as const).map((slot) => (
+                <label key={slot} className="check">
+                  <input
+                    type="checkbox"
+                    checked={shown[slot]}
+                    disabled={!routes[slot]}
+                    onChange={(e) => setShown((v) => ({ ...v, [slot]: e.target.checked }))}
+                  />
+                  {slot === 'planned' ? 'Plan' : 'Recorded'}
+                </label>
+              ))}
+              {(routes.planned || routes.recorded) && (
+                <button type="button" className="link-btn" onClick={() => setRoutes({ planned: null, recorded: null })}>
                   Clear
                 </button>
               )}
-              <a className="link-btn" href={SAMPLE.url} download>
-                Download sample
-              </a>
             </div>
             <input
               ref={fileInput}
@@ -235,15 +262,34 @@ export default function WeatherPoc() {
             {routeError}
           </p>
         )}
-        {route && (
+        {main && (
           <div className="map-lab-route">
-            <p className="map-lab-route-name">
-              {route.name}
-              {route.name === SAMPLE.name && (
-                <span className="help"> Sample drawn from public elevation data, not a surveyed track. Not for navigation.</span>
+            <p className="route-legend">
+              {recorded && (
+                <span>
+                  <i className="route-key" aria-hidden="true" />
+                  {recorded.name}
+                </span>
+              )}
+              {planned && (
+                <span>
+                  <i className={`route-key${recorded ? ' route-key-overlay' : ''}`} aria-hidden="true" />
+                  {planned.name}
+                </span>
               )}
             </p>
-            <RouteDetails geojson={route.geojson} />
+            <RouteDetails geojson={main.geojson} overlay={overlay?.geojson} />
+            <p className="help">
+              Sample files:{' '}
+              <a className="link-btn" href={SAMPLE.planned.url} download>
+                plan
+              </a>
+              ,{' '}
+              <a className="link-btn" href={SAMPLE.recorded.url} download>
+                recorded track
+              </a>
+              .
+            </p>
           </div>
         )}
       </section>

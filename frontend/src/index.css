@@ -4678,13 +4678,15 @@ button.link-pick:hover {
   min-height: 32px;
 }
 
-.lab-checks .check {
+.lab-checks .check,
+.lab-route .check {
   align-items: center;
   gap: 6px;
   font-size: 13px;
 }
 
-.lab-checks .check input {
+.lab-checks .check input,
+.lab-route .check input {
   margin: 0;
 }
 
@@ -4725,15 +4727,6 @@ button.link-pick:hover {
   gap: 10px;
   padding: 16px 20px 20px;
   border-top: 1px solid var(--line-soft);
-}
-
-.map-lab-route-name {
-  margin: 0;
-  font-weight: 700;
-}
-
-.map-lab-route-name .help {
-  font-weight: 400;
 }
 
 @media (max-width: 640px) {
