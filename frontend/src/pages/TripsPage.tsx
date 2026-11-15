@@ -182,18 +182,23 @@ export default function TripsPage({
   }
   const home = () => onNavigate({ kind: 'home' })
   const missing = route.kind === 'trip' && !loading && !selected
+  // The list pages (Your trips, Community) are one full-width table, so the
+  // rail, which would list the same trips beside it, stays out of the way.
+  const listing = route.kind === 'home' || route.kind === 'community' || missing || (route.kind === 'trip' && loading)
 
   return (
-    <div className={`trips-page${route.kind === 'home' || route.kind === 'community' ? '' : ' has-focus'}`}>
-      <TripRail
-        trips={trips}
-        sheets={sheets}
-        selectedId={selected?.id ?? null}
-        loading={loading}
-        onSelect={open}
-        onHome={home}
-        onNew={() => onNavigate({ kind: 'new' })}
-      />
+    <div className={`trips-page${route.kind === 'home' || route.kind === 'community' ? '' : ' has-focus'}${listing ? ' is-list' : ''}`}>
+      {!listing && (
+        <TripRail
+          trips={trips}
+          sheets={sheets}
+          selectedId={selected?.id ?? null}
+          loading={loading}
+          onSelect={open}
+          onHome={home}
+          onNew={() => onNavigate({ kind: 'new' })}
+        />
+      )}
       <div className="trips-content">
         {route.kind === 'new' && (
           <NewTripForm
@@ -215,7 +220,7 @@ export default function TripsPage({
             onBack={home}
           />
         )}
-        {(route.kind === 'home' || route.kind === 'community' || missing || (route.kind === 'trip' && loading)) && (
+        {listing && (
           <TripsHome
             scope={route.kind === 'community' ? 'community' : 'yours'}
             onScope={(s) => onNavigate({ kind: s === 'community' ? 'community' : 'home' })}

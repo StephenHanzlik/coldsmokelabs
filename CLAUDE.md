@@ -131,8 +131,8 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
 - **Community trips have no backend yet.** The Trips page has Your trips and
-  Community tabs (`#/trips`, `#/trips/community`), each shown as a table whose
-  rows open into a trip report, or as a list of reports. Sharing isn't built,
+  Community tabs (`#/trips`, `#/trips/community`), each one sortable,
+  filterable table whose rows open into a trip report. Sharing isn't built,
   so `api.listCommunityTrips()` resolves to an empty list against the real
   API; mock mode returns sample shared trips (`frontend/src/api/sampleCommunity.ts`).
   Only debriefed trips are shown as shared (`isSharedReport` in
@@ -141,6 +141,10 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   Your own trips' reports are assembled in the browser
   (`frontend/src/api/tripReport.ts`) from the routes, field record, debrief,
   and the browser-stored Plan draft, so they inherit the Plan caveat above.
+  The Your trips table loads every trip's report up front to fill its Problems
+  and Field record columns (`useOwnSummaries` in
+  `frontend/src/api/tripLists.ts`): about five requests per trip, fine at this
+  scale, and the thing a summary endpoint would replace.
   Mock mode also seeds generated planned and recorded routes for its sample
   trips (`frontend/src/api/sampleRoutes.ts`), once per stored mock database.
 - No production frontend build/Dockerfile yet — only the Vite dev-server
