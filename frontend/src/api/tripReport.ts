@@ -2,7 +2,6 @@ import { api } from './client'
 import { describedProblems, mindsetShort, namedMembers } from './planForm'
 import { loadPlanDraft } from './planStore'
 import { FieldEntry, buildFieldRecord } from './records'
-import { routeStats } from './routeFile'
 import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
 
 // A trip report: what the Trips page shows when a row is opened or the
@@ -24,12 +23,6 @@ export interface TripReport {
 }
 
 export const isEmptyReport = (r: TripReport) => r.problems.length === 0 && !r.planned && !r.recorded && !r.note
-
-// The recorded track came in well short of the planned route.
-export function turnedAround(r: TripReport): boolean {
-  if (!r.planned || !r.recorded) return false
-  return routeStats(r.recorded).distanceM < routeStats(r.planned).distanceM * 0.85
-}
 
 const orNull = <T>(p: Promise<T>) => p.catch(() => null)
 

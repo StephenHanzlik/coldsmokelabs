@@ -4,7 +4,7 @@ import type { Trip, TripStatus } from '../api/types'
 import { stateName } from '../api/states'
 import { formatDate, formatDateRange } from '../api/format'
 import { PHASES, isInProgress } from '../api/records'
-import { TripReport, isEmptyReport, isSharedReport, loadTripReport, turnedAround } from '../api/tripReport'
+import { TripReport, isEmptyReport, isSharedReport, loadTripReport } from '../api/tripReport'
 import { Card } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote } from '../components/Overview'
@@ -191,7 +191,6 @@ function YourReportEntry({ trip, sheet, onOpen }: { trip: Trip; sheet: string; o
           <span className="badge">
             <StatusMark status={trip.status} withLabel />
           </span>
-          {report && turnedAround(report) && <span className="badge">Turned around</span>}
         </div>
         <h3 className="entry-title">
           <button className="row-link" onClick={() => onOpen(trip.id)}>
