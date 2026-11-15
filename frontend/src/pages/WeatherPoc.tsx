@@ -2,18 +2,22 @@ import { ChangeEvent, useEffect, useRef, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { api } from '../api/client'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs } from '../api/routeFile'
-import type { RouteGeoJSON, WeatherSummary } from '../api/types'
+import type { MapArea, RouteGeoJSON, WeatherSummary } from '../api/types'
 import { RouteDetails } from '../components/RouteMapField'
 import { DEFAULT_LAB, MapLab } from '../map/maplibre'
 import { withTerrainElevations } from '../map/terrainElevation'
 import { DEFAULT_CENTER, usePickMarker } from '../map/PickMap'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
+import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
+import AreaList from '../components/AreaList'
 
 // Weather POC, and for now the map lab: try base maps and layers on one map,
 // with a sample trip (Red Lady Bowl on Mount Emmons, Crested Butte: a plan and
 // the track recorded on 2/20/2022, with field record labels) or files of your
-// own. Clicking the map still looks up weather for that point.
+// own. Clicking the map still looks up weather for that point, except while
+// drawing or editing areas (a proof of concept: red areas drawn on the map,
+// kept in this browser).
 
 const SAMPLE = {
   planned: { url: '/samples/red-lady-bowl-planned.json', name: 'Red Lady Bowl plan' },
@@ -45,6 +49,33 @@ function useStoredLab(): [MapLab, (patch: Partial<MapLab>) => void] {
   return [lab, update]
 }
 
+const AREAS_KEY = 'companion.mapLab.areas'
+
+// The lab's areas, remembered in this browser. Earlier versions stored Terra
+// Draw's features; those read as areas too.
+function useStoredAreas(): [MapArea[], (areas: MapArea[]) => void] {
+  const [areas, setAreas] = useState<MapArea[]>(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(AREAS_KEY) ?? '[]')
+      if (!Array.isArray(raw)) return []
+      return raw.map((a) =>
+        a.rings ? a : { id: String(a.id), title: a.properties?.title ?? '', rings: a.geometry.coordinates },
+      )
+    } catch {
+      return []
+    }
+  })
+  function update(next: MapArea[]) {
+    setAreas(next)
+    try {
+      localStorage.setItem(AREAS_KEY, JSON.stringify(next))
+    } catch {
+      // Blocked storage: the areas last for this visit.
+    }
+  }
+  return [areas, update]
+}
+
 interface LoadedRoute {
   name: string
   geojson: RouteGeoJSON
@@ -64,13 +95,20 @@ export default function WeatherPoc() {
   const fileInput = useRef<HTMLInputElement>(null)
   const winter = lab.basemap === 'winter'
 
-  usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, handleSelect)
+  const [drawMode, setDrawMode] = useState<DrawMode>('off')
+  const [areas, setAreas] = useStoredAreas()
+
+  // Clicks draw or select areas while those are on, rather than looking up weather.
+  usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, (lat, lon) => {
+    if (drawMode === 'off') handleSelect(lat, lon)
+  })
   // Drawn as in Debrief: the recorded track solid over the dashed plan.
   const recorded = shown.recorded ? routes.recorded : null
   const planned = shown.planned ? routes.planned : null
   const main = recorded ?? planned
   const overlay = recorded ? planned : null
   const { bounds } = useRouteLayers(map, main?.geojson ?? null, overlay?.geojson)
+  const { drawing, selected } = useDrawAreas(map, drawMode, areas, setAreas)
 
   // Fly to the routes when they're loaded.
   useEffect(() => {
@@ -248,6 +286,40 @@ export default function WeatherPoc() {
               aria-label="Route file (GPX, KML, or GeoJSON)"
             />
           </fieldset>
+
+          <fieldset className="lab-group">
+            <legend>Areas</legend>
+            <div className="lab-route">
+              <div className="segmented segmented-sm" role="radiogroup" aria-label="Area tool">
+                {(
+                  [
+                    ['off', 'View'],
+                    ['draw', 'Draw'],
+                    ['edit', 'Edit'],
+                  ] as const
+                ).map(([m, name]) => (
+                  <button key={m} type="button" role="radio" aria-checked={drawMode === m} onClick={() => setDrawMode(m)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              {drawMode === 'edit' && (
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => setAreas(areas.filter((a) => !selected.has(a.id)))}
+                  disabled={selected.size === 0}
+                >
+                  Delete selected
+                </button>
+              )}
+              {areas.length > 0 && (
+                <button type="button" className="link-btn" onClick={() => setAreas([])}>
+                  Clear
+                </button>
+              )}
+            </div>
+          </fieldset>
         </div>
 
         <TopoMap
@@ -258,6 +330,21 @@ export default function WeatherPoc() {
           slopeKey="always"
           onReady={setMap}
         />
+
+        {(drawMode !== 'off' || areas.length > 0) && (
+          <div className="map-lab-areas">
+            <p className="help" role="status">
+              {drawMode === 'draw'
+                ? drawing
+                  ? 'Keep clicking to add corners. Click the first corner, or press Enter, to close the area. Esc cancels it.'
+                  : 'Click the map to start an area, one corner per click.'
+                : drawMode === 'edit'
+                  ? 'Click an area to select it, then drag it, a corner, or the dot between two corners (which adds one). Right-click a corner to remove it.'
+                  : 'Switch to Draw or Edit to change areas. Clicking the map looks up weather.'}
+            </p>
+            <AreaList areas={areas} onChange={setAreas} selected={selected} />
+          </div>
+        )}
 
         {routeError && (
           <p className="callout callout-error map-lab-note" role="alert">

@@ -4870,3 +4870,190 @@ button.link-pick:hover {
     height: 420px;
   }
 }
+
+/* Map lab: drawn areas (proof of concept). */
+.map-lab-areas {
+  display: grid;
+  gap: 10px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.area-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.area-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 320px) auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.area-code {
+  font: 700 12px/1.3 var(--mono);
+}
+
+.area-row.is-selected .area-code {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.area-size {
+  min-width: 6ch;
+  color: var(--ink-2);
+  font-size: 12px;
+  text-align: right;
+}
+
+.area-key {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+  box-sizing: border-box;
+  border: 1px dashed rgb(200 16 46 / 0.55);
+  border-radius: 2px;
+  background: rgb(200 16 46 / 0.35);
+}
+
+/* An area's label on the map: the field record pins' white card, centred on the area. */
+.area-label {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 6px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--ink);
+  font: 500 11px/1.3 var(--font);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.area-label b {
+  font: 700 10.5px/1.3 var(--mono);
+}
+
+.area-label.is-selected {
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+@media (max-width: 640px) {
+  .map-lab-areas {
+    padding: 12px 16px 14px;
+  }
+
+  .area-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+
+  .area-row .link-btn {
+    grid-column: 3 / -1;
+    justify-self: end;
+  }
+}
+
+/* Plan's trip map tools: what a click does, above the map while a tool is on. */
+.map-tool-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* In the trip map's key, spaced like the other keys. */
+.route-legend .area-key {
+  margin-right: 6px;
+}
+
+/* A quiet prompt to draw or place something on the trip map. */
+.map-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  justify-self: start;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.map-link:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.map-link:disabled {
+  cursor: default;
+  text-decoration: none;
+}
+
+.map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.map-links .map-link {
+  margin-top: 0;
+}
+
+/* A prompt elsewhere brings the map into view with its tool bar below the sticky header. */
+.route-figure {
+  scroll-margin-top: 72px;
+}
+
+/* The slopes to avoid listed under their field, with the buttons to add and reshape them. */
+.plan-map-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* The turnaround point, once it's on the map. */
+.turnaround-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+/* The turnaround pin: solid where the field record's are hollow. */
+.record-pin.is-turnaround {
+  border-color: #fff;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--ink);
+  cursor: grab;
+}
+
+.pin-key.pin-key-turnaround {
+  border-color: #fff;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}

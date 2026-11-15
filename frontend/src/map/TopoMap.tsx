@@ -1,4 +1,4 @@
-import { CSSProperties, useEffect, useRef, useState } from 'react'
+import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react'
 import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl'
 import { DEFAULT_LAB, MAX_ZOOM, MapLab, SLOPE_LAYER, TERRAIN_SOURCE, applyLab, maplibregl, topoStyle } from './maplibre'
 import { SLOPE_BANDS, SLOPE_MIN_ZOOM } from './slope'
@@ -8,7 +8,8 @@ import { setSlopeShading, useSlopeShading } from './slopePref'
 // toggles: Slope angle (avalanche slope-angle shading and its key), 3D
 // (raises the terrain and tilts the map), and Full screen. Pages draw their
 // own things (a route, a picked point) on the map handed to `onReady`; lines
-// and markers follow the ground in 3D.
+// and markers follow the ground in 3D. A page can add toggles of its own to
+// the row (Debrief's Plan), so they're there in full screen too.
 
 /** Tilt when 3D turns on: steep enough to read the relief, low enough to keep the route in view. */
 const TILT_3D = 60
@@ -18,6 +19,14 @@ const LOD_LEVELS = 2.5
 const LOD_TILE_RATIO = 4
 /** Turning 3D on from further out zooms in to here: any further and the relief is too small to read. */
 const ZOOM_3D = 11
+
+/** A page's own toggle in the map's row, after 3D. */
+export interface MapToggle {
+  label: string
+  pressed: boolean
+  onToggle: () => void
+  icon?: ReactNode
+}
 
 export type TopoView =
   | { center: [number, number]; zoom: number } // [lon, lat]
@@ -100,6 +109,7 @@ export default function TopoMap({
   lab: labProp,
   slopeKey = 'full-screen',
   fit = FIT,
+  toggles = [],
 }: {
   /** Where the map opens. Read once; move the map through `onReady`'s map after that. */
   view: TopoView
@@ -119,6 +129,7 @@ export default function TopoMap({
   slopeKey?: 'always' | 'full-screen'
   /** How a map opened on bounds fits them, then and when its box resizes. */
   fit?: FitOptions
+  toggles?: MapToggle[]
 }) {
   const lab: MapLab = { ...DEFAULT_LAB, ...labProp }
   const labRef = useRef(lab)
@@ -298,6 +309,12 @@ export default function TopoMap({
             <MountainIcon />
             3D
           </button>
+          {toggles.map((t) => (
+            <button key={t.label} type="button" className="topo-toggle" aria-pressed={t.pressed} onClick={t.onToggle}>
+              {t.icon}
+              {t.label}
+            </button>
+          ))}
           <button
             type="button"
             className="topo-toggle"

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import {
   ASPECTS,
   AvalancheProblem,
@@ -34,6 +34,9 @@ import { SignOffDialog } from '../components/FieldReminders'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import Rose, { problemColor, roseLabel } from '../components/Rose'
 import RouteMapField from '../components/RouteMapField'
+import AreaList from '../components/AreaList'
+import type { MapTool, TripMapEdit } from '../components/TripMap'
+import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
 import { useTripRoutes } from '../api/useTripRoutes'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
@@ -61,6 +64,8 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
     }
     case 'terrain': {
       const parts = [mindsetShort(form.terrain_mindset)]
+      const n = form.avoid_map_areas.length
+      if (n) parts.push(`${n} ${n === 1 ? 'slope' : 'slopes'} to avoid`)
       if (form.turnaround_time) parts.push(`turn around ${form.turnaround_time}`)
       return parts.filter(Boolean).join(' · ')
     }
@@ -73,6 +78,28 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
   }
 }
 
+/** A quiet prompt to do something on the trip map; the map is brought into view. */
+function MapLink({
+  icon,
+  busy,
+  busyLabel,
+  onClick,
+  children,
+}: {
+  icon: 'plus' | 'pin' | 'mark'
+  busy: boolean
+  busyLabel?: string
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button type="button" className="map-link" onClick={onClick} disabled={busy}>
+      <Icon name={icon} size={13} />
+      {busy && busyLabel ? busyLabel : children}
+    </button>
+  )
+}
+
 export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const [draft, setDraft] = useState<PlanDraft>(() => loadPlanDraft(trip.id))
   const routes = useTripRoutes(trip.id)
@@ -83,6 +110,10 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [showReminders, setShowReminders] = useState(false)
   const form = draft.form
   const ids = useId()
+  // What a click on the trip map does: Plan draws its slopes to avoid and
+  // places its turnaround there.
+  const [mapTool, setMapTool] = useState<MapTool>('off')
+  const mapId = `${ids}-trip-map`
 
   // Autosave shortly after each change.
   const mounted = useRef(false)
@@ -131,6 +162,25 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     update('gear', { ...form.gear, [key]: { ...form.gear[key], ...patch } })
 
   const memberNames = namedMembers(form).map((m) => m.name.trim())
+
+  // Trip map: the prompts above and below it turn a tool on and bring the map into view.
+  function startMapTool(tool: MapTool) {
+    setMapTool(tool)
+    requestAnimationFrame(() =>
+      document.getElementById(mapId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    )
+  }
+  const mapEdit: TripMapEdit = {
+    tool: mapTool,
+    setTool: setMapTool,
+    onAreas: (areas) => update('avoid_map_areas', areas),
+    onTurnaround: (at) => update('turnaround_at', at),
+  }
+  // The prompts to draw on the map show once it has something on it: the
+  // planned route, normally, which the Route field above asks for first.
+  const mapReady = !!routes.planned || form.avoid_map_areas.length > 0 || form.turnaround_at !== null
+  const turnaroundTitle = [form.turnaround_point.trim(), form.turnaround_time].filter(Boolean).join(' · ')
+  const turnaroundPin: TurnaroundPin | null = form.turnaround_at ? { at: form.turnaround_at, title: turnaroundTitle } : null
 
   function go(id: PlanSectionId) {
     setOpen(id)
@@ -515,9 +565,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
               <p className="footnote">{TERRAIN_EXPOSURE_FOOTNOTE}</p>
             </fieldset>
 
-            <Field label="Slopes and areas to avoid" htmlFor={`${ids}-avoid`}>
-              <textarea id={`${ids}-avoid`} className="input" rows={2} value={form.avoid_areas} onChange={(e) => update('avoid_areas', e.target.value)} />
-            </Field>
             <Field label="Route, with check-in stops" help="— note important precautions" htmlFor={`${ids}-route`}>
               <Guide title="Discuss route options">
                 <p>Discuss route options for today’s group, weather, and avalanche concerns.</p>
@@ -528,7 +575,40 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 </ul>
               </Guide>
               <textarea id={`${ids}-route`} className="input" rows={3} value={form.route} onChange={(e) => update('route', e.target.value)} />
-              <RouteMapField routes={routes} expects={['planned']} />
+              <RouteMapField
+                routes={routes}
+                expects={['planned']}
+                areas={form.avoid_map_areas}
+                turnaround={turnaroundPin}
+                edit={mapEdit}
+                id={mapId}
+              />
+            </Field>
+            <Field label="Slopes and areas to avoid" htmlFor={`${ids}-avoid`}>
+              <textarea id={`${ids}-avoid`} className="input" rows={2} value={form.avoid_areas} onChange={(e) => update('avoid_areas', e.target.value)} />
+              {form.avoid_map_areas.length > 0 ? (
+                <div className="plan-map-list">
+                  <AreaList areas={form.avoid_map_areas} onChange={(areas) => update('avoid_map_areas', areas)} label="Slopes to avoid on the trip map" />
+                  <div className="map-links">
+                    <MapLink icon="plus" busy={mapTool === 'draw'} busyLabel="Drawing on the map…" onClick={() => startMapTool('draw')}>
+                      Draw another area
+                    </MapLink>
+                    <MapLink
+                      icon="mark"
+                      busy={false}
+                      onClick={() => (mapTool === 'edit' ? setMapTool('off') : startMapTool('edit'))}
+                    >
+                      {mapTool === 'edit' ? 'Done reshaping' : 'Reshape on the map'}
+                    </MapLink>
+                  </div>
+                </div>
+              ) : (
+                mapReady && (
+                  <MapLink icon="plus" busy={mapTool === 'draw'} busyLabel="Drawing on the map…" onClick={() => startMapTool('draw')}>
+                    Outline them on the trip map
+                  </MapLink>
+                )
+              )}
             </Field>
             <Field label="Alternative route" htmlFor={`${ids}-alt`}>
               <textarea id={`${ids}-alt`} className="input" rows={2} value={form.alternative_route} onChange={(e) => update('alternative_route', e.target.value)} />
@@ -541,6 +621,26 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 <input id={`${ids}-tt`} className="input" type="time" value={form.turnaround_time} onChange={(e) => update('turnaround_time', e.target.value)} />
               </Field>
             </div>
+            {form.turnaround_at ? (
+              <div className="turnaround-row">
+                <i className="pin-key pin-key-turnaround" aria-hidden="true" />
+                <b className="area-code">{TURNAROUND_CODE}</b>
+                <span>{turnaroundTitle || 'On the trip map'}</span>
+                <span className="help">Drag the pin to move it.</span>
+                <button type="button" className="link-btn" onClick={() => startMapTool('turnaround')} disabled={mapTool === 'turnaround'}>
+                  {mapTool === 'turnaround' ? 'Click the map…' : 'Move'}
+                </button>
+                <button type="button" className="link-btn" onClick={() => update('turnaround_at', null)}>
+                  Remove
+                </button>
+              </div>
+            ) : (
+              mapReady && (
+                <MapLink icon="pin" busy={mapTool === 'turnaround'} busyLabel="Click the map…" onClick={() => startMapTool('turnaround')}>
+                  Place your turnaround on the trip map
+                </MapLink>
+              )
+            )}
 
             <h3 className="subhead">Choose your terrain</h3>
             <p className="help">Acknowledge consequences. Have an alternative plan.</p>

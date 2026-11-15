@@ -3,6 +3,8 @@
 // Persistence to the API is not wired yet; drafts live in the browser (see
 // planStore.ts) until the plan data model is agreed.
 
+import type { MapArea } from './types'
+
 export interface GroupMember {
   name: string
   contact: string
@@ -147,10 +149,14 @@ export interface PlanningForm {
   advisory_key_message: string
   terrain_mindset: string
   avoid_areas: string
+  // The slopes and areas to avoid, drawn on the trip map.
+  avoid_map_areas: MapArea[]
   route: string
   alternative_route: string
   turnaround_point: string
   turnaround_time: string
+  // The turnaround point on the trip map, [lon, lat].
+  turnaround_at: [number, number] | null
   step_c_checks: Record<StepCKey, boolean>
   itinerary_shared_with: string
   gear: Record<GearKey, GearItem>
@@ -178,10 +184,12 @@ export const emptyPlanningForm = (): PlanningForm => ({
   advisory_key_message: '',
   terrain_mindset: '',
   avoid_areas: '',
+  avoid_map_areas: [],
   route: '',
   alternative_route: '',
   turnaround_point: '',
   turnaround_time: '',
+  turnaround_at: null,
   step_c_checks: Object.fromEntries(STEP_C_ITEMS.map((c) => [c.key, false])) as Record<StepCKey, boolean>,
   itinerary_shared_with: '',
   gear: Object.fromEntries(
@@ -250,10 +258,11 @@ export function sectionProgress(form: PlanningForm, id: PlanSectionId): { done: 
     case 'terrain':
       return count([
         filled(form.terrain_mindset),
-        filled(form.avoid_areas),
+        // Described, drawn on the map, or both.
+        filled(form.avoid_areas) || form.avoid_map_areas.length > 0,
         filled(form.route),
         filled(form.alternative_route),
-        filled(form.turnaround_point) && filled(form.turnaround_time),
+        (filled(form.turnaround_point) || form.turnaround_at !== null) && filled(form.turnaround_time),
         ...STEP_C_ITEMS.map((c) => form.step_c_checks[c.key]),
       ])
     case 'emergency':
@@ -291,6 +300,8 @@ export function normalizePlanningForm(raw: unknown): PlanningForm {
       : base.avalanche_problems,
     step_c_checks: { ...base.step_c_checks, ...(r.step_c_checks ?? {}) },
     gear: { ...base.gear, ...(r.gear ?? {}) },
+    avoid_map_areas: Array.isArray(r.avoid_map_areas) ? r.avoid_map_areas : [],
+    turnaround_at: Array.isArray(r.turnaround_at) && r.turnaround_at.length === 2 ? r.turnaround_at : null,
   }
 }
 

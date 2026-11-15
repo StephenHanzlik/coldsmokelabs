@@ -52,6 +52,16 @@ export interface RouteGeoJSON {
   features: (RouteLineFeature | RouteWaypointFeature)[]
 }
 
+/**
+ * An area drawn on a trip map, such as a slope to avoid: its name and its
+ * outline as a GeoJSON Polygon's rings ([lon, lat], first ring outer).
+ */
+export interface MapArea {
+  id: string
+  title: string
+  rings: [number, number][][]
+}
+
 // 'planned' is drawn in a mapping tool before the tour (Plan); 'recorded' is
 // the GPS track from the tour itself (Debrief).
 export type RouteKind = 'planned' | 'recorded'
