@@ -254,6 +254,7 @@ export default function WeatherPoc() {
           label="Map lab: click a point for weather"
           view={{ center: DEFAULT_CENTER, zoom: 9 }}
           lab={lab}
+          slopeKey="always"
           onReady={setMap}
         />
 
