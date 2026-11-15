@@ -3,7 +3,7 @@ import type { Debrief, Observation, Plan, SnowProfileTest, Trip, TripRoute, Weat
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { sampleCommunityTrips } from './sampleCommunity'
-import { SampleSite, sampleRoutes } from './sampleRoutes'
+import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -21,6 +21,8 @@ interface Db {
   // Set once the sample trips' routes have been added, so a route you
   // remove stays removed.
   sampleRoutesAdded?: boolean
+  // Set once the sample Ride trip's entries have been given points.
+  sampleEntriesPlaced?: boolean
 }
 
 // Where each sample trip is, for its generated planned route and recorded
@@ -50,6 +52,47 @@ function addSampleRoutes(db: Db): Db {
     }
   }
   return { ...db, routes: [...db.routes, ...added], sampleRoutesAdded: true }
+}
+
+// The sample Ride trip's entries, by when they happened, and how far along
+// its recorded track each was (the field note has no point).
+const LOVELAND = 'mock-trip-loveland'
+const LOVELAND_PLACES: Record<string, number> = {
+  '2026-11-08T15:40:00Z': 0.01, // OBS-01, weather at the trailhead
+  '2026-11-08T17:42:00Z': 0.2, // OBS-02, shooting cracks
+  '2026-11-08T18:05:00Z': 0.36, // PIT-01
+  '2026-11-08T18:20:00Z': 0.44, // TEST-01, ECTP 14
+}
+// Field record waypoints that earlier mock stores baked into its track.
+const BAKED_ENTRY = /^(OBS|PIT|TEST)-\d/
+
+// Puts the sample Ride trip's entries on its map: each gets a point on the
+// recorded track, and the track loses the waypoints that stood in for them.
+// Entries you've added, or already placed, are left alone.
+function placeSampleEntries(db: Db): Db {
+  const site = SAMPLE_SITES.find((s) => s.id === LOVELAND)!
+  const place = <T extends { trip_id: string; latitude: number | null; longitude: number | null }>(row: T, at: string): T => {
+    const frac = row.trip_id === LOVELAND && row.latitude === null ? LOVELAND_PLACES[new Date(at).toISOString().replace('.000', '')] : undefined
+    const point = frac === undefined ? null : sampleTrackPoint(site, frac)
+    return point ? { ...row, longitude: point[0], latitude: point[1] } : row
+  }
+  return {
+    ...db,
+    observations: db.observations.map((o) => place(o, o.observed_at)),
+    tests: db.tests.map((t) => place(t, t.recorded_at)),
+    routes: db.routes.map((r) =>
+      r.trip_id === LOVELAND && r.kind === 'recorded'
+        ? {
+            ...r,
+            geojson: {
+              ...r.geojson,
+              features: r.geojson.features.filter((f) => !(f.geometry.type === 'Point' && BAKED_ENTRY.test(String(f.properties.name ?? '')))),
+            },
+          }
+        : r,
+    ),
+    sampleEntriesPlaced: true,
+  }
 }
 
 const uid = () =>
@@ -239,21 +282,20 @@ function seed(): Db {
 }
 
 function load(): Db {
+  let db: Db | null = null
   try {
     const raw = localStorage.getItem(STORE_KEY)
     // Stores saved before routes existed load with an empty route list.
-    if (raw) {
-      const stored = { routes: [], ...(JSON.parse(raw) as Partial<Db>) } as Db
-      if (stored.sampleRoutesAdded) return stored
-      const upgraded = addSampleRoutes(stored)
-      persist(upgraded)
-      return upgraded
-    }
+    if (raw) db = { routes: [], ...(JSON.parse(raw) as Partial<Db>) } as Db
   } catch {
     // fall through to a fresh seed
   }
-  const db = addSampleRoutes(seed())
-  persist(db)
+  db ??= seed()
+  // Bring older stores (and a fresh seed) up to date, once each.
+  const before = db
+  if (!db.sampleRoutesAdded) db = addSampleRoutes(db)
+  if (!db.sampleEntriesPlaced) db = placeSampleEntries(db)
+  if (db !== before) persist(db)
   return db
 }
 

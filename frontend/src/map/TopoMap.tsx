@@ -26,6 +26,11 @@ export type TopoView =
 /** Fitting bounds: clear of the toggles, zoom buttons, and attribution (embedded maps show no slope key). */
 export const FIT = { padding: { top: 56, right: 52, bottom: 44, left: 28 }, maxZoom: 15 }
 
+export type FitOptions = typeof FIT
+
+/** Fitting a map with labelled pins: room on the right for the labels, which run right of each pin. */
+export const FIT_PINS: FitOptions = { ...FIT, padding: { ...FIT.padding, right: 180 } }
+
 function showSlope(map: MapLibreMap, on: boolean) {
   map.setLayoutProperty(SLOPE_LAYER, 'visibility', on ? 'visible' : 'none')
 }
@@ -94,6 +99,7 @@ export default function TopoMap({
   style,
   lab: labProp,
   slopeKey = 'full-screen',
+  fit = FIT,
 }: {
   /** Where the map opens. Read once; move the map through `onReady`'s map after that. */
   view: TopoView
@@ -111,6 +117,8 @@ export default function TopoMap({
    * only in full screen (embedded maps, where it would crowd a small box).
    */
   slopeKey?: 'always' | 'full-screen'
+  /** How a map opened on bounds fits them, then and when its box resizes. */
+  fit?: FitOptions
 }) {
   const lab: MapLab = { ...DEFAULT_LAB, ...labProp }
   const labRef = useRef(lab)
@@ -127,6 +135,8 @@ export default function TopoMap({
   onReadyRef.current = onReady
   const viewRef = useRef(view)
   viewRef.current = view
+  const fitRef = useRef(fit)
+  fitRef.current = fit
   const slopeOn = useSlopeShading()
   const slopeRef = useRef(slopeOn)
   slopeRef.current = slopeOn
@@ -144,7 +154,7 @@ export default function TopoMap({
       container: container.current!,
       style: topoStyle(slopeRef.current, labRef.current),
       ...('bounds' in v
-        ? { bounds: v.bounds, fitBoundsOptions: FIT }
+        ? { bounds: v.bounds, fitBoundsOptions: fitRef.current }
         : { center: v.center, zoom: v.zoom }),
       maxZoom: MAX_ZOOM,
       maxPitch: 70,
@@ -164,7 +174,7 @@ export default function TopoMap({
     if ('bounds' in v) {
       const refit = () => {
         const now = viewRef.current
-        if (!movedRef.current && 'bounds' in now) map.fitBounds(now.bounds, { ...FIT, duration: 0 })
+        if (!movedRef.current && 'bounds' in now) map.fitBounds(now.bounds, { ...fitRef.current, duration: 0 })
       }
       map.on('resize', refit)
       map.on('movestart', (e: { originalEvent?: unknown }) => {

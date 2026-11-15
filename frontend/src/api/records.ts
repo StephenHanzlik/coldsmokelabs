@@ -78,7 +78,12 @@ export interface FieldEntry {
   facts?: { label: string; value: string }[]
   // Layers of a full snow profile, drawn in the entry.
   profile?: SnowProfileData
+  // Where it was, [lon, lat], when a point was picked: puts it on the trip map.
+  point?: [number, number]
 }
+
+const pointOf = (lat: number | null, lon: number | null): [number, number] | undefined =>
+  lat != null && lon != null ? [lon, lat] : undefined
 
 const firstLine = (s: string | null | undefined) => (s ?? '').split('\n')[0].trim()
 
@@ -115,6 +120,7 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
       body: (o.notes ?? '').split('\n').slice(1).join('\n').trim() || undefined,
       where: ctx.location_name,
       why: ctx.relevance,
+      point: pointOf(o.latitude, o.longitude),
     })
   }
 
@@ -139,6 +145,7 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
         why: ctx.relevance,
         facts,
         profile,
+        point: pointOf(t.latitude, t.longitude),
       })
       continue
     }
@@ -152,6 +159,7 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
       where: ctx.location_name,
       why: ctx.relevance,
       facts,
+      point: pointOf(t.latitude, t.longitude),
     })
   }
 

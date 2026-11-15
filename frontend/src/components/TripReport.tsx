@@ -2,6 +2,7 @@ import { RefObject, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { FieldEntry } from '../api/records'
 import { FT_PER_M, formatElapsed, routeElapsedMs, routeStats } from '../api/routeFile'
 import type { TripReport } from '../api/tripReport'
+import { pinsOf } from '../map/useRecordPins'
 import FieldEntryRow from './FieldEntryRow'
 import Rose, { problemColor } from './Rose'
 import RouteMap from './RouteMap'
@@ -64,13 +65,14 @@ export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: 
   const elapsed = useMemo(() => (report.recorded ? routeElapsedMs(report.recorded) : null), [report.recorded])
   const short = !!(stats && planStats && overlay && stats.distanceM < planStats.distanceM * 0.85)
   const hasRecord = report.record.length > 0
+  const pins = useMemo(() => pinsOf(report.record), [report.record])
 
   return (
     <div className={`report${hasRecord ? ' has-record' : ''}`}>
       {main ? (
         <figure className={`report-figure${report.problems.length === 0 && !report.side ? ' is-map-only' : ''}`}>
           <div className="report-map">
-            <RouteMap geojson={main} overlay={overlay} fitKey={mapKey} />
+            <RouteMap geojson={main} overlay={overlay} fitKey={mapKey} pins={pins} />
             <p className="route-legend">
               {overlay ? (
                 <>

@@ -26,7 +26,7 @@ import { ASPECT_NAMES } from '../api/planForm'
 import { CompassPicker } from './AspectPicker'
 import { Field } from './Form'
 import Icon from './Icon'
-import LocationPicker from './LocationPicker'
+import LocationPicker, { WhereMap } from './LocationPicker'
 import SnowProfilePlot, { PlotLayer } from './SnowProfilePlot'
 
 // Heights above the ground are shown to one decimal place.
@@ -99,7 +99,16 @@ const toPlot = (layers: ProfileLayer[]): PlotLayer[] =>
 
 // The Snow profile form: where the pit was dug, then the layers, drawn on the
 // plot or typed beside it.
-export default function SnowProfileEditor({ draft, onChange }: { draft: ProfileDraft; onChange: (next: ProfileDraft) => void }) {
+export default function SnowProfileEditor({
+  draft,
+  onChange,
+  map,
+}: {
+  draft: ProfileDraft
+  onChange: (next: ProfileDraft) => void
+  // The trip map to pick the pit's point on.
+  map: WhereMap
+}) {
   const ids = useId()
   const { layers } = draft
   const [selectedId, setSelectedId] = useState<string | null>(layers[0]?.id ?? null)
@@ -407,7 +416,7 @@ export default function SnowProfileEditor({ draft, onChange }: { draft: ProfileD
           onChange={(e) => set({ notes: e.target.value })}
         />
       </Field>
-      <LocationPicker value={draft.place} onChange={(place) => set({ place })} />
+      <LocationPicker value={draft.place} onChange={(place) => set({ place })} map={map} />
       <Field label="Why it matters" htmlFor={`${ids}-why`}>
         <textarea id={`${ids}-why`} className="input" rows={2} value={draft.why} onChange={(e) => set({ why: e.target.value })} />
       </Field>
