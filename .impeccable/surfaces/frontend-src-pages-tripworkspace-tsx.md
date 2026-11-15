@@ -17,7 +17,7 @@ Constraints: frontend-only iteration, with backend changes deferred. Plan drafts
 
 THESIS: Each trip reads like a technical spec sheet with the Swiss map sheet's rigor: self-contained cards for the work, and one graphite overview card that summarizes the trip. It refuses the generic SaaS sidebar-and-cards look and the open-ended scrolling form.
 
-OWN-WORLD: Cool stone ground (#f1f2f1), white cards with hairline borders, and a graphite top bar and overview card (#1c1f22). Lime (#d6f25c) is the single accent, used for progress, the current section, the Plan status, and the primary CTA. Avalanche problems use lime, sky, sand, and rose. Rose rings are tinted cool grey by elevation band. The type is the system UI sans, with monospace only for record codes and measurements (sheet 014, OBS-01, 32°). All figures are tabular.
+OWN-WORLD: Cool stone ground (#f1f2f1), white cards with hairline borders, and a graphite top bar and overview card (#1c1f22). Lime (#d6f25c) is the single accent, used for progress, the current section, done phase steps (as a pale tint), and the primary CTA. Avalanche problems use lime, sky, sand, and rose. Rose rings are tinted cool grey by elevation band. The type is the system UI sans, with monospace only for record codes and measurements (sheet 014, OBS-01, 32°). All figures are tabular.
 
 STORY: Visitors see where every trip stands from the rail. They work one section card at a time while the overview fills in, and they leave with a plan they can copy into the field book. After the tour they write the day up and link the debrief back to it.
 
