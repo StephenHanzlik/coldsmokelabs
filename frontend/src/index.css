@@ -802,23 +802,6 @@ legend {
   white-space: nowrap;
 }
 
-.table-trips tbody tr {
-  cursor: pointer;
-  transition: background-color 120ms var(--ease);
-}
-
-.table-trips tbody tr:hover {
-  background: var(--well);
-}
-
-.table-trips td {
-  padding: 12px 18px;
-}
-
-.table-trips th {
-  padding: 10px 18px;
-}
-
 .row-link {
   padding: 0;
   border: 0;
@@ -3544,484 +3527,6 @@ button.link-pick:hover {
   color: var(--ov-2);
 }
 
-/* --- Trips home: Your trips and Community, as a table or reports --------- */
-
-.trip-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.seg-count {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 2px;
-  background: var(--well);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--ink-2);
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
-  text-align: center;
-}
-
-.segmented button[aria-selected='true'] .seg-count {
-  background: #3a3f43;
-  box-shadow: none;
-  color: var(--ov-ink);
-}
-
-/* Toggle groups (not tabs) mark the chosen button with aria-pressed. */
-.segmented button[aria-pressed='true'] {
-  background: var(--ink);
-  color: #fff;
-}
-
-.segmented button[aria-pressed='true']:hover {
-  background: var(--ink);
-}
-
-.view-switch button {
-  gap: 6px;
-}
-
-/* Rows that open into a report */
-.table-expand .cell-chevron {
-  width: 44px;
-  padding: 0 10px 0 0;
-  color: var(--ink-3);
-  text-align: right;
-}
-
-.table-expand td.cell-chevron {
-  padding-top: 8px;
-}
-
-.table-expand .cell-chevron svg {
-  transition: transform 200ms var(--ease);
-}
-
-.table-expand tr.is-open {
-  background: var(--well);
-}
-
-.table-expand tr.is-open td {
-  border-bottom-color: transparent;
-}
-
-.table-expand tr.is-open .cell-chevron svg {
-  transform: rotate(180deg);
-  color: var(--ink);
-}
-
-.table-expand tr.row-report > td {
-  padding: 0;
-  background: var(--well);
-  border-bottom: 1px solid var(--ink);
-  cursor: default;
-}
-
-.table-expand tbody tr.row-report:hover {
-  background: var(--well);
-}
-
-.row-report-body {
-  padding: 4px 18px 18px;
-}
-
-.row-report-body .report-roses,
-.row-report-body .route-stats > div {
-  border-color: var(--line);
-}
-
-.row-report-body .entry-why {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-}
-
-.report-foot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-
-.table-yours {
-  table-layout: fixed;
-  min-width: 600px;
-}
-
-.table-yours th:nth-child(1) {
-  width: 72px;
-}
-
-.table-yours th:nth-child(3) {
-  width: 120px;
-}
-
-.table-yours th:nth-child(4) {
-  width: 132px;
-}
-
-.table-yours th:nth-child(5) {
-  width: 124px;
-}
-
-.table-yours th:nth-child(6) {
-  width: 52px;
-}
-
-.table-yours td.cell-chevron {
-  padding: 6px 10px 6px 0;
-}
-
-/* Community table */
-.table-community {
-  table-layout: fixed;
-  min-width: 640px;
-}
-
-.table-community td {
-  vertical-align: top;
-  padding: 12px 14px;
-}
-
-.table-community th {
-  padding: 10px 14px;
-}
-
-.table-community td:first-child,
-.table-community th:first-child {
-  padding-left: 18px;
-}
-
-.table-community th:nth-child(2) {
-  width: 132px;
-}
-
-.table-community th:nth-child(3) {
-  width: 96px;
-}
-
-.table-community th:nth-child(4) {
-  width: 144px;
-}
-
-.table-community th:nth-child(5) {
-  width: 44px;
-}
-
-.row-sub {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.pkeys {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding-top: 3px;
-}
-
-.pkey i {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
-
-.rec-counts {
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.list-empty {
-  padding: 24px 18px;
-  color: var(--ink-3);
-}
-
-/* Phase filter on Your trips: status mark, label, and count per phase. */
-.phase-filter button {
-  gap: 7px;
-}
-
-.phase-filter button[aria-pressed='true'] .seg-count {
-  background: #3a3f43;
-  box-shadow: none;
-  color: var(--ov-ink);
-}
-
-.phase-filter button[aria-pressed='true'] .status-plan {
-  box-shadow: 0 0 0 1px #fff;
-}
-
-.phase-filter button[aria-pressed='true'] .status-ride {
-  background: #fff;
-}
-
-.phase-filter button[aria-pressed='true'] .status-done {
-  background: #c9cdd0;
-}
-
-.community-empty {
-  padding: 24px 18px;
-  color: var(--ink-3);
-}
-
-/* Community filters */
-.list-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--line-soft);
-  background: var(--well);
-}
-
-.filter-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 220px;
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--field);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink-3);
-}
-
-.filter-search:focus-within {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
-}
-
-.filter-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink);
-}
-
-.list-filters select.input {
-  width: auto;
-}
-
-/* Reports list */
-.feed .entry {
-  grid-template-columns: 84px minmax(0, 1fr);
-}
-
-.entry-when-sub {
-  color: var(--ink-3);
-}
-
-.entry-report .entry-body {
-  gap: 8px;
-}
-
-.entry-report .badge {
-  gap: 6px;
-}
-
-.entry-report .badge .status {
-  font-size: 12px;
-}
-
-.report-placeholder {
-  height: 320px;
-  border-radius: var(--radius-sm);
-  background: var(--well);
-}
-
-.report-loading {
-  padding: 8px 0;
-}
-
-/* Report body: the map with the problem roses beside it, like a map sheet
-   and its legend, then the route figures and one note. */
-.report {
-  display: grid;
-  gap: 8px;
-}
-
-.report-figure {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 112px;
-  gap: 16px;
-  margin: 6px 0 0;
-}
-
-.report-figure.is-map-only {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.report-map {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-/* Keep Leaflet's panes under the sticky top bar. */
-.report-map .route-map-box {
-  position: relative;
-  z-index: 0;
-  isolation: isolate;
-  aspect-ratio: 16 / 10;
-}
-
-.report-roses {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  padding-left: 16px;
-  border-left: 1px solid var(--line-soft);
-}
-
-.report-roses figure {
-  margin: 0;
-}
-
-.report-roses .rose-label {
-  fill: var(--ink);
-  font-size: 18px;
-}
-
-.report-roses figcaption {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.report-roses figcaption i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  flex: none;
-  margin-top: 2px;
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
-
-.report-none {
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.report-side {
-  padding-top: 10px;
-  border-top: 1px solid var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.report-side span {
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ink-3);
-}
-
-.report-noroute {
-  display: grid;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-.report-noroute .report-roses {
-  grid-template-columns: repeat(auto-fill, 100px);
-  padding-left: 0;
-  border-left: 0;
-}
-
-.report-noroute .report-side {
-  grid-column: 1 / -1;
-  max-width: 220px;
-}
-
-.report-stats {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 4px;
-}
-
-.report-profile {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-
-.report-profile .route-profile {
-  justify-self: stretch;
-}
-
-/* Community overview: the most reported problem's rose */
-.ov-pulse {
-  margin-top: 14px;
-}
-
-.ov-pulse .ov-rose {
-  max-width: 180px;
-}
-
-@media (max-width: 900px) {
-  .feed .entry {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .list-filters {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
-  .row-report-body {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
-  .report-figure {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .report-figure .report-roses {
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-    padding: 12px 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--line-soft);
-  }
-
-  .report-figure .report-side {
-    grid-column: 1 / -1;
-  }
-
-  .report-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .trip-head-actions,
-  .trip-head-actions .segmented {
-    width: 100%;
-  }
-
-  .trip-head-actions .segmented button {
-    flex: 1;
-    justify-content: center;
-  }
-}
-
 /* --- Responsive ---------------------------------------------------------- */
 
 @media (max-width: 1180px) {
@@ -4146,12 +3651,6 @@ button.link-pick:hover {
     display: none;
   }
 
-  .table-trips td,
-  .table-trips th {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-
   .lp-hero {
     height: auto;
     max-height: none;
@@ -4260,13 +3759,6 @@ button.link-pick:hover {
   .form-top .segmented button:nth-child(-n + 2) {
     border-bottom: 1px solid var(--ink);
   }
-
-  .table-trips th:nth-child(3),
-  .table-trips td:nth-child(3),
-  .table-trips th:nth-child(4),
-  .table-trips td:nth-child(4) {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4280,38 +3772,699 @@ button.link-pick:hover {
   }
 }
 
-/* Trip report: the field record, opened from under the route figures. */
-.report-record-toggle {
+/* --- Trips home: Your trips and Community --------------------------------
+   One sortable table per tab, full width, with no trip rail or overview card
+   beside it. The tab names are the page title, the search and filters share
+   one toolbar row, and a row opens its trip report in place. */
+
+.trips-page.is-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.trips-home {
+  max-width: 1440px;
+  padding: 22px 24px 72px;
+}
+
+.trips-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 47px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.trips-head .btn {
+  margin-bottom: 10px;
+}
+
+.title-tabs {
+  display: flex;
+  gap: 28px;
+  margin-bottom: -1px;
+}
+
+.title-tabs button {
+  padding: 4px 0 11px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--ink-3);
+  transition: color 150ms var(--ease);
+}
+
+.title-tabs button:hover {
+  color: var(--ink);
+}
+
+.title-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+}
+
+/* Toolbar: search, filters, and what the list is showing */
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.list-toolbar select.input {
+  width: auto;
+}
+
+/* Sorting is on the column headers until the table stacks. */
+.list-toolbar select.list-sort {
+  display: none;
+}
+
+.list-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.filter-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 280px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+.filter-search:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.filter-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.filter-search input::placeholder {
+  color: #6b7176;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--field);
+  border-radius: 2px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.filter-chip:hover {
+  border-color: var(--ink);
+}
+
+.filter-chip[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.filter-chip-n {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.filter-chip[aria-pressed='true'] .filter-chip-n {
+  color: var(--ov-2);
+}
+
+.list-empty {
+  padding: 24px 18px;
+  color: var(--ink-3);
+}
+
+.list-footnote {
+  margin-top: 12px;
+}
+
+/* The table */
+.trips-home .table-wrap {
+  margin: 0;
+}
+
+.trips-table {
+  table-layout: fixed;
+}
+
+.trips-table th {
+  padding: 10px 14px;
+}
+
+.trips-table td {
+  padding: 12px 14px;
+  vertical-align: top;
+}
+
+.trips-table th:first-child,
+.trips-table td:first-child {
+  padding-left: 18px;
+}
+
+/* Mono sits a little high beside the sans on a shared top edge. */
+.trips-table td.mono {
+  padding-top: 13px;
+}
+
+.trips-table tbody tr {
+  cursor: pointer;
+  transition: background-color 120ms var(--ease);
+}
+
+.trips-table tbody tr:hover {
+  background: var(--well);
+}
+
+.col-sheet {
+  width: 84px;
+}
+
+.col-state {
+  width: 124px;
+}
+
+.col-date {
+  width: 136px;
+}
+
+.col-phase {
+  width: 128px;
+}
+
+.col-danger {
+  width: 164px;
+}
+
+.col-problems {
+  width: 22%;
+}
+
+.col-record {
+  width: 132px;
+}
+
+.col-by {
+  width: 148px;
+}
+
+.col-chevron {
+  width: 52px;
+}
+
+.row-title {
+  font-weight: 700;
+}
+
+.row-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.row-sub + .row-sub {
+  margin-top: 0;
+}
+
+.cell-quiet {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+}
+
+.th-sort-arrow {
+  opacity: 0;
+  transition: transform 200ms var(--ease), opacity 120ms var(--ease);
+}
+
+.th-sort:hover .th-sort-arrow,
+.th-sort:focus-visible .th-sort-arrow {
+  opacity: 0.5;
+}
+
+.th-sort-arrow.is-on {
+  opacity: 1;
+}
+
+.th-sort-arrow.is-asc {
+  transform: rotate(180deg);
+}
+
+.trips-table th[aria-sort] {
+  color: var(--ink);
+}
+
+/* Rows that open into a report */
+.trips-table td.cell-chevron {
+  padding: 6px 10px 0 0;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.trips-table td.cell-chevron svg {
+  transition: transform 200ms var(--ease);
+}
+
+.trips-table tr.is-open {
+  background: var(--well);
+}
+
+.trips-table tr.is-open td {
+  border-bottom-color: transparent;
+}
+
+.trips-table tr.is-open td.cell-chevron svg {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
+
+.trips-table tr.row-report > td {
+  padding: 0;
+  background: var(--well);
+  border-bottom: 1px solid var(--ink);
+  cursor: default;
+}
+
+.trips-table tbody tr.row-report:hover {
+  background: var(--well);
+}
+
+.row-report-body {
+  padding: 4px 18px 18px;
+}
+
+.report-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.report-placeholder {
+  height: 380px;
+  border-radius: var(--radius-sm);
+}
+
+.report-loading {
+  padding: 8px 0;
+}
+
+/* Trip report: the map with the problem roses beside it, like a map sheet
+   and its legend, and beside that the route figures, one note, and the field
+   records. The records scroll inside the height the map sets, so open rows
+   stay about the same size however much was written down. */
+.report {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 12px 28px;
+}
+
+.report-figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: 16px;
+  align-self: start;
+  margin: 0;
+}
+
+.report-figure.is-map-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.report-map {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Keep Leaflet's panes under the sticky top bar. */
+.report-map .route-map-box {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  aspect-ratio: 16 / 10;
+}
+
+.report-roses {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+
+.report-roses figure {
+  margin: 0;
+}
+
+.report-roses .rose-label {
+  fill: var(--ink);
+  font-size: 18px;
+}
+
+.report-roses figcaption {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.report-roses figcaption i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  margin-top: 2px;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.report-none {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.report-side {
+  padding-top: 10px;
+  border-top: 1px solid var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.report-side span {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.report-noroute {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.report-noroute .report-roses {
+  grid-template-columns: repeat(auto-fill, 100px);
+  padding-left: 0;
+  border-left: 0;
+}
+
+.report-noroute .report-side {
+  grid-column: 1 / -1;
+  max-width: 220px;
+}
+
+.report-notes {
+  position: relative;
+  min-width: 0;
+}
+
+.report-notes-fill {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* With field records the column takes the map's height, not its own. */
+.report.has-record .report-notes {
+  min-height: 340px;
+}
+
+.report.has-record .report-notes-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.report-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.report-stats > div {
+  border-bottom-color: var(--line);
+}
+
+.report .entry-why {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.report-record {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.report-record-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 2px 10px;
+  padding: 4px 0 7px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-2);
 }
 
-.report-record-none {
-  margin: 0;
+.report-record-head span {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-3);
+}
+
+.report-record-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 10px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+.report-record-scroll:focus-visible {
+  outline-offset: 0;
 }
 
 .report-entries {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0;
-  border-top: 1px solid var(--ink);
 }
 
 .report-entries .entry {
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   gap: 12px;
   padding: 14px 0;
-}
-
-.row-report-body .report-entries .entry {
   border-bottom-color: var(--line);
 }
 
+.report-entries .entry:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 1100px) {
+  /* One column: the records keep a bounded height of their own. */
+  .report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report.has-record .report-notes {
+    min-height: 0;
+  }
+
+  .report.has-record .report-notes-fill {
+    position: static;
+  }
+
+  .report-record-scroll {
+    flex: none;
+    max-height: 420px;
+  }
+}
+
 @media (max-width: 900px) {
+  .trips-home {
+    padding: 16px 16px 56px;
+  }
+
+  .list-toolbar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .row-report-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .report-figure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-figure .report-roses {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .report-figure .report-side {
+    grid-column: 1 / -1;
+  }
+
+  .report-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .report-entries .entry {
     grid-template-columns: minmax(0, 1fr);
     padding: 12px 0;
+  }
+}
+
+/* Below 760px a table row stacks: the trip over one line of details, and
+   the column headers give way to the toolbar's sort select. */
+@media (max-width: 760px) {
+  .trips-table,
+  .trips-table tbody {
+    display: block;
+  }
+
+  .trips-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .trips-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+    gap: 3px 12px;
+    padding: 12px 0 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .trips-table tbody tr:last-child,
+  .trips-table tbody tr.is-open {
+    border-bottom: 0;
+  }
+
+  .trips-table td,
+  .trips-table td:first-child {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .trips-table td.cell-wide-only,
+  .trips-table td.is-empty {
+    display: none;
+  }
+
+  .trips-table td.cell-main,
+  .trips-table td.cell-line {
+    grid-column: 1 / 3;
+  }
+
+  .trips-table td.cell-detail {
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  .trips-table td.cell-detail .row-sub {
+    display: inline;
+    margin-left: 6px;
+  }
+
+  .trips-table td.cell-chevron {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    margin-top: -6px;
+    padding: 0 6px 0 0;
+  }
+
+  .trips-table tbody tr.row-report {
+    display: block;
+    padding: 0;
+  }
+
+  .filter-search {
+    flex: 1 1 100%;
+  }
+
+  .filter-chips {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .list-toolbar select.list-sort {
+    display: block;
+  }
+
+  .title-tabs {
+    gap: 20px;
+  }
+
+  .title-tabs button {
+    font-size: 19px;
   }
 }

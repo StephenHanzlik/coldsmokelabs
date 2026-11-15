@@ -1,239 +1,263 @@
-import { Fragment, useEffect, useState } from 'react'
-import { api } from '../api/client'
-import type { Trip, TripStatus } from '../api/types'
-import { stateName } from '../api/states'
-import { formatDate, formatDateRange } from '../api/format'
-import { PHASES, isInProgress } from '../api/records'
-import { TripReport, isEmptyReport, isSharedReport, loadTripReport } from '../api/tripReport'
-import { Card } from '../components/Form'
+import type { ReactNode } from 'react'
+import type { Trip } from '../api/types'
+import { PHASES } from '../api/records'
+import {
+  CommunityList,
+  PhaseChoice,
+  Sort,
+  YourList,
+  useCommunityList,
+  useCommunityTrips,
+  useFreshReports,
+  useOpenSet,
+  useOwnSummaries,
+  useYourList,
+} from '../api/tripLists'
 import Icon from '../components/Icon'
-import { OverviewCard, OvList, OvNote } from '../components/Overview'
-import StatusMark from '../components/StatusMark'
-import { ReportDetails, useNearViewport } from '../components/TripReport'
-import CommunityTrips from './CommunityTrips'
-import ViewSwitch, { useViewPreference } from '../components/ViewSwitch'
-import { PhaseFrame } from './TripWorkspace'
+import { CommunityTable, ExpandAll, YoursTable } from '../components/TripsTable'
 
 // The Trips page before a trip is opened: your trips, or trips other tourers
-// have shared, each as a table or as a list of reports. In the table a trip's
-// name opens the trip and the rest of the row opens its report in place. The table or reports choice is one setting for both tabs,
-// remembered in this browser.
+// have shared. Each tab is one full-width, sortable table with its search and
+// filters in a single toolbar row; a row opens its trip report in place, and
+// in Your trips the name opens the trip. The tab names are the page title.
+//
+// Only debriefed trips are shared, and sharing isn't built yet, so against
+// the real API Community is empty; mock mode shows sample shared trips
+// (api/sampleCommunity.ts).
 
 export type TripsScope = 'yours' | 'community'
 
-function ScopeControl({ scope, onScope, yours, community }: { scope: TripsScope; onScope: (s: TripsScope) => void; yours: number | null; community: number | null }) {
+function Search({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
   return (
-    <div className="segmented" role="tablist" aria-label="Whose trips">
-      <button role="tab" aria-selected={scope === 'yours'} onClick={() => onScope('yours')}>
-        Your trips
-        {yours !== null && <span className="seg-count">{yours}</span>}
-      </button>
-      <button role="tab" aria-selected={scope === 'community'} onClick={() => onScope('community')}>
-        Community
-        {community !== null && <span className="seg-count">{community}</span>}
-      </button>
-    </div>
+    <label className="filter-search">
+      <Icon name="search" size={15} />
+      <input type="search" placeholder={placeholder} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
   )
 }
 
-// --- Your trips' reports ---------------------------------------------------------
-
-// Reports are built from several requests, so keep each one for the visit.
-const reportCache = new Map<string, Promise<TripReport>>()
-
-function useTripReport(trip: Trip, enabled: boolean) {
-  const [state, setState] = useState<{ report: TripReport | null; error: boolean }>({ report: null, error: false })
-  const [attempt, setAttempt] = useState(0)
-  useEffect(() => {
-    if (!enabled) return
-    let live = true
-    const key = `${trip.id}:${trip.updated_at}`
-    let p = reportCache.get(key)
-    if (!p) {
-      p = loadTripReport(trip)
-      reportCache.set(key, p)
-    }
-    p.then(
-      (report) => live && setState({ report, error: false }),
-      () => {
-        reportCache.delete(key)
-        if (live) setState({ report: null, error: true })
-      },
-    )
-    return () => {
-      live = false
-    }
-  }, [trip, enabled, attempt])
-  return { ...state, retry: () => setAttempt((n) => n + 1) }
-}
-
-function OwnReportBody({ trip, report, error, onRetry }: { trip: Trip; report: TripReport | null; error: boolean; onRetry: () => void }) {
-  if (error) {
-    return (
-      <p className="callout callout-error">
-        This trip’s report couldn’t be loaded.{' '}
-        <button type="button" className="link-btn" onClick={onRetry}>
-          Try again
-        </button>
-      </p>
-    )
-  }
-  if (!report) return <p className="help report-loading">Loading the report…</p>
-  if (isEmptyReport(report)) {
-    return (
-      <p className="help">
-        Nothing to show yet. Avalanche problems come from Plan 2.0, the route from Plan 3.0 or a recorded track in Debrief, and
-        the lesson from Debrief.
-      </p>
-    )
-  }
-  return <ReportDetails report={report} mapKey={trip.id} />
-}
-
-function OwnReportRow({ trip, colSpan, onOpen }: { trip: Trip; colSpan: number; onOpen: (id: string) => void }) {
-  const { report, error, retry } = useTripReport(trip, true)
-  return (
-    <tr className="row-report" id={`report-${trip.id}`}>
-      <td colSpan={colSpan}>
-        <div className="row-report-body">
-          <OwnReportBody trip={trip} report={report} error={error} onRetry={retry} />
-          <div className="report-foot">
-            <button className="btn btn-quiet btn-sm" onClick={() => onOpen(trip.id)}>
-              Open trip
-              <Icon name="arrow-right" size={14} />
-            </button>
-          </div>
-        </div>
-      </td>
-    </tr>
-  )
-}
-
-function YourTripsTable({ trips, sheets, onOpen }: { trips: Trip[]; sheets: Map<string, string>; onOpen: (id: string) => void }) {
-  const [open, setOpen] = useState<Set<string>>(new Set())
-  const toggle = (id: string) =>
-    setOpen((o) => {
-      const next = new Set(o)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  return (
-    <div className="table-wrap">
-      <table className="table table-trips table-yours table-expand">
-        <thead>
-          <tr>
-            <th scope="col">Sheet</th>
-            <th scope="col">Trip</th>
-            <th scope="col">State</th>
-            <th scope="col">Dates</th>
-            <th scope="col">Phase</th>
-            <th scope="col">
-              <span className="sr-only">Report</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {trips.map((t) => {
-            const isOpen = open.has(t.id)
-            return (
-              <Fragment key={t.id}>
-                <tr onClick={() => toggle(t.id)} className={isOpen ? 'is-open' : undefined}>
-                  <td className="mono cell-muted">{sheets.get(t.id)}</td>
-                  <td>
-                    <button className="row-link" onClick={(e) => (e.stopPropagation(), onOpen(t.id))}>
-                      {t.title}
-                    </button>
-                  </td>
-                  <td>{stateName(t.state) ?? '—'}</td>
-                  <td className="cell-nowrap">{formatDateRange(t.start_date, t.end_date)}</td>
-                  <td>
-                    <StatusMark status={t.status} withLabel />
-                  </td>
-                  <td className="cell-chevron">
-                    <button
-                      type="button"
-                      className="icon-btn row-toggle"
-                      aria-expanded={isOpen}
-                      aria-controls={`report-${t.id}`}
-                      aria-label={`${isOpen ? 'Hide' : 'Show'} the report for ${t.title}`}
-                      onClick={(e) => (e.stopPropagation(), toggle(t.id))}
-                    >
-                      <Icon name="chevron-down" size={16} />
-                    </button>
-                  </td>
-                </tr>
-                {isOpen && <OwnReportRow trip={t} colSpan={6} onOpen={onOpen} />}
-              </Fragment>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function YourReportEntry({ trip, sheet, onOpen }: { trip: Trip; sheet: string; onOpen: (id: string) => void }) {
-  const [ref, near] = useNearViewport<HTMLElement>()
-  const { report, error, retry } = useTripReport(trip, near)
-  return (
-    <article ref={ref} className="entry entry-report">
-      <div className="entry-when">
-        <span className="mono">Sheet {sheet}</span>
-        {trip.start_date ? (
-          <time dateTime={trip.start_date}>{formatDate(trip.start_date)}</time>
-        ) : (
-          <span className="entry-when-sub">No date</span>
-        )}
-      </div>
-      <div className="entry-body">
-        <div className="badges">
-          <span className="badge">
-            <StatusMark status={trip.status} withLabel />
-          </span>
-        </div>
-        <h3 className="entry-title">
-          <button className="row-link" onClick={() => onOpen(trip.id)}>
-            {trip.title}
-          </button>
-        </h3>
-        <p className="entry-where">
-          <Icon name="pin" size={14} />
-          {stateName(trip.state) ?? 'No state'} · {formatDateRange(trip.start_date, trip.end_date)}
-          {report?.party ? ` · party of ${report.party}` : ''}
-        </p>
-        <OwnReportBody trip={trip} report={near ? report : null} error={error} onRetry={retry} />
-      </div>
-    </article>
-  )
-}
-
-// --- Phase filter ----------------------------------------------------------------
-
-type PhaseChoice = 'all' | TripStatus
-
-// All, Planning, Ride, or Debriefed, each with its count and status mark.
-function PhaseFilter({ trips, phase, onPhase }: { trips: Trip[]; phase: PhaseChoice; onPhase: (p: PhaseChoice) => void }) {
-  const options: { value: PhaseChoice; label: string; count: number }[] = [
-    { value: 'all', label: 'All', count: trips.length },
-    ...PHASES.map((p) => ({ value: p.status, label: p.statusLabel, count: trips.filter((t) => t.status === p.status).length })),
+// All, Planning, Ride, or Debriefed, each with how many trips it holds.
+function PhaseChips({ f }: { f: YourList }) {
+  const options: { value: PhaseChoice; label: string }[] = [
+    { value: 'all', label: 'All' },
+    ...PHASES.map((p) => ({ value: p.status as PhaseChoice, label: p.statusLabel })),
   ]
   return (
-    <div className="list-filters">
-      <div className="segmented segmented-sm phase-filter" role="group" aria-label="Phase">
-        {options.map((o) => (
-          <button key={o.value} aria-pressed={phase === o.value} onClick={() => onPhase(o.value)}>
-            {o.value !== 'all' && <StatusMark status={o.value} />}
-            {o.label}
-            <span className="seg-count">{o.count}</span>
-          </button>
-        ))}
-      </div>
+    <div className="filter-chips" role="group" aria-label="Phase">
+      {options.map((o) => (
+        <button key={o.value} type="button" className="filter-chip" aria-pressed={f.phase === o.value} onClick={() => f.setPhase(o.value)}>
+          {o.label}
+          <span className="filter-chip-n">{f.counts[o.value]}</span>
+        </button>
+      ))}
     </div>
   )
 }
 
-// --- Page ---------------------------------------------------------------------------
+// Stands in for the sortable column headers once the table stacks on a phone.
+function SortSelect<K extends string>({ sort, setSort, options }: { sort: Sort<K>; setSort: (s: Sort<K>) => void; options: { label: string; sort: Sort<K> }[] }) {
+  const id = (s: Sort<K>) => `${s.key}:${s.dir}`
+  return (
+    <select
+      className="input input-sm list-sort"
+      aria-label="Sort by"
+      value={id(sort)}
+      onChange={(e) => {
+        const picked = options.find((o) => id(o.sort) === e.target.value)
+        if (picked) setSort(picked.sort)
+      }}
+    >
+      {options.map((o) => (
+        <option key={id(o.sort)} value={id(o.sort)}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+function ToolbarEnd({ shown, total, filtered, children }: { shown: number; total: number; filtered: boolean; children: ReactNode }) {
+  return (
+    <div className="list-toolbar-end">
+      {filtered && (
+        <span className="help" role="status">
+          {shown} of {total}
+        </span>
+      )}
+      {children}
+    </div>
+  )
+}
+
+function NoMatches({ what, onReset }: { what: string; onReset: () => void }) {
+  return (
+    <p className="list-empty">
+      No {what} match.{' '}
+      <button type="button" className="link-btn" onClick={onReset}>
+        Clear filters
+      </button>
+    </p>
+  )
+}
+
+function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="card card-pad">
+      <p className="callout callout-error">{message}</p>
+      <button className="btn btn-quiet" onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  )
+}
+
+function Skeleton({ label }: { label: string }) {
+  return (
+    <div className="skeleton-list" aria-label={label}>
+      <span />
+      <span />
+      <span />
+    </div>
+  )
+}
+
+function YourTrips({
+  trips,
+  sheets,
+  loading,
+  error,
+  onOpen,
+  onNew,
+  onRetry,
+}: {
+  trips: Trip[]
+  sheets: Map<string, string>
+  loading: boolean
+  error: string | null
+  onOpen: (id: string) => void
+  onNew: () => void
+  onRetry: () => void
+}) {
+  const f = useYourList(trips, sheets)
+  const summaries = useOwnSummaries(trips)
+  const open = useOpenSet()
+
+  if (error) return <LoadError message={`Couldn’t load trips. ${error}`} onRetry={onRetry} />
+  if (loading) return <Skeleton label="Loading trips" />
+  if (trips.length === 0) {
+    return (
+      <div className="card empty empty-lg">
+        <p className="empty-title">Plan your first trip</p>
+        <p>
+          Each trip moves through Plan, Ride, and Debrief. Start with the plan at your desk: who’s going, the hazard, your terrain
+          choices, and an emergency plan.
+        </p>
+        <button className="btn btn-accent" onClick={onNew}>
+          <Icon name="plus" size={14} />
+          New trip
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <section className="card" aria-label="Your trips">
+      <div className="list-toolbar">
+        <Search value={f.query} onChange={f.setQuery} placeholder="Search trips" label="Search your trips" />
+        <PhaseChips f={f} />
+        <SortSelect
+          sort={f.sort}
+          setSort={f.setSort}
+          options={[
+            { label: 'Newest first', sort: { key: 'date', dir: 'desc' } },
+            { label: 'Oldest first', sort: { key: 'date', dir: 'asc' } },
+            { label: 'Trip name', sort: { key: 'title', dir: 'asc' } },
+            { label: 'Phase', sort: { key: 'phase', dir: 'asc' } },
+          ]}
+        />
+        <ToolbarEnd shown={f.shown.length} total={trips.length} filtered={f.filtered}>
+          <ExpandAll ids={f.shown.map((t) => t.id)} open={open} />
+        </ToolbarEnd>
+      </div>
+      {f.shown.length === 0 ? (
+        <NoMatches what="trips" onReset={f.reset} />
+      ) : (
+        <YoursTable f={f} sheets={sheets} summaries={summaries} open={open} onOpen={onOpen} />
+      )}
+    </section>
+  )
+}
+
+function CommunitySelects({ f }: { f: CommunityList }) {
+  return (
+    <>
+      <select className="input input-sm" aria-label="State" value={f.state} onChange={(e) => f.setState(e.target.value)}>
+        <option value="">All states</option>
+        {f.states.map(([code, name]) => (
+          <option key={code} value={code}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <select className="input input-sm" aria-label="Avalanche problem" value={f.problem} onChange={(e) => f.setProblem(e.target.value)}>
+        <option value="">All problems</option>
+        {f.problems.map((type) => (
+          <option key={type} value={type}>
+            {type}
+          </option>
+        ))}
+      </select>
+    </>
+  )
+}
+
+function CommunityTrips() {
+  const { items, loading, error, retry } = useCommunityTrips()
+  const f = useCommunityList(items)
+  const open = useOpenSet()
+
+  if (error) return <LoadError message={`Couldn’t load shared trips. ${error}`} onRetry={retry} />
+  if (loading) return <Skeleton label="Loading shared trips" />
+  if (items.length === 0) {
+    return (
+      <div className="card empty empty-lg">
+        <p className="empty-title">No shared trips yet</p>
+        <p>
+          When tourers share a trip, it shows up here with its route, the avalanche problems they planned for, and what they
+          learned. Sharing your own trips is coming later.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <section className="card" aria-label="Shared trips">
+        <div className="list-toolbar">
+          <Search value={f.query} onChange={f.setQuery} placeholder="Search trips, zones, or people" label="Search shared trips" />
+          <CommunitySelects f={f} />
+          <SortSelect
+            sort={f.sort}
+            setSort={f.setSort}
+            options={[
+              { label: 'Newest first', sort: { key: 'date', dir: 'desc' } },
+              { label: 'Oldest first', sort: { key: 'date', dir: 'asc' } },
+              { label: 'Highest danger', sort: { key: 'danger', dir: 'desc' } },
+              { label: 'Trip name', sort: { key: 'title', dir: 'asc' } },
+            ]}
+          />
+          <ToolbarEnd shown={f.shown.length} total={items.length} filtered={f.filtered}>
+            <ExpandAll ids={f.shown.map((t) => t.id)} open={open} />
+          </ToolbarEnd>
+        </div>
+        {f.shown.length === 0 ? <NoMatches what="shared trips" onReset={f.reset} /> : <CommunityTable f={f} open={open} />}
+      </section>
+      <p className="help list-footnote">
+        Shared trips are each author’s own record of their day, not a forecast. Check today’s forecast before you go.
+      </p>
+    </>
+  )
+}
 
 export default function TripsHome({
   scope,
@@ -256,158 +280,31 @@ export default function TripsHome({
   onNew: () => void
   onRetry: () => void
 }) {
-  const [view, setView] = useViewPreference()
-  const [phase, setPhase] = useState<PhaseChoice>('all')
-  const shown = phase === 'all' ? trips : trips.filter((t) => t.status === phase)
-  const [communityCount, setCommunityCount] = useState<number | null>(null)
-
-  // Reports are rebuilt each time the page is visited, so edits made inside a
-  // trip show up when you come back.
-  useEffect(() => {
-    reportCache.clear()
-  }, [])
-
-  const header = (
-    <header className="trip-head">
-      <div className="trip-head-text">
-        <h1>Trips</h1>
-        <p className="trip-meta">
-          {loading ? 'Loading…' : `${trips.length} ${trips.length === 1 ? 'trip' : 'trips'} · ${trips.filter(isInProgress).length} in progress`}
-        </p>
-      </div>
-      <div className="trip-head-actions">
-        <ScopeControl scope={scope} onScope={onScope} yours={loading ? null : trips.length} community={communityCount} />
+  useFreshReports()
+  return (
+    <div className="trips-home">
+      <header className="trips-head">
+        <h1 className="sr-only">Trips</h1>
+        <div className="title-tabs" role="tablist" aria-label="Whose trips">
+          <button role="tab" aria-selected={scope === 'yours'} onClick={() => onScope('yours')}>
+            Your trips
+          </button>
+          <button role="tab" aria-selected={scope === 'community'} onClick={() => onScope('community')}>
+            Community
+          </button>
+        </div>
         {scope === 'yours' && (
           <button className="btn btn-accent" onClick={onNew}>
             <Icon name="plus" size={14} />
             New trip
           </button>
         )}
-      </div>
-    </header>
-  )
-
-  if (scope === 'community') {
-    return (
-      <CommunityTrips
-        header={header}
-        view={view}
-        onView={setView}
-        onCount={setCommunityCount}
-      />
-    )
-  }
-
-  return (
-    <PhaseFrame header={header} aside={<YourOverview trips={trips} sheets={sheets} loading={loading} onOpen={onOpen} />}>
-      <CommunityCount onCount={setCommunityCount} />
-      {error ? (
-        <div className="card card-pad">
-          <p className="callout callout-error">Couldn’t load trips. {error}</p>
-          <button className="btn btn-quiet" onClick={onRetry}>
-            Try again
-          </button>
-        </div>
-      ) : loading ? (
-        <div className="skeleton-list" aria-label="Loading trips">
-          <span />
-          <span />
-          <span />
-        </div>
-      ) : trips.length === 0 ? (
-        <div className="card empty empty-lg">
-          <p className="empty-title">Plan your first trip</p>
-          <p>
-            Each trip moves through Plan, Ride, and Debrief. Start with the plan at your desk: who’s going, the hazard, your terrain
-            choices, and an emergency plan.
-          </p>
-          <button className="btn btn-accent" onClick={onNew}>
-            <Icon name="plus" size={14} />
-            New trip
-          </button>
-        </div>
+      </header>
+      {scope === 'yours' ? (
+        <YourTrips trips={trips} sheets={sheets} loading={loading} error={error} onOpen={onOpen} onNew={onNew} onRetry={onRetry} />
       ) : (
-        <Card title="All trips" aside={<ViewSwitch view={view} onView={setView} />}>
-          <PhaseFilter trips={trips} phase={phase} onPhase={setPhase} />
-          {shown.length === 0 ? (
-            <p className="list-empty">No trips in {PHASES.find((p) => p.status === phase)?.statusLabel ?? 'this phase'}.</p>
-          ) : view === 'table' ? (
-            <YourTripsTable trips={shown} sheets={sheets} onOpen={onOpen} />
-          ) : (
-            <div className="feed">
-              {shown.map((t) => (
-                <YourReportEntry key={t.id} trip={t} sheet={sheets.get(t.id) ?? '—'} onOpen={onOpen} />
-              ))}
-            </div>
-          )}
-        </Card>
+        <CommunityTrips />
       )}
-    </PhaseFrame>
-  )
-}
-
-// Fills in the Community tab's count while you're on Your trips.
-function CommunityCount({ onCount }: { onCount: (n: number) => void }) {
-  useEffect(() => {
-    let live = true
-    api.listCommunityTrips().then(
-      (items) => live && onCount(items.filter(isSharedReport).length),
-      () => undefined,
-    )
-    return () => {
-      live = false
-    }
-  }, [onCount])
-  return null
-}
-
-function YourOverview({
-  trips,
-  sheets,
-  loading,
-  onOpen,
-}: {
-  trips: Trip[]
-  sheets: Map<string, string>
-  loading: boolean
-  onOpen: (id: string) => void
-}) {
-  const planning = trips.filter((t) => t.status === 'planning')
-  const riding = trips.filter((t) => t.status === 'active')
-  const done = trips.filter((t) => t.status === 'debriefed')
-  const today = new Date().toISOString().slice(0, 10)
-  const next = [...planning].filter((t) => t.start_date && t.start_date >= today).sort((a, b) => a.start_date!.localeCompare(b.start_date!))[0]
-
-  return (
-    <OverviewCard label="Trips overview" title="Your trips" meta="All seasons">
-      <OvList
-        rows={[
-          { label: 'Planning', value: loading ? '—' : planning.length, empty: loading || planning.length === 0 },
-          { label: 'In Ride, not yet debriefed', value: loading ? '—' : riding.length, empty: loading || riding.length === 0 },
-          { label: 'Debriefed', value: loading ? '—' : done.length, empty: loading || done.length === 0 },
-          {
-            label: 'Next trip',
-            value: loading ? '—' : next ? `${formatDate(next.start_date)} · ${sheets.get(next.id)}` : 'None scheduled',
-            empty: loading || !next,
-          },
-        ]}
-      />
-      {riding.length > 0 && (
-        <>
-          <h3 className="ov-subhead">Waiting for a debrief</h3>
-          <ul className="ov-decisions">
-            {riding.map((t) => (
-              <li key={t.id}>
-                <button className="ov-link" onClick={() => onOpen(t.id)}>
-                  {t.title}
-                </button>
-                <span className="mono">{sheets.get(t.id)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <OvNote>A trip moves to Ride when its plan is signed off, and to Debriefed when the debrief is submitted.</OvNote>
-    </OverviewCard>
+    </div>
   )
 }

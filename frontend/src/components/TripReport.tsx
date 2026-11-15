@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useMemo, useRef, useState } from 'react'
+import { RefObject, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { FieldEntry } from '../api/records'
 import { FT_PER_M, formatElapsed, routeElapsedMs, routeStats } from '../api/routeFile'
 import type { TripReport } from '../api/tripReport'
@@ -6,37 +6,15 @@ import FieldEntryRow from './FieldEntryRow'
 import Rose, { problemColor } from './Rose'
 import RouteMap from './RouteMap'
 
-// The body of a trip report: the route map with the problem roses beside it,
-// like a map sheet and its legend, then the route figures, the field records
-// (observations, snow tests, snow profiles, and notes) on request, and one
-// short note. Used in an opened Trips table row
-// and in the Reports view, for your trips and for community trips.
+// The body of a trip report, shown when a Trips table row is opened, for your
+// trips and for community trips. On the left the route map with the problem
+// roses beside it, like a map sheet and its legend. On the right the route
+// figures, one short note, and the field records (observations, snow tests,
+// snow profiles, and notes), which scroll in the height the map sets so every
+// open row stays about the same size.
 
 const MI = 1609.344
 const fmtFt = (m: number) => (Math.round((m * FT_PER_M) / 10) * 10).toLocaleString('en-US')
-
-export function ProblemKeys({ problems }: { problems: { type: string }[] }) {
-  if (problems.length === 0) return <span className="cell-muted">—</span>
-  return (
-    <span className="pkeys" title={problems.map((p) => p.type).join(', ')}>
-      {problems.map((p, i) => (
-        <span key={`${p.type}-${i}`} className="pkey">
-          <i style={{ background: problemColor(i) }} aria-hidden="true" />
-          <span className="sr-only">{p.type}</span>
-        </span>
-      ))}
-    </span>
-  )
-}
-
-export function RecordCounts({ r }: { r: TripReport['records'] }) {
-  if (r.obs + r.tests === 0) return <span className="cell-muted">None yet</span>
-  return (
-    <span className="rec-counts mono">
-      {r.obs} OBS · {r.tests} TEST
-    </span>
-  )
-}
 
 function Roses({ report }: { report: TripReport }) {
   if (report.problems.length === 0 && !report.side) return null
@@ -78,16 +56,17 @@ function recordSummary(record: FieldEntry[]): string {
 }
 
 export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: string }) {
-  const [showRecord, setShowRecord] = useState(false)
+  const recordId = useId()
   const main = report.recorded ?? report.planned
   const overlay = report.recorded ? report.planned : null
   const stats = useMemo(() => (main ? routeStats(main) : null), [main])
   const planStats = useMemo(() => (report.planned ? routeStats(report.planned) : null), [report.planned])
   const elapsed = useMemo(() => (report.recorded ? routeElapsedMs(report.recorded) : null), [report.recorded])
   const short = !!(stats && planStats && overlay && stats.distanceM < planStats.distanceM * 0.85)
+  const hasRecord = report.record.length > 0
 
   return (
-    <div className="report">
+    <div className={`report${hasRecord ? ' has-record' : ''}`}>
       {main ? (
         <figure className={`report-figure${report.problems.length === 0 && !report.side ? ' is-map-only' : ''}`}>
           <div className="report-map">
@@ -126,71 +105,71 @@ export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: 
         </div>
       )}
 
-      {stats && (
-        <dl className="route-stats report-stats">
-          <div>
-            <dt>Distance</dt>
-            <dd>
-              {(stats.distanceM / MI).toFixed(1)} mi
-              {overlay && planStats && <small> of {(planStats.distanceM / MI).toFixed(1)} planned</small>}
-            </dd>
-          </div>
-          <div>
-            <dt>Climb</dt>
-            <dd>{stats.gainM !== null ? `+${fmtFt(stats.gainM)} ft` : '—'}</dd>
-          </div>
-          <div>
-            <dt>High point</dt>
-            <dd>
-              {stats.highM !== null ? `${fmtFt(stats.highM)} ft` : '—'}
-              {short && planStats?.highM != null && <small> of {fmtFt(planStats.highM)}</small>}
-            </dd>
-          </div>
-          <div>
-            <dt>{elapsed !== null ? 'Time' : 'Field record'}</dt>
-            <dd>
-              {elapsed !== null
-                ? formatElapsed(elapsed)
-                : report.records.obs + report.records.tests === 0
-                  ? 'None yet'
-                  : `${report.records.obs} obs, ${report.records.tests} tests`}
-            </dd>
-          </div>
-        </dl>
-      )}
+      <div className="report-notes">
+        <div className="report-notes-fill">
+          {stats && (
+            <dl className="route-stats report-stats">
+              <div>
+                <dt>Distance</dt>
+                <dd>
+                  {(stats.distanceM / MI).toFixed(1)} mi
+                  {overlay && planStats && <small> of {(planStats.distanceM / MI).toFixed(1)} planned</small>}
+                </dd>
+              </div>
+              <div>
+                <dt>Climb</dt>
+                <dd>{stats.gainM !== null ? `+${fmtFt(stats.gainM)} ft` : '—'}</dd>
+              </div>
+              <div>
+                <dt>High point</dt>
+                <dd>
+                  {stats.highM !== null ? `${fmtFt(stats.highM)} ft` : '—'}
+                  {short && planStats?.highM != null && <small> of {fmtFt(planStats.highM)}</small>}
+                </dd>
+              </div>
+              {elapsed !== null && (
+                <div>
+                  <dt>Time</dt>
+                  <dd>{formatElapsed(elapsed)}</dd>
+                </div>
+              )}
+            </dl>
+          )}
 
-      {report.record.length > 0 ? (
-        <div className="report-record">
-          <p className="report-record-toggle">
-            <button type="button" className="link-btn" aria-expanded={showRecord} onClick={() => setShowRecord((v) => !v)}>
-              {showRecord ? 'Hide field records' : 'Show field records'}
-            </button>
-            <span className="help">{recordSummary(report.record)}</span>
-          </p>
-          {showRecord && (
-            <ol className="report-entries">
-              {report.record.map((e) => (
-                <FieldEntryRow key={e.id} e={e} plotHeight={190} />
-              ))}
-            </ol>
+          {report.note && (
+            <p className="entry-why">
+              <span>{report.note.label}</span>
+              {report.note.text}
+            </p>
+          )}
+
+          {hasRecord ? (
+            <section className="report-record">
+              <h3 className="report-record-head" id={recordId}>
+                Field records
+                <span>{recordSummary(report.record)}</span>
+              </h3>
+              {/* Focusable so the list can be scrolled from the keyboard. */}
+              <div className="report-record-scroll" role="region" aria-labelledby={recordId} tabIndex={0}>
+                <ol className="report-entries">
+                  {report.record.map((e) => (
+                    <FieldEntryRow key={e.id} e={e} plotHeight={190} />
+                  ))}
+                </ol>
+              </div>
+            </section>
+          ) : (
+            <p className="help">No field records yet.</p>
           )}
         </div>
-      ) : (
-        <p className="help report-record-none">No field records yet.</p>
-      )}
-
-      {report.note && (
-        <p className="entry-why">
-          <span>{report.note.label}</span>
-          {report.note.text}
-        </p>
-      )}
+      </div>
     </div>
   )
 }
 
 // True once the element has come within a screen of the viewport, so a long
-// Reports list only loads (and draws maps for) the trips someone scrolls to.
+// run of open reports only loads (and draws maps for) the trips someone
+// scrolls to.
 export function useNearViewport<T extends Element>(): [RefObject<T>, boolean] {
   const ref = useRef<T>(null)
   const [near, setNear] = useState(false)
