@@ -144,7 +144,17 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   and stores it.
 - The Weather POC (`frontend/src/pages/WeatherPoc.tsx`,
   `backend/internal/weather/`) is intentionally decoupled from the Trip
-  model — nothing it fetches is persisted. The natural next step, if picked
+  model — nothing it fetches is persisted. It also hosts the **map lab**, the
+  only place the Winter base map is offered so far: a switch between Topo
+  (OpenTopoMap raster) and Winter (`frontend/src/map/winterStyle.ts`: keyless
+  OpenFreeMap vector tiles, blue-grey hillshade, and maplibre-contour contour
+  lines in feet from the same AWS elevation tiles), layer toggles, slope
+  opacity and 3D relief sliders, and a sample GPX
+  (`frontend/public/samples/red-lady-bowl.gpx`, Red Lady Bowl on Mount Emmons,
+  drawn from DEM and OSM data, not surveyed) or one you open. Both bases live
+  in one style and switch by layer visibility (`MapLab` / `applyLab` in
+  `frontend/src/map/maplibre.ts`), so other pages could take a `lab` prop
+  on `TopoMap` when it graduates. The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
 - **Community trips have no backend yet.** The Trips page has Your trips and

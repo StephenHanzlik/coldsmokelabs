@@ -1,6 +1,6 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react'
 import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl'
-import { MAX_ZOOM, SLOPE_LAYER, TERRAIN_SOURCE, maplibregl, topoStyle } from './maplibre'
+import { DEFAULT_LAB, MAX_ZOOM, MapLab, SLOPE_LAYER, TERRAIN_SOURCE, applyLab, maplibregl, topoStyle } from './maplibre'
 import { SLOPE_BANDS, SLOPE_MIN_ZOOM } from './slope'
 import { setSlopeShading, useSlopeShading } from './slopePref'
 
@@ -12,8 +12,6 @@ import { setSlopeShading, useSlopeShading } from './slopePref'
 
 /** Tilt when 3D turns on: steep enough to read the relief, low enough to keep the route in view. */
 const TILT_3D = 60
-/** True scale. Exaggerated relief would make every slope look steeper than its shading says. */
-const EXAGGERATION = 1
 /** Tile detail toward the horizon in 3D: at most this many zoom levels on screen... */
 const LOD_LEVELS = 2.5
 /** ...within this many times the tiles a flat view loads. */
@@ -48,9 +46,13 @@ function allowTurning(map: MapLibreMap, on: boolean) {
   }
 }
 
+// The default relief is true scale (DEFAULT_LAB.exaggeration): exaggerated
+// relief makes every slope look steeper than its shading says.
+const terrain = (exaggeration: number) => ({ source: TERRAIN_SOURCE, exaggeration })
+
 /** Raises or lowers the terrain; the style must have loaded. */
-function show3d(map: MapLibreMap, on: boolean, animate: boolean) {
-  map.setTerrain(on ? { source: TERRAIN_SOURCE, exaggeration: EXAGGERATION } : null)
+function show3d(map: MapLibreMap, on: boolean, animate: boolean, exaggeration: number) {
+  map.setTerrain(on ? terrain(exaggeration) : null)
   allowTurning(map, on)
   const camera = on
     ? { pitch: TILT_3D, zoom: Math.max(map.getZoom(), ZOOM_3D) }
@@ -74,6 +76,7 @@ export default function TopoMap({
   label,
   className = '',
   style,
+  lab: labProp,
 }: {
   /** Where the map opens. Read once; move the map through `onReady`'s map after that. */
   view: TopoView
@@ -84,7 +87,12 @@ export default function TopoMap({
   label: string
   className?: string
   style?: CSSProperties
+  /** Base map and layers (the Weather page's map lab); other pages get the defaults. */
+  lab?: Partial<MapLab>
 }) {
+  const lab: MapLab = { ...DEFAULT_LAB, ...labProp }
+  const labRef = useRef(lab)
+  labRef.current = lab
   const container = useRef<HTMLDivElement>(null)
   // The map once its style has loaded, and only then: layers can be changed.
   const loadedRef = useRef<MapLibreMap | null>(null)
@@ -107,7 +115,7 @@ export default function TopoMap({
     const v = viewRef.current
     const map = new maplibregl.Map({
       container: container.current!,
-      style: topoStyle(slopeRef.current),
+      style: topoStyle(slopeRef.current, labRef.current),
       ...('bounds' in v
         ? { bounds: v.bounds, fitBoundsOptions: FIT }
         : { center: v.center, zoom: v.zoom }),
@@ -147,9 +155,13 @@ export default function TopoMap({
       // slope tiles within fewer zoom levels of the centre than MapLibre's
       // default, so the far side doesn't drop into OpenTopoMap's brown
       // low-zoom tint or lose its shading; fog hides what's left.
-      for (const id of ['topo', 'slope']) map.setSourceTileLodParams(LOD_LEVELS, LOD_TILE_RATIO, id)
+      for (const id of ['topo', 'slope', 'ofm', 'contours', 'hillshade-dem']) {
+        map.setSourceTileLodParams(LOD_LEVELS, LOD_TILE_RATIO, id)
+      }
+      // The lab may have changed while the style loaded.
+      applyLab(map, labRef.current)
       showSlope(map, slopeRef.current)
-      if (is3dRef.current) show3d(map, true, true)
+      if (is3dRef.current) show3d(map, true, true, labRef.current.exaggeration)
       onReadyRef.current?.(map)
     })
 
@@ -164,11 +176,20 @@ export default function TopoMap({
     if (loadedRef.current) showSlope(loadedRef.current, slopeOn)
   }, [slopeOn])
 
+  // Lab changes after load: switch layers, and rescale raised terrain.
+  const labKey = JSON.stringify(lab)
+  useEffect(() => {
+    const map = loadedRef.current
+    if (!map) return
+    applyLab(map, labRef.current)
+    if (is3dRef.current) map.setTerrain(terrain(labRef.current.exaggeration))
+  }, [labKey])
+
   function toggle3d() {
     const on = !is3d
     setIs3d(on)
     movedRef.current = true
-    if (loadedRef.current) show3d(loadedRef.current, on, true)
+    if (loadedRef.current) show3d(loadedRef.current, on, true, lab.exaggeration)
   }
 
   return (

@@ -3,8 +3,8 @@ import type { MapMouseEvent, Map as MapLibreMap, Marker } from 'maplibre-gl'
 import { maplibregl } from './maplibre'
 import TopoMap from './TopoMap'
 
-// A topo map you click to pick a point, with a graphite pin on it. Used by the
-// Weather page and by Ride's "Where" fields.
+// A topo map you click to pick a point, with a graphite pin on it. Used by
+// Ride's "Where" fields; the Weather page uses usePickMarker on its own map.
 
 // Roughly Berthoud Pass, CO: solid NWS coverage, backcountry-relevant.
 export const DEFAULT_CENTER: [number, number] = [-105.7756, 39.7975] // [lon, lat]
@@ -31,12 +31,19 @@ export default function PickMap({
   style?: CSSProperties
 }) {
   const [map, setMap] = useState<MapLibreMap | null>(null)
-  const marker = useRef<Marker | null>(null)
-  const onPickRef = useRef(onPick)
-  onPickRef.current = onPick
+  usePickMarker(map, point, onPick)
   const [view] = useState(() =>
     point ? { center: [point.lon, point.lat] as [number, number], zoom: 13 } : { center: DEFAULT_CENTER, zoom },
   )
+
+  return <TopoMap view={view} onReady={setMap} label={label} className={`is-pick ${className ?? ''}`} style={style} />
+}
+
+/** Clicking the map picks a point; a graphite pin marks it, and a point picked elsewhere is brought into view. */
+export function usePickMarker(map: MapLibreMap | null, point: LatLon | null, onPick: (lat: number, lon: number) => void) {
+  const marker = useRef<Marker | null>(null)
+  const onPickRef = useRef(onPick)
+  onPickRef.current = onPick
 
   useEffect(() => {
     if (!map) return
@@ -71,6 +78,4 @@ export default function PickMap({
     },
     [map],
   )
-
-  return <TopoMap view={view} onReady={setMap} label={label} className={`is-pick ${className ?? ''}`} style={style} />
 }

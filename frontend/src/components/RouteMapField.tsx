@@ -1,7 +1,7 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { FT_PER_M, ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeProfile, routeStats } from '../api/routeFile'
-import type { RouteKind, TripRoute } from '../api/types'
+import type { RouteGeoJSON, RouteKind, TripRoute } from '../api/types'
 import Icon from './Icon'
 import RouteMap from './RouteMap'
 import RouteProfile from './RouteProfile'
@@ -155,7 +155,7 @@ export default function RouteMapField({
               </span>
             </p>
           )}
-          <RouteDetails route={route} overlay={overlay} />
+          <RouteDetails geojson={route.geojson} overlay={overlay?.geojson} />
           <figcaption className="route-file-row">
             <span className="route-file" title={route.file_name}>
               {route.file_name}
@@ -185,10 +185,11 @@ export default function RouteMapField({
   )
 }
 
-function RouteDetails({ route, overlay }: { route: TripRoute; overlay: TripRoute | null }) {
-  const stats = useMemo(() => routeStats(route.geojson), [route.geojson])
-  const points = useMemo(() => routeProfile(route.geojson), [route.geojson])
-  const overlayPoints = useMemo(() => (overlay ? routeProfile(overlay.geojson) : []), [overlay])
+/** A route's elevation profile and its distance, climb, and high point. */
+export function RouteDetails({ geojson, overlay }: { geojson: RouteGeoJSON; overlay?: RouteGeoJSON | null }) {
+  const stats = useMemo(() => routeStats(geojson), [geojson])
+  const points = useMemo(() => routeProfile(geojson), [geojson])
+  const overlayPoints = useMemo(() => (overlay ? routeProfile(overlay) : []), [overlay])
 
   return (
     <>

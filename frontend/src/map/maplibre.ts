@@ -5,7 +5,10 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 // MapLibre finds its worker relative to its own module URL, which Vite's
 // dependency bundling moves; hand it a worker Vite has bundled instead.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import type { StyleSpecification } from 'maplibre-gl'
+import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
+import mlcontour from 'maplibre-contour'
+import { FT_PER_M } from '../api/routeFile'
+import { OPENFREEMAP_GLYPHS, winterOverLayers, winterSources, winterUnderLayers } from './winterStyle'
 import {
   DEM_MAX_ZOOM,
   DEM_TILES,
@@ -32,15 +35,92 @@ export const TERRAIN_SOURCE = 'dem'
 /** Highest zoom the map allows; the topo tiles stop at 17 and are overzoomed one step. */
 export const MAX_ZOOM = 18
 
-// The base: OpenTopoMap, an outdoor topographic map (contours, hillshade,
-// trails, huts, and peaks) from OpenStreetMap and SRTM data. No API key.
-// Slope shading sits above it, hidden until toggled on; anything a page adds
-// (routes, markers) goes above both. The `dem` source is for 3D terrain,
-// which drapes all of it over the ground when turned on; the sky only shows
-// once the map is tilted.
-export function topoStyle(slopeOn: boolean): StyleSpecification {
+/** What a map shows. Pages that don't ask get the Topo sheet as before. */
+export interface MapLab {
+  basemap: 'topo' | 'winter'
+  /** Winter only: blue-grey hillshade from the elevation tiles. */
+  hillshade: boolean
+  /** Winter only: contour lines in feet, generated from the elevation tiles. */
+  contours: boolean
+  /** Winter only: place, peak, water, and road names. */
+  labels: boolean
+  slopeOpacity: number
+  /** 3D relief scale; 1 is true scale. */
+  exaggeration: number
+}
+
+export const DEFAULT_LAB: MapLab = {
+  basemap: 'topo',
+  hillshade: true,
+  contours: true,
+  labels: true,
+  slopeOpacity: 0.55,
+  exaggeration: 1,
+}
+
+// Contour lines come from the same elevation tiles, cut into vector tiles in
+// a worker. Thresholds are in feet: [minor, major] interval per zoom.
+const demSource = new mlcontour.DemSource({
+  url: DEM_TILES,
+  encoding: 'terrarium',
+  maxzoom: DEM_MAX_ZOOM,
+  worker: true,
+})
+demSource.setupMaplibre(maplibregl)
+const CONTOUR_TILES = demSource.contourProtocolUrl({
+  multiplier: FT_PER_M,
+  thresholds: { 10: [500, 1000], 11: [200, 1000], 12: [100, 500], 13: [40, 200], 14: [40, 200] },
+  elevationKey: 'ele',
+  levelKey: 'level',
+  contourLayer: 'contours',
+})
+
+function groupVisible(group: string | undefined, lab: MapLab): boolean {
+  const winter = lab.basemap === 'winter'
+  switch (group) {
+    case 'topo':
+      return !winter
+    case 'winter':
+      return winter
+    case 'winter-hillshade':
+      return winter && lab.hillshade
+    case 'winter-contours':
+      return winter && lab.contours
+    case 'winter-labels':
+      return winter && lab.labels
+    default:
+      return true
+  }
+}
+
+const groupOf = (layer: { metadata?: unknown }) =>
+  (layer.metadata as Record<string, string> | undefined)?.['companion:group']
+
+/** Shows the base map and layers a lab asks for, and the slope shading's strength. */
+export function applyLab(map: maplibregl.Map, lab: MapLab) {
+  for (const layer of map.getStyle().layers) {
+    const group = groupOf(layer)
+    if (!group) continue
+    const visibility = groupVisible(group, lab) ? 'visible' : 'none'
+    if (map.getLayoutProperty(layer.id, 'visibility') !== visibility) map.setLayoutProperty(layer.id, 'visibility', visibility)
+  }
+  map.setPaintProperty(SLOPE_LAYER, 'raster-opacity', lab.slopeOpacity)
+}
+
+// Two bases in one style, so switching is a visibility change that keeps
+// whatever a page has drawn. Topo: OpenTopoMap, an outdoor topographic map
+// (contours, hillshade, trails, huts, and peaks) from OpenStreetMap and SRTM
+// data. Winter: see winterStyle.ts. Neither needs an API key, and a hidden
+// base loads no tiles. Slope shading sits above the bases' fills, hidden
+// until toggled on; anything a page adds (routes, markers) goes above all of
+// it. The `dem` source is for 3D terrain, which drapes everything over the
+// ground when turned on; the sky only shows once the map is tilted.
+export function topoStyle(slopeOn: boolean, lab: MapLab = DEFAULT_LAB): StyleSpecification {
+  const withVisibility = (layers: LayerSpecification[]) =>
+    layers.map((l) => ({ ...l, layout: { ...l.layout, visibility: groupVisible(groupOf(l), lab) ? 'visible' : 'none' } }) as LayerSpecification)
   return {
     version: 8,
+    glyphs: OPENFREEMAP_GLYPHS,
     sources: {
       topo: {
         type: 'raster',
@@ -50,6 +130,7 @@ export function topoStyle(slopeOn: boolean): StyleSpecification {
         attribution:
           '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>, SRTM · <a href="https://opentopomap.org" target="_blank" rel="noreferrer">OpenTopoMap</a> (CC-BY-SA)',
       },
+      ...winterSources(CONTOUR_TILES, demSource.sharedDemProtocolUrl),
       slope: {
         type: 'raster',
         tiles: [`${SLOPE_PROTOCOL}://{z}/{x}/{y}`],
@@ -79,14 +160,18 @@ export function topoStyle(slopeOn: boolean): StyleSpecification {
       'atmosphere-blend': 0,
     },
     layers: [
-      { id: 'topo', type: 'raster', source: 'topo' },
+      ...withVisibility([
+        { id: 'topo', type: 'raster', source: 'topo', metadata: { 'companion:group': 'topo' } },
+        ...winterUnderLayers(),
+      ]),
       {
         id: SLOPE_LAYER,
         type: 'raster',
         source: 'slope',
         layout: { visibility: slopeOn ? 'visible' : 'none' },
-        paint: { 'raster-opacity': 0.55, 'raster-fade-duration': 0 },
+        paint: { 'raster-opacity': lab.slopeOpacity, 'raster-fade-duration': 0 },
       },
+      ...withVisibility(winterOverLayers()),
     ],
   }
 }
