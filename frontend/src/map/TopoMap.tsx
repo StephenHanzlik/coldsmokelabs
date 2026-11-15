@@ -4,11 +4,11 @@ import { DEFAULT_LAB, MAX_ZOOM, MapLab, SLOPE_LAYER, TERRAIN_SOURCE, applyLab, m
 import { SLOPE_BANDS, SLOPE_MIN_ZOOM } from './slope'
 import { setSlopeShading, useSlopeShading } from './slopePref'
 
-// Every map in the app: the outdoor topo base, zoom buttons, a scale, a
-// Slope angle toggle that lays avalanche slope-angle shading over the terrain
-// and shows its key, and a 3D toggle that raises the terrain and tilts the
-// map. Pages draw their own things (a route, a picked point) on the map
-// handed to `onReady`; lines and markers follow the ground in 3D.
+// Every map in the app: the Winter base, zoom buttons, a scale, and three
+// toggles: Slope angle (avalanche slope-angle shading and its key), 3D
+// (raises the terrain and tilts the map), and Full screen. Pages draw their
+// own things (a route, a picked point) on the map handed to `onReady`; lines
+// and markers follow the ground in 3D.
 
 /** Tilt when 3D turns on: steep enough to read the relief, low enough to keep the route in view. */
 const TILT_3D = 60
@@ -61,6 +61,22 @@ function show3d(map: MapLibreMap, on: boolean, animate: boolean, exaggeration: n
   else map.jumpTo(camera)
 }
 
+function FullScreenIcon({ exit }: { exit: boolean }) {
+  // Corners pointing out to enter, in to leave.
+  const d = exit
+    ? 'M5 1v4H1M11 1v4h4M5 15v-4H1M11 15v-4h4'
+    : 'M1 5V1h4M15 5V1h-4M1 11v4h4M15 11v4h-4'
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+// Full screen uses the browser's Fullscreen API where it has one, and
+// otherwise (iPhone Safari) fills the window, with Escape to leave.
+const nativeFullScreen = () => typeof document !== 'undefined' && document.fullscreenEnabled
+
 function MountainIcon() {
   return (
     <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
@@ -94,6 +110,11 @@ export default function TopoMap({
   const labRef = useRef(lab)
   labRef.current = lab
   const container = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<MapLibreMap | null>(null)
+  // Full screen through the browser's API, or by filling the window.
+  const [fullMode, setFullMode] = useState<false | 'native' | 'window'>(false)
+  const full = fullMode !== false
   // The map once its style has loaded, and only then: layers can be changed.
   const loadedRef = useRef<MapLibreMap | null>(null)
   const onReadyRef = useRef(onReady)
@@ -124,6 +145,7 @@ export default function TopoMap({
       cooperativeGestures: cooperative,
       attributionControl: { compact: true },
     })
+    mapRef.current = map
     // Starts as a north-up sheet; 3D turns rotating and tilting on.
     allowTurning(map, false)
     // The compass (hidden in 2D) shows the heading and tilt, and resets both.
@@ -167,6 +189,7 @@ export default function TopoMap({
 
     return () => {
       onReadyRef.current?.(null)
+      mapRef.current = null
       loadedRef.current = null
       map.remove()
     }
@@ -185,6 +208,50 @@ export default function TopoMap({
     if (is3dRef.current) map.setTerrain(terrain(labRef.current.exaggeration))
   }, [labKey])
 
+  // Track the browser's full screen (it can also be left with Escape).
+  useEffect(() => {
+    const sync = () =>
+      setFullMode((mode) =>
+        root.current && document.fullscreenElement === root.current ? 'native' : mode === 'native' ? false : mode,
+      )
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
+  // Filling the window: Escape leaves, and the page stays put behind the map.
+  useEffect(() => {
+    if (fullMode !== 'window') return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFullMode(false)
+    const overflow = document.body.style.overflow
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = overflow
+    }
+  }, [fullMode])
+
+  // Full screen has no page to scroll past, so plain scroll and one finger move the map.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !cooperative) return
+    if (full) map.cooperativeGestures.disable()
+    else map.cooperativeGestures.enable()
+  }, [full, cooperative])
+
+  async function toggleFull() {
+    if (fullMode === 'native') {
+      await document.exitFullscreen().catch(() => setFullMode(false))
+    } else if (fullMode === 'window') {
+      setFullMode(false)
+    } else if (nativeFullScreen() && root.current) {
+      // The browser can refuse (no user gesture, an iframe): fill the window instead.
+      await root.current.requestFullscreen().catch(() => setFullMode('window'))
+    } else {
+      setFullMode('window')
+    }
+  }
+
   function toggle3d() {
     const on = !is3d
     setIs3d(on)
@@ -193,7 +260,7 @@ export default function TopoMap({
   }
 
   return (
-    <div className={`topo-map${is3d ? ' is-3d' : ''} ${className}`} style={style}>
+    <div ref={root} className={`topo-map${is3d ? ' is-3d' : ''}${full ? ' is-full' : ''} ${className}`} style={style}>
       <div ref={container} className="topo-map-canvas" role="region" aria-label={label} />
       <div className="topo-slope">
         <div className="topo-toggles">
@@ -214,6 +281,15 @@ export default function TopoMap({
           >
             <MountainIcon />
             3D
+          </button>
+          <button
+            type="button"
+            className="topo-toggle"
+            aria-pressed={full}
+            onClick={toggleFull}
+          >
+            <FullScreenIcon exit={full} />
+            {full ? 'Exit full screen' : 'Full screen'}
           </button>
         </div>
         {is3d && <p className="topo-hint">Right-drag or Ctrl-drag to turn and tilt</p>}

@@ -25,9 +25,9 @@ const LAB_KEY = 'companion.mapLab'
 function useStoredLab(): [MapLab, (patch: Partial<MapLab>) => void] {
   const [lab, setLab] = useState<MapLab>(() => {
     try {
-      return { ...DEFAULT_LAB, basemap: 'winter', ...JSON.parse(localStorage.getItem(LAB_KEY) ?? '{}') }
+      return { ...DEFAULT_LAB, ...JSON.parse(localStorage.getItem(LAB_KEY) ?? '{}') }
     } catch {
-      return { ...DEFAULT_LAB, basemap: 'winter' }
+      return DEFAULT_LAB
     }
   })
   function update(patch: Partial<MapLab>) {

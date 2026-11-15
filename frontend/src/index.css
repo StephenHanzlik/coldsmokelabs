@@ -1726,6 +1726,21 @@ legend {
   background: var(--well);
 }
 
+/* Full screen: the browser's (which sizes the map itself), or the window
+   when there's no Fullscreen API. Above the sticky top bar either way. */
+.topo-map.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: auto;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
 .topo-map-canvas {
   position: absolute;
   inset: 0;

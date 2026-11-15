@@ -54,10 +54,13 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 - **Frontend**: React + Vite + TypeScript, plain `fetch`, no router library
   (state-based view switching is enough at this scale) and no query-caching
   library yet.
-- **Mapping**: MapLibre GL JS over OpenTopoMap raster tiles, used by every
-  map (Weather, Ride's "Where" points, Plan's planned route, Debrief's
-  recorded track, and the Trips reports) through `frontend/src/map/TopoMap.tsx`.
-  Zero API keys. A Slope angle toggle on each map adds avalanche slope-angle
+- **Mapping**: MapLibre GL JS, used by every map (Weather, Ride's "Where"
+  points, Plan's planned route, Debrief's recorded track, and the Trips
+  reports) through `frontend/src/map/TopoMap.tsx`, all on the Winter base
+  (`frontend/src/map/winterStyle.ts`: OpenFreeMap vector tiles, blue-grey
+  hillshade, and maplibre-contour contours in feet). Zero API keys. Each map
+  has three toggles: Slope angle, 3D, and Full screen (the browser's
+  Fullscreen API, or filling the window where it has none). A Slope angle toggle on each map adds avalanche slope-angle
   shading (27° to 60°+ bands) computed in the browser from AWS Terrain Tiles
   (`frontend/src/map/slope.ts`); the on/off choice is one browser-stored
   preference shared by every map. A 3D toggle raises the same elevation tiles
@@ -145,18 +148,16 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 - The Weather POC (`frontend/src/pages/WeatherPoc.tsx`,
   `backend/internal/weather/`) is intentionally decoupled from the Trip
   model — nothing it fetches is persisted. It also hosts the **map lab**, the
-  only place the Winter base map is offered so far: a switch between Topo
-  (OpenTopoMap raster) and Winter (`frontend/src/map/winterStyle.ts`: keyless
-  OpenFreeMap vector tiles, blue-grey hillshade, and maplibre-contour contour
-  lines in feet from the same AWS elevation tiles), layer toggles, slope
+  only place with the full controls: a switch between Winter and Topo
+  (OpenTopoMap raster), Winter's hillshade, contours, and labels, slope
   opacity and 3D relief sliders, and a sample trip in
   `frontend/public/samples/` (Red Lady Bowl on Mount Emmons: the user's own
   track recorded 2/20/2022 over a made-up plan, both CalTopo GeoJSON exports
   stripped to geometry and title; the OBS and TEST labels are invented, placed
   at stops in the track) or files you open (timestamps mean recorded). Both bases live
   in one style and switch by layer visibility (`MapLab` / `applyLab` in
-  `frontend/src/map/maplibre.ts`), so other pages could take a `lab` prop
-  on `TopoMap` when it graduates. The natural next step, if picked
+  `frontend/src/map/maplibre.ts`); other maps get `DEFAULT_LAB` (Winter, all
+  layers on). The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
 - **Community trips have no backend yet.** The Trips page has Your trips and
