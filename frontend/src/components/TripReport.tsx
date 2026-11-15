@@ -32,15 +32,8 @@ export function ProblemKeys({ problems }: { problems: { type: string }[] }) {
 export function RecordCounts({ r }: { r: TripReport['records'] }) {
   if (r.obs + r.tests === 0) return <span className="cell-muted">None yet</span>
   return (
-    <span className="rec-counts">
-      <span className="mono">
-        {r.obs} OBS · {r.tests} TEST
-      </span>
-      {r.flags > 0 && (
-        <span className="badge badge-flag">
-          {r.flags} red flag{r.flags === 1 ? '' : 's'}
-        </span>
-      )}
+    <span className="rec-counts mono">
+      {r.obs} OBS · {r.tests} TEST
     </span>
   )
 }

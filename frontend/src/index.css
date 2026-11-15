@@ -3743,10 +3743,6 @@ button.link-pick:hover {
 }
 
 .rec-counts {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
   font-size: 13px;
   color: var(--ink-2);
 }
