@@ -89,7 +89,11 @@ CREATE TABLE plans (
     checklist JSONB NOT NULL DEFAULT '[]',
     signed_off_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- The Plan form as the browser edits it (planForm.ts), and when it was
+    -- last saved; the browser syncs its own copy against this.
+    draft JSONB,
+    draft_saved_at TIMESTAMPTZ
 );
 
 CREATE TABLE observations (

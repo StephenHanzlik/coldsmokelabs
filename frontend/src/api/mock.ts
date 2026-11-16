@@ -427,6 +427,9 @@ export const mockApi: Api = {
     return delay(t)
   },
   getPlan: () => notFound('plan') as Promise<Plan>,
+  // Mock mode keeps Plan drafts in the browser only.
+  getPlanDraft: () => delay(null),
+  putPlanDraft: () => delay(null),
   upsertPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
   signOffPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
 

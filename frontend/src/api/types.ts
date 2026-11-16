@@ -151,6 +151,13 @@ export interface DecisionReflection {
   entry_ids: string[]
 }
 
+// GET/PUT /api/trips/{id}/plan/draft: the Plan form as saved on the server.
+export interface RemotePlanDraft {
+  form: unknown
+  saved_at: string | null
+  signed_off_at: string | null
+}
+
 export interface Debrief {
   id: string
   trip_id: string

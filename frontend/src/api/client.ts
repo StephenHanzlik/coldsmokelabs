@@ -1,4 +1,4 @@
-import type { CommunityTrip, CommunityTripRow, Profile, PublicProfile, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
+import type { CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -105,6 +105,13 @@ const httpApi = {
     }),
 
   getPlan: (tripId: string) => request<Plan>(`/api/trips/${tripId}/plan`),
+  // The Plan draft (api/planStore.ts syncs it); null before the first save.
+  getPlanDraft: (tripId: string) => request<RemotePlanDraft | null>(`/api/trips/${tripId}/plan/draft`),
+  putPlanDraft: (tripId: string, draft: { form: unknown; savedAt: string | null; signedOffAt: string | null }) =>
+    request<RemotePlanDraft | null>(`/api/trips/${tripId}/plan/draft`, {
+      method: 'PUT',
+      body: JSON.stringify({ form: draft.form, saved_at: draft.savedAt, signed_off_at: draft.signedOffAt }),
+    }),
   upsertPlan: (tripId: string, input: Partial<Plan>) =>
     request<Plan>(`/api/trips/${tripId}/plan`, { method: 'PUT', body: JSON.stringify(input) }),
   signOffPlan: (tripId: string) =>

@@ -91,7 +91,9 @@ make dev-claim-demo-trips EMAIL=you@example.com
 Four test accounts (`test_kowalski`, `test_whitfield`, `test_okafor`, and
 `test_lindqvist`) with six shared trips fill the Community tab and public
 profiles. They're labelled as test accounts in the app, use `@example.com`
-addresses, and have no password.
+addresses, and have no password. A fifth, `gnarls_von_powderborne`, is one
+you can sign in to: it has a trip in each phase with full plans, maps, and
+field records. Its password isn't in the repo (only its hash is).
 
 ```bash
 make test-data            # add (or refresh) them in the local Docker database

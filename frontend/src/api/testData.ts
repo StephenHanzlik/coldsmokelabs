@@ -1,10 +1,12 @@
-import type { CommunityTripRow, Observation, ObservationType, PublicProfile, RouteGeoJSON, SnowProfileTest, SnowTestType, TripStatus } from './types'
+import type { CommunityTripRow, DecisionReflection, Observation, ObservationType, PublicProfile, RouteGeoJSON, SnowProfileTest, SnowTestType, TripStatus } from './types'
+import type { PlanningForm } from './planForm'
 import { FIELD_NOTE_KINDS, FieldEntry, OBSERVATION_TYPES, SNOW_TEST_TYPES } from './records'
 import { RECORDS, SAMPLES, Sample } from './sampleCommunity'
 import { sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 
-// TEST DATA. Four test accounts and the trips they've shared, as database
-// rows. One source for two uses:
+// TEST DATA. Four test accounts and the trips they've shared, plus one
+// personal test account with a trip in each phase (api/personalTestData.ts),
+// as database rows. One source for two uses:
 //   - mock mode's Community tab and public profiles (api/mock.ts)
 //   - backend/db/seed/test_data.sql, generated from this by
 //     `npm run seed:sql` (scripts/testSeedSql.ts), for dev, staging, and
@@ -13,8 +15,8 @@ import { sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 // (nobody can sign in as one), and a username starting "test_". Every row's
 // ID starts 7e57 ("TEST"), so test data is recognizable anywhere it lands.
 
-const testId = (table: number, n: number) => `7e57${String(table).padStart(4, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
-const TABLE = { user: 1, trip: 2, observation: 3, test: 4, route: 5, debrief: 6 }
+export const testId = (table: number, n: number) => `7e57${String(table).padStart(4, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
+export const TABLE = { user: 1, trip: 2, observation: 3, test: 4, route: 5, debrief: 6 }
 
 export interface TestUser {
   id: string
@@ -23,6 +25,9 @@ export interface TestUser {
   city: string
   state: string
   created_at: string
+  // An Argon2id hash, for the one account meant to be signed into; the
+  // password itself is never in the repo.
+  password_hash?: string
 }
 
 const user = (n: number, username: string, city: string, state: string, created_at: string): TestUser => ({
@@ -52,7 +57,9 @@ export interface TestTrip {
   created_at: string
   // Null: a private trip (a plan, or one still in Ride).
   share: { shared_at: string; zone: string; danger: string; party: number; problems: { type: string; cells: string[] }[]; excerpt: string } | null
-  debrief: { id: string; summary: string; lessons_learned: string; submitted_at: string } | null
+  debrief: { id: string; summary: string; lessons_learned: string; submitted_at: string; decision_reflections?: DecisionReflection[] } | null
+  // The Plan draft, as the Plan tab saves it (plans.draft).
+  plan?: { form: PlanningForm; saved_at: string; signed_off_at: string | null } | null
   routes: { id: string; kind: 'planned' | 'recorded'; file_name: string; geojson: RouteGeoJSON }[]
   observations: Observation[]
   snow_tests: SnowProfileTest[]

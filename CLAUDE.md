@@ -160,10 +160,17 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   pre-account trips; `make dev-claim-demo-trips EMAIL=...` (or
   `backend/db/claim_demo_trips.sql`) moves them to a real account. Not built
   yet: email verification and password reset by email.
-- **The Plan form is ahead of the backend.** Plan drafts are still saved in
-  the browser (`frontend/src/api/planStore.ts`), not through
-  `PUT /api/trips/{id}/plan`, because the form's shape hasn't been mapped onto
-  the `plans` table yet. The exception is the route maps: the planned route
+- **The Plan form is saved whole, not field by field.** The form's shape
+  hasn't been mapped onto the `plans` table's own columns, so the whole draft
+  is stored as one JSON document in `plans.draft` (migration 0007) through
+  `GET/PUT /api/trips/{id}/plan/draft`. The browser keeps a copy in
+  localStorage (`frontend/src/api/planStore.ts`) so the Plan tab reads and
+  writes it instantly, and syncs it: pulled when a trip opens
+  (`TripWorkspace` waits for it), pushed shortly after each save, whichever
+  was saved later winning (the server on a tie; the server also ignores an
+  older push). PlanTab autosaves only on a real change, since the map
+  reports its areas back as it loads. Mock mode keeps drafts in the browser
+  only. The exception is the route maps: the planned route
   under Plan 3.0's "Route, with check-in stops" and the recorded track under
   Debrief's summary. Both use `RouteMapField` (with `useTripRoutes`, which
   Ride uses too) and are saved through
@@ -227,7 +234,14 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   and `remove_test_data.sql` deletes it: `make test-data` and
   `make test-data-remove` for local Docker, `make test-data-remote[-remove]
   TEST_DATA_DATABASE_URL=...` for staging or production (after migration
-  0006). Their monograms all read "T", from the prefix.
+  0006). Their monograms all read "T", from the prefix. A personal test
+  account, `gnarls_von_powderborne` (`frontend/src/api/personalTestData.ts`),
+  rides in the same seed with one trip in each phase, full plans, and every
+  kind of entry, every pin on a vertex of its line (a test checks). It's the
+  one test account with a password, committed only as its Argon2id hash.
+  Re-seeding replaces the test accounts, which signs them out. Map areas
+  must keep to six decimal places: Terra Draw silently drops anything more
+  precise.
   Your own trips' reports are assembled in the browser
   (`frontend/src/api/tripReport.ts`) from the routes, field record, debrief,
   and the browser-stored Plan draft, so they inherit the Plan caveat above.
