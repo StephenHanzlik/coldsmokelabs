@@ -280,37 +280,43 @@ export default function Landing({ onStartTrip }: Props) {
           lede="Reflections link back to the observations behind them, so next season you can see why you decided what you did."
           points={['Summarize the trip', 'Reflect on each decision point', 'Capture lessons for next time']}
         >
-          <div className="lp-panel" aria-label="Example debrief">
+          <figure className="lp-panel lp-map" aria-label="Example trip map">
             <div className="lp-panel-head">
-              <strong>Decision point · turnaround</strong>
+              <strong>Trip map · Red Lady Bowl</strong>
               <span className="lp-panel-note">Example</span>
             </div>
-            <div className="lp-reflect">
-              <h3>Was turning at the first bench the right call?</h3>
-              <p>
-                Yes. The pit found facets under the new slab, the test propagated on that layer, and the alternative kept us out of the
-                terrain the advisory warned about.
-              </p>
-              <div className="link-list">
-                <span className="link-pick" aria-pressed="true">
-                  <span className="mono">OBS-01</span>
-                  <span className="link-pick-title">Shooting cracks on a wind-loaded rollover</span>
-                </span>
-                <span className="link-pick" aria-pressed="true">
-                  <span className="mono">PIT-01</span>
-                  <span className="link-pick-title">Facets under the wind slab, 40–44 cm, NE, 32°</span>
-                </span>
-                <span className="link-pick" aria-pressed="true">
-                  <span className="mono">TEST-01</span>
-                  <span className="link-pick-title">ECTP 14 down 40 cm, NE, 32°</span>
-                </span>
-              </div>
+            <img
+              src="/images/debrief-map.jpg"
+              width={2240}
+              height={1400}
+              alt="Trip map of Red Lady Bowl on Mount Emmons: the planned route dashed in grey, the recorded track in black, a slope to avoid shaded red below the summit, and two observations and a stability test pinned along the track"
+              loading="lazy"
+            />
+            <div className="lp-map-key">
+              <span>
+                <i className="lp-key-plan" aria-hidden="true" />
+                Planned route
+              </span>
+              <span>
+                <i className="lp-key-track" aria-hidden="true" />
+                Recorded track
+              </span>
+              <span>
+                <i className="lp-key-area" aria-hidden="true" />
+                Slope to avoid
+              </span>
+              <span>
+                <i className="lp-key-pin" aria-hidden="true" />
+                Field record
+              </span>
             </div>
             <div className="lp-lesson">
-              <span>Lesson learned</span>
-              Agree on the turnaround trigger at the trailhead, not on the slope.
+              <span>Decision point · AREA-01</span>
+              <strong>Skirted the slope we planned to avoid.</strong> Shooting cracks at OBS-03 and the wind-loaded ridge at OBS-02 kept
+              the party on the edge of AREA-01.
             </div>
-          </div>
+            <figcaption>Map © OpenFreeMap, © OpenStreetMap contributors</figcaption>
+          </figure>
         </Phase>
       </main>
 
