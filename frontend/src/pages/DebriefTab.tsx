@@ -17,6 +17,8 @@ import { pinsOf } from '../map/useRecordPins'
 import { loadPlanDraft } from '../api/planStore'
 import type { TurnaroundPin } from '../map/useTurnaroundPin'
 
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
 const newReflection = (): DecisionReflection => ({
   id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()),
   decision: '',
@@ -46,11 +48,11 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   const [saving, setSaving] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // The trip's Community share, null while private. Only a debriefed trip
-  // can be shared; it can be made private again at any time.
+  // The trip's Community share as saved, null while private, and the
+  // switch's choice, which Save trip applies. Only a debriefed trip can be
+  // shared; it can be made private again at any time.
   const [share, setShare] = useState<TripShare | null>(null)
-  const [shareBusy, setShareBusy] = useState<'sharing' | 'unsharing' | null>(null)
-  const [shareError, setShareError] = useState<string | null>(null)
+  const [wantShared, setWantShared] = useState(false)
   // The trip map's routes: the GPS track over the plan. The track also fills
   // the overview card's Recorded row.
   const routes = useTripRoutes(trip.id)
@@ -88,6 +90,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
         setObservations(o ?? [])
         setTests(t ?? [])
         setShare(sh)
+        setWantShared(!!sh)
       })
       .catch((e) => alive && setLoadError(String(e)))
       .finally(() => alive && setLoading(false))
@@ -119,36 +122,50 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
     setDirty(true)
   }
 
+  const canShare = trip.status === 'debriefed'
+  const shareChanged = wantShared !== !!share
+  const unsaved = dirty || shareChanged
+
+  // Saves the debrief, then applies the share switch. A shared trip's summary
+  // is refreshed on every save, so Community shows the lesson as it now reads.
   async function save(): Promise<Debrief | null> {
     setSaving(true)
     setError(null)
+    let saved: Debrief
     try {
-      const saved = await api.upsertDebrief(trip.id, {
+      saved = await api.upsertDebrief(trip.id, {
         summary,
         lessons_learned: lessons,
         decision_reflections: reflections.filter((r) => r.decision.trim() || r.reflection.trim()),
       })
       setDebrief(saved)
       setDirty(false)
-      // A shared trip's summary follows the debrief, so Community shows the
-      // lesson as it now reads. If that fails, the old summary stays up.
-      if (share) {
-        await api.shareTrip(trip.id, shareSummary(trip.id, saved.lessons_learned)).then(setShare, () => undefined)
-      }
-      return saved
     } catch (e) {
-      setError(`Couldn’t save the debrief: ${String(e)}`)
+      setError(`Couldn’t save the debrief: ${errorText(e)}`)
+      setSaving(false)
       return null
+    }
+    try {
+      if (wantShared && canShare) {
+        setShare(await api.shareTrip(trip.id, shareSummary(trip.id, saved.lessons_learned)))
+      } else if (!wantShared && share) {
+        await api.unshareTrip(trip.id)
+        setShare(null)
+      }
+    } catch (e) {
+      // The switch stays where it was put, so saving again retries.
+      setError(`Saved, but couldn’t ${wantShared ? 'share the trip' : 'make the trip private'}: ${errorText(e)}`)
     } finally {
       setSaving(false)
     }
+    return saved
   }
 
   async function submit() {
     setSubmitting(true)
     setError(null)
     try {
-      if (dirty || !debrief) {
+      if (unsaved || !debrief) {
         const saved = await save()
         if (!saved) return
       }
@@ -161,34 +178,6 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       setSubmitting(false)
     }
   }
-
-  async function setShared(on: boolean) {
-    if (on === !!share) return
-    setShareBusy(on ? 'sharing' : 'unsharing')
-    setShareError(null)
-    try {
-      if (on) {
-        // Share the debrief as it reads now, not as last saved.
-        let lessonsNow = debrief?.lessons_learned
-        if (dirty) {
-          const saved = await save()
-          if (!saved) return
-          lessonsNow = saved.lessons_learned
-        }
-        setShare(await api.shareTrip(trip.id, shareSummary(trip.id, lessonsNow)))
-      } else {
-        await api.unshareTrip(trip.id)
-        setShare(null)
-      }
-    } catch (e) {
-      const why = e instanceof Error ? e.message : String(e)
-      setShareError(on ? `Couldn’t share the trip: ${why}` : `Couldn’t make the trip private: ${why}`)
-    } finally {
-      setShareBusy(null)
-    }
-  }
-
-  const canShare = trip.status === 'debriefed'
 
   const filledReflections = reflections.filter((r) => r.decision.trim())
   const linked = new Set(reflections.flatMap((r) => r.entry_ids))
@@ -203,7 +192,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       <Progress
         steps={steps.map((s, i) => (s ? 'done' : i === steps.findIndex((x) => !x) ? 'current' : 'ahead'))}
         label="Debrief"
-        value={debrief?.submitted_at ? 'Submitted' : dirty ? 'Unsaved changes' : debrief ? 'Draft saved' : 'Not started'}
+        value={debrief?.submitted_at ? 'Submitted' : unsaved ? 'Unsaved changes' : debrief ? 'Saved' : 'Not started'}
       />
       <OvList rows={[{ label: 'Recorded', value: recordedSummary?.text ?? 'Not yet', empty: !recordedSummary }]} />
       {recordedSummary && <RouteSparkline points={recordedSummary.points} overlay={recordedSummary.overlay} />}
@@ -382,26 +371,22 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
             </p>
             <div className="share-row">
               <div className="segmented segmented-sm" role="radiogroup" aria-label="Who can see this trip" aria-describedby={`${ids}-share`}>
-                <button type="button" role="radio" aria-checked={!share} disabled={!!shareBusy} onClick={() => setShared(false)}>
+                <button type="button" role="radio" aria-checked={!wantShared} disabled={saving || submitting} onClick={() => setWantShared(false)}>
                   Private
                 </button>
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={!!share}
-                  disabled={!!shareBusy || (!share && !canShare)}
-                  onClick={() => setShared(true)}
+                  aria-checked={wantShared}
+                  disabled={saving || submitting || (!wantShared && !canShare)}
+                  onClick={() => setWantShared(true)}
                 >
                   Shared
                 </button>
               </div>
-              <span id={`${ids}-share`} className={`saved${shareError ? ' saved-error' : share && !shareBusy ? ' saved-ok' : ''}`} aria-live="polite">
-                {shareError ? (
-                  shareError
-                ) : shareBusy === 'sharing' ? (
-                  'Sharing…'
-                ) : shareBusy === 'unsharing' ? (
-                  'Making it private…'
+              <span id={`${ids}-share`} className={`saved${share && !shareChanged ? ' saved-ok' : ''}`} aria-live="polite">
+                {shareChanged ? (
+                  wantShared ? 'Save the trip to share it.' : 'Save the trip to make it private.'
                 ) : share && !canShare ? (
                   'Shared, but hidden from Community until the trip is debriefed again.'
                 ) : share ? (
@@ -442,14 +427,14 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
             <span className="saved saved-ok">
               <Icon name="check" size={14} />
               Submitted {new Date(debrief.submitted_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-              {dirty && ' · unsaved changes'}
+              {unsaved && ' · unsaved changes'}
             </span>
           ) : (
-            <span className="saved">{dirty ? 'Unsaved changes' : debrief ? 'Draft saved to this trip' : 'Not saved yet'}</span>
+            <span className="saved">{unsaved ? 'Unsaved changes' : debrief ? 'Saved to this trip' : 'Not saved yet'}</span>
           )}
           <div className="btn-row">
-            <button type="button" className="btn btn-quiet" onClick={save} disabled={saving || submitting || !dirty}>
-              {saving ? 'Saving…' : 'Save draft'}
+            <button type="button" className="btn btn-quiet" onClick={save} disabled={saving || submitting || !unsaved}>
+              {saving ? 'Saving…' : 'Save trip'}
             </button>
             {!debrief?.submitted_at && (
               <button type="button" className="btn btn-accent" onClick={submit} disabled={submitting || saving}>

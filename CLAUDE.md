@@ -222,8 +222,10 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   are debriefed (plans and trips still in Ride stay private even with one),
   with their routes and raw field record, and the browser builds the field
   record (`frontend/src/api/community.ts`). Debrief ends with a "Share to
-  Community" card: a Private / Shared switch that calls
-  `PUT`/`DELETE /api/trips/{id}/share` (`internal/httpapi/share.go`). Only
+  Community" card: a Private / Shared switch. The switch is part of the
+  form: it saves nothing itself, and Debrief's "Save trip" button saves the
+  debrief and then applies it through `PUT`/`DELETE /api/trips/{id}/share`
+  (`internal/httpapi/share.go`). Only
   the owner can change it (a member gets 403), sharing needs the trip
   debriefed (409 otherwise), and making it private deletes the row, so a
   later re-share gets a new C-number. A share row holds the summary the
