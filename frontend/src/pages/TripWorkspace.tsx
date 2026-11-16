@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
+import { syncPlanDraft } from '../api/planStore'
 import type { Trip, TripStatus } from '../api/types'
 import { stateName } from '../api/states'
 import { formatDateRange } from '../api/format'
@@ -44,6 +45,16 @@ export default function TripWorkspace({
   onBack: () => void
 }) {
   const current = phaseOf(trip.status)
+  // The tabs read the Plan draft as they open, so it's synced with the
+  // server first: a moment on first open, instant after that.
+  const [synced, setSynced] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    syncPlanDraft(trip.id).then(() => live && setSynced(trip.id))
+    return () => {
+      live = false
+    }
+  }, [trip.id])
 
   const header = (
     <header className="trip-head">
@@ -79,6 +90,14 @@ export default function TripWorkspace({
   )
 
   const props: PhaseProps = { trip, sheet, header, onStatusChange, onGoTo: onTab }
+
+  if (synced !== trip.id) {
+    return (
+      <p className="auth-loading" role="status">
+        Loading…
+      </p>
+    )
+  }
 
   return (
     <>

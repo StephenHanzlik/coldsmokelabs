@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"companion/internal/db"
-	"companion/internal/httpapi"
 )
 
 const sampleRoute = `{"type":"FeatureCollection","features":[
@@ -30,15 +29,11 @@ func TestTripRouteLifecycle(t *testing.T) {
 	q := setupTestDB(t)
 	ctx := context.Background()
 
-	user, err := q.CreateUser(ctx, db.CreateUserParams{Email: "route@example.com", DisplayName: "Route Tester"})
-	if err != nil {
-		t.Fatalf("create user: %v", err)
-	}
-	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: user.ID, Title: "Route Trip"})
+	h, userID := signedInRouter(t, q, "route@example.com")
+	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: userID, Title: "Route Trip"})
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}
-	h := httpapi.NewRouter(q, nil, nil)
 	path := "/api/trips/" + trip.ID.String() + "/routes/planned"
 
 	// No route yet: 200 with a null body.
@@ -111,15 +106,11 @@ func TestTripRouteLifecycle(t *testing.T) {
 func TestPutRouteRejectsBadInput(t *testing.T) {
 	q := setupTestDB(t)
 	ctx := context.Background()
-	user, err := q.CreateUser(ctx, db.CreateUserParams{Email: "bad-route@example.com", DisplayName: "Route Tester"})
-	if err != nil {
-		t.Fatalf("create user: %v", err)
-	}
-	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: user.ID, Title: "Route Trip"})
+	h, userID := signedInRouter(t, q, "bad-route@example.com")
+	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: userID, Title: "Route Trip"})
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}
-	h := httpapi.NewRouter(q, nil, nil)
 	path := "/api/trips/" + trip.ID.String() + "/routes/planned"
 
 	cases := map[string]string{

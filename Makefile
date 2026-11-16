@@ -1,4 +1,4 @@
-.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-mock dev-test
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-claim-demo-trips test-data test-data-remove test-data-remote test-data-remote-remove
 
 DEV_DATABASE_URL := postgres://companion:companion@localhost:5432/companion?sslmode=disable
 
@@ -57,7 +57,7 @@ dev-sqlc:
 	cd backend && sqlc generate
 
 dev-backend:
-	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 go run ./cmd/server
+	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 go run ./cmd/server
 
 dev-frontend:
 	cd frontend && npm install && VITE_API_URL=http://localhost:8080 npm run dev
@@ -70,3 +70,35 @@ dev-mock:
 # (via colima) since testcontainers-go spins up its own Postgres container.
 dev-test:
 	cd backend && go test ./...
+
+# Trips made before accounts existed belong to the passwordless demo user.
+# This moves them (and their entries) to the account with that email:
+#   make dev-claim-demo-trips EMAIL=you@example.com
+DEMO_USER_ID := 00000000-0000-0000-0000-000000000001
+dev-claim-demo-trips:
+	@test -n "$(EMAIL)" || (echo "usage: make dev-claim-demo-trips EMAIL=you@example.com" && exit 1)
+	docker compose exec -T postgres psql -U companion -d companion -v ON_ERROR_STOP=1 \
+		-v email="$(EMAIL)" -v demo="$(DEMO_USER_ID)" -f - < backend/db/claim_demo_trips.sql
+
+## --- Test data: four test accounts and their shared trips ------------------
+## backend/db/seed/test_data.sql, generated from frontend/src/api/testData.ts
+## (`npm run seed:sql` in frontend/). Accounts are marked users.is_test, use
+## @example.com addresses, and have no password. Running it again replaces
+## the test data; the remove targets delete it. Real accounts are never touched.
+
+test-data:
+	docker compose exec -T postgres psql -U companion -d companion -v ON_ERROR_STOP=1 -f - < backend/db/seed/test_data.sql
+
+test-data-remove:
+	docker compose exec -T postgres psql -U companion -d companion -v ON_ERROR_STOP=1 -f - < backend/db/seed/remove_test_data.sql
+
+# Staging or production: needs psql locally and the database's URL, e.g.
+#   make test-data-remote TEST_DATA_DATABASE_URL="$$NEON_DATABASE_URL"
+# The database must have migration 0006 (users.is_test, trip_shares) first.
+test-data-remote:
+	@test -n "$(TEST_DATA_DATABASE_URL)" || (echo "usage: make test-data-remote TEST_DATA_DATABASE_URL=postgres://..." && exit 1)
+	psql "$(TEST_DATA_DATABASE_URL)" -v ON_ERROR_STOP=1 -f backend/db/seed/test_data.sql
+
+test-data-remote-remove:
+	@test -n "$(TEST_DATA_DATABASE_URL)" || (echo "usage: make test-data-remote-remove TEST_DATA_DATABASE_URL=postgres://..." && exit 1)
+	psql "$(TEST_DATA_DATABASE_URL)" -v ON_ERROR_STOP=1 -f backend/db/seed/remove_test_data.sql

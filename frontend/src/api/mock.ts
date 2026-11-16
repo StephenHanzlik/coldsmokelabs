@@ -1,8 +1,9 @@
 import type { Api } from './client'
-import type { Debrief, Observation, Plan, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
+import type { Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
-import { sampleCommunityTrips } from './sampleCommunity'
+import { fromCommunityRow } from './community'
+import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
@@ -319,11 +320,82 @@ function tripOr404(id: string) {
   return getDb().trips.find((t) => t.id === id)
 }
 
-let community: ReturnType<typeof sampleCommunityTrips> | null = null
+let community: ReturnType<typeof testCommunityRows> | null = null
+
+// Mock accounts: one profile, signed in from the start so the sample trips
+// open straight away. Sign out, and any email and password signs back in.
+// The avatar is kept as a data URL.
+const AUTH_KEY = 'companion.mock.auth.v1'
+interface MockAuth {
+  signedIn: boolean
+  profile: Profile
+}
+const sampleProfile = (): Profile => ({
+  id: USER,
+  email: 'demo@companion.local',
+  username: 'demo',
+  city: 'Crested Butte',
+  state: 'CO',
+  avatar_url: null,
+  created_at: '2026-01-04T17:00:00Z',
+})
+function loadAuth(): MockAuth {
+  try {
+    const raw = localStorage.getItem(AUTH_KEY)
+    if (raw) return JSON.parse(raw) as MockAuth
+  } catch {
+    // fall through
+  }
+  return { signedIn: true, profile: sampleProfile() }
+}
+function saveAuth(next: MockAuth): Profile {
+  try {
+    localStorage.setItem(AUTH_KEY, JSON.stringify(next))
+  } catch {
+    // Storage unavailable: lasts this page load.
+  }
+  auth = next
+  return next.profile
+}
+let auth: MockAuth | null = null
+const getAuth = () => (auth ??= loadAuth())
+
+const readAsDataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result))
+    r.onerror = () => reject(r.error)
+    r.readAsDataURL(blob)
+  })
 
 export const mockApi: Api = {
+  me: () => delay(getAuth().signedIn ? getAuth().profile : null),
+  login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
+  logout: () => {
+    saveAuth({ ...getAuth(), signedIn: false })
+    return delay(undefined)
+  },
+  updateProfile: (input) =>
+    delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, username: input.username.trim().toLowerCase(), city: input.city.trim() || null, state: input.state || null } })),
+  changeEmail: (input) => delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, email: input.email.trim().toLowerCase() } })),
+  changePassword: () => delay(undefined),
+  uploadAvatar: async (image) => {
+    const url = await readAsDataUrl(image)
+    return delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, avatar_url: url } }))
+  },
+  deleteAvatar: () => delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, avatar_url: null } })),
+
   listTrips: () => delay([...getDb().trips].sort((a, b) => b.created_at.localeCompare(a.created_at))),
-  listCommunityTrips: () => delay((community ??= sampleCommunityTrips())),
+  listCommunityTrips: (author) =>
+    delay((community ??= testCommunityRows()).filter((r) => !author || r.author.username === author).map(fromCommunityRow)),
+  getPublicProfile: (username) => {
+    const me = getAuth().profile
+    if (username === me.username) {
+      const { email: _email, ...pub } = me
+      return delay({ ...pub, is_test: false, shared_trips: 0 })
+    }
+    return delay(testPublicProfile(username))
+  },
   createTrip: (input) => {
     const t: Trip = {
       id: uid(),
@@ -353,6 +425,9 @@ export const mockApi: Api = {
     return delay(t)
   },
   getPlan: () => notFound('plan') as Promise<Plan>,
+  // Mock mode keeps Plan drafts in the browser only.
+  getPlanDraft: () => delay(null),
+  putPlanDraft: () => delay(null),
   upsertPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
   signOffPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
 

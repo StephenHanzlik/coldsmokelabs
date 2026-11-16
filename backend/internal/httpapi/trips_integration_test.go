@@ -60,8 +60,8 @@ func TestCreateAndGetTrip(t *testing.T) {
 	ctx := context.Background()
 
 	user, err := q.CreateUser(ctx, db.CreateUserParams{
-		Email:       "skier@example.com",
-		DisplayName: "Test Skier",
+		Email:    "skier@example.com",
+		Username: "test_skier",
 	})
 	if err != nil {
 		t.Fatalf("create user: %v", err)

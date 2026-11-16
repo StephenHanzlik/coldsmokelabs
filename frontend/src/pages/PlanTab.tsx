@@ -115,14 +115,15 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [mapTool, setMapTool] = useState<MapTool>('off')
   const mapId = `${ids}-trip-map`
 
-  // Autosave shortly after each change.
-  const mounted = useRef(false)
+  // Autosave shortly after each change. Only a real change counts: the map
+  // reports its areas back as it loads, and saving then would stamp an
+  // untouched draft as newer than the server's copy (api/planStore.ts).
+  const lastSaved = useRef(JSON.stringify(draft.form))
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true
-      return
-    }
+    const json = JSON.stringify(form)
+    if (json === lastSaved.current) return
     const t = setTimeout(() => {
+      lastSaved.current = json
       const savedAt = new Date().toISOString()
       const ok = savePlanDraft(trip.id, { ...draft, form, savedAt })
       setSaveFailed(!ok)
