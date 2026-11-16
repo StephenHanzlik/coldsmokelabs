@@ -6,6 +6,7 @@ import { US_STATES, stateName } from '../api/states'
 import Avatar from '../components/Avatar'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
+import { profileHref } from '../api/community'
 import { sentence } from './AuthPage'
 
 const MIN_PASSWORD = 12
@@ -313,6 +314,7 @@ export default function ProfilePage() {
           <p className="account-meta">
             {where && <span>{where}</span>}
             <span>Member since {since}</span>
+            <a href={profileHref(user.username)}>See your public profile</a>
           </p>
         </div>
         <button

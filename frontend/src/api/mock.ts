@@ -2,7 +2,8 @@ import type { Api } from './client'
 import type { Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
-import { sampleCommunityTrips } from './sampleCommunity'
+import { fromCommunityRow } from './community'
+import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
@@ -319,7 +320,7 @@ function tripOr404(id: string) {
   return getDb().trips.find((t) => t.id === id)
 }
 
-let community: ReturnType<typeof sampleCommunityTrips> | null = null
+let community: ReturnType<typeof testCommunityRows> | null = null
 
 // Mock accounts: one profile, signed in from the start so the sample trips
 // open straight away. Sign out, and any email and password signs back in.
@@ -387,7 +388,16 @@ export const mockApi: Api = {
   deleteAvatar: () => delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, avatar_url: null } })),
 
   listTrips: () => delay([...getDb().trips].sort((a, b) => b.created_at.localeCompare(a.created_at))),
-  listCommunityTrips: () => delay((community ??= sampleCommunityTrips())),
+  listCommunityTrips: (author) =>
+    delay((community ??= testCommunityRows()).filter((r) => !author || r.author.username === author).map(fromCommunityRow)),
+  getPublicProfile: (username) => {
+    const me = getAuth().profile
+    if (username === me.username) {
+      const { email: _email, ...pub } = me
+      return delay({ ...pub, is_test: false, shared_trips: 0 })
+    }
+    return delay(testPublicProfile(username))
+  },
   createTrip: (input) => {
     const t: Trip = {
       id: uid(),

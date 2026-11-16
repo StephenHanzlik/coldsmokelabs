@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
 	"strings"
 	"unicode"
 
@@ -237,15 +236,7 @@ func (s *Server) getAvatar(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load image")
 		return
 	}
-	h := w.Header()
-	h.Set("Content-Type", a.ContentType)
-	h.Set("Content-Length", strconv.Itoa(len(a.Data)))
-	// Private: it's behind a session, so shared caches mustn't keep it. The
-	// URL carries a version, so a day's caching never shows a stale image.
-	h.Set("Cache-Control", "private, max-age=86400")
-	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(a.Data)
+	writeAvatar(w, a)
 }
 
 func (s *Server) deleteAvatar(w http.ResponseWriter, r *http.Request) {

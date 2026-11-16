@@ -1,5 +1,6 @@
-import type { CommunityTrip, Profile, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
+import type { CommunityTrip, CommunityTripRow, Profile, PublicProfile, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
 import { mockApi } from './mock'
+import { fromCommunityRow } from './community'
 
 // In dev the API runs on localhost:8080. In a production build the Worker
 // serves both the app and /api, so calls go to the same origin.
@@ -80,9 +81,17 @@ const httpApi = {
   deleteAvatar: () => request<Profile>('/api/me/avatar', { method: 'DELETE' }),
 
   listTrips: () => request<Trip[]>('/api/trips'),
-  // Sharing isn't built, so there's no endpoint yet and nobody has shared a
-  // trip. The mock API returns sample shared trips.
-  listCommunityTrips: (): Promise<CommunityTrip[]> => Promise.resolve([]),
+  // Shared, debriefed trips, everyone's or one author's.
+  listCommunityTrips: (author?: string): Promise<CommunityTrip[]> =>
+    request<CommunityTripRow[]>(`/api/community/trips${author ? `?author=${encodeURIComponent(author)}` : ''}`).then((rows) =>
+      rows.map(fromCommunityRow),
+    ),
+  // null when no one has that username.
+  getPublicProfile: (username: string) =>
+    request<PublicProfile>(`/api/users/${encodeURIComponent(username)}`).catch((e) => {
+      if (e instanceof ApiError && e.status === 404) return null
+      throw e
+    }),
   createTrip: (input: { title: string; state: string; start_date?: string; end_date?: string }) =>
     request<Trip>('/api/trips', {
       method: 'POST',

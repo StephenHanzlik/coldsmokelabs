@@ -29,7 +29,9 @@ CREATE TABLE users (
             'NM','NY','NC','ND','OH','OK','OR','PA','RI','SC',
             'SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'
         )),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Seeded test account (db/seed/test_data.sql); never set by the API.
+    is_test BOOLEAN NOT NULL DEFAULT false
 );
 
 -- A signed-in browser. The cookie holds a random token; only its SHA-256 is
@@ -155,3 +157,17 @@ CREATE INDEX idx_observations_trip ON observations(trip_id);
 CREATE INDEX idx_snow_tests_trip ON snow_profile_tests(trip_id);
 CREATE INDEX idx_sessions_user ON sessions(user_id);
 CREATE INDEX idx_sessions_expires ON sessions(expires_at);
+
+-- A trip shared to the Community tab: the summary the browser assembled from
+-- the plan when it was shared. Route, field record, and debrief are read live.
+CREATE TABLE trip_shares (
+    trip_id UUID PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
+    number INT GENERATED ALWAYS AS IDENTITY UNIQUE,
+    shared_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    zone TEXT NOT NULL DEFAULT '' CHECK (char_length(zone) <= 100),
+    danger TEXT NOT NULL DEFAULT '' CHECK (char_length(danger) <= 60),
+    party INT CHECK (party BETWEEN 1 AND 50),
+    problems JSONB NOT NULL DEFAULT '[]',
+    excerpt TEXT NOT NULL DEFAULT '' CHECK (char_length(excerpt) <= 2000)
+);
+CREATE INDEX idx_trip_shares_shared_at ON trip_shares(shared_at DESC);

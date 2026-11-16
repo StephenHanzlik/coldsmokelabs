@@ -7,7 +7,7 @@ export type View = 'home' | 'trips' | 'weather' | 'signin' | 'signup' | 'profile
 // The signed-in user's avatar and name, opening their profile; or a sign-in
 // link. Nothing while the session is still being checked, so it doesn't
 // flash "Sign in" at someone who is.
-function Account({ view, onNavigate }: { view: View; onNavigate: (v: View) => void }) {
+function Account({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: View) => void }) {
   const { state } = useAuth()
   if (state.status === 'loading') return null
   if (state.status === 'signed-out') {
@@ -31,7 +31,8 @@ function Account({ view, onNavigate }: { view: View; onNavigate: (v: View) => vo
   )
 }
 
-export default function TopBar({ view, onNavigate }: { view: View; onNavigate: (v: View) => void }) {
+// view is the current page; a public profile (user) highlights nothing.
+export default function TopBar({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: View) => void }) {
   return (
     <header className="topbar">
       <button className="wordmark" onClick={() => onNavigate('home')} aria-label="Companion home">

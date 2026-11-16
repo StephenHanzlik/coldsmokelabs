@@ -6,6 +6,7 @@ import type { Profile } from './api/types'
 import AuthPage, { AuthMode } from './pages/AuthPage'
 import Landing from './pages/Landing'
 import ProfilePage from './pages/ProfilePage'
+import PublicProfilePage from './pages/PublicProfilePage'
 import TripsPage from './pages/TripsPage'
 import WeatherPoc from './pages/WeatherPoc'
 import TopBar, { View } from './components/TopBar'
@@ -15,7 +16,7 @@ const SHOW_MOCK_BANNER = USING_MOCK_API && !new URLSearchParams(window.location.
 
 // Pages that need an account. Signed out, they show the sign-in form in
 // their place and open once you're in.
-const needsAccount = (r: Route) => r.view === 'trips' || r.view === 'profile'
+const needsAccount = (r: Route) => r.view === 'trips' || r.view === 'profile' || r.view === 'user'
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
@@ -122,6 +123,8 @@ export default function App() {
     )
   } else if (route.view === 'profile') {
     page = <ProfilePage />
+  } else if (route.view === 'user') {
+    page = <PublicProfilePage key={route.username} username={route.username} />
   } else {
     page = (
       <div className="page">

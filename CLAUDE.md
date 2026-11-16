@@ -203,14 +203,31 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   layers on). The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
-- **Community trips have no backend yet.** The Trips page has Your trips and
-  Community tabs (`#/trips`, `#/trips/community`), each one sortable,
-  filterable table whose rows open into a trip report. Sharing isn't built,
-  so `api.listCommunityTrips()` resolves to an empty list against the real
-  API; mock mode returns sample shared trips (`frontend/src/api/sampleCommunity.ts`).
-  Only debriefed trips are shown as shared (`isSharedReport` in
-  `frontend/src/api/tripReport.ts`): plans and trips still in Ride stay
-  private. The sample data still includes a plan and a Ride trip, filtered out.
+- **Community reads from the database; sharing has no UI yet.** The Trips
+  page has Your trips and Community tabs (`#/trips`, `#/trips/community`),
+  each one sortable, filterable table whose rows open into a trip report.
+  `GET /api/community/trips` (`internal/httpapi/community.go`) lists trips
+  with a `trip_shares` row that are debriefed (plans and trips still in Ride
+  stay private even with one), with their routes and raw field record, and
+  the browser builds the field record (`frontend/src/api/community.ts`). A
+  share row holds the summary the browser assembled from the Plan draft
+  (zone, danger, party, problems, and lesson), since the server can't read
+  the plan. Nothing in the app creates share rows yet; the test data does.
+  "Shared by" links to the author's public profile (`#/u/<username>`,
+  `GET /api/users/{username}`, `PublicProfilePage.tsx`), which never includes
+  an email. Both need a session.
+- **Test data: one source for mock mode and every database.** Four test
+  accounts (`test_kowalski`, `test_whitfield`, `test_okafor`, and
+  `test_lindqvist`) and their trips live in `frontend/src/api/testData.ts`
+  (built from `sampleCommunity.ts`). Mock mode serves them directly, and
+  `npm run seed:sql` writes the same rows to `backend/db/seed/test_data.sql`;
+  a Vitest test fails if the committed file is stale. Accounts are
+  `users.is_test` (badged "Test account"), `@example.com`, and passwordless,
+  and every ID starts `7e57`. The seed replaces earlier test data each run,
+  and `remove_test_data.sql` deletes it: `make test-data` and
+  `make test-data-remove` for local Docker, `make test-data-remote[-remove]
+  TEST_DATA_DATABASE_URL=...` for staging or production (after migration
+  0006). Their monograms all read "T", from the prefix.
   Your own trips' reports are assembled in the browser
   (`frontend/src/api/tripReport.ts`) from the routes, field record, debrief,
   and the browser-stored Plan draft, so they inherit the Plan caveat above.

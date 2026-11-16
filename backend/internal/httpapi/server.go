@@ -85,6 +85,10 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/avatar", s.deleteAvatar)
 		})
 
+		r.Get("/api/community/trips", s.listCommunityTrips)
+		r.Get("/api/users/{username}", s.getPublicProfile)
+		r.Get("/api/users/{username}/avatar", s.getUserAvatar)
+
 		r.Route("/api/trips", func(r chi.Router) {
 			r.Post("/", s.createTrip)
 			r.Get("/", s.listTrips)

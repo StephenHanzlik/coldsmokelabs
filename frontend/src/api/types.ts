@@ -188,34 +188,61 @@ export interface WeatherSummary {
   forecast: ForecastPeriod[]
 }
 
-// A trip another tourer has shared, as the Community tab shows it. Sharing
-// isn't built yet; in mock mode these come from api/sampleCommunity.ts.
+// A trip another tourer has shared, as the Community tab shows it.
 export interface CommunityProblem {
   type: string
   cells: string[]
 }
 
-export interface CommunityTrip {
+// Who shared a trip, as anyone signed in sees them: never an email.
+export interface CommunityAuthor {
+  id: string
+  username: string
+  avatar_url: string | null
+  // A seeded test account (backend/db/seed/test_data.sql).
+  is_test: boolean
+}
+
+// GET /api/community/trips: one shared, debriefed trip with its routes and
+// raw field record.
+export interface CommunityTripRow {
   id: string
   code: string
-  author: string
+  author: CommunityAuthor
   title: string
-  state: string
-  zone: string
-  start_date: string
-  end_date: string
-  shared_at: string
-  // The phase the trip was in when it was shared.
+  state: string | null
   status: TripStatus
-  party: number
+  start_date: string | null
+  end_date: string | null
+  shared_at: string
+  zone: string
   danger: string
+  party: number | null
   problems: CommunityProblem[]
-  records: { obs: number; tests: number; flags: number }
-  // Debriefed trips share a lesson learned; plans share their objective.
   excerpt: string
   planned_route: RouteGeoJSON | null
   recorded_route: RouteGeoJSON | null
+  observations: Observation[]
+  snow_tests: SnowProfileTest[]
+}
+
+// A community trip ready for the table and its report: the row with its
+// field record built and counted.
+export interface CommunityTrip extends Omit<CommunityTripRow, 'observations' | 'snow_tests'> {
+  records: { obs: number; tests: number; flags: number }
   // The observations, snow tests, snow profiles, and field notes the author
   // shared, coded as on their trip (OBS-01, PIT-01, ...).
   field_record: FieldEntry[]
+}
+
+// GET /api/users/{username}: a profile as other people see it.
+export interface PublicProfile {
+  id: string
+  username: string
+  city: string | null
+  state: string | null
+  avatar_url: string | null
+  created_at: string
+  is_test: boolean
+  shared_trips: number
 }

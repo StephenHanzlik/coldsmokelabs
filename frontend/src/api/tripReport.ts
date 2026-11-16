@@ -77,10 +77,10 @@ export function communityReport(t: CommunityTrip): TripReport {
     problems: t.problems,
     planned: t.planned_route,
     recorded: t.recorded_route,
-    side: { label: 'Forecast', value: t.danger },
+    side: t.danger ? { label: 'Forecast', value: t.danger } : null,
     party: t.party,
     records: t.records,
     record: t.field_record,
-    note: { label: 'Lesson learned', text: t.excerpt },
+    note: t.excerpt ? { label: 'Lesson learned', text: t.excerpt } : null,
   }
 }

@@ -86,6 +86,23 @@ up, move them to your account:
 make dev-claim-demo-trips EMAIL=you@example.com
 ```
 
+### Test data
+
+Four test accounts (`test_kowalski`, `test_whitfield`, `test_okafor`, and
+`test_lindqvist`) with six shared trips fill the Community tab and public
+profiles. They're labelled as test accounts in the app, use `@example.com`
+addresses, and have no password.
+
+```bash
+make test-data            # add (or refresh) them in the local Docker database
+make test-data-remove     # take them out again
+make test-data-remote TEST_DATA_DATABASE_URL=postgres://...         # staging or production
+make test-data-remote-remove TEST_DATA_DATABASE_URL=postgres://...
+```
+
+The SQL is generated from `frontend/src/api/testData.ts`, the same data mock
+mode shows; run `npm run seed:sql` in `frontend/` after changing it.
+
 The backend reads two auth settings from the environment:
 
 | Variable          | Default                 | Meaning                                                                 |
