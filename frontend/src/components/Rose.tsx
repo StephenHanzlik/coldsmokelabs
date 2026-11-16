@@ -12,15 +12,15 @@ export const PROBLEM_COLORS = ['#d6f25c', '#5fb8e6', '#d9b37a', '#e59a9a']
 export const problemColor = (i: number) => PROBLEM_COLORS[i % PROBLEM_COLORS.length]
 
 // Ring tints from the center out: above, near, below treeline.
-export const BAND_TINTS = ['#ffffff', '#eceeee', '#d7dbdc']
-export const RADII = [0, 24, 48, 72]
+const BAND_TINTS = ['#ffffff', '#eceeee', '#d7dbdc']
+const RADII = [0, 24, 48, 72]
 
 function point(r: number, deg: number): [number, number] {
   const a = (deg * Math.PI) / 180
   return [r * Math.sin(a), -r * Math.cos(a)]
 }
 
-export function sector(r0: number, r1: number, a0: number, a1: number): string {
+function sector(r0: number, r1: number, a0: number, a1: number): string {
   const [x0, y0] = point(r1, a0)
   const [x1, y1] = point(r1, a1)
   if (r0 === 0) return `M0 0 L${x0} ${y0} A${r1} ${r1} 0 0 1 ${x1} ${y1} Z`

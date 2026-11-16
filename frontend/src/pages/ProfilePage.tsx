@@ -105,8 +105,7 @@ function PhotoAndDetails() {
               )}
             </div>
             <span className="help">
-              {user.avatar_url ? 'Cropped to a square.' : 'Without a photo, your avatar is a rose drawn from your account.'} Location data in the photo is
-              removed.
+              {user.avatar_url ? 'Cropped to a square.' : 'Without a photo, your avatar is your initial.'} Location data in the photo is removed.
             </span>
           </div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={pickPhoto} />

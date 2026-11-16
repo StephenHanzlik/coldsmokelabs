@@ -153,9 +153,9 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   memory, which assumes the single backend instance the Worker runs. The
   profile is a username, email, city/state, and an avatar stored in
   `user_avatars` (cropped, resized, and re-encoded server-side, which drops
-  EXIF and GPS). Without a photo, `frontend/src/components/Avatar.tsx` draws a
-  small aspect–elevation rose in the forecast roses' colors, picked from the
-  user ID. The seeded demo user
+  EXIF and GPS). Without a photo, `frontend/src/components/Avatar.tsx` shows
+  a monogram: the username's first letter on one of the forecast roses'
+  problem colors, picked from the user ID so it survives a rename. The seeded demo user
   (`00000000-0000-0000-0000-000000000001`) has no password and owns the
   pre-account trips; `make dev-claim-demo-trips EMAIL=...` (or
   `backend/db/claim_demo_trips.sql`) moves them to a real account. Not built
