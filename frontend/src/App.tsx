@@ -16,7 +16,7 @@ const SHOW_MOCK_BANNER = USING_MOCK_API && !new URLSearchParams(window.location.
 
 // Pages that need an account. Signed out, they show the sign-in form in
 // their place and open once you're in.
-const needsAccount = (r: Route) => r.view === 'trips' || r.view === 'profile' || r.view === 'user'
+const needsAccount = (r: Route) => r.view === 'trips' || r.view === 'profile' || r.view === 'user' || r.view === 'weather'
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
