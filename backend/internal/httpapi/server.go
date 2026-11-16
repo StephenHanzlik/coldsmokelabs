@@ -100,6 +100,7 @@ func (s *Server) routes() http.Handler {
 				r.Use(s.requireTripAccess)
 
 				r.Get("/", s.getTrip)
+				r.Delete("/", s.deleteTrip)
 				r.Patch("/status", s.updateTripStatus)
 
 				r.Get("/plan", s.getPlan)

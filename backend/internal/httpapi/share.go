@@ -102,11 +102,11 @@ func (req *putShareRequest) validate() error {
 	return nil
 }
 
-// Only the owner can share a trip or make it private; a member can see
-// whether it's shared.
+// Only the owner can share a trip, make it private, or delete it; a member
+// can see whether it's shared.
 func requireOwner(w http.ResponseWriter, r *http.Request) bool {
 	if currentTrip(r).OwnerID != currentUserID(r) {
-		writeError(w, http.StatusForbidden, "only the trip's owner can change who sees it")
+		writeError(w, http.StatusForbidden, "only the trip's owner can do that")
 		return false
 	}
 	return true

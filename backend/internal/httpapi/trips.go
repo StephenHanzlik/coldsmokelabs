@@ -122,3 +122,23 @@ func (s *Server) updateTripStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, trip)
 }
+
+// deleteTrip removes a trip and, through the schema's cascades, everything
+// recorded under it, its Community share included. There is no undo; the
+// frontend asks first. Only the owner can delete a trip: a member gets 403,
+// and anyone else the 404 requireTripAccess gives.
+func (s *Server) deleteTrip(w http.ResponseWriter, r *http.Request) {
+	if !requireOwner(w, r) {
+		return
+	}
+	n, err := s.q.DeleteTrip(r.Context(), currentTrip(r).ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete trip")
+		return
+	}
+	if n == 0 {
+		writeError(w, http.StatusNotFound, "trip not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

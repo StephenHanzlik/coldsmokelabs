@@ -8,8 +8,12 @@ package httpapi_test
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
 	"os"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
@@ -84,5 +88,78 @@ func TestCreateAndGetTrip(t *testing.T) {
 	}
 	if got.Title != "Test Trip" {
 		t.Errorf("expected title %q, got %q", "Test Trip", got.Title)
+	}
+}
+
+func TestDeleteTripRemovesItsRecord(t *testing.T) {
+	q, pool := setupSeededDB(t)
+	ctx := context.Background()
+	h := newRouter(q)
+	owner, _ := signUp(t, h, "delete@example.com", "deleter")
+	member, memberPr := signUp(t, h, "member@example.com", "member")
+	stranger, _ := signUp(t, h, "stranger@example.com", "stranger")
+
+	newTrip := func(title string) string {
+		t.Helper()
+		rec := owner.do(http.MethodPost, "/api/trips", `{"title":"`+title+`","state":"CO"}`)
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
+		}
+		var trip struct {
+			ID string `json:"id"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &trip)
+		return trip.ID
+	}
+	id := newTrip("Doomed Trip")
+	keep := newTrip("Other Trip")
+	base := "/api/trips/" + id
+	if _, err := pool.Exec(ctx, "INSERT INTO trip_members (trip_id, user_id) VALUES ($1, $2)", id, memberPr.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	if rec := owner.do(http.MethodPut, base+"/routes/planned", `{"file_name":"plan.gpx","geojson":`+sampleRoute+`}`); rec.Code != http.StatusOK {
+		t.Fatalf("PUT route: got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := owner.do(http.MethodPost, base+"/observations", `{"observation_type":"general","notes":"Wind loading"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("POST observation: got %d %s", rec.Code, rec.Body.String())
+	}
+	owner.do(http.MethodPatch, base+"/status", `{"status":"debriefed"}`)
+	if rec := owner.do(http.MethodPut, base+"/share", `{"excerpt":"Gone soon."}`); rec.Code != http.StatusOK {
+		t.Fatalf("PUT share: got %d %s", rec.Code, rec.Body.String())
+	}
+
+	// Only the owner can delete it; anyone else can't even find it.
+	if rec := member.do(http.MethodDelete, base, ""); rec.Code != http.StatusForbidden {
+		t.Errorf("member DELETE: got %d, want 403", rec.Code)
+	}
+	if rec := stranger.do(http.MethodDelete, base, ""); rec.Code != http.StatusNotFound {
+		t.Errorf("stranger DELETE: got %d, want 404", rec.Code)
+	}
+
+	if rec := owner.do(http.MethodDelete, base, ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("DELETE: got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := owner.do(http.MethodGet, base, ""); rec.Code != http.StatusNotFound {
+		t.Errorf("GET after delete: got %d, want 404", rec.Code)
+	}
+	tripID, _ := uuid.Parse(id)
+	for table, want := range map[string]int{"observations": 0, "trip_routes": 0, "trip_shares": 0, "trip_members": 0} {
+		var n int
+		_ = pool.QueryRow(ctx, "SELECT count(*) FROM "+table+" WHERE trip_id = $1", tripID).Scan(&n)
+		if n != want {
+			t.Errorf("%s after delete: %d rows, want %d", table, n, want)
+		}
+	}
+	if rec := owner.do(http.MethodGet, "/api/trips/"+keep, ""); rec.Code != http.StatusOK {
+		t.Errorf("other trip went too: %d", rec.Code)
+	}
+
+	// Deleting it again, or a trip that was never there, is a 404.
+	if rec := owner.do(http.MethodDelete, base, ""); rec.Code != http.StatusNotFound {
+		t.Errorf("second DELETE: got %d, want 404", rec.Code)
+	}
+	if rec := owner.do(http.MethodDelete, "/api/trips/not-a-uuid", ""); rec.Code != http.StatusNotFound {
+		t.Errorf("DELETE bad id: got %d, want 404", rec.Code)
 	}
 }

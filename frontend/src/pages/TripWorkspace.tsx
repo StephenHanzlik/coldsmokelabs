@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useRef, useState } from 'react'
 import { syncPlanDraft } from '../api/planStore'
 import type { Trip, TripStatus } from '../api/types'
 import { stateName } from '../api/states'
@@ -35,6 +35,7 @@ export default function TripWorkspace({
   tab,
   onTab,
   onStatusChange,
+  onDelete,
   onBack,
 }: {
   trip: Trip
@@ -42,9 +43,11 @@ export default function TripWorkspace({
   tab: Phase
   onTab: (tab: Phase) => void
   onStatusChange: (status: TripStatus) => Promise<void>
+  onDelete: () => Promise<void>
   onBack: () => void
 }) {
   const current = phaseOf(trip.status)
+  const [confirming, setConfirming] = useState(false)
   // The tabs read the Plan draft as they open, so it's synced with the
   // server first: a moment on first open, instant after that.
   const [synced, setSynced] = useState<string | null>(null)
@@ -70,6 +73,14 @@ export default function TripWorkspace({
           <span>{stateName(trip.state) ?? 'No state'}</span>
           <span aria-hidden="true">·</span>
           <span>{formatDateRange(trip.start_date, trip.end_date)}</span>
+          <span aria-hidden="true">·</span>
+          <button
+            className="trip-delete-link"
+            aria-expanded={confirming}
+            onClick={() => setConfirming(true)}
+          >
+            Delete trip
+          </button>
         </p>
       </div>
       <div className="segmented" role="tablist" aria-label="Phase">
@@ -86,6 +97,7 @@ export default function TripWorkspace({
           </button>
         ))}
       </div>
+      {confirming && <DeleteTripConfirm key={trip.id} title={trip.title} onDelete={onDelete} onCancel={() => setConfirming(false)} />}
     </header>
   )
 
@@ -105,5 +117,49 @@ export default function TripWorkspace({
       {tab === 'ride' && <RideTab key={`ride-${trip.id}`} {...props} />}
       {tab === 'debrief' && <DebriefTab key={`debrief-${trip.id}`} {...props} />}
     </>
+  )
+}
+
+// Asked in the page rather than a browser dialog. Keep trip takes focus, so a
+// stray Enter keeps the trip, and Escape backs out.
+function DeleteTripConfirm({ title, onDelete, onCancel }: { title: string; onDelete: () => Promise<void>; onCancel: () => void }) {
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const keepRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => keepRef.current?.focus(), [])
+
+  async function handleDelete() {
+    setDeleting(true)
+    setError(null)
+    try {
+      await onDelete()
+    } catch (err) {
+      setError(`Couldn’t delete the trip: ${String(err)}`)
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <div
+      className="trip-delete"
+      role="alertdialog"
+      aria-label="Delete this trip"
+      onKeyDown={(e) => e.key === 'Escape' && !deleting && onCancel()}
+    >
+      <p>
+        <strong>Delete “{title}”?</strong> Its plan, field record, routes, and debrief go with it, and it comes off
+        Community if it’s shared. This can’t be undone.
+      </p>
+      {error && <p className="trip-delete-error">{error}</p>}
+      <div className="btn-row">
+        <button ref={keepRef} className="btn btn-quiet btn-sm" onClick={onCancel} disabled={deleting}>
+          Keep trip
+        </button>
+        <button className="btn btn-danger btn-sm" onClick={handleDelete} disabled={deleting}>
+          {deleting ? 'Deleting…' : 'Delete trip'}
+        </button>
+      </div>
+    </div>
   )
 }

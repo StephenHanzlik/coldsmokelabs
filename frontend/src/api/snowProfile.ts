@@ -407,6 +407,15 @@ export function loadProfileDraft(tripId: string): ProfileDraft {
   }
 }
 
+// For a deleted trip, whose unfinished profile would otherwise sit in storage.
+export function clearProfileDraft(tripId: string) {
+  try {
+    localStorage.removeItem(draftKey(tripId))
+  } catch {
+    // Storage unavailable: nothing was kept.
+  }
+}
+
 export function saveProfileDraft(tripId: string, draft: ProfileDraft) {
   try {
     if (isDraftEmpty(draft)) localStorage.removeItem(draftKey(tripId))

@@ -1,5 +1,7 @@
 import { FormEvent, useEffect, useId, useMemo, useState } from 'react'
 import { api } from '../api/client'
+import { clearPlanDraft } from '../api/planStore'
+import { clearProfileDraft } from '../api/snowProfile'
 import type { Trip, TripStatus } from '../api/types'
 import { US_STATES } from '../api/states'
 import { phaseOf, sheetNumbers } from '../api/records'
@@ -176,6 +178,16 @@ export default function TripsPage({
     setTrips((ts) => ts.map((t) => (t.id === tripId ? updated : t)))
   }
 
+  async function deleteTrip(tripId: string) {
+    await api.deleteTrip(tripId)
+    // The Plan draft and any unfinished snow profile live in this browser,
+    // not the database, so they go here.
+    clearPlanDraft(tripId)
+    clearProfileDraft(tripId)
+    setTrips((ts) => ts.filter((t) => t.id !== tripId))
+    onNavigate({ kind: 'home' }, { replace: true })
+  }
+
   const open = (id: string) => {
     const t = trips.find((x) => x.id === id)
     onNavigate({ kind: 'trip', id, tab: t ? phaseOf(t.status) : undefined })
@@ -217,6 +229,7 @@ export default function TripsPage({
             tab={route.tab ?? phaseOf(selected.status)}
             onTab={(tab) => onNavigate({ kind: 'trip', id: selected.id, tab })}
             onStatusChange={(s) => changeStatus(selected.id, s)}
+            onDelete={() => deleteTrip(selected.id)}
             onBack={home}
           />
         )}
