@@ -4187,6 +4187,71 @@ button.link-pick:hover {
   margin-bottom: 2px;
 }
 
+/* Debrief's example: a screenshot of a trip map, its key, and one decision. */
+.lp-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lp-map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.lp-map-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.lp-map-key i {
+  display: inline-block;
+  flex: none;
+}
+
+.lp-key-plan,
+.lp-key-track {
+  width: 22px;
+}
+
+.lp-key-plan {
+  border-top: 3px dashed var(--field);
+}
+
+.lp-key-track {
+  border-top: 3.5px solid var(--ink);
+}
+
+.lp-key-area {
+  width: 14px;
+  height: 11px;
+  background: rgba(200, 16, 46, 0.35);
+  border: 1px dashed rgba(200, 16, 46, 0.6);
+}
+
+.lp-key-pin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.lp-map .lp-lesson strong {
+  color: var(--ink);
+}
+
+.lp-map figcaption {
+  padding: 0 20px 12px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
 .lp-close {
   margin-top: 120px;
   background: var(--ink);
