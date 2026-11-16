@@ -1721,6 +1721,53 @@ legend {
   padding: 14px 20px;
 }
 
+/* Share to Community (Debrief) */
+.share-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.segmented button:disabled:not([aria-checked='true']) {
+  color: var(--ink-3);
+}
+
+.segmented button:disabled:not([aria-checked='true']):hover {
+  background: none;
+}
+
+.share-scope {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0 0;
+  max-width: 70ch;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.share-scope div {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: 12px;
+}
+
+.share-scope dt {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.share-scope dd {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .share-scope div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
 /* Section cards (Plan) */
 .section {
   transition: border-color 150ms var(--ease), box-shadow 200ms var(--ease);

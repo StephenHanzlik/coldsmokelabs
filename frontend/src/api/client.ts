@@ -1,4 +1,4 @@
-import type { CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
+import type { CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, WeatherSummary } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -141,6 +141,13 @@ const httpApi = {
     request<Debrief>(`/api/trips/${tripId}/debrief`, { method: 'PUT', body: JSON.stringify(input) }),
   submitDebrief: (tripId: string) =>
     request<Debrief>(`/api/trips/${tripId}/debrief/submit`, { method: 'POST' }),
+
+  // The trip's Community share; null while it's private.
+  getShare: (tripId: string) => request<TripShare | null>(`/api/trips/${tripId}/share`),
+  // Shares a debriefed trip, or refreshes the summary of one already shared.
+  shareTrip: (tripId: string, summary: ShareSummary) =>
+    request<TripShare>(`/api/trips/${tripId}/share`, json('PUT', summary)),
+  unshareTrip: (tripId: string) => request<void>(`/api/trips/${tripId}/share`, { method: 'DELETE' }),
 
   getWeather: (lat: number, lon: number) =>
     request<WeatherSummary>(`/api/weather?lat=${lat}&lon=${lon}`),

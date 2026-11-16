@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { api } from '../api/client'
-import type { Debrief, DecisionReflection, Observation, SnowProfileTest } from '../api/types'
+import type { Debrief, DecisionReflection, Observation, SnowProfileTest, TripShare } from '../api/types'
+import { shareSummary } from '../api/share'
 import { buildFieldRecord, formatTime } from '../api/records'
 import { stateName } from '../api/states'
 import { formatDate } from '../api/format'
@@ -45,6 +46,11 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   const [saving, setSaving] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The trip's Community share, null while private. Only a debriefed trip
+  // can be shared; it can be made private again at any time.
+  const [share, setShare] = useState<TripShare | null>(null)
+  const [shareBusy, setShareBusy] = useState<'sharing' | 'unsharing' | null>(null)
+  const [shareError, setShareError] = useState<string | null>(null)
   // The trip map's routes: the GPS track over the plan. The track also fills
   // the overview card's Recorded row.
   const routes = useTripRoutes(trip.id)
@@ -71,8 +77,9 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       }),
       api.listObservations(trip.id),
       api.listSnowTests(trip.id),
+      api.getShare(trip.id).catch(() => null),
     ])
-      .then(([d, o, t]) => {
+      .then(([d, o, t, sh]) => {
         if (!alive) return
         setDebrief(d)
         setSummary(d?.summary ?? '')
@@ -80,6 +87,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
         setReflections(readReflections(d?.decision_reflections))
         setObservations(o ?? [])
         setTests(t ?? [])
+        setShare(sh)
       })
       .catch((e) => alive && setLoadError(String(e)))
       .finally(() => alive && setLoading(false))
@@ -122,6 +130,11 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       })
       setDebrief(saved)
       setDirty(false)
+      // A shared trip's summary follows the debrief, so Community shows the
+      // lesson as it now reads. If that fails, the old summary stays up.
+      if (share) {
+        await api.shareTrip(trip.id, shareSummary(trip.id, saved.lessons_learned)).then(setShare, () => undefined)
+      }
       return saved
     } catch (e) {
       setError(`Couldn’t save the debrief: ${String(e)}`)
@@ -148,6 +161,34 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       setSubmitting(false)
     }
   }
+
+  async function setShared(on: boolean) {
+    if (on === !!share) return
+    setShareBusy(on ? 'sharing' : 'unsharing')
+    setShareError(null)
+    try {
+      if (on) {
+        // Share the debrief as it reads now, not as last saved.
+        let lessonsNow = debrief?.lessons_learned
+        if (dirty) {
+          const saved = await save()
+          if (!saved) return
+          lessonsNow = saved.lessons_learned
+        }
+        setShare(await api.shareTrip(trip.id, shareSummary(trip.id, lessonsNow)))
+      } else {
+        await api.unshareTrip(trip.id)
+        setShare(null)
+      }
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e)
+      setShareError(on ? `Couldn’t share the trip: ${why}` : `Couldn’t make the trip private: ${why}`)
+    } finally {
+      setShareBusy(null)
+    }
+  }
+
+  const canShare = trip.status === 'debriefed'
 
   const filledReflections = reflections.filter((r) => r.decision.trim())
   const linked = new Set(reflections.flatMap((r) => r.entry_ids))
@@ -176,6 +217,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
             value: debrief?.submitted_at ? formatDate(debrief.submitted_at.slice(0, 10)) : 'Not yet',
             empty: !debrief?.submitted_at,
           },
+          { label: 'Community', value: share ? `Shared · ${share.code}` : 'Private', empty: !share },
         ]}
       />
       {filledReflections.length > 0 && (
@@ -329,6 +371,67 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
             <Field label="What would you do differently?" htmlFor={`${ids}-les`}>
               <textarea id={`${ids}-les`} className="input" rows={4} value={lessons} onChange={(e) => edit(setLessons)(e.target.value)} />
             </Field>
+          </div>
+        </Card>
+
+        <Card title="Share to Community" aside={<span className="count">{share ? share.code : 'Private'}</span>}>
+          <div className="card-body">
+            <p className="help help-lead">
+              Share the finished trip on the Community tab, so other tourers can learn from how the day went. You can make it private
+              again at any time.
+            </p>
+            <div className="share-row">
+              <div className="segmented segmented-sm" role="radiogroup" aria-label="Who can see this trip" aria-describedby={`${ids}-share`}>
+                <button type="button" role="radio" aria-checked={!share} disabled={!!shareBusy} onClick={() => setShared(false)}>
+                  Private
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!!share}
+                  disabled={!!shareBusy || (!share && !canShare)}
+                  onClick={() => setShared(true)}
+                >
+                  Shared
+                </button>
+              </div>
+              <span id={`${ids}-share`} className={`saved${shareError ? ' saved-error' : share && !shareBusy ? ' saved-ok' : ''}`} aria-live="polite">
+                {shareError ? (
+                  shareError
+                ) : shareBusy === 'sharing' ? (
+                  'Sharing…'
+                ) : shareBusy === 'unsharing' ? (
+                  'Making it private…'
+                ) : share && !canShare ? (
+                  'Shared, but hidden from Community until the trip is debriefed again.'
+                ) : share ? (
+                  <>
+                    <Icon name="check" size={14} />
+                    <span>
+                      Shared on {formatDate(share.shared_at.slice(0, 10))}, under your username.{' '}
+                      <a href="#/trips/community">See it on Community</a>
+                    </span>
+                  </>
+                ) : canShare ? (
+                  'Only you can see this trip.'
+                ) : (
+                  'Submit the debrief first, then you can share the trip.'
+                )}
+              </span>
+            </div>
+            <dl className="share-scope">
+              <div>
+                <dt>Shared</dt>
+                <dd>
+                  The trip’s name, state, and dates; the planned route and GPS track; the field record, with where each entry was
+                  made; the plan’s avalanche problems and party size; and your lesson learned.
+                </dd>
+              </div>
+              <div>
+                <dt>Stays private</dt>
+                <dd>Your group’s names and contacts, the rest of the plan, the summary, and your decision points.</dd>
+              </div>
+            </dl>
           </div>
         </Card>
 
