@@ -66,8 +66,6 @@ const httpApi = {
       if (e instanceof ApiError && e.status === 401) return null
       throw e
     }),
-  signup: (input: { email: string; username: string; password: string }) =>
-    request<Profile>('/api/auth/signup', json('POST', input)),
   login: (input: { email: string; password: string }) =>
     request<Profile>('/api/auth/login', { ...json('POST', input), quiet401: true }),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),

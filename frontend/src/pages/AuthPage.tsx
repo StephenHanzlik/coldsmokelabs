@@ -4,36 +4,20 @@ import { useAuth } from '../api/auth'
 import { Field } from '../components/Form'
 import Icon from '../components/Icon'
 
-export type AuthMode = 'signin' | 'signup'
-
-const MIN_PASSWORD = 12
-
-// Sign in or create an account. Shown at #/signin and #/signup, and in place
-// of any page that needs an account, in which case that page opens once
-// you're in (onDone does nothing then: the page renders by itself).
-export default function AuthPage({
-  mode,
-  onMode,
-  onDone,
-  reason,
-}: {
-  mode: AuthMode
-  onMode: (m: AuthMode) => void
-  onDone: () => void
-  reason?: string
-}) {
+// Sign in. Shown at #/signin, and in place of any page that needs an
+// account, in which case that page opens once you're in (onDone does nothing
+// then: the page renders by itself). There's no sign-up: accounts come from
+// the seed (backend/db/seed/test_data.sql).
+export default function AuthPage({ onDone, reason }: { onDone: () => void; reason?: string }) {
   const id = useId()
   const { setUser } = useAuth()
   const [email, setEmail] = useState('')
-  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const signup = mode === 'signup'
-  const shortPassword = signup && password.length > 0 && password.length < MIN_PASSWORD
-  const ready = email.trim() !== '' && password !== '' && (!signup || (username.trim() !== '' && !shortPassword)) && !busy
+  const ready = email.trim() !== '' && password !== '' && !busy
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -41,10 +25,7 @@ export default function AuthPage({
     setBusy(true)
     setError(null)
     try {
-      const user = signup
-        ? await api.signup({ email: email.trim(), username: username.trim(), password })
-        : await api.login({ email: email.trim(), password })
-      setUser(user)
+      setUser(await api.login({ email: email.trim(), password }))
       onDone()
     } catch (err) {
       setError(sentence(err instanceof Error ? err.message : String(err)))
@@ -52,18 +33,13 @@ export default function AuthPage({
     }
   }
 
-  function switchMode(m: AuthMode) {
-    setError(null)
-    onMode(m)
-  }
-
   return (
     <div className="auth-page">
       <section className="card auth-card" aria-labelledby={`${id}-title`}>
         <div className="auth-head">
           <Icon name="mark" size={22} />
-          <h1 id={`${id}-title`}>{signup ? 'Create your account' : 'Sign in'}</h1>
-          <p className="help">{reason ?? (signup ? 'Your trips are private to your account.' : 'Welcome back. Sign in to open your trips.')}</p>
+          <h1 id={`${id}-title`}>Sign in</h1>
+          <p className="help">{reason ?? 'Welcome back. Sign in to open your trips.'}</p>
         </div>
         <form className="card-body" onSubmit={submit} noValidate>
           <Field label="Email" htmlFor={`${id}-email`}>
@@ -71,7 +47,7 @@ export default function AuthPage({
               id={`${id}-email`}
               className="input"
               type="email"
-              autoComplete={signup ? 'email' : 'username'}
+              autoComplete="username"
               inputMode="email"
               autoCapitalize="none"
               spellCheck={false}
@@ -80,31 +56,14 @@ export default function AuthPage({
               autoFocus
             />
           </Field>
-          {signup && (
-            <Field label="Username" help="— 3 to 30 letters, numbers, hyphens, or underscores" htmlFor={`${id}-username`}>
-              <input
-                id={`${id}-username`}
-                className="input"
-                autoComplete="nickname"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={30}
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-              />
-            </Field>
-          )}
-          <Field label="Password" help={signup ? `— at least ${MIN_PASSWORD} characters` : undefined} htmlFor={`${id}-password`}>
+          <Field label="Password" htmlFor={`${id}-password`}>
             <div className="password-row">
               <input
                 id={`${id}-password`}
                 className="input"
                 type={showPassword ? 'text' : 'password'}
-                autoComplete={signup ? 'new-password' : 'current-password'}
-                minLength={signup ? MIN_PASSWORD : undefined}
+                autoComplete="current-password"
                 maxLength={256}
-                aria-invalid={shortPassword}
-                aria-describedby={shortPassword ? `${id}-pw-short` : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -112,11 +71,6 @@ export default function AuthPage({
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
-            {shortPassword && (
-              <p className="field-note" id={`${id}-pw-short`}>
-                {MIN_PASSWORD - password.length} more character{MIN_PASSWORD - password.length === 1 ? '' : 's'}. A few unrelated words make a strong one.
-              </p>
-            )}
           </Field>
           {error && (
             <p className="callout callout-error" role="alert">
@@ -124,15 +78,10 @@ export default function AuthPage({
             </p>
           )}
           <button type="submit" className="btn btn-accent btn-block" disabled={!ready}>
-            {busy ? (signup ? 'Creating account…' : 'Signing in…') : signup ? 'Create account' : 'Sign in'}
+            {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-        <p className="auth-switch">
-          {signup ? 'Already have an account?' : 'New to Companion?'}{' '}
-          <button type="button" className="link-btn" onClick={() => switchMode(signup ? 'signin' : 'signup')}>
-            {signup ? 'Sign in' : 'Create an account'}
-          </button>
-        </p>
+        <p className="auth-switch">Companion is invite-only for now.</p>
       </section>
     </div>
   )

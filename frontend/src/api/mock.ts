@@ -370,8 +370,6 @@ const readAsDataUrl = (blob: Blob) =>
 
 export const mockApi: Api = {
   me: () => delay(getAuth().signedIn ? getAuth().profile : null),
-  signup: (input) =>
-    delay(saveAuth({ signedIn: true, profile: { ...sampleProfile(), email: input.email.trim().toLowerCase(), username: input.username.trim().toLowerCase(), city: null, state: null } })),
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
   logout: () => {
     saveAuth({ ...getAuth(), signedIn: false })

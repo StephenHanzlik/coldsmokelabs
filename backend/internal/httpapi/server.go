@@ -21,6 +21,9 @@ type Options struct {
 	// cookie: the local Vite dev servers. Empty in production, where the app
 	// and API share one origin.
 	AllowedOrigins []string
+	// AllowSignup opens POST /api/auth/signup. Off by default: accounts are
+	// the seeded ones (db/seed/test_data.sql), and new ones are added there.
+	AllowSignup bool
 }
 
 type Server struct {
@@ -67,7 +70,7 @@ func (s *Server) routes() http.Handler {
 	r.Get("/api/weather", s.getWeather)
 
 	r.Route("/api/auth", func(r chi.Router) {
-		r.Post("/signup", s.signup)
+		r.Post("/signup", s.signupIfOpen)
 		r.Post("/login", s.login)
 		r.Post("/logout", s.logout)
 	})

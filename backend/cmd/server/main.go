@@ -19,8 +19,8 @@ import (
 
 func main() {
 	cfg := config.Load()
-	log.Printf("startup: port=%q database_url_len=%d weather_user_agent_len=%d cookie_secure=%v allowed_origins=%q",
-		cfg.Port, len(cfg.DatabaseURL), len(cfg.WeatherUserAgent), cfg.CookieSecure, cfg.AllowedOrigins)
+	log.Printf("startup: port=%q database_url_len=%d weather_user_agent_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v",
+		cfg.Port, len(cfg.DatabaseURL), len(cfg.WeatherUserAgent), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -41,6 +41,7 @@ func main() {
 	router := httpapi.NewRouter(queries, weatherClient, terrain.NewHTTPSource(), httpapi.Options{
 		CookieSecure:   cfg.CookieSecure,
 		AllowedOrigins: cfg.AllowedOrigins,
+		AllowSignup:    cfg.SignupEnabled,
 	})
 
 	// Timeouts so slow or stalled clients can't hold connections open

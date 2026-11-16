@@ -74,13 +74,15 @@ Run `dev-db` once, then `dev-backend` and `dev-frontend` in separate terminals.
 ### Accounts
 
 Trips are private to the account that made them, so the first thing the app
-asks for is an account: create one at `#/signup` (email, username, and a
-password of 12 or more characters). Locally that's a throwaway account in your
-dev database. Mock mode (`:5174`) starts signed in, with no backend.
+asks is that you sign in. There's no sign-up: accounts come from the test
+data below, so run `make test-data` and sign in as `gnarls_von_powderborne`
+(ask for the password; it isn't in the repo). Mock mode (`:5174`) starts
+signed in, with no backend. To open sign-ups, start the backend with
+`SIGNUP_ENABLED=true`.
 
 Trips made before accounts existed belong to the seeded demo user
-(`00000000-0000-0000-0000-000000000001`), which has no password. After signing
-up, move them to your account:
+(`00000000-0000-0000-0000-000000000001`), which has no password. To move them
+to an account:
 
 ```bash
 make dev-claim-demo-trips EMAIL=you@example.com
@@ -111,6 +113,7 @@ The backend reads two auth settings from the environment:
 | ----------------- | ----------------------- | ----------------------------------------------------------------------- |
 | `COOKIE_SECURE`   | `true`                  | HTTPS-only session cookie. Local dev (`make up`, `make dev-backend`) sets `false`. |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | Origins that may call the API with the cookie, comma-separated. `none` in production, where the app and API share one origin. |
+| `SIGNUP_ENABLED`  | `false`                 | `true` opens sign-up (`POST /api/auth/signup`). Off, accounts come only from the seed. |
 
 ## Data model
 

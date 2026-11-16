@@ -17,6 +17,9 @@ type Config struct {
 	// API from one origin and sets "none"; the default covers the local Vite
 	// dev server.
 	AllowedOrigins []string
+	// SignupEnabled (SIGNUP_ENABLED=true) opens sign-up. Off by default:
+	// accounts come from the seed.
+	SignupEnabled bool
 }
 
 func Load() Config {
@@ -28,6 +31,7 @@ func Load() Config {
 		WeatherUserAgent: getEnv("WEATHER_USER_AGENT", "companion-poc (local dev, no contact set)"),
 		CookieSecure:     getEnv("COOKIE_SECURE", "true") != "false",
 		AllowedOrigins:   splitList(getEnv("ALLOWED_ORIGINS", "http://localhost:5173")),
+		SignupEnabled:    getEnv("SIGNUP_ENABLED", "false") == "true",
 	}
 }
 

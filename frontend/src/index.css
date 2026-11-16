@@ -1115,12 +1115,6 @@ legend {
   min-height: 36px;
 }
 
-.field-note {
-  margin: 6px 0 0;
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
 .account-page {
   max-width: 720px;
   margin: 0 auto;

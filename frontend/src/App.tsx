@@ -3,7 +3,7 @@ import { SIGNED_OUT_EVENT, USING_MOCK_API, api } from './api/client'
 import { Auth, AuthContext, AuthState } from './api/auth'
 import { Route, navigate, parseRoute } from './api/route'
 import type { Profile } from './api/types'
-import AuthPage, { AuthMode } from './pages/AuthPage'
+import AuthPage from './pages/AuthPage'
 import Landing from './pages/Landing'
 import ProfilePage from './pages/ProfilePage'
 import PublicProfilePage from './pages/PublicProfilePage'
@@ -21,8 +21,6 @@ const needsAccount = (r: Route) => r.view === 'trips' || r.view === 'profile' ||
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
   const [authState, setAuthState] = useState<AuthState>({ status: 'loading' })
-  // Which form the sign-in gate shows in place of a page.
-  const [gateMode, setGateMode] = useState<AuthMode>('signin')
   const [sessionEnded, setSessionEnded] = useState(false)
 
   useEffect(() => {
@@ -75,7 +73,6 @@ export default function App() {
       await api.logout()
     } finally {
       setAuthState({ status: 'signed-out' })
-      setGateMode('signin')
       navigate({ view: 'home' })
     }
   }, [])
@@ -93,22 +90,13 @@ export default function App() {
           Loading…
         </p>
       ) : (
-        <AuthPage
-          mode={gateMode}
-          onMode={setGateMode}
-          onDone={() => {}}
-          reason={sessionEnded ? 'Your session ended. Sign in again to pick up where you were.' : undefined}
-        />
+        <AuthPage onDone={() => {}} reason={sessionEnded ? 'Your session ended. Sign in again to pick up where you were.' : undefined} />
       )
-  } else if (route.view === 'signin' || route.view === 'signup') {
+  } else if (route.view === 'signin') {
     page = signedIn ? (
       <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
     ) : (
-      <AuthPage
-        mode={route.view}
-        onMode={(m) => navigate({ view: m }, { replace: true })}
-        onDone={() => navigate({ view: 'trips', sub: { kind: 'home' } }, { replace: true })}
-      />
+      <AuthPage onDone={() => navigate({ view: 'trips', sub: { kind: 'home' } }, { replace: true })} />
     )
   } else if (route.view === 'home') {
     page = <Landing onStartTrip={() => navigate({ view: 'trips', sub: { kind: 'new' } })} />

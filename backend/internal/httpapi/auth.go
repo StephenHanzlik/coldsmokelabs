@@ -107,6 +107,16 @@ func writeDuplicate(w http.ResponseWriter, constraint string) bool {
 	return true
 }
 
+// signupIfOpen refuses every sign-up unless the server was started with
+// sign-ups open.
+func (s *Server) signupIfOpen(w http.ResponseWriter, r *http.Request) {
+	if !s.opts.AllowSignup {
+		writeError(w, http.StatusForbidden, "sign-ups are closed")
+		return
+	}
+	s.signup(w, r)
+}
+
 type signupRequest struct {
 	Email    string `json:"email"`
 	Username string `json:"username"`

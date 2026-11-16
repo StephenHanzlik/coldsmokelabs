@@ -72,7 +72,7 @@ dev-test:
 	cd backend && go test ./...
 
 # Trips made before accounts existed belong to the passwordless demo user.
-# After signing up locally, this moves them (and their entries) to you:
+# This moves them (and their entries) to the account with that email:
 #   make dev-claim-demo-trips EMAIL=you@example.com
 DEMO_USER_ID := 00000000-0000-0000-0000-000000000001
 dev-claim-demo-trips:

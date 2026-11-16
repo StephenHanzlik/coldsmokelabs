@@ -25,8 +25,9 @@ describe('monogram', () => {
 })
 describe('account routes', () => {
   it('round-trips', () => {
-    for (const view of ['signin', 'signup', 'profile'] as const) {
+    for (const view of ['signin', 'profile'] as const) {
       expect(parseRoute(formatRoute({ view }))).toEqual({ view })
     }
+    expect(parseRoute('#/signup')).toEqual({ view: 'signin' })
   })
 })

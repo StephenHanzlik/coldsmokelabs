@@ -149,7 +149,11 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   `requireTripAccess` (owner or `trip_members`, else 404). `owner_id` and
   `created_by` always come from the session; request bodies can't set them.
   Cross-site writes are refused by Go's `http.CrossOriginProtection`, so a GET
-  handler must never change anything. Sign-in and sign-up are rate-limited in
+  handler must never change anything. **Sign-up is closed**: accounts come
+  from the seed (`backend/db/seed/test_data.sql`), `POST /api/auth/signup`
+  answers 403 unless the backend runs with `SIGNUP_ENABLED=true` (the Go
+  tests open it for themselves), and the app has no sign-up form or
+  `#/signup` page (an old link lands on sign-in). Sign-in and sign-up are rate-limited in
   memory, which assumes the single backend instance the Worker runs. The
   profile is a username, email, city/state, and an avatar stored in
   `user_avatars` (cropped, resized, and re-encoded server-side, which drops
