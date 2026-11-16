@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react'
-import { USING_MOCK_API } from './api/client'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { SIGNED_OUT_EVENT, USING_MOCK_API, api } from './api/client'
+import { Auth, AuthContext, AuthState } from './api/auth'
 import { Route, navigate, parseRoute } from './api/route'
+import type { Profile } from './api/types'
+import AuthPage from './pages/AuthPage'
 import Landing from './pages/Landing'
+import ProfilePage from './pages/ProfilePage'
+import PublicProfilePage from './pages/PublicProfilePage'
 import TripsPage from './pages/TripsPage'
 import WeatherPoc from './pages/WeatherPoc'
 import TopBar, { View } from './components/TopBar'
@@ -9,8 +14,35 @@ import TopBar, { View } from './components/TopBar'
 // `?capture` hides the mock banner, for product screenshots taken in mock mode.
 const SHOW_MOCK_BANNER = USING_MOCK_API && !new URLSearchParams(window.location.search).has('capture')
 
+// Pages that need an account. Signed out, they show the sign-in form in
+// their place and open once you're in.
+const needsAccount = (r: Route) => r.view === 'trips' || r.view === 'profile' || r.view === 'user'
+
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
+  const [authState, setAuthState] = useState<AuthState>({ status: 'loading' })
+  const [sessionEnded, setSessionEnded] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    api
+      .me()
+      .then((user) => live && setAuthState(user ? { status: 'signed-in', user } : { status: 'signed-out' }))
+      // The API is unreachable: treat as signed out, so the sign-in form
+      // shows its own error on the next attempt rather than a blank page.
+      .catch(() => live && setAuthState({ status: 'signed-out' }))
+    // Any request answered 401: the session expired or was ended elsewhere.
+    const onSignedOut = () =>
+      setAuthState((prev) => {
+        if (prev.status === 'signed-in') setSessionEnded(true)
+        return { status: 'signed-out' }
+      })
+    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut)
+    return () => {
+      live = false
+      window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut)
+    }
+  }, [])
 
   useEffect(() => {
     const onChange = () => {
@@ -32,29 +64,80 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
 
+  const setUser = useCallback((user: Profile) => {
+    setSessionEnded(false)
+    setAuthState({ status: 'signed-in', user })
+  }, [])
+  const signOut = useCallback(async () => {
+    try {
+      await api.logout()
+    } finally {
+      setAuthState({ status: 'signed-out' })
+      navigate({ view: 'home' })
+    }
+  }, [])
+  const auth = useMemo<Auth>(() => ({ state: authState, setUser, signOut }), [authState, setUser, signOut])
+
   const go = (v: View) => navigate(v === 'trips' ? { view: 'trips', sub: { kind: 'home' } } : { view: v })
+  const signedIn = authState.status === 'signed-in'
+  const gated = needsAccount(route) && !signedIn
+
+  let page
+  if (gated) {
+    page =
+      authState.status === 'loading' ? (
+        <p className="auth-loading" role="status">
+          Loading…
+        </p>
+      ) : (
+        <AuthPage onDone={() => {}} reason={sessionEnded ? 'Your session ended. Sign in again to pick up where you were.' : undefined} />
+      )
+  } else if (route.view === 'signin') {
+    page = signedIn ? (
+      <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
+    ) : (
+      <AuthPage onDone={() => navigate({ view: 'trips', sub: { kind: 'home' } }, { replace: true })} />
+    )
+  } else if (route.view === 'home') {
+    page = <Landing onStartTrip={() => navigate({ view: 'trips', sub: { kind: 'new' } })} />
+  } else if (route.view === 'trips') {
+    // Keyed by user, so a different account never sees the last one's list.
+    page = (
+      <TripsPage
+        key={signedIn ? authState.user.id : 'none'}
+        route={route.sub}
+        onNavigate={(sub, opts) => navigate({ view: 'trips', sub }, opts)}
+      />
+    )
+  } else if (route.view === 'profile') {
+    page = <ProfilePage />
+  } else if (route.view === 'user') {
+    page = <PublicProfilePage key={route.username} username={route.username} />
+  } else {
+    page = (
+      <div className="page">
+        <h1 className="page-title">Weather</h1>
+        <WeatherPoc />
+      </div>
+    )
+  }
 
   return (
-    <div className={`app app-${route.view}`}>
-      <TopBar view={route.view} onNavigate={go} />
-      {SHOW_MOCK_BANNER && (
-        <p className="mock-banner" role="status">
-          Mock data: sample trips stored in this browser, not the API.
-        </p>
-      )}
-
-      {route.view === 'home' && <Landing onStartTrip={() => navigate({ view: 'trips', sub: { kind: 'new' } })} />}
-
-      {route.view === 'trips' && (
-        <TripsPage route={route.sub} onNavigate={(sub, opts) => navigate({ view: 'trips', sub }, opts)} />
-      )}
-
-      {route.view === 'weather' && (
-        <div className="page">
-          <h1 className="page-title">Weather</h1>
-          <WeatherPoc />
-        </div>
-      )}
-    </div>
+    <AuthContext.Provider value={auth}>
+      <div className={`app app-${route.view}`}>
+        <TopBar view={route.view} onNavigate={go} />
+        {SHOW_MOCK_BANNER && (
+          <p className="mock-banner" role="status">
+            Mock data: sample trips stored in this browser, not the API.
+          </p>
+        )}
+        {page}
+      </div>
+    </AuthContext.Provider>
   )
+}
+
+function Redirect({ to }: { to: Route }) {
+  useEffect(() => navigate(to, { replace: true }), [to])
+  return null
 }

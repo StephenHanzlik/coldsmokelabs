@@ -139,14 +139,42 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 
 ## Where things stand / deliberately deferred
 
-- No auth. A fixed-UUID demo user
-  (`00000000-0000-0000-0000-000000000001`, seeded by
-  `backend/db/seed/seed.sql`) stands in for a real user everywhere
-  `owner_id`/`created_by` is needed.
-- **The Plan form is ahead of the backend.** Plan drafts are still saved in
-  the browser (`frontend/src/api/planStore.ts`), not through
-  `PUT /api/trips/{id}/plan`, because the form's shape hasn't been mapped onto
-  the `plans` table yet. The exception is the route maps: the planned route
+- **Accounts and sessions** (`backend/internal/auth/`,
+  `internal/httpapi/{auth,session,profile,access}.go`). Passwords are hashed
+  with Argon2id (PHC strings in `users.password_hash`, never encrypted or
+  reversible). Sessions are server-side: a random token in an HttpOnly,
+  SameSite=Lax cookie (`__Host-companion_session` when Secure), with only its
+  SHA-256 in `sessions`. Every `/api/trips` and `/api/me` route sits behind
+  `requireUser`, and every `/api/trips/{tripID}/...` route behind
+  `requireTripAccess` (owner or `trip_members`, else 404). `owner_id` and
+  `created_by` always come from the session; request bodies can't set them.
+  Cross-site writes are refused by Go's `http.CrossOriginProtection`, so a GET
+  handler must never change anything. **Sign-up is closed**: accounts come
+  from the seed (`backend/db/seed/test_data.sql`), `POST /api/auth/signup`
+  answers 403 unless the backend runs with `SIGNUP_ENABLED=true` (the Go
+  tests open it for themselves), and the app has no sign-up form or
+  `#/signup` page (an old link lands on sign-in). Sign-in and sign-up are rate-limited in
+  memory, which assumes the single backend instance the Worker runs. The
+  profile is a username, email, city/state, and an avatar stored in
+  `user_avatars` (cropped, resized, and re-encoded server-side, which drops
+  EXIF and GPS). Without a photo, `frontend/src/components/Avatar.tsx` shows
+  a monogram: the username's first letter on one of the forecast roses'
+  problem colors, picked from the user ID so it survives a rename. The seeded demo user
+  (`00000000-0000-0000-0000-000000000001`) has no password and owns the
+  pre-account trips; `make dev-claim-demo-trips EMAIL=...` (or
+  `backend/db/claim_demo_trips.sql`) moves them to a real account. Not built
+  yet: email verification and password reset by email.
+- **The Plan form is saved whole, not field by field.** The form's shape
+  hasn't been mapped onto the `plans` table's own columns, so the whole draft
+  is stored as one JSON document in `plans.draft` (migration 0007) through
+  `GET/PUT /api/trips/{id}/plan/draft`. The browser keeps a copy in
+  localStorage (`frontend/src/api/planStore.ts`) so the Plan tab reads and
+  writes it instantly, and syncs it: pulled when a trip opens
+  (`TripWorkspace` waits for it), pushed shortly after each save, whichever
+  was saved later winning (the server on a tie; the server also ignores an
+  older push). PlanTab autosaves only on a real change, since the map
+  reports its areas back as it loads. Mock mode keeps drafts in the browser
+  only. The exception is the route maps: the planned route
   under Plan 3.0's "Route, with check-in stops" and the recorded track under
   Debrief's summary. Both use `RouteMapField` (with `useTripRoutes`, which
   Ride uses too) and are saved through
@@ -186,14 +214,49 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   layers on). The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
-- **Community trips have no backend yet.** The Trips page has Your trips and
-  Community tabs (`#/trips`, `#/trips/community`), each one sortable,
-  filterable table whose rows open into a trip report. Sharing isn't built,
-  so `api.listCommunityTrips()` resolves to an empty list against the real
-  API; mock mode returns sample shared trips (`frontend/src/api/sampleCommunity.ts`).
-  Only debriefed trips are shown as shared (`isSharedReport` in
-  `frontend/src/api/tripReport.ts`): plans and trips still in Ride stay
-  private. The sample data still includes a plan and a Ride trip, filtered out.
+- **Community reads from the database; owners share from Debrief.** The
+  Trips page has Your trips and Community tabs (`#/trips`,
+  `#/trips/community`), each one sortable, filterable table whose rows open
+  into a trip report. `GET /api/community/trips`
+  (`internal/httpapi/community.go`) lists trips with a `trip_shares` row that
+  are debriefed (plans and trips still in Ride stay private even with one),
+  with their routes and raw field record, and the browser builds the field
+  record (`frontend/src/api/community.ts`). Debrief ends with a "Share to
+  Community" card: a Private / Shared switch. The switch is part of the
+  form: it saves nothing itself, and Debrief's "Save trip" button saves the
+  debrief and then applies it through `PUT`/`DELETE /api/trips/{id}/share`
+  (`internal/httpapi/share.go`). Only
+  the owner can change it (a member gets 403), sharing needs the trip
+  debriefed (409 otherwise), and making it private deletes the row, so a
+  later re-share gets a new C-number. A share row holds the summary the
+  browser assembles (`frontend/src/api/share.ts`): the plan's described
+  problems, party size (never names), and the lesson learned. Zone and
+  forecast danger aren't on the Plan form, so a real share leaves them blank
+  and the Community table shows a dash. Saving the debrief while shared
+  refreshes the summary, keeping its code and share date. "Shared by" links
+  to the author's public profile (`#/u/<username>`,
+  `GET /api/users/{username}`, `PublicProfilePage.tsx`), which never includes
+  an email. Both need a session. Mock mode keeps your shares in its stored
+  database and lists them with the test accounts'.
+- **Test data: one source for mock mode and every database.** Four test
+  accounts (`test_kowalski`, `test_whitfield`, `test_okafor`, and
+  `test_lindqvist`) and their trips live in `frontend/src/api/testData.ts`
+  (built from `sampleCommunity.ts`). Mock mode serves them directly, and
+  `npm run seed:sql` writes the same rows to `backend/db/seed/test_data.sql`;
+  a Vitest test fails if the committed file is stale. Accounts are
+  `users.is_test` (badged "Test account"), `@example.com`, and passwordless,
+  and every ID starts `7e57`. The seed replaces earlier test data each run,
+  and `remove_test_data.sql` deletes it: `make test-data` and
+  `make test-data-remove` for local Docker, `make test-data-remote[-remove]
+  TEST_DATA_DATABASE_URL=...` for staging or production (after migration
+  0006). Their monograms all read "T", from the prefix. A personal test
+  account, `gnarls_von_powderborne` (`frontend/src/api/personalTestData.ts`),
+  rides in the same seed with one trip in each phase, full plans, and every
+  kind of entry, every pin on a vertex of its line (a test checks). It's the
+  one test account with a password, committed only as its Argon2id hash.
+  Re-seeding replaces the test accounts, which signs them out. Map areas
+  must keep to six decimal places: Terra Draw silently drops anything more
+  precise.
   Your own trips' reports are assembled in the browser
   (`frontend/src/api/tripReport.ts`) from the routes, field record, debrief,
   and the browser-stored Plan draft, so they inherit the Plan caveat above.
@@ -240,6 +303,21 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   browser-stored areas. Terra Draw can't dash a polygon outline, so the hook
   sets the dashes on Terra Draw's own outline layer (`areas-polygon-outline`).
   A Terra Draw upgrade that renames that layer turns the edges solid.
+- **Plan can draw the planned route by hand** instead of adding a file (only
+  Plan; the map lab has the same Line tool). `RoutePrompt` offers "Draw it on
+  the map"; `useDrawLine` (`frontend/src/map/useDrawLine.ts`) draws and
+  reshapes it, and `useTripRoutes.saveDrawn` saves it to `trip_routes` like
+  an import, with terrain elevations filled in. The line keeps its points as
+  drawn in `properties.drawn_points` (`frontend/src/api/drawnRoute.ts`), since
+  the saved line is densified to 20 m; that property is what makes a route
+  reshapeable, and imported files never carry it. Terra Draw never draws the
+  finished line, only its points while reshaping: `useRouteLayers` does, so
+  it looks exactly like an imported plan. Two Terra Draw gotchas: feature ids
+  must be UUIDs (anything else is dropped without an error), and midpoints
+  only drag with `midpoints: { draggable: true }` (plain `true` inserts on a
+  click, and a drag pans the map). A trip map with nothing on it opens on
+  `DEFAULT_CENTER` at `DEFAULT_ZOOM` 13 (`frontend/src/map/PickMap.tsx`); the
+  trip's state and region are meant to choose the spot later.
 - **One route prompt, one rule.** `RoutePrompt` (the boxed invite above the
   map) asks for the routes a phase expects that the trip lacks: Plan expects
   the planned route; Ride (inside the Where field, above its map) and Debrief

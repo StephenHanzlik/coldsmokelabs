@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { LineString } from 'geojson'
+import {
+  TerraDraw,
+  TerraDrawLineStringMode,
+  TerraDrawModeUndoRedo,
+  TerraDrawRenderMode,
+  TerraDrawSelectMode,
+  TerraDrawUndoRedoKeyboardShortcuts,
+} from 'terra-draw'
+import type { GeoJSONStoreFeatures } from 'terra-draw'
+import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
+import type { DrawMode } from './useDrawAreas'
+
+// A route line drawn by hand, with Terra Draw (a proof of concept in the map
+// lab). Draw adds a point with each click and finishes on a double-click, a
+// click on the last point, or Enter; Edit drags a point, drags the dot
+// between two points (adding one there), or right-clicks a point to remove
+// it. There's one line: drawing another replaces it once it's finished.
+//
+// The finished line isn't drawn by Terra Draw at all, only its points while
+// editing: the caller draws it as a route (useRouteLayers), so it looks
+// exactly like an imported plan. The caller owns the line, a 2D [lon, lat]
+// list: the hook reports it on every change (for the map, cheap) and again
+// when a line is finished or an edit ends (for elevations and storage, which
+// shouldn't run on every pointer move).
+
+export type LinePoint = [number, number]
+
+const INK = '#1c1f22'
+
+const LINE_STYLES = {
+  // Only a line still being drawn shows; a finished one is the caller's to draw.
+  lineStringColor: INK,
+  lineStringWidth: 2.5,
+  lineStringOpacity: (f: GeoJSONStoreFeatures) => (f.properties.currentlyDrawing ? 0.85 : 0),
+  coordinatePointColor: '#ffffff',
+  coordinatePointOutlineColor: INK,
+  coordinatePointWidth: 3,
+  coordinatePointOutlineWidth: 1.5,
+  closingPointColor: '#ffffff',
+  closingPointOutlineColor: INK,
+  closingPointWidth: 4,
+  closingPointOutlineWidth: 2,
+} as const
+
+const SELECT_STYLES = {
+  selectedLineStringColor: INK,
+  selectedLineStringWidth: 3.5,
+  selectedLineStringOpacity: 0,
+  selectionPointColor: '#ffffff',
+  selectionPointOutlineColor: INK,
+  selectionPointWidth: 4,
+  selectionPointOutlineWidth: 1.5,
+  midPointColor: INK,
+  midPointOutlineColor: '#ffffff',
+  midPointOpacity: 0.7,
+  midPointWidth: 2.5,
+  midPointOutlineWidth: 1,
+} as const
+
+// Terra Draw only takes UUIDs as ids, so each line gets a fresh one.
+const toFeature = (line: LinePoint[]): GeoJSONStoreFeatures => ({
+  id: crypto.randomUUID(),
+  type: 'Feature',
+  geometry: { type: 'LineString', coordinates: line },
+  properties: { mode: 'linestring' },
+})
+
+const lineFeatures = (draw: TerraDraw) =>
+  draw.getSnapshot().filter((f) => f.geometry.type === 'LineString' && f.properties.mode === 'linestring')
+
+const coordsOf = (f: GeoJSONStoreFeatures) =>
+  (f.geometry as LineString).coordinates.map(([lon, lat]) => [lon, lat] as LinePoint)
+
+const same = (a: LinePoint[] | null, b: LinePoint[] | null) => JSON.stringify(a) === JSON.stringify(b)
+
+/**
+ * Draws and edits `line` on the map. `onChange` gets the line as it moves,
+ * `onCommit` once a line is finished or an edit ends, `onFinish` after a new
+ * line is finished (the map lab switches to Edit). Pass a null map to draw
+ * nothing.
+ */
+export function useDrawLine(
+  map: MapLibreMap | null,
+  mode: DrawMode,
+  line: LinePoint[] | null,
+  onChange: (line: LinePoint[] | null) => void,
+  onCommit: (line: LinePoint[] | null) => void,
+  onFinish?: () => void,
+) {
+  const drawRef = useRef<TerraDraw | null>(null)
+  const [drawing, setDrawing] = useState(false)
+  const [canUndo, setCanUndo] = useState(false)
+  const latest = useRef({ line, mode, onChange, onCommit, onFinish })
+  latest.current = { line, mode, onChange, onCommit, onFinish }
+
+  useEffect(() => {
+    if (!map) return
+    const draw = new TerraDraw({
+      adapter: new TerraDrawMapLibreGLAdapter({ map, prefixId: 'line' }),
+      modes: [
+        new TerraDrawLineStringMode({
+          styles: LINE_STYLES,
+          keyEvents: { cancel: 'Escape', finish: 'Enter' },
+          // A click this close (px) to the last point finishes the line. Terra
+          // Draw's 40 px ended lines when a point was only placed nearby; this
+          // still catches a double-click or a click on the end dot.
+          pointerDistance: 6,
+        }),
+        new TerraDrawSelectMode({
+          flags: {
+            linestring: {
+              feature: { draggable: false, coordinates: { draggable: true, midpoints: { draggable: true }, deletable: true } },
+            },
+          },
+          styles: SELECT_STYLES,
+        }),
+        new TerraDrawRenderMode({ modeName: 'view', styles: {} }),
+      ],
+      // Undo takes back the last point while drawing (Cmd-Z or Ctrl-Z too).
+      undoRedo: { modeLevel: new TerraDrawModeUndoRedo(), keyboardShortcuts: new TerraDrawUndoRedoKeyboardShortcuts() },
+    })
+    draw.start()
+    const initial = latest.current.line
+    if (initial && initial.length >= 2) draw.addFeatures([toFeature(initial)])
+    draw.setMode(modeName(latest.current.mode))
+
+    /** The finished line: the one not being drawn (a new one replaces the old once it's done). */
+    const finished = () => {
+      const lines = lineFeatures(draw).filter((f) => !f.properties.currentlyDrawing)
+      return lines.length ? coordsOf(lines[lines.length - 1]) : null
+    }
+    const emit = () => {
+      const next = finished()
+      if (!same(next, latest.current.line)) latest.current.onChange(next)
+    }
+
+    draw.on('change', (_ids, type) => {
+      setDrawing(draw.getModeState() === 'drawing')
+      setCanUndo(draw.getModeState() === 'drawing' && draw.canUndo())
+      if (type !== 'styling') emit()
+    })
+    draw.on('finish', (id, context) => {
+      setDrawing(false)
+      setCanUndo(false)
+      if (context.action === 'draw') {
+        // The new line replaces the old.
+        const old = lineFeatures(draw).filter((f) => f.id !== id).map((f) => f.id!)
+        if (old.length) draw.removeFeatures(old)
+      }
+      const next = finished()
+      latest.current.onChange(next)
+      latest.current.onCommit(next)
+      if (context.action === 'draw') latest.current.onFinish?.()
+    })
+    drawRef.current = draw
+
+    return () => {
+      drawRef.current = null
+      try {
+        draw.stop()
+      } catch {
+        // The map may already be gone.
+      }
+    }
+  }, [map])
+
+  // The caller changed the line itself (cleared it, or loaded it).
+  useEffect(() => {
+    const draw = drawRef.current
+    if (!draw) return
+    const current = lineFeatures(draw).filter((f) => !f.properties.currentlyDrawing)
+    const have = current.length ? coordsOf(current[current.length - 1]) : null
+    if (same(have, line)) return
+    if (!line) {
+      if (current.length) draw.removeFeatures(current.map((f) => f.id!))
+    } else if (!have) {
+      draw.addFeatures([toFeature(line)])
+    }
+    // A shape that differs is mid-edit on the map; pushing it back would pull the point back a step.
+  }, [line, map])
+
+  useEffect(() => {
+    const draw = drawRef.current
+    if (!draw) return
+    draw.setMode(modeName(mode))
+    setDrawing(false)
+    setCanUndo(false)
+    // Edit shows the line's points straight away, as there's only one.
+    const id = lineFeatures(draw)[0]?.id
+    if (mode === 'edit' && id !== undefined) draw.selectFeature(id)
+  }, [mode, map])
+
+  return {
+    /** A line has points down but isn't finished yet. */
+    drawing,
+    /** There's a point to take back. */
+    canUndo,
+    undo: () => drawRef.current?.undo(),
+  }
+}
+
+const modeName = (m: DrawMode) => (m === 'draw' ? 'linestring' : m === 'edit' ? 'select' : 'view')

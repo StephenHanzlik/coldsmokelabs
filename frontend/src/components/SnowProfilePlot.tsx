@@ -51,6 +51,8 @@ const FOOT = 26
 // 18 hardness stops plus half a stop of air, so "ice" stops short of the axis.
 const STOPS = HARDNESS.length + 0.5
 const LABEL_GAP = 15
+// How close to the ground, in px, a pointer snaps onto it.
+const SNAP = 6
 
 type Drag = { kind: 'depth' | 'hardness'; index: number; axisMax: number }
 type Focus = { kind: 'depth' | 'hardness'; index: number }
@@ -138,10 +140,13 @@ export default function SnowProfilePlot({
   const [ghost, setGhost] = useState<{ bottom: number; hardness: Hardness } | null>(null)
 
   const bottom = profileBottom(layers)
-  // With a snow depth the plot ends at the ground, or at the layers if they
-  // wrongly run deeper. Without one, the editor leaves room for the next layer.
-  const resting =
-    snowDepth !== null ? Math.max(snowDepth, bottom) : edit ? Math.max(100, Math.ceil((bottom + 30) / 10) * 10) : bottom || 100
+  // The scale reads as height above the ground, so it needs a ground that
+  // stays put. With a snow depth the plot ends there (or at the layers if they
+  // wrongly run deeper). Without one it ends at the last layer, and the editor
+  // waits for a snow depth before it places layers: a scale that grew to make
+  // room would move the ground and relabel every height already drawn.
+  const awaitingDepth = !!edit && snowDepth === null
+  const resting = snowDepth !== null ? Math.max(snowDepth, bottom) : bottom || 100
   // The scale holds still while an edge is being dragged.
   const axisMax = drag ? drag.axisMax : resting
 
@@ -157,7 +162,10 @@ export default function SnowProfilePlot({
 
   const yOf = (depth: number) => py0 + (depth / axisMax) * plotH
   const xOf = (h: Hardness) => px1 - ((hardnessIndex(h) + 1) / STOPS) * plotW
-  const depthAt = (y: number) => Math.round(((y - py0) / plotH) * axisMax)
+  // A pointer within a few pixels of the ground means the ground: a click or a
+  // drag that lands a pixel short would otherwise leave the pit 1 cm deep.
+  const depthAt = (y: number) =>
+    snowDepth !== null && Math.abs(y - yOf(snowDepth)) <= SNAP ? snowDepth : Math.round(((y - py0) / plotH) * axisMax)
   const hardnessAtX = (x: number) => hardnessAt(((px1 - x) / plotW) * STOPS - 1)
 
   const pxPerCm = plotH / axisMax
@@ -422,8 +430,19 @@ export default function SnowProfilePlot({
 
           {edit && (
             <>
+              {awaitingDepth && layers.length === 0 && (
+                <>
+                  <text x={px0 + plotW / 2} y={py0 + plotH / 2 - 4} textAnchor="middle" className="sp-hint">
+                    Enter the snow depth
+                  </text>
+                  <text x={px0 + plotW / 2} y={py0 + plotH / 2 + 14} textAnchor="middle" className="sp-hint sp-hint-sub">
+                    to start placing layers
+                  </text>
+                </>
+              )}
+
               {/* Open ground under the last layer: click to place the next one */}
-              {roomBelow >= 3 && (
+              {roomBelow >= 3 && !awaitingDepth && (
                 <>
                   {roomBelow >= 36 && !ghost && !drag && (
                     <text x={px0 + plotW / 2} y={yOf(bottom) + roomBelow / 2 + 4} textAnchor="middle" className="sp-hint">

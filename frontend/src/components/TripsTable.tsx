@@ -14,6 +14,9 @@ import {
   useMedia,
   useOwnReport,
 } from '../api/tripLists'
+import { profileHref } from '../api/community'
+import type { CommunityAuthor } from '../api/types'
+import Avatar from './Avatar'
 import Icon from './Icon'
 import StatusMark from './StatusMark'
 import { ReportDetails, useNearViewport } from './TripReport'
@@ -191,7 +194,8 @@ export function YoursTable({
   )
 }
 
-export function CommunityTable({ f, open }: { f: CommunityList; open: OpenSet }) {
+// showAuthor is off on a public profile, where every row is the same person's.
+export function CommunityTable({ f, open, showAuthor = true }: { f: CommunityList; open: OpenSet; showAuthor?: boolean }) {
   const wide = !useMedia(TIGHT)
   return (
     <div className="table-wrap">
@@ -209,9 +213,11 @@ export function CommunityTable({ f, open }: { f: CommunityList; open: OpenSet })
                 <th scope="col" className="col-record">
                   Field record
                 </th>
-                <th scope="col" className="col-by">
-                  Shared by
-                </th>
+                {showAuthor && (
+                  <th scope="col" className="col-by">
+                    Shared by
+                  </th>
+                )}
               </>
             )}
             <th scope="col" className="col-chevron">
@@ -228,31 +234,34 @@ export function CommunityTable({ f, open }: { f: CommunityList; open: OpenSet })
                   <td className="cell-main">
                     <span className="row-title">{t.title}</span>
                     <span className="row-sub">
-                      {t.zone}, {stateName(t.state)}
+                      {[t.zone, stateName(t.state)].filter(Boolean).join(', ')}
                     </span>
-                    {!wide && (
+                    {!wide && (showAuthor || t.party) ? (
                       <span className="row-sub">
-                        {t.author}, party of {t.party}
+                        {showAuthor && <AuthorLink author={t.author} />}
+                        {t.party ? `${showAuthor ? ', p' : 'P'}arty of ${t.party}` : ''}
                       </span>
-                    )}
+                    ) : null}
                   </td>
                   <td className="cell-detail">{formatDateRange(t.start_date, t.end_date)}</td>
-                  <td className="cell-detail">{t.danger}</td>
+                  <td className="cell-detail">{t.danger || dash}</td>
                   <td className={`cell-quiet cell-line${t.problems.length ? '' : ' is-empty'}`}>{problemNames(t.problems) || dash}</td>
                   {wide && (
                     <>
                       <td className="cell-quiet">{recordText(t.records) || dash}</td>
-                      <td className="cell-quiet">
-                        {t.author}
-                        <span className="row-sub">party of {t.party}</span>
-                      </td>
+                      {showAuthor && (
+                        <td className="cell-quiet">
+                          <AuthorLink author={t.author} avatar />
+                          {t.party ? <span className="row-sub">party of {t.party}</span> : null}
+                        </td>
+                      )}
                     </>
                   )}
                   <Toggle id={t.id} title={t.title} isOpen={isOpen} onToggle={() => open.toggle(t.id)} />
                 </tr>
                 {isOpen && (
                   <tr className="row-report" id={`report-${t.id}`}>
-                    <td colSpan={wide ? 7 : 5}>
+                    <td colSpan={(wide ? 7 : 5) - (wide && !showAuthor ? 1 : 0)}>
                       <div className="row-report-body">
                         <Lazy>
                           <ReportDetails report={communityReport(t)} mapKey={t.id} />
@@ -267,6 +276,17 @@ export function CommunityTable({ f, open }: { f: CommunityList; open: OpenSet })
         </tbody>
       </table>
     </div>
+  )
+}
+
+// Who shared a trip, linking to their public profile. The click stays on
+// the link, so it doesn't also open the row's report.
+function AuthorLink({ author, avatar }: { author: CommunityAuthor; avatar?: boolean }) {
+  return (
+    <a className="author-link" href={profileHref(author.username)} onClick={(e) => e.stopPropagation()}>
+      {avatar && <Avatar user={author} size={20} />}
+      {author.username}
+    </a>
   )
 }
 

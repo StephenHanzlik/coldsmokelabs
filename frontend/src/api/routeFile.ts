@@ -331,3 +331,36 @@ export function routeProfile(geojson: RouteGeoJSON): ProfilePoint[] {
   }
   return points
 }
+
+// --- Writing GPX -----------------------------------------------------------------
+
+const xmlText = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/**
+ * A route as a GPX 1.1 file, for a phone or a watch: each line as a track
+ * (what watches load as a course), with its elevations where it has them,
+ * and its waypoints as waypoints.
+ */
+export function routeToGpx(geojson: RouteGeoJSON, name: string): string {
+  const out = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="Companion" xmlns="http://www.topografix.com/GPX/1/1">',
+    `  <metadata><name>${xmlText(name)}</name></metadata>`,
+  ]
+  const pt = (tag: string, [lon, lat, ele]: RoutePosition, indent: string, inner = '') =>
+    `${indent}<${tag} lat="${lat}" lon="${lon}">${ele !== undefined ? `<ele>${ele}</ele>` : ''}${inner}</${tag}>`
+  for (const f of geojson.features) {
+    if (f.geometry.type === 'Point') {
+      out.push(pt('wpt', f.geometry.coordinates, '  ', `<name>${xmlText((f as RouteWaypointFeature).properties.name)}</name>`))
+    }
+  }
+  for (const f of geojson.features) {
+    if (f.geometry.type !== 'LineString') continue
+    out.push('  <trk>', `    <name>${xmlText((f as RouteLineFeature).properties.name || name)}</name>`, '    <trkseg>')
+    for (const c of f.geometry.coordinates) out.push(pt('trkpt', c, '      '))
+    out.push('    </trkseg>', '  </trk>')
+  }
+  out.push('</gpx>', '')
+  return out.join('\n')
+}

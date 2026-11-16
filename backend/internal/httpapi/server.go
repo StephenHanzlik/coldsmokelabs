@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -11,55 +12,123 @@ import (
 	"companion/internal/weather"
 )
 
+// Options are the deployment-specific security settings.
+type Options struct {
+	// CookieSecure marks the session cookie Secure (HTTPS only). On
+	// everywhere but plain-http local dev.
+	CookieSecure bool
+	// AllowedOrigins may call the API from another origin with the session
+	// cookie: the local Vite dev servers. Empty in production, where the app
+	// and API share one origin.
+	AllowedOrigins []string
+	// AllowSignup opens POST /api/auth/signup. Off by default: accounts are
+	// the seeded ones (db/seed/test_data.sql), and new ones are added there.
+	AllowSignup bool
+}
+
 type Server struct {
 	q       *db.Queries
 	weather *weather.Client
 	// Elevation tiles for filling in routes saved without elevations; nil
 	// stores such routes without them.
 	terrain terrain.TileSource
+	opts    Options
+	limits  authLimits
 }
 
-func NewRouter(q *db.Queries, weatherClient *weather.Client, tiles terrain.TileSource) http.Handler {
-	return (&Server{q: q, weather: weatherClient, terrain: tiles}).routes()
+func NewRouter(q *db.Queries, weatherClient *weather.Client, tiles terrain.TileSource, opts Options) http.Handler {
+	return (&Server{q: q, weather: weatherClient, terrain: tiles, opts: opts}).routes()
 }
 
 // routes builds the handler for s; tests use it to swap in fakes.
 func (s *Server) routes() http.Handler {
+	if s.limits.signupByIP == nil {
+		s.limits = newAuthLimits()
+	}
+
+	// Cross-site request forgery: refuse state-changing requests that a
+	// browser marks as coming from another site (Sec-Fetch-Site, or Origin
+	// against Host where that's missing), except from the allowed dev
+	// origins. GET and HEAD pass, so they must never change anything. Paired
+	// with the SameSite=Lax cookie, this means another site can't act as a
+	// signed-in user.
+	csrf := http.NewCrossOriginProtection()
+	for _, o := range s.opts.AllowedOrigins {
+		if err := csrf.AddTrustedOrigin(o); err != nil {
+			log.Printf("ignoring allowed origin %q: %v", o, err)
+		}
+	}
+
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
-	r.Use(corsMiddleware)
+	r.Use(corsMiddleware(s.opts.AllowedOrigins))
+	r.Use(csrf.Handler)
+	r.Use(securityHeaders)
 
 	r.Get("/healthz", s.healthz)
 	r.Get("/api/weather", s.getWeather)
 
-	r.Route("/api/trips", func(r chi.Router) {
-		r.Post("/", s.createTrip)
-		r.Get("/", s.listTrips)
+	r.Route("/api/auth", func(r chi.Router) {
+		r.Post("/signup", s.signupIfOpen)
+		r.Post("/login", s.login)
+		r.Post("/logout", s.logout)
+	})
 
-		r.Route("/{tripID}", func(r chi.Router) {
-			r.Get("/", s.getTrip)
-			r.Delete("/", s.deleteTrip)
-			r.Patch("/status", s.updateTripStatus)
+	r.Group(func(r chi.Router) {
+		r.Use(s.requireUser)
 
-			r.Get("/plan", s.getPlan)
-			r.Put("/plan", s.upsertPlan)
-			r.Post("/plan/sign-off", s.signOffPlan)
+		r.Route("/api/me", func(r chi.Router) {
+			r.Get("/", s.getMe)
+			r.Put("/", s.updateMe)
+			r.Put("/email", s.changeEmail)
+			r.Put("/password", s.changePassword)
+			r.Get("/avatar", s.getAvatar)
+			r.Put("/avatar", s.putAvatar)
+			r.Delete("/avatar", s.deleteAvatar)
+		})
 
-			// {kind} is "planned" (Plan) or "recorded" (Debrief).
-			r.Get("/routes/{kind}", s.getRoute)
-			r.Put("/routes/{kind}", s.putRoute)
-			r.Delete("/routes/{kind}", s.deleteRoute)
+		r.Get("/api/community/trips", s.listCommunityTrips)
+		r.Get("/api/users/{username}", s.getPublicProfile)
+		r.Get("/api/users/{username}/avatar", s.getUserAvatar)
 
-			r.Get("/observations", s.listObservations)
-			r.Post("/observations", s.createObservation)
+		r.Route("/api/trips", func(r chi.Router) {
+			r.Post("/", s.createTrip)
+			r.Get("/", s.listTrips)
 
-			r.Get("/snow-tests", s.listSnowProfileTests)
-			r.Post("/snow-tests", s.createSnowProfileTest)
+			r.Route("/{tripID}", func(r chi.Router) {
+				r.Use(s.requireTripAccess)
 
-			r.Get("/debrief", s.getDebrief)
-			r.Put("/debrief", s.upsertDebrief)
-			r.Post("/debrief/submit", s.submitDebrief)
+				r.Get("/", s.getTrip)
+				r.Delete("/", s.deleteTrip)
+				r.Patch("/status", s.updateTripStatus)
+
+				r.Get("/plan", s.getPlan)
+				r.Put("/plan", s.upsertPlan)
+				r.Post("/plan/sign-off", s.signOffPlan)
+				r.Get("/plan/draft", s.getPlanDraft)
+				r.Put("/plan/draft", s.putPlanDraft)
+
+				// {kind} is "planned" (Plan) or "recorded" (Debrief).
+				r.Get("/routes/{kind}", s.getRoute)
+				r.Put("/routes/{kind}", s.putRoute)
+				r.Delete("/routes/{kind}", s.deleteRoute)
+
+				r.Get("/observations", s.listObservations)
+				r.Post("/observations", s.createObservation)
+
+				r.Get("/snow-tests", s.listSnowProfileTests)
+				r.Post("/snow-tests", s.createSnowProfileTest)
+
+				r.Get("/debrief", s.getDebrief)
+				r.Put("/debrief", s.upsertDebrief)
+				r.Post("/debrief/submit", s.submitDebrief)
+
+				// Shared to the Community tab, or null when private.
+				r.Get("/share", s.getShare)
+				r.Put("/share", s.putShare)
+				r.Delete("/share", s.deleteShare)
+			})
 		})
 	})
 

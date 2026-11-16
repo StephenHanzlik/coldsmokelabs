@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
+import { syncPlanDraft } from '../api/planStore'
 import type { Trip, TripStatus } from '../api/types'
 import { stateName } from '../api/states'
 import { formatDateRange } from '../api/format'
@@ -47,6 +48,16 @@ export default function TripWorkspace({
 }) {
   const current = phaseOf(trip.status)
   const [confirming, setConfirming] = useState(false)
+  // The tabs read the Plan draft as they open, so it's synced with the
+  // server first: a moment on first open, instant after that.
+  const [synced, setSynced] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    syncPlanDraft(trip.id).then(() => live && setSynced(trip.id))
+    return () => {
+      live = false
+    }
+  }, [trip.id])
 
   const header = (
     <header className="trip-head">
@@ -92,6 +103,14 @@ export default function TripWorkspace({
 
   const props: PhaseProps = { trip, sheet, header, onStatusChange, onGoTo: onTab }
 
+  if (synced !== trip.id) {
+    return (
+      <p className="auth-loading" role="status">
+        Loading…
+      </p>
+    )
+  }
+
   return (
     <>
       {tab === 'plan' && <PlanTab key={`plan-${trip.id}`} {...props} />}
@@ -129,8 +148,8 @@ function DeleteTripConfirm({ title, onDelete, onCancel }: { title: string; onDel
       onKeyDown={(e) => e.key === 'Escape' && !deleting && onCancel()}
     >
       <p>
-        <strong>Delete “{title}”?</strong> Its plan, field record, routes, and debrief go with it. This can’t be
-        undone.
+        <strong>Delete “{title}”?</strong> Its plan, field record, routes, and debrief go with it, and it comes off
+        Community if it’s shared. This can’t be undone.
       </p>
       {error && <p className="trip-delete-error">{error}</p>}
       <div className="btn-row">

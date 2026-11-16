@@ -110,19 +110,20 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [showReminders, setShowReminders] = useState(false)
   const form = draft.form
   const ids = useId()
-  // What a click on the trip map does: Plan draws its slopes to avoid and
-  // places its turnaround there.
+  // What a click on the trip map does: Plan draws its slopes to avoid, places
+  // its turnaround, and can draw the planned route itself there.
   const [mapTool, setMapTool] = useState<MapTool>('off')
   const mapId = `${ids}-trip-map`
 
-  // Autosave shortly after each change.
-  const mounted = useRef(false)
+  // Autosave shortly after each change. Only a real change counts: the map
+  // reports its areas back as it loads, and saving then would stamp an
+  // untouched draft as newer than the server's copy (api/planStore.ts).
+  const lastSaved = useRef(JSON.stringify(draft.form))
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true
-      return
-    }
+    const json = JSON.stringify(form)
+    if (json === lastSaved.current) return
     const t = setTimeout(() => {
+      lastSaved.current = json
       const savedAt = new Date().toISOString()
       const ok = savePlanDraft(trip.id, { ...draft, form, savedAt })
       setSaveFailed(!ok)
@@ -175,6 +176,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     setTool: setMapTool,
     onAreas: (areas) => update('avoid_map_areas', areas),
     onTurnaround: (at) => update('turnaround_at', at),
+    onLine: routes.saveDrawn,
   }
   // The prompts to draw on the map show once it has something on it: the
   // planned route, normally, which the Route field above asks for first.
@@ -274,27 +276,17 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
         {problems.length === 0 ? (
           <p className="ov-empty">Avalanche problems from 2.0 appear here by aspect and elevation.</p>
         ) : (
-          <>
-            <div className="ov-rose-grid">
-              {problems.map(({ p, color }, i) => (
-                <figure key={i} className="ov-rose">
-                  <Rose cells={p.cells} color={color} />
-                  <figcaption>
-                    <i style={{ background: color }} aria-hidden="true" />
-                    {p.problem_type}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-            <ul className="ov-legend" aria-label="Rings, from the center out">
-              {ELEVATION_BANDS.map((b, i) => (
-                <li key={b.key}>
-                  <i className={`band-${i}`} aria-hidden="true" />
-                  {['Above', 'Near', 'Below treeline'][i]}
-                </li>
-              ))}
-            </ul>
-          </>
+          <div className="ov-rose-grid">
+            {problems.map(({ p, color }, i) => (
+              <figure key={i} className="ov-rose">
+                <Rose cells={p.cells} color={color} />
+                <figcaption>
+                  <i style={{ background: color }} aria-hidden="true" />
+                  {p.problem_type}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         )}
       </div>
       <OvList

@@ -16,8 +16,8 @@ func tripIDFromRequest(r *http.Request) (uuid.UUID, error) {
 	return uuid.Parse(chi.URLParam(r, "tripID"))
 }
 
+// The owner is always the signed-in user; any owner_id in the body is ignored.
 type createTripRequest struct {
-	OwnerID   string  `json:"owner_id"`
 	Title     string  `json:"title"`
 	State     string  `json:"state"`      // two-letter US state code, e.g. "CO"
 	StartDate *string `json:"start_date"` // YYYY-MM-DD
@@ -49,11 +49,6 @@ func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "state must be a two-letter US state code")
 		return
 	}
-	ownerID, err := uuid.Parse(req.OwnerID)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid owner_id")
-		return
-	}
 	startDate, err := parseDate(req.StartDate)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid start_date")
@@ -66,7 +61,7 @@ func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 	}
 
 	trip, err := s.q.CreateTrip(r.Context(), db.CreateTripParams{
-		OwnerID:   ownerID,
+		OwnerID:   currentUserID(r),
 		Title:     req.Title,
 		State:     &req.State,
 		StartDate: startDate,
@@ -80,7 +75,7 @@ func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listTrips(w http.ResponseWriter, r *http.Request) {
-	trips, err := s.q.ListTrips(r.Context())
+	trips, err := s.q.ListTripsForUser(r.Context(), currentUserID(r))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list trips")
 		return
@@ -92,17 +87,7 @@ func (s *Server) listTrips(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getTrip(w http.ResponseWriter, r *http.Request) {
-	id, err := tripIDFromRequest(r)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid trip id")
-		return
-	}
-	trip, err := s.q.GetTrip(r.Context(), id)
-	if err != nil {
-		writeError(w, http.StatusNotFound, "trip not found")
-		return
-	}
-	writeJSON(w, http.StatusOK, trip)
+	writeJSON(w, http.StatusOK, currentTrip(r))
 }
 
 type updateTripStatusRequest struct {
@@ -139,14 +124,14 @@ func (s *Server) updateTripStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 // deleteTrip removes a trip and, through the schema's cascades, everything
-// recorded under it. There is no undo; the frontend asks first.
+// recorded under it, its Community share included. There is no undo; the
+// frontend asks first. Only the owner can delete a trip: a member gets 403,
+// and anyone else the 404 requireTripAccess gives.
 func (s *Server) deleteTrip(w http.ResponseWriter, r *http.Request) {
-	id, err := tripIDFromRequest(r)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid trip id")
+	if !requireOwner(w, r) {
 		return
 	}
-	n, err := s.q.DeleteTrip(r.Context(), id)
+	n, err := s.q.DeleteTrip(r.Context(), currentTrip(r).ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete trip")
 		return

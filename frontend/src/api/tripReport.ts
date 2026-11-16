@@ -1,6 +1,6 @@
 import { api } from './client'
 import { describedProblems, mindsetShort, namedMembers } from './planForm'
-import { loadPlanDraft } from './planStore'
+import { loadPlanDraft, syncPlanDraft } from './planStore'
 import { FieldEntry, buildFieldRecord } from './records'
 import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
 
@@ -27,7 +27,9 @@ export const isEmptyReport = (r: TripReport) => r.problems.length === 0 && !r.pl
 const orNull = <T>(p: Promise<T>) => p.catch(() => null)
 
 export async function loadTripReport(trip: Trip): Promise<TripReport> {
-  const [planned, recorded, observations, tests, debrief] = await Promise.all([
+  const [, planned, recorded, observations, tests, debrief] = await Promise.all([
+    // Brings the browser's Plan draft up to date first; resolves either way.
+    syncPlanDraft(trip.id).then(() => null),
     orNull(api.getRoute(trip.id, 'planned')),
     orNull(api.getRoute(trip.id, 'recorded')),
     api.listObservations(trip.id).catch(() => []),
@@ -77,10 +79,10 @@ export function communityReport(t: CommunityTrip): TripReport {
     problems: t.problems,
     planned: t.planned_route,
     recorded: t.recorded_route,
-    side: { label: 'Forecast', value: t.danger },
+    side: t.danger ? { label: 'Forecast', value: t.danger } : null,
     party: t.party,
     records: t.records,
     record: t.field_record,
-    note: { label: 'Lesson learned', text: t.excerpt },
+    note: t.excerpt ? { label: 'Lesson learned', text: t.excerpt } : null,
   }
 }

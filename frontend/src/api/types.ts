@@ -1,5 +1,17 @@
 import type { FieldEntry } from './records'
 
+// The signed-in user's own profile (GET /api/me).
+export interface Profile {
+  id: string
+  email: string
+  username: string
+  city: string | null
+  state: string | null
+  // Relative to the API; null shows the default avatar.
+  avatar_url: string | null
+  created_at: string
+}
+
 export type TripStatus = 'planning' | 'active' | 'debriefed'
 
 export interface Trip {
@@ -37,7 +49,14 @@ export interface RouteLineFeature {
   // coordTimes: ISO timestamps lined up with coordinates, for recorded tracks.
   // elevation_source: 'terrain' when the file had no elevations and they were
   // filled in from the terrain tiles (src/map/terrainElevation.ts).
-  properties: { name?: string; coordTimes?: (string | null)[]; elevation_source?: string }
+  // drawn_points: the points of a route drawn on the map, [lon, lat], kept to
+  // reshape it (src/api/drawnRoute.ts).
+  properties: {
+    name?: string
+    coordTimes?: (string | null)[]
+    elevation_source?: string
+    drawn_points?: [number, number][]
+  }
   geometry: { type: 'LineString'; coordinates: RoutePosition[] }
 }
 
@@ -132,6 +151,13 @@ export interface DecisionReflection {
   entry_ids: string[]
 }
 
+// GET/PUT /api/trips/{id}/plan/draft: the Plan form as saved on the server.
+export interface RemotePlanDraft {
+  form: unknown
+  saved_at: string | null
+  signed_off_at: string | null
+}
+
 export interface Debrief {
   id: string
   trip_id: string
@@ -169,34 +195,76 @@ export interface WeatherSummary {
   forecast: ForecastPeriod[]
 }
 
-// A trip another tourer has shared, as the Community tab shows it. Sharing
-// isn't built yet; in mock mode these come from api/sampleCommunity.ts.
+// A trip another tourer has shared, as the Community tab shows it.
 export interface CommunityProblem {
   type: string
   cells: string[]
 }
 
-export interface CommunityTrip {
+// Who shared a trip, as anyone signed in sees them: never an email.
+export interface CommunityAuthor {
+  id: string
+  username: string
+  avatar_url: string | null
+  // A seeded test account (backend/db/seed/test_data.sql).
+  is_test: boolean
+}
+
+// GET /api/community/trips: one shared, debriefed trip with its routes and
+// raw field record.
+export interface CommunityTripRow {
   id: string
   code: string
-  author: string
+  author: CommunityAuthor
   title: string
-  state: string
-  zone: string
-  start_date: string
-  end_date: string
-  shared_at: string
-  // The phase the trip was in when it was shared.
+  state: string | null
   status: TripStatus
-  party: number
+  start_date: string | null
+  end_date: string | null
+  shared_at: string
+  zone: string
   danger: string
+  party: number | null
   problems: CommunityProblem[]
-  records: { obs: number; tests: number; flags: number }
-  // Debriefed trips share a lesson learned; plans share their objective.
   excerpt: string
   planned_route: RouteGeoJSON | null
   recorded_route: RouteGeoJSON | null
+  observations: Observation[]
+  snow_tests: SnowProfileTest[]
+}
+
+// GET/PUT /api/trips/{id}/share: a trip shared to the Community tab, or null
+// while it's private. The summary is what the browser assembled from the plan
+// and debrief (api/share.ts); the routes and field record are read live.
+export interface TripShare {
+  code: string
+  shared_at: string
+  zone: string
+  danger: string
+  party: number | null
+  problems: CommunityProblem[]
+  excerpt: string
+}
+
+export type ShareSummary = Omit<TripShare, 'code' | 'shared_at'>
+
+// A community trip ready for the table and its report: the row with its
+// field record built and counted.
+export interface CommunityTrip extends Omit<CommunityTripRow, 'observations' | 'snow_tests'> {
+  records: { obs: number; tests: number; flags: number }
   // The observations, snow tests, snow profiles, and field notes the author
   // shared, coded as on their trip (OBS-01, PIT-01, ...).
   field_record: FieldEntry[]
+}
+
+// GET /api/users/{username}: a profile as other people see it.
+export interface PublicProfile {
+  id: string
+  username: string
+  city: string | null
+  state: string | null
+  avatar_url: string | null
+  created_at: string
+  is_test: boolean
+  shared_trips: number
 }

@@ -1,7 +1,12 @@
 import { PlanningForm, normalizePlanningForm } from './planForm'
 
-// Plan drafts are kept in this browser until the plan data model is agreed
-// and wired to the API. One entry per trip.
+// Plan drafts, one per trip. The browser keeps a copy in localStorage, so the
+// Plan tab reads and writes it instantly, and syncs it with the trip's saved
+// draft on the server (PUT /api/trips/{id}/plan/draft): pulled when a trip
+// opens, pushed shortly after each save. Whichever was saved later wins (the
+// server on a tie), so a
+// draft made in one browser shows up in another, and drafts saved before the
+// server kept them upload the first time their trip opens.
 
 export interface PlanDraft {
   form: PlanningForm
@@ -28,13 +33,64 @@ export function loadPlanDraft(tripId: string): PlanDraft {
   return { form: normalizePlanningForm(null), savedAt: null, signedOffAt: null }
 }
 
-export function savePlanDraft(tripId: string, draft: PlanDraft): boolean {
+function writeLocal(tripId: string, draft: PlanDraft): boolean {
   try {
     localStorage.setItem(key(tripId), JSON.stringify(draft))
     return true
   } catch {
     return false
   }
+}
+
+// Saves the draft in this browser and, shortly after, on the server.
+export function savePlanDraft(tripId: string, draft: PlanDraft): boolean {
+  const ok = writeLocal(tripId, draft)
+  if (draft.savedAt) schedulePush(tripId, draft)
+  return ok
+}
+
+const later = (a: string | null | undefined, b: string | null | undefined) => (a ? Date.parse(a) : 0) > (b ? Date.parse(b) : 0)
+
+// The client is imported lazily: it imports the mock API, which imports this.
+const client = () => import('./client').then((m) => m.api)
+
+const pushes = new Map<string, ReturnType<typeof setTimeout>>()
+function schedulePush(tripId: string, draft: PlanDraft) {
+  clearTimeout(pushes.get(tripId))
+  pushes.set(
+    tripId,
+    setTimeout(() => {
+      pushes.delete(tripId)
+      // A failed push leaves the local copy newer, so the next sync retries it.
+      client()
+        .then((api) => api.putPlanDraft(tripId, draft))
+        .catch(() => {})
+    }, 800),
+  )
+}
+
+const syncs = new Map<string, Promise<void>>()
+
+// Brings this browser's copy and the server's in line, once per trip per
+// visit. Never rejects: offline, the local copy simply stands.
+export function syncPlanDraft(tripId: string): Promise<void> {
+  let p = syncs.get(tripId)
+  if (!p) {
+    p = (async () => {
+      const api = await client()
+      const remote = await api.getPlanDraft(tripId)
+      const local = hasPlanDraft(tripId) ? loadPlanDraft(tripId) : null
+      // A tie goes to the server: normally they're the same save, and a
+      // re-seeded database keeps its save times.
+      if (remote && remote.saved_at && !later(local?.savedAt, remote.saved_at)) {
+        writeLocal(tripId, { form: normalizePlanningForm(remote.form), savedAt: remote.saved_at, signedOffAt: remote.signed_off_at })
+      } else if (local?.savedAt && later(local.savedAt, remote?.saved_at)) {
+        await api.putPlanDraft(tripId, local)
+      }
+    })().catch(() => {})
+    syncs.set(tripId, p)
+  }
+  return p
 }
 
 export function hasPlanDraft(tripId: string): boolean {

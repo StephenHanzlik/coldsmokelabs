@@ -17,7 +17,6 @@ var validSnowTestTypes = map[string]bool{
 
 type createSnowProfileTestRequest struct {
 	ObservationID *string         `json:"observation_id"`
-	CreatedBy     string          `json:"created_by"`
 	TestType      string          `json:"test_type"`
 	RecordedAt    *string         `json:"recorded_at"` // RFC3339; defaults to now
 	Latitude      *float64        `json:"latitude"`
@@ -61,16 +60,17 @@ func (s *Server) createSnowProfileTest(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid test_type")
 		return
 	}
-	createdBy, err := parseUUIDField(req.CreatedBy)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid created_by")
-		return
-	}
 
 	var observationID pgtype.UUID
 	if req.ObservationID != nil && *req.ObservationID != "" {
 		id, err := parseUUIDField(*req.ObservationID)
 		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid observation_id")
+			return
+		}
+		// Only an observation on this same trip, so a test can't be tied to
+		// someone else's.
+		if obs, err := s.q.GetObservation(r.Context(), id); err != nil || obs.TripID != tripID {
 			writeError(w, http.StatusBadRequest, "invalid observation_id")
 			return
 		}
@@ -90,7 +90,7 @@ func (s *Server) createSnowProfileTest(w http.ResponseWriter, r *http.Request) {
 	test, err := s.q.CreateSnowProfileTest(r.Context(), db.CreateSnowProfileTestParams{
 		TripID:        tripID,
 		ObservationID: observationID,
-		CreatedBy:     createdBy,
+		CreatedBy:     currentUserID(r),
 		TestType:      db.SnowTestType(req.TestType),
 		RecordedAt:    pgtype.Timestamptz{Time: recordedAt, Valid: true},
 		Latitude:      req.Latitude,

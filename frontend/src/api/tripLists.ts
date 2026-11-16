@@ -10,7 +10,8 @@ import type { CommunityTrip, Trip, TripStatus } from './types'
 
 // --- Shared trips ----------------------------------------------------------------
 
-export function useCommunityTrips() {
+// Everyone's shared trips, or one author's.
+export function useCommunityTrips(author?: string) {
   const [state, setState] = useState<{ items: CommunityTrip[]; loading: boolean; error: string | null }>({
     items: [],
     loading: true,
@@ -20,14 +21,14 @@ export function useCommunityTrips() {
   useEffect(() => {
     let live = true
     setState((s) => ({ ...s, loading: true, error: null }))
-    api.listCommunityTrips().then(
+    api.listCommunityTrips(author).then(
       (list) => live && setState({ items: list.filter(isSharedReport), loading: false, error: null }),
       (e) => live && setState({ items: [], loading: false, error: String(e) }),
     )
     return () => {
       live = false
     }
-  }, [attempt])
+  }, [attempt, author])
   return { ...state, retry: () => setAttempt((n) => n + 1) }
 }
 
@@ -175,7 +176,7 @@ export function useCommunityList(items: CommunityTrip[]) {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const byDate = (a: CommunityTrip, b: CommunityTrip) => a.start_date.localeCompare(b.start_date)
+    const byDate = (a: CommunityTrip, b: CommunityTrip) => (a.start_date ?? '').localeCompare(b.start_date ?? '')
     const compare: Record<CommunitySortKey, (a: CommunityTrip, b: CommunityTrip) => number> = {
       title: (a, b) => a.title.localeCompare(b.title),
       date: byDate,
@@ -184,7 +185,7 @@ export function useCommunityList(items: CommunityTrip[]) {
     return items
       .filter(
         (t) =>
-          (!q || t.title.toLowerCase().includes(q) || t.zone.toLowerCase().includes(q) || t.author.toLowerCase().includes(q)) &&
+          (!q || t.title.toLowerCase().includes(q) || t.zone.toLowerCase().includes(q) || t.author.username.toLowerCase().includes(q)) &&
           (!state || t.state === state) &&
           (!problem || t.problems.some((p) => p.type === problem)),
       )

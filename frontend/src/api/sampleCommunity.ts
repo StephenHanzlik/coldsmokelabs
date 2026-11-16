@@ -1,27 +1,44 @@
-import type { CommunityTrip, TripStatus } from './types'
+import type { CommunityProblem, TripStatus } from './types'
 import type { FieldEntry } from './records'
 import { cellsFrom } from './planForm'
-import { sampleRoutes } from './sampleRoutes'
 
-// Mock mode only. Trips "shared by other tourers" for the Community tab.
-// Sharing isn't built, so there's no API behind these yet; the HTTP client
-// returns an empty list. Each sample is placed on the map so it can carry a
-// generated planned route and recorded track.
+// The trips the four test accounts have shared (api/testData.ts turns them
+// into database rows, for mock mode and for backend/db/seed/test_data.sql).
+// Each sample is placed on the map so it can carry a generated planned route
+// and recorded track (api/sampleRoutes.ts, seeded by the sample id).
 
-type Sample = Omit<CommunityTrip, 'planned_route' | 'recorded_route' | 'field_record'> & {
+export interface Sample {
+  id: string
+  code: string
+  // A test account's username (api/testData.ts).
+  author: string
+  title: string
+  state: string
+  zone: string
+  start_date: string
+  end_date: string
+  shared_at: string
+  status: TripStatus
+  party: number
+  danger: string
+  problems: CommunityProblem[]
+  // Not stored: the counts come from the field record. Kept as a note of
+  // what each sample's full record would hold.
+  records: { obs: number; tests: number; flags: number }
+  // Debriefed trips share a lesson learned.
+  excerpt: string
   lat: number
   lng: number
   max_elevation_ft: number
-  status: TripStatus
 }
 
 const ALL = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 
-const SAMPLES: Sample[] = [
+export const SAMPLES: Sample[] = [
   {
     id: 'c-0218',
     code: 'C-0218',
-    author: 'A. Kowalski',
+    author: 'test_kowalski',
     title: 'Jones Pass — Butler Gulch',
     state: 'CO',
     zone: 'Front Range',
@@ -44,7 +61,7 @@ const SAMPLES: Sample[] = [
   {
     id: 'c-0215',
     code: 'C-0215',
-    author: 'J. Whitfield',
+    author: 'test_whitfield',
     title: 'Cameron Pass — Montgomery Pass',
     state: 'CO',
     zone: 'Front Range',
@@ -64,7 +81,7 @@ const SAMPLES: Sample[] = [
   {
     id: 'c-0211',
     code: 'C-0211',
-    author: 'R. Okafor',
+    author: 'test_okafor',
     title: 'Little Cottonwood — Grizzly Gulch',
     state: 'UT',
     zone: 'Salt Lake',
@@ -87,7 +104,7 @@ const SAMPLES: Sample[] = [
   {
     id: 'c-0209',
     code: 'C-0209',
-    author: 'S. Lindqvist',
+    author: 'test_lindqvist',
     title: 'Mount Baker — Table Mountain',
     state: 'WA',
     zone: 'West Slopes North',
@@ -110,7 +127,7 @@ const SAMPLES: Sample[] = [
   {
     id: 'c-0204',
     code: 'C-0204',
-    author: 'D. Haverford',
+    author: 'test_okafor',
     title: 'Teton Pass — Mount Glory',
     state: 'WY',
     zone: 'Tetons',
@@ -130,7 +147,7 @@ const SAMPLES: Sample[] = [
   {
     id: 'c-0201',
     code: 'C-0201',
-    author: 'E. Marsh',
+    author: 'test_lindqvist',
     title: 'Bridger Range — Saddle Peak',
     state: 'MT',
     zone: 'Bridger Range',
@@ -150,7 +167,7 @@ const SAMPLES: Sample[] = [
   {
     id: 'c-0198',
     code: 'C-0198',
-    author: 'M. Reyes',
+    author: 'test_lindqvist',
     title: 'Snoqualmie Pass — Kendall Peak',
     state: 'WA',
     zone: 'Snoqualmie Pass',
@@ -170,7 +187,7 @@ const SAMPLES: Sample[] = [
   {
     id: 'c-0193',
     code: 'C-0193',
-    author: 'T. Nakamura',
+    author: 'test_kowalski',
     title: 'Red Mountain Pass — McMillan Peak',
     state: 'CO',
     zone: 'Northern San Juan',
@@ -195,7 +212,7 @@ const SAMPLES: Sample[] = [
 
 // What each sample author shared from their field record. Codes match the
 // waypoints on their recorded tracks (api/sampleRoutes.ts).
-const RECORDS: Record<string, FieldEntry[]> = {
+export const RECORDS: Record<string, FieldEntry[]> = {
   'c-0218': [
     {
       id: 'c-0218-obs-1',
@@ -330,16 +347,4 @@ const RECORDS: Record<string, FieldEntry[]> = {
       },
     },
   ],
-}
-
-export function sampleCommunityTrips(): CommunityTrip[] {
-  return SAMPLES.map(({ lat, lng, max_elevation_ft, ...t }) => {
-    const routes = sampleRoutes({ id: t.id, lat, lng, max_elevation_ft, status: t.status })
-    return {
-      ...t,
-      planned_route: routes?.planned ?? null,
-      recorded_route: routes?.recorded ?? null,
-      field_record: RECORDS[t.id] ?? [],
-    }
-  })
 }

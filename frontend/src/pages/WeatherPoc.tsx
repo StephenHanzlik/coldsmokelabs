@@ -1,7 +1,7 @@
-import { ChangeEvent, useEffect, useRef, useState } from 'react'
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { api } from '../api/client'
-import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs } from '../api/routeFile'
+import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs, routeToGpx } from '../api/routeFile'
 import type { MapArea, RouteGeoJSON, WeatherSummary } from '../api/types'
 import { RouteDetails } from '../components/RouteMapField'
 import { DEFAULT_LAB, MapLab } from '../map/maplibre'
@@ -10,14 +10,16 @@ import { DEFAULT_CENTER, usePickMarker } from '../map/PickMap'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
 import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
+import { LinePoint, useDrawLine } from '../map/useDrawLine'
 import AreaList from '../components/AreaList'
 
 // Weather POC, and for now the map lab: try base maps and layers on one map,
 // with a sample trip (Red Lady Bowl on Mount Emmons, Crested Butte: a plan and
 // the track recorded on 2/20/2022, with field record labels) or files of your
 // own. Clicking the map still looks up weather for that point, except while
-// drawing or editing areas (a proof of concept: red areas drawn on the map,
-// kept in this browser).
+// drawing or editing areas or a line (proofs of concept, kept in this
+// browser: red areas drawn on the map, and a route line drawn by hand, which
+// stands in for the plan while there is one).
 
 const SAMPLE = {
   planned: { url: '/samples/red-lady-bowl-planned.json', name: 'Red Lady Bowl plan' },
@@ -76,6 +78,58 @@ function useStoredAreas(): [MapArea[], (areas: MapArea[]) => void] {
   return [areas, update]
 }
 
+const LINE_KEY = 'companion.mapLab.line'
+const DRAWN_NAME = 'Drawn route'
+
+// The lab's drawn line, remembered in this browser: its points, [lon, lat].
+function useStoredLine(): [LinePoint[] | null, (line: LinePoint[] | null) => void] {
+  const [line, setLine] = useState<LinePoint[] | null>(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LINE_KEY) ?? 'null')
+      return Array.isArray(raw) && raw.length >= 2 ? raw : null
+    } catch {
+      return null
+    }
+  })
+  function update(next: LinePoint[] | null) {
+    setLine(next)
+    try {
+      if (next) localStorage.setItem(LINE_KEY, JSON.stringify(next))
+      else localStorage.removeItem(LINE_KEY)
+    } catch {
+      // Blocked storage: the line lasts for this visit.
+    }
+  }
+  return [line, update]
+}
+
+const lineRoute = (line: LinePoint[]): RouteGeoJSON => ({
+  type: 'FeatureCollection',
+  features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }],
+})
+
+/**
+ * The drawn line with elevations filled in from the terrain tiles, on a copy
+ * (the drawn points stay 2D), looked up again only when the stored line
+ * changes: after a line is finished or an edit ends, not while dragging.
+ */
+function useElevatedLine(line: LinePoint[] | null): { route: RouteGeoJSON | null; pending: boolean } {
+  const [state, setState] = useState<{ for: LinePoint[] | null; route: RouteGeoJSON | null }>({ for: null, route: null })
+  useEffect(() => {
+    if (!line) return
+    let live = true
+    withTerrainElevations(lineRoute(line)).then((route) => {
+      if (live) setState({ for: line, route })
+    })
+    return () => {
+      live = false
+    }
+  }, [line])
+  if (!line) return { route: null, pending: false }
+  // Until the new lookup is back, the last one stands (or the flat line, the first time).
+  return { route: state.route ?? lineRoute(line), pending: state.for !== line }
+}
+
 interface LoadedRoute {
   name: string
   geojson: RouteGeoJSON
@@ -95,20 +149,57 @@ export default function WeatherPoc() {
   const fileInput = useRef<HTMLInputElement>(null)
   const winter = lab.basemap === 'winter'
 
-  const [drawMode, setDrawMode] = useState<DrawMode>('off')
+  // One tool at a time, areas or the line, so only one Terra Draw takes clicks.
+  const [drawMode, setAreaMode] = useState<DrawMode>('off')
+  const [lineMode, setLineToolMode] = useState<DrawMode>('off')
+  const setDrawMode = (m: DrawMode) => {
+    setAreaMode(m)
+    if (m !== 'off') setLineToolMode('off')
+  }
+  const setLineMode = (m: DrawMode) => {
+    setLineToolMode(m)
+    if (m !== 'off') {
+      setAreaMode('off')
+      setShown((v) => ({ ...v, planned: true }))
+    }
+  }
   const [areas, setAreas] = useStoredAreas()
 
-  // Clicks draw or select areas while those are on, rather than looking up weather.
+  // The drawn line: stored when it's finished or an edit ends, and followed
+  // on the map as it moves.
+  const [storedLine, setStoredLine] = useStoredLine()
+  const [liveLine, setLiveLine] = useState<LinePoint[] | null>(storedLine)
+  const drawn = useElevatedLine(storedLine)
+  const liveRoute = useMemo(() => (liveLine ? lineRoute(liveLine) : null), [liveLine])
+  function clearLine() {
+    setStoredLine(null)
+    setLiveLine(null)
+  }
+
+  // Clicks draw or select areas or the line while those are on, rather than looking up weather.
   usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, (lat, lon) => {
-    if (drawMode === 'off') handleSelect(lat, lon)
+    if (drawMode === 'off' && lineMode === 'off') handleSelect(lat, lon)
   })
-  // Drawn as in Debrief: the recorded track solid over the dashed plan.
+  // Drawn as in Debrief: the recorded track solid over the dashed plan. A
+  // drawn line stands in for the plan: on the map as it moves, and in the
+  // profile and figures with its elevations once they're in.
   const recorded = shown.recorded ? routes.recorded : null
-  const planned = shown.planned ? routes.planned : null
+  const planSource = liveRoute ? { name: DRAWN_NAME, geojson: liveRoute } : routes.planned
+  const planned = shown.planned ? planSource : null
   const main = recorded ?? planned
   const overlay = recorded ? planned : null
   const { bounds } = useRouteLayers(map, main?.geojson ?? null, overlay?.geojson)
   const { drawing, selected } = useDrawAreas(map, drawMode, areas, setAreas)
+  const line = useDrawLine(map, lineMode, liveLine, setLiveLine, setStoredLine, () => setLineToolMode('edit'))
+  const plannedDetails = planned && liveRoute ? drawn.route : planned?.geojson
+  const mainDetails = recorded ? recorded.geojson : plannedDetails
+  const gpxUrl = useMemo(
+    () => (drawn.route ? URL.createObjectURL(new Blob([routeToGpx(drawn.route, DRAWN_NAME)], { type: 'application/gpx+xml' })) : null),
+    [drawn.route],
+  )
+  useEffect(() => () => {
+    if (gpxUrl) URL.revokeObjectURL(gpxUrl)
+  }, [gpxUrl])
 
   // Fly to the routes when they're loaded.
   useEffect(() => {
@@ -265,7 +356,7 @@ export default function WeatherPoc() {
                   <input
                     type="checkbox"
                     checked={shown[slot]}
-                    disabled={!routes[slot]}
+                    disabled={slot === 'planned' ? !planSource : !routes[slot]}
                     onChange={(e) => setShown((v) => ({ ...v, [slot]: e.target.checked }))}
                   />
                   {slot === 'planned' ? 'Plan' : 'Recorded'}
@@ -303,21 +394,57 @@ export default function WeatherPoc() {
                   </button>
                 ))}
               </div>
-              {drawMode === 'edit' && (
-                <button
-                  type="button"
-                  className="link-btn"
-                  onClick={() => setAreas(areas.filter((a) => !selected.has(a.id)))}
-                  disabled={selected.size === 0}
-                >
-                  Delete selected
-                </button>
-              )}
-              {areas.length > 0 && (
-                <button type="button" className="link-btn" onClick={() => setAreas([])}>
-                  Clear
-                </button>
-              )}
+              {/* Links keep their place when they don't apply, so the map below never shifts under a click. */}
+              <button
+                type="button"
+                className={`link-btn${areas.length ? '' : ' is-held'}`}
+                onClick={() => setAreas([])}
+                disabled={!areas.length}
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                className={`link-btn${drawMode === 'edit' ? '' : ' is-held'}`}
+                onClick={() => setAreas(areas.filter((a) => !selected.has(a.id)))}
+                disabled={drawMode !== 'edit' || selected.size === 0}
+              >
+                Delete selected
+              </button>
+            </div>
+          </fieldset>
+
+          <fieldset className="lab-group">
+            <legend>Line</legend>
+            <div className="lab-route">
+              <div className="segmented segmented-sm" role="radiogroup" aria-label="Line tool">
+                {(
+                  [
+                    ['off', 'View'],
+                    ['draw', 'Draw'],
+                    ['edit', 'Edit'],
+                  ] as const
+                ).map(([m, name]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={lineMode === m}
+                    disabled={m === 'edit' && !liveLine}
+                    onClick={() => setLineMode(m)}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className={`link-btn${liveLine ? '' : ' is-held'}`}
+                onClick={clearLine}
+                disabled={!liveLine}
+              >
+                Clear
+              </button>
             </div>
           </fieldset>
         </div>
@@ -346,6 +473,28 @@ export default function WeatherPoc() {
           </div>
         )}
 
+        {lineMode !== 'off' && (
+          <div className="map-lab-areas">
+            <p className="help" role="status">
+              {lineMode === 'draw'
+                ? line.drawing
+                  ? (
+                      <>
+                        Keep clicking to add points. Double-click, click the last point, or press Enter to finish. Esc
+                        cancels the line.{' '}
+                        <button type="button" className="link-btn" onClick={line.undo} disabled={!line.canUndo}>
+                          Undo last point
+                        </button>
+                      </>
+                    )
+                  : liveLine
+                    ? 'Click the map to start a new line. It replaces the one you drew once you finish it.'
+                    : 'Click the map to start a line, one point per click.'
+                : 'Drag a point, or the dot between two points (which adds one). Right-click a point to remove it. Click the line to show its points again.'}
+            </p>
+          </div>
+        )}
+
         {routeError && (
           <p className="callout callout-error map-lab-note" role="alert">
             {routeError}
@@ -364,10 +513,25 @@ export default function WeatherPoc() {
                 <span>
                   <i className={`route-key${recorded ? ' route-key-overlay' : ''}`} aria-hidden="true" />
                   {planned.name}
+                  {liveRoute && gpxUrl && (
+                    <>
+                      {' '}
+                      <a className="link-btn route-legend-link" href={gpxUrl} download="drawn-route.gpx">
+                        Download GPX
+                      </a>
+                    </>
+                  )}
                 </span>
               )}
             </p>
-            <RouteDetails geojson={main.geojson} overlay={overlay?.geojson} />
+            {mainDetails && (
+              <RouteDetails
+                geojson={mainDetails}
+                overlay={recorded ? plannedDetails : null}
+                lookup={!recorded && liveRoute && drawn.pending ? 'pending' : null}
+                drawn={!recorded && !!liveRoute}
+              />
+            )}
             <p className="help">
               Sample files:{' '}
               <a className="link-btn" href={SAMPLE.planned.url} download>
