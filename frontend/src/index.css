@@ -1737,10 +1737,25 @@ legend {
   background: none;
 }
 
+.share-help {
+  margin-top: 16px;
+}
+
+.share-help .help {
+  margin: 0;
+  max-width: 70ch;
+}
+
+.share-help-toggle {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
 .share-scope {
   display: grid;
   gap: 6px;
-  margin: 16px 0 0;
+  margin: 12px 0 0;
   max-width: 70ch;
   font-size: 13px;
   color: var(--ink-3);

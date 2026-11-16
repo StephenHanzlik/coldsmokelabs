@@ -144,7 +144,8 @@ const httpApi = {
 
   // The trip's Community share; null while it's private.
   getShare: (tripId: string) => request<TripShare | null>(`/api/trips/${tripId}/share`),
-  // Shares a debriefed trip, or refreshes the summary of one already shared.
+  // Sets a trip to share, or refreshes the summary of one already set to. It
+  // shows on Community once the trip is debriefed.
   shareTrip: (tripId: string, summary: ShareSummary) =>
     request<TripShare>(`/api/trips/${tripId}/share`, json('PUT', summary)),
   unshareTrip: (tripId: string) => request<void>(`/api/trips/${tripId}/share`, { method: 'DELETE' }),

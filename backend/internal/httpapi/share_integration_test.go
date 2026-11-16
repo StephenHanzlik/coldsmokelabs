@@ -52,10 +52,29 @@ func TestShareTrip(t *testing.T) {
 
 	body := `{"zone":"","danger":"","party":3,"problems":[{"type":"Wind slab","cells":["NE:ALP","E:ALP"]}],"excerpt":"Turned at the bench."}`
 
-	// Not until it's debriefed.
-	if rec := owner.do(http.MethodPut, share, body); rec.Code != http.StatusConflict {
+	// Set to share before it's debriefed: kept, but not on Community yet,
+	// and each save until then moves its share time up.
+	rec = owner.do(http.MethodPut, share, body)
+	if rec.Code != http.StatusOK {
 		t.Fatalf("share before debrief: %d %s", rec.Code, rec.Body.String())
 	}
+	var early struct {
+		Code string `json:"code"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &early)
+	if communityCount() != 0 {
+		t.Fatal("trip still in Ride is on Community")
+	}
+	if _, err := pool.Exec(ctx, "UPDATE trip_shares SET shared_at = now() - interval '2 days' WHERE trip_id = $1", trip.ID); err != nil {
+		t.Fatal(err)
+	}
+	owner.do(http.MethodPut, share, body)
+	var stamped bool
+	_ = pool.QueryRow(ctx, "SELECT shared_at > now() - interval '1 minute' FROM trip_shares WHERE trip_id = $1", trip.ID).Scan(&stamped)
+	if !stamped {
+		t.Error("a save before the debrief kept the old share time")
+	}
+	owner.do(http.MethodDelete, share, "")
 	if rec := owner.do(http.MethodPatch, "/api/trips/"+trip.ID+"/status", `{"status":"debriefed"}`); rec.Code != http.StatusOK {
 		t.Fatalf("debrief: %d", rec.Code)
 	}
@@ -92,7 +111,7 @@ func TestShareTrip(t *testing.T) {
 		Excerpt  string `json:"excerpt"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &first)
-	if !strings.HasPrefix(first.Code, "C-") || first.Party != 3 || first.Excerpt != "Turned at the bench." {
+	if !strings.HasPrefix(first.Code, "C-") || first.Code == early.Code || first.Party != 3 || first.Excerpt != "Turned at the bench." {
 		t.Fatalf("share: %s", rec.Body.String())
 	}
 	if communityCount() != 1 {
@@ -142,9 +161,14 @@ func TestShareTrip(t *testing.T) {
 		t.Errorf("reshare: %d %s", rec.Code, rec.Body.String())
 	}
 
-	// A trip moved back out of Debrief drops off Community but keeps its share.
+	// A trip moved back out of Debrief drops off Community but keeps its
+	// share, and comes back when it's debriefed again.
 	owner.do(http.MethodPatch, "/api/trips/"+trip.ID+"/status", `{"status":"active"}`)
 	if communityCount() != 0 {
 		t.Error("trip back in Ride is still on Community")
+	}
+	owner.do(http.MethodPatch, "/api/trips/"+trip.ID+"/status", `{"status":"debriefed"}`)
+	if communityCount() != 1 {
+		t.Error("re-debriefed trip isn't back on Community")
 	}
 }

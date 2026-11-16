@@ -578,12 +578,13 @@ export const mockApi: Api = {
   shareTrip: (tripId, summary) => {
     const t = tripOr404(tripId)
     if (!t) return notFound('trip')
-    if (t.status !== 'debriefed') return Promise.reject(new Error('submit the debrief before sharing this trip'))
     const d = getDb()
     const shares = (d.shares ??= [])
     let s = shares.find((x) => x.trip_id === tripId)
     if (s) {
-      Object.assign(s, summary)
+      // Until the trip is debriefed it isn't on Community yet, so each save
+      // moves its share time up, as the API does.
+      Object.assign(s, summary, t.status === 'debriefed' ? {} : { shared_at: nowIso() })
     } else {
       const number = Math.max(testCommunity().length, ...shares.map((x) => x.number)) + 1
       s = { ...summary, trip_id: tripId, number, code: `C-${String(number).padStart(4, '0')}`, shared_at: nowIso() }

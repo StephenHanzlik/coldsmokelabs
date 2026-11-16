@@ -17,6 +17,17 @@ import { pinsOf } from '../map/useRecordPins'
 import { loadPlanDraft } from '../api/planStore'
 import type { TurnaroundPin } from '../map/useTurnaroundPin'
 
+// Whether this browser has used the share switch before. The card explains
+// sharing in full until then, and folds the explanation away after.
+const SHARE_HELP_KEY = 'companion.shareHelpSeen.v1'
+function readShareHelpSeen() {
+  try {
+    return localStorage.getItem(SHARE_HELP_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 const newReflection = (): DecisionReflection => ({
@@ -49,10 +60,13 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // The trip's Community share as saved, null while private, and the
-  // switch's choice, which Save trip applies. Only a debriefed trip can be
-  // shared; it can be made private again at any time.
+  // switch's choice, which Save trip (or Submit debrief) applies. A trip set
+  // to share goes on Community once it's debriefed, and can be made private
+  // again at any time.
   const [share, setShare] = useState<TripShare | null>(null)
   const [wantShared, setWantShared] = useState(false)
+  const [shareHelpSeen, setShareHelpSeen] = useState(readShareHelpSeen)
+  const [shareHelpOpen, setShareHelpOpen] = useState(() => !readShareHelpSeen())
   // The trip map's routes: the GPS track over the plan. The track also fills
   // the overview card's Recorded row.
   const routes = useTripRoutes(trip.id)
@@ -123,6 +137,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   }
 
   const canShare = trip.status === 'debriefed'
+  const onCommunity = !!share && canShare
   const shareChanged = wantShared !== !!share
   const unsaved = dirty || shareChanged
 
@@ -146,7 +161,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       return null
     }
     try {
-      if (wantShared && canShare) {
+      if (wantShared) {
         setShare(await api.shareTrip(trip.id, shareSummary(trip.id, saved.lessons_learned)))
       } else if (!wantShared && share) {
         await api.unshareTrip(trip.id)
@@ -179,6 +194,21 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
     }
   }
 
+  // The switch is part of the form: it marks the trip unsaved, and saving
+  // applies it. The first time it's used, the explanation folds away.
+  function pickShared(on: boolean) {
+    setWantShared(on)
+    if (!shareHelpSeen) {
+      setShareHelpSeen(true)
+      setShareHelpOpen(false)
+      try {
+        localStorage.setItem(SHARE_HELP_KEY, '1')
+      } catch {
+        // Storage unavailable: it folds away for this page load.
+      }
+    }
+  }
+
   const filledReflections = reflections.filter((r) => r.decision.trim())
   const linked = new Set(reflections.flatMap((r) => r.entry_ids))
   const steps = [summary.trim().length > 0, filledReflections.length > 0, lessons.trim().length > 0, !!debrief?.submitted_at]
@@ -206,7 +236,11 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
             value: debrief?.submitted_at ? formatDate(debrief.submitted_at.slice(0, 10)) : 'Not yet',
             empty: !debrief?.submitted_at,
           },
-          { label: 'Community', value: share ? `Shared · ${share.code}` : 'Private', empty: !share },
+          {
+            label: 'Community',
+            value: onCommunity ? `Shared · ${share.code}` : share ? 'Set to share' : 'Private',
+            empty: !share,
+          },
         ]}
       />
       {filledReflections.length > 0 && (
@@ -363,60 +397,78 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
           </div>
         </Card>
 
-        <Card title="Share to Community" aside={<span className="count">{share ? share.code : 'Private'}</span>}>
+        <Card title="Share to Community" aside={<span className="count">{onCommunity ? share.code : 'Private'}</span>}>
           <div className="card-body">
-            <p className="help help-lead">
-              Share the finished trip on the Community tab, so other tourers can learn from how the day went. You can make it private
-              again at any time.
-            </p>
             <div className="share-row">
-              <div className="segmented segmented-sm" role="radiogroup" aria-label="Who can see this trip" aria-describedby={`${ids}-share`}>
-                <button type="button" role="radio" aria-checked={!wantShared} disabled={saving || submitting} onClick={() => setWantShared(false)}>
-                  Private
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={wantShared}
-                  disabled={saving || submitting || (!wantShared && !canShare)}
-                  onClick={() => setWantShared(true)}
-                >
-                  Shared
-                </button>
+              <div className="segmented" role="radiogroup" aria-label="Who can see this trip" aria-describedby={`${ids}-share`}>
+                {([false, true] as const).map((on) => (
+                  <button
+                    key={String(on)}
+                    type="button"
+                    role="radio"
+                    aria-checked={wantShared === on}
+                    disabled={saving || submitting}
+                    onClick={() => pickShared(on)}
+                  >
+                    {on ? 'Shared' : 'Private'}
+                  </button>
+                ))}
               </div>
-              <span id={`${ids}-share`} className={`saved${share && !shareChanged ? ' saved-ok' : ''}`} aria-live="polite">
-                {shareChanged ? (
-                  wantShared ? 'Save the trip to share it.' : 'Save the trip to make it private.'
-                ) : share && !canShare ? (
-                  'Shared, but hidden from Community until the trip is debriefed again.'
-                ) : share ? (
+              <span id={`${ids}-share`} className={`saved${onCommunity && wantShared ? ' saved-ok' : ''}`} aria-live="polite">
+                {!wantShared ? (
+                  onCommunity ? (
+                    'Set to private. It comes off Community when you save the trip.'
+                  ) : (
+                    'Only you can see this trip.'
+                  )
+                ) : !canShare ? (
+                  debrief?.submitted_at ? (
+                    'Set to share. It goes back on Community once the trip is debriefed again.'
+                  ) : (
+                    'Set to share. It goes on Community when you submit the debrief.'
+                  )
+                ) : !share ? (
+                  'Set to share. It goes on Community when you save the trip.'
+                ) : (
                   <>
                     <Icon name="check" size={14} />
                     <span>
-                      Shared on {formatDate(share.shared_at.slice(0, 10))}, under your username.{' '}
-                      <a href="#/trips/community">See it on Community</a>
+                      Set to share, and on Community as {share.code}. <a href="#/trips/community">See it</a>
                     </span>
                   </>
-                ) : canShare ? (
-                  'Only you can see this trip.'
-                ) : (
-                  'Submit the debrief first, then you can share the trip.'
                 )}
               </span>
             </div>
-            <dl className="share-scope">
-              <div>
-                <dt>Shared</dt>
-                <dd>
-                  The trip’s name, state, and dates; the planned route and GPS track; the field record, with where each entry was
-                  made; the plan’s avalanche problems and party size; and your lesson learned.
-                </dd>
-              </div>
-              <div>
-                <dt>Stays private</dt>
-                <dd>Your group’s names and contacts, the rest of the plan, the summary, and your decision points.</dd>
-              </div>
-            </dl>
+            <div id={`${ids}-share-help`} className="share-help" hidden={!shareHelpOpen}>
+              <p className="help">
+                Share the finished trip on the Community tab, so other tourers can learn from how the day went. You can make it private
+                again at any time.
+              </p>
+              <dl className="share-scope">
+                <div>
+                  <dt>Shared</dt>
+                  <dd>
+                    The trip’s name, state, and dates; the planned route and GPS track; the field record, with where each entry was
+                    made; the plan’s avalanche problems and party size; and your lesson learned.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Stays private</dt>
+                  <dd>Your group’s names and contacts, the rest of the plan, the summary, and your decision points.</dd>
+                </div>
+              </dl>
+            </div>
+            {shareHelpSeen && (
+              <button
+                type="button"
+                className="link-btn share-help-toggle"
+                aria-expanded={shareHelpOpen}
+                aria-controls={`${ids}-share-help`}
+                onClick={() => setShareHelpOpen((v) => !v)}
+              >
+                {shareHelpOpen ? 'Hide what’s shared' : 'What’s shared?'}
+              </button>
+            )}
           </div>
         </Card>
 

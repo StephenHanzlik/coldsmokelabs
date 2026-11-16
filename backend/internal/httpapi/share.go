@@ -14,8 +14,10 @@ import (
 	"companion/internal/db"
 )
 
-// Sharing a trip to the Community tab. The owner turns it on from Debrief
-// once the debrief is submitted, and can turn it off again at any time. The
+// Sharing a trip to the Community tab. The owner sets it from Debrief, and
+// can make the trip private again at any time. A trip set to share before
+// it's debriefed waits: Community lists only debriefed trips, so it shows
+// there once the debrief is submitted. The
 // route, field record, and debrief are read live from their own tables; the
 // share row holds the summary the browser assembled from the plan (see
 // trip_shares in db/schema.sql).
@@ -126,17 +128,13 @@ func (s *Server) getShare(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, toTripShare(share))
 }
 
-// putShare shares a debriefed trip, or refreshes the summary of one that's
-// already shared.
+// putShare sets a trip to share, or refreshes the summary of one that's
+// already set to.
 func (s *Server) putShare(w http.ResponseWriter, r *http.Request) {
 	if !requireOwner(w, r) {
 		return
 	}
 	trip := currentTrip(r)
-	if trip.Status != db.TripStatusDebriefed {
-		writeError(w, http.StatusConflict, "submit the debrief before sharing this trip")
-		return
-	}
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	var req putShareRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -162,6 +160,8 @@ func (s *Server) putShare(w http.ResponseWriter, r *http.Request) {
 		Party:    req.Party,
 		Problems: problems,
 		Excerpt:  req.Excerpt,
+		// Not on Community yet, so it hasn't really been shared yet.
+		Restamp: trip.Status != db.TripStatusDebriefed,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to share trip")

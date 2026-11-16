@@ -223,12 +223,17 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   with their routes and raw field record, and the browser builds the field
   record (`frontend/src/api/community.ts`). Debrief ends with a "Share to
   Community" card: a Private / Shared switch. The switch is part of the
-  form: it saves nothing itself, and Debrief's "Save trip" button saves the
-  debrief and then applies it through `PUT`/`DELETE /api/trips/{id}/share`
-  (`internal/httpapi/share.go`). Only
-  the owner can change it (a member gets 403), sharing needs the trip
-  debriefed (409 otherwise), and making it private deletes the row, so a
-  later re-share gets a new C-number. A share row holds the summary the
+  form: it saves nothing itself, and Debrief's "Save trip" (or "Submit
+  debrief") button saves the debrief and then applies it through
+  `PUT`/`DELETE /api/trips/{id}/share` (`internal/httpapi/share.go`). Only
+  the owner can change it (a member gets 403). A trip can be set to share
+  before it's debriefed: the row is stored, Community's debriefed filter
+  hides it, and it appears when the debrief is submitted (saves until then
+  move `shared_at` up, so it lists as shared at submission). Making it
+  private deletes the row, so a later re-share gets a new C-number. The
+  card explains what's shared until the browser first uses the switch
+  (`companion.shareHelpSeen.v1` in localStorage), then folds that behind a
+  "What's shared?" link. A share row holds the summary the
   browser assembles (`frontend/src/api/share.ts`): the plan's described
   problems, party size (never names), and the lesson learned. Zone and
   forecast danger aren't on the Plan form, so a real share leaves them blank
