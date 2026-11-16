@@ -1,5 +1,5 @@
 import type { Api } from './client'
-import type { Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, WeatherSummary } from './types'
+import type { CommunityTripRow, Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, WeatherSummary } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
@@ -19,6 +19,8 @@ interface Db {
   tests: SnowProfileTest[]
   debriefs: Debrief[]
   routes: TripRoute[]
+  // Your trips shared to the Community tab, numbered after the test data's.
+  shares?: (TripShare & { trip_id: string; number: number })[]
   // Set once the sample trips' routes have been added, so a route you
   // remove stays removed.
   sampleRoutesAdded?: boolean
@@ -321,6 +323,36 @@ function tripOr404(id: string) {
 }
 
 let community: ReturnType<typeof testCommunityRows> | null = null
+const testCommunity = () => (community ??= testCommunityRows())
+
+// Your shared trips as Community rows, as the API builds them: debriefed
+// trips only, with their routes and field record read live.
+function ownCommunityRows(): CommunityTripRow[] {
+  const d = getDb()
+  const me = getAuth().profile
+  return (d.shares ?? []).flatMap((s): CommunityTripRow[] => {
+    const t = d.trips.find((x) => x.id === s.trip_id)
+    if (!t || t.status !== 'debriefed') return []
+    const route = (kind: string) => d.routes.find((r) => r.trip_id === t.id && (r.kind ?? 'planned') === kind)?.geojson ?? null
+    const { trip_id: _trip, number: _number, ...share } = s
+    return [
+      {
+        ...share,
+        id: t.id,
+        author: { id: me.id, username: me.username, avatar_url: me.avatar_url, is_test: false },
+        title: t.title,
+        state: t.state,
+        status: t.status,
+        start_date: t.start_date,
+        end_date: t.end_date,
+        planned_route: route('planned'),
+        recorded_route: route('recorded'),
+        observations: d.observations.filter((o) => o.trip_id === t.id),
+        snow_tests: d.tests.filter((x) => x.trip_id === t.id),
+      },
+    ]
+  })
+}
 
 // Mock accounts: one profile, signed in from the start so the sample trips
 // open straight away. Sign out, and any email and password signs back in.
@@ -387,12 +419,17 @@ export const mockApi: Api = {
 
   listTrips: () => delay([...getDb().trips].sort((a, b) => b.created_at.localeCompare(a.created_at))),
   listCommunityTrips: (author) =>
-    delay((community ??= testCommunityRows()).filter((r) => !author || r.author.username === author).map(fromCommunityRow)),
+    delay(
+      [...ownCommunityRows(), ...testCommunity()]
+        .sort((a, b) => b.shared_at.localeCompare(a.shared_at))
+        .filter((r) => !author || r.author.username === author)
+        .map(fromCommunityRow),
+    ),
   getPublicProfile: (username) => {
     const me = getAuth().profile
     if (username === me.username) {
       const { email: _email, ...pub } = me
-      return delay({ ...pub, is_test: false, shared_trips: 0 })
+      return delay({ ...pub, is_test: false, shared_trips: ownCommunityRows().length })
     }
     return delay(testPublicProfile(username))
   },
@@ -530,6 +567,37 @@ export const mockApi: Api = {
     d.submitted_at = nowIso()
     persist(getDb())
     return delay(d)
+  },
+
+  getShare: (tripId) => {
+    const s = getDb().shares?.find((x) => x.trip_id === tripId)
+    if (!s) return delay(null)
+    const { trip_id: _trip, number: _number, ...share } = s
+    return delay(share)
+  },
+  shareTrip: (tripId, summary) => {
+    const t = tripOr404(tripId)
+    if (!t) return notFound('trip')
+    if (t.status !== 'debriefed') return Promise.reject(new Error('submit the debrief before sharing this trip'))
+    const d = getDb()
+    const shares = (d.shares ??= [])
+    let s = shares.find((x) => x.trip_id === tripId)
+    if (s) {
+      Object.assign(s, summary)
+    } else {
+      const number = Math.max(testCommunity().length, ...shares.map((x) => x.number)) + 1
+      s = { ...summary, trip_id: tripId, number, code: `C-${String(number).padStart(4, '0')}`, shared_at: nowIso() }
+      shares.push(s)
+    }
+    persist(d)
+    const { trip_id: _trip, number: _number, ...share } = s
+    return delay(share)
+  },
+  unshareTrip: (tripId) => {
+    const d = getDb()
+    d.shares = (d.shares ?? []).filter((x) => x.trip_id !== tripId)
+    persist(d)
+    return delay(undefined)
   },
 
   getWeather: (): Promise<WeatherSummary> =>

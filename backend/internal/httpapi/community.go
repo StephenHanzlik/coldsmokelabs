@@ -104,13 +104,9 @@ func (s *Server) listCommunityTrips(w http.ResponseWriter, r *http.Request) {
 	out := make([]communityTrip, len(rows))
 	byID := make(map[uuid.UUID]*communityTrip, len(rows))
 	for i, row := range rows {
-		code := ""
-		if row.Number != nil {
-			code = fmt.Sprintf("C-%04d", *row.Number)
-		}
 		out[i] = communityTrip{
 			ID:   row.ID,
-			Code: code,
+			Code: shareCode(row.Number),
 			Author: communityAuthor{
 				ID:        row.AuthorID,
 				Username:  row.AuthorUsername,

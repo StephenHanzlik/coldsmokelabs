@@ -214,19 +214,30 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   layers on). The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
-- **Community reads from the database; sharing has no UI yet.** The Trips
-  page has Your trips and Community tabs (`#/trips`, `#/trips/community`),
-  each one sortable, filterable table whose rows open into a trip report.
-  `GET /api/community/trips` (`internal/httpapi/community.go`) lists trips
-  with a `trip_shares` row that are debriefed (plans and trips still in Ride
-  stay private even with one), with their routes and raw field record, and
-  the browser builds the field record (`frontend/src/api/community.ts`). A
-  share row holds the summary the browser assembled from the Plan draft
-  (zone, danger, party, problems, and lesson), since the server can't read
-  the plan. Nothing in the app creates share rows yet; the test data does.
-  "Shared by" links to the author's public profile (`#/u/<username>`,
+- **Community reads from the database; owners share from Debrief.** The
+  Trips page has Your trips and Community tabs (`#/trips`,
+  `#/trips/community`), each one sortable, filterable table whose rows open
+  into a trip report. `GET /api/community/trips`
+  (`internal/httpapi/community.go`) lists trips with a `trip_shares` row that
+  are debriefed (plans and trips still in Ride stay private even with one),
+  with their routes and raw field record, and the browser builds the field
+  record (`frontend/src/api/community.ts`). Debrief ends with a "Share to
+  Community" card: a Private / Shared switch. The switch is part of the
+  form: it saves nothing itself, and Debrief's "Save trip" button saves the
+  debrief and then applies it through `PUT`/`DELETE /api/trips/{id}/share`
+  (`internal/httpapi/share.go`). Only
+  the owner can change it (a member gets 403), sharing needs the trip
+  debriefed (409 otherwise), and making it private deletes the row, so a
+  later re-share gets a new C-number. A share row holds the summary the
+  browser assembles (`frontend/src/api/share.ts`): the plan's described
+  problems, party size (never names), and the lesson learned. Zone and
+  forecast danger aren't on the Plan form, so a real share leaves them blank
+  and the Community table shows a dash. Saving the debrief while shared
+  refreshes the summary, keeping its code and share date. "Shared by" links
+  to the author's public profile (`#/u/<username>`,
   `GET /api/users/{username}`, `PublicProfilePage.tsx`), which never includes
-  an email. Both need a session.
+  an email. Both need a session. Mock mode keeps your shares in its stored
+  database and lists them with the test accounts'.
 - **Test data: one source for mock mode and every database.** Four test
   accounts (`test_kowalski`, `test_whitfield`, `test_okafor`, and
   `test_lindqvist`) and their trips live in `frontend/src/api/testData.ts`

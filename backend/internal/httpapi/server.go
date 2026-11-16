@@ -122,6 +122,11 @@ func (s *Server) routes() http.Handler {
 				r.Get("/debrief", s.getDebrief)
 				r.Put("/debrief", s.upsertDebrief)
 				r.Post("/debrief/submit", s.submitDebrief)
+
+				// Shared to the Community tab, or null when private.
+				r.Get("/share", s.getShare)
+				r.Put("/share", s.putShare)
+				r.Delete("/share", s.deleteShare)
 			})
 		})
 	})

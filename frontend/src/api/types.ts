@@ -233,6 +233,21 @@ export interface CommunityTripRow {
   snow_tests: SnowProfileTest[]
 }
 
+// GET/PUT /api/trips/{id}/share: a trip shared to the Community tab, or null
+// while it's private. The summary is what the browser assembled from the plan
+// and debrief (api/share.ts); the routes and field record are read live.
+export interface TripShare {
+  code: string
+  shared_at: string
+  zone: string
+  danger: string
+  party: number | null
+  problems: CommunityProblem[]
+  excerpt: string
+}
+
+export type ShareSummary = Omit<TripShare, 'code' | 'shared_at'>
+
 // A community trip ready for the table and its report: the row with its
 // field record built and counted.
 export interface CommunityTrip extends Omit<CommunityTripRow, 'observations' | 'snow_tests'> {

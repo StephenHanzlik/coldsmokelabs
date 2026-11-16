@@ -234,7 +234,7 @@ export function CommunityTable({ f, open, showAuthor = true }: { f: CommunityLis
                   <td className="cell-main">
                     <span className="row-title">{t.title}</span>
                     <span className="row-sub">
-                      {t.zone}, {stateName(t.state)}
+                      {[t.zone, stateName(t.state)].filter(Boolean).join(', ')}
                     </span>
                     {!wide && (showAuthor || t.party) ? (
                       <span className="row-sub">
@@ -244,7 +244,7 @@ export function CommunityTable({ f, open, showAuthor = true }: { f: CommunityLis
                     ) : null}
                   </td>
                   <td className="cell-detail">{formatDateRange(t.start_date, t.end_date)}</td>
-                  <td className="cell-detail">{t.danger}</td>
+                  <td className="cell-detail">{t.danger || dash}</td>
                   <td className={`cell-quiet cell-line${t.problems.length ? '' : ' is-empty'}`}>{problemNames(t.problems) || dash}</td>
                   {wide && (
                     <>
