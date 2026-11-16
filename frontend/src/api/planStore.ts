@@ -44,3 +44,12 @@ export function hasPlanDraft(tripId: string): boolean {
     return false
   }
 }
+
+// For a deleted trip, whose draft would otherwise sit in storage for good.
+export function clearPlanDraft(tripId: string) {
+  try {
+    localStorage.removeItem(key(tripId))
+  } catch {
+    // Storage unavailable: nothing was kept.
+  }
+}

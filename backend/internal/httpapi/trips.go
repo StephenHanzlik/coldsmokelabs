@@ -19,7 +19,7 @@ func tripIDFromRequest(r *http.Request) (uuid.UUID, error) {
 type createTripRequest struct {
 	OwnerID   string  `json:"owner_id"`
 	Title     string  `json:"title"`
-	State     string  `json:"state"` // two-letter US state code, e.g. "CO"
+	State     string  `json:"state"`      // two-letter US state code, e.g. "CO"
 	StartDate *string `json:"start_date"` // YYYY-MM-DD
 	EndDate   *string `json:"end_date"`   // YYYY-MM-DD
 }
@@ -136,4 +136,24 @@ func (s *Server) updateTripStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, trip)
+}
+
+// deleteTrip removes a trip and, through the schema's cascades, everything
+// recorded under it. There is no undo; the frontend asks first.
+func (s *Server) deleteTrip(w http.ResponseWriter, r *http.Request) {
+	id, err := tripIDFromRequest(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid trip id")
+		return
+	}
+	n, err := s.q.DeleteTrip(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete trip")
+		return
+	}
+	if n == 0 {
+		writeError(w, http.StatusNotFound, "trip not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

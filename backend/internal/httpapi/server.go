@@ -39,6 +39,7 @@ func (s *Server) routes() http.Handler {
 
 		r.Route("/{tripID}", func(r chi.Router) {
 			r.Get("/", s.getTrip)
+			r.Delete("/", s.deleteTrip)
 			r.Patch("/status", s.updateTripStatus)
 
 			r.Get("/plan", s.getPlan)

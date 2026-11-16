@@ -344,6 +344,18 @@ export const mockApi: Api = {
     const t = tripOr404(tripId)
     return t ? delay(t) : notFound('trip')
   },
+  deleteTrip: (tripId) => {
+    if (!tripOr404(tripId)) return notFound('trip')
+    const d = getDb()
+    const other = <T extends { trip_id: string }>(x: T) => x.trip_id !== tripId
+    d.trips = d.trips.filter((t) => t.id !== tripId)
+    d.observations = d.observations.filter(other)
+    d.tests = d.tests.filter(other)
+    d.debriefs = d.debriefs.filter(other)
+    d.routes = d.routes.filter(other)
+    persist(d)
+    return delay(undefined)
+  },
   updateTripStatus: (tripId, status) => {
     const t = tripOr404(tripId)
     if (!t) return notFound('trip')

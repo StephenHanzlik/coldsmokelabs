@@ -36,6 +36,8 @@ const httpApi = {
       body: JSON.stringify({ owner_id: DEMO_USER_ID, ...input }),
     }),
   getTrip: (tripId: string) => request<Trip>(`/api/trips/${tripId}`),
+  // Takes the trip's plan, field record, routes, and debrief with it.
+  deleteTrip: (tripId: string) => request<void>(`/api/trips/${tripId}`, { method: 'DELETE' }),
   updateTripStatus: (tripId: string, status: string) =>
     request<Trip>(`/api/trips/${tripId}/status`, {
       method: 'PATCH',

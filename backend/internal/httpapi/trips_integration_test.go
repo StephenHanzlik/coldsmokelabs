@@ -8,13 +8,16 @@ package httpapi_test
 
 import (
 	"context"
+	"net/http"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"companion/internal/db"
+	"companion/internal/httpapi"
 )
 
 func setupTestDB(t *testing.T) *db.Queries {
@@ -84,5 +87,58 @@ func TestCreateAndGetTrip(t *testing.T) {
 	}
 	if got.Title != "Test Trip" {
 		t.Errorf("expected title %q, got %q", "Test Trip", got.Title)
+	}
+}
+
+func TestDeleteTripRemovesItsRecord(t *testing.T) {
+	q := setupTestDB(t)
+	ctx := context.Background()
+
+	user, err := q.CreateUser(ctx, db.CreateUserParams{Email: "delete@example.com", DisplayName: "Delete Tester"})
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: user.ID, Title: "Doomed Trip"})
+	if err != nil {
+		t.Fatalf("create trip: %v", err)
+	}
+	keep, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: user.ID, Title: "Other Trip"})
+	if err != nil {
+		t.Fatalf("create other trip: %v", err)
+	}
+	h := httpapi.NewRouter(q, nil, nil)
+	base := "/api/trips/" + trip.ID.String()
+
+	if rec := doJSON(t, h, http.MethodPut, base+"/routes/planned", `{"file_name":"plan.gpx","geojson":`+sampleRoute+`}`); rec.Code != http.StatusOK {
+		t.Fatalf("PUT route: got %d %s", rec.Code, rec.Body.String())
+	}
+	obs := `{"created_by":"` + user.ID.String() + `","observation_type":"general","notes":"Wind loading"}`
+	if rec := doJSON(t, h, http.MethodPost, base+"/observations", obs); rec.Code != http.StatusCreated {
+		t.Fatalf("POST observation: got %d %s", rec.Code, rec.Body.String())
+	}
+
+	if rec := doJSON(t, h, http.MethodDelete, base, ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("DELETE: got %d %s", rec.Code, rec.Body.String())
+	}
+
+	if rec := doJSON(t, h, http.MethodGet, base, ""); rec.Code != http.StatusNotFound {
+		t.Errorf("GET after delete: got %d, want 404", rec.Code)
+	}
+	if got, err := q.ListObservationsByTrip(ctx, trip.ID); err != nil || len(got) != 0 {
+		t.Errorf("observations after delete: got %d (err %v), want none", len(got), err)
+	}
+	if rec := doJSON(t, h, http.MethodGet, base+"/routes/planned", ""); strings.TrimSpace(rec.Body.String()) != "null" {
+		t.Errorf("route after delete: got %q, want null", rec.Body.String())
+	}
+	if _, err := q.GetTrip(ctx, keep.ID); err != nil {
+		t.Errorf("other trip went too: %v", err)
+	}
+
+	// Deleting it again, or a trip that was never there, is a 404.
+	if rec := doJSON(t, h, http.MethodDelete, base, ""); rec.Code != http.StatusNotFound {
+		t.Errorf("second DELETE: got %d, want 404", rec.Code)
+	}
+	if rec := doJSON(t, h, http.MethodDelete, "/api/trips/not-a-uuid", ""); rec.Code != http.StatusBadRequest {
+		t.Errorf("DELETE bad id: got %d, want 400", rec.Code)
 	}
 }
