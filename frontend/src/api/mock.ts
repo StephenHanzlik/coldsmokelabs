@@ -273,6 +273,7 @@ function seed(): Db {
         danger_trend_timing: 'Steady; slow to heal',
       },
     ]
+    form.forecast_danger = 3
     form.advisory_key_message =
       'Two natural D2 avalanches on N aspects near treeline Tuesday. Avoid wind-loaded slopes steeper than 35°.'
     form.terrain_mindset = 'limit_exposure'
@@ -290,6 +291,7 @@ function seed(): Db {
       { problem_type: 'Wind slab', size: 'D1.5', cells: ['NE:ALP', 'E:ALP', 'SE:ALP', 'E:NTL'], terrain_features: '', danger_trend_timing: '' },
       { problem_type: 'Persistent slab', size: 'D2', cells: ['N:NTL', 'NE:NTL', 'N:BTL'], terrain_features: '', danger_trend_timing: '' },
     ]
+    form.forecast_danger = 2
     form.terrain_mindset = 'keep_it_simple'
     form.turnaround_point = 'Second bench'
     form.turnaround_time = '13:00'

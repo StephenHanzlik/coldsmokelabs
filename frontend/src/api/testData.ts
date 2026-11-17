@@ -57,7 +57,7 @@ export interface TestTrip {
   start_date: string
   created_at: string
   // Null: a private trip (a plan, or one still in Tour).
-  share: { shared_at: string; zone: string; danger: string; party: number; problems: { type: string; cells: string[] }[]; excerpt: string } | null
+  share: { shared_at: string; danger: string; party: number; problems: { type: string; cells: string[] }[]; excerpt: string } | null
   reflection: { id: string; summary: string; lessons_learned: string; submitted_at: string; decision_reflections?: DecisionReflection[] } | null
   // The Plan draft, as the Plan tab saves it (plans.draft).
   plan?: { form: PlanningForm; saved_at: string; signed_off_at: string | null } | null
@@ -169,7 +169,7 @@ export function testTrips(): TestTrip[] {
       start_date: s.start_date,
       created_at: `${s.start_date}T02:00:00Z`,
       share: shared
-        ? { shared_at: `${s.shared_at}T18:00:00Z`, zone: s.zone, danger: s.danger, party: s.party, problems: s.problems, excerpt: s.excerpt }
+        ? { shared_at: `${s.shared_at}T18:00:00Z`, danger: s.danger, party: s.party, problems: s.problems, excerpt: s.excerpt }
         : null,
       reflection: shared
         ? { id: testId(TABLE.reflection, i + 1), summary: s.excerpt, lessons_learned: s.excerpt, submitted_at: `${s.shared_at}T17:30:00Z` }
@@ -201,7 +201,6 @@ export function testCommunityRows(): CommunityTripRow[] {
         start_date: t.start_date,
         end_date: null,
         shared_at: t.share!.shared_at,
-        zone: t.share!.zone,
         danger: t.share!.danger,
         party: t.share!.party,
         problems: t.share!.problems,

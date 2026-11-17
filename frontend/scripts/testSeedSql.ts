@@ -121,8 +121,8 @@ export function testSeedSql(): string {
     '-- count up the same way.',
     insert(
       'trip_shares',
-      ['trip_id', 'shared_at', 'zone', 'danger', 'party', 'problems', 'excerpt'],
-      shared.map((t) => [t.id, t.share!.shared_at, t.share!.zone, t.share!.danger, t.share!.party, { json: t.share!.problems }, t.share!.excerpt]),
+      ['trip_id', 'shared_at', 'danger', 'party', 'problems', 'excerpt'],
+      shared.map((t) => [t.id, t.share!.shared_at, t.share!.danger, t.share!.party, { json: t.share!.problems }, t.share!.excerpt]),
     ),
     'COMMIT;',
     '',

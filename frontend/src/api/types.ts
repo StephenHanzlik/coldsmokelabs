@@ -329,7 +329,6 @@ export interface CommunityTripRow {
   start_date: string | null
   end_date: string | null
   shared_at: string
-  zone: string
   danger: string
   party: number | null
   problems: CommunityProblem[]
@@ -346,7 +345,6 @@ export interface CommunityTripRow {
 export interface TripShare {
   code: string
   shared_at: string
-  zone: string
   danger: string
   party: number | null
   problems: CommunityProblem[]

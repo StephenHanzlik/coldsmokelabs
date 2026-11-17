@@ -49,6 +49,25 @@ export const ELEVATION_BANDS = [
 ] as const
 
 // Suggestions for the problem type field. Free text is still allowed.
+// The North American avalanche danger scale, 1 to 5, with its standard colors.
+export const DANGER_LEVELS = [
+  { level: 1, name: 'Low', color: '#50b848' },
+  { level: 2, name: 'Moderate', color: '#fff200' },
+  { level: 3, name: 'Considerable', color: '#f7941e' },
+  { level: 4, name: 'High', color: '#ed1c24' },
+  { level: 5, name: 'Extreme', color: '#231f20' },
+] as const
+
+export type DangerLevel = (typeof DANGER_LEVELS)[number]['level']
+
+const isDangerLevel = (n: unknown): n is DangerLevel => DANGER_LEVELS.some((d) => d.level === n)
+
+// "3 · Considerable", as a shared trip carries it; '' for none.
+export const dangerLabel = (level: DangerLevel | null) => {
+  const d = DANGER_LEVELS.find((x) => x.level === level)
+  return d ? `${d.level} · ${d.name}` : ''
+}
+
 export const PROBLEM_TYPES = [
   'Dry loose',
   'Wet loose',
@@ -145,6 +164,9 @@ export interface PlanningForm {
   group: GroupMember[]
   group_checks: Record<GroupCheckKey, CheckItem>
   weather_factors: string
+  // The forecast danger for the day, one rating. Where the forecast rates
+  // each elevation band, the planner picks the one for where they're going.
+  forecast_danger: DangerLevel | null
   avalanche_problems: AvalancheProblem[]
   advisory_key_message: string
   terrain_mindset: string
@@ -180,6 +202,7 @@ export const emptyPlanningForm = (): PlanningForm => ({
     GROUP_CHECKS.map((c) => [c.key, { checked: false, notes: '' }]),
   ) as Record<GroupCheckKey, CheckItem>,
   weather_factors: '',
+  forecast_danger: null,
   avalanche_problems: [emptyProblem()],
   advisory_key_message: '',
   terrain_mindset: '',
@@ -249,6 +272,7 @@ export function sectionProgress(form: PlanningForm, id: PlanSectionId): { done: 
       return count([namedMembers(form).length > 0, ...GROUP_CHECKS.map((c) => form.group_checks[c.key].checked)])
     case 'hazard':
       return count([
+        form.forecast_danger !== null,
         filled(form.weather_factors),
         describedProblems(form).length > 0,
         filled(form.advisory_key_message),
@@ -300,6 +324,7 @@ export function normalizePlanningForm(raw: unknown): PlanningForm {
     gear: { ...base.gear, ...(r.gear ?? {}) },
     avoid_map_areas: Array.isArray(r.avoid_map_areas) ? r.avoid_map_areas : [],
     turnaround_at: Array.isArray(r.turnaround_at) && r.turnaround_at.length === 2 ? r.turnaround_at : null,
+    forecast_danger: isDangerLevel(r.forecast_danger) ? r.forecast_danger : null,
   }
 }
 

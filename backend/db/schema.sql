@@ -183,7 +183,8 @@ CREATE TABLE trip_shares (
     trip_id UUID PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
     number INT GENERATED ALWAYS AS IDENTITY UNIQUE,
     shared_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    zone TEXT NOT NULL DEFAULT '' CHECK (char_length(zone) <= 100),
+    -- The forecast danger for the day as the planner recorded it in Plan 2.0,
+    -- e.g. "3 · Considerable"; blank when the plan has none.
     danger TEXT NOT NULL DEFAULT '' CHECK (char_length(danger) <= 60),
     party INT CHECK (party BETWEEN 1 AND 50),
     problems JSONB NOT NULL DEFAULT '[]',

@@ -234,7 +234,7 @@ function CommunityTrips() {
     <>
       <section className="card" aria-label="Shared trips">
         <div className="list-toolbar">
-          <Search value={f.query} onChange={f.setQuery} placeholder="Search trips, zones, or people" label="Search shared trips" />
+          <Search value={f.query} onChange={f.setQuery} placeholder="Search trips, places, or people" label="Search shared trips" />
           <CommunitySelects f={f} />
           <SortSelect
             sort={f.sort}

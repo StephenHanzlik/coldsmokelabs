@@ -2,8 +2,10 @@ import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import {
   ASPECTS,
   AvalancheProblem,
+  DANGER_LEVELS,
   ELEVATION_BANDS,
   cellKey,
+  dangerLabel,
   GEAR_ITEMS,
   GROUP_CHECKS,
   GearKey,
@@ -63,7 +65,7 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
     }
     case 'hazard': {
       const names = describedProblems(form).map((p) => p.problem_type.trim())
-      return names.length ? names.join(', ') : ''
+      return [dangerLabel(form.forecast_danger), names.join(', ')].filter(Boolean).join(' · ')
     }
     case 'terrain': {
       const parts = [mindsetShort(form.terrain_mindset)]
@@ -274,6 +276,11 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             empty: memberNames.length === 0,
           },
           {
+            label: 'Forecast danger',
+            value: dangerLabel(form.forecast_danger) || 'Not set',
+            empty: form.forecast_danger === null,
+          },
+          {
             label: 'Signed off',
             value: draft.signedOffAt ? formatDate(draft.signedOffAt.slice(0, 10)) : 'Not yet',
             empty: !draft.signedOffAt,
@@ -314,7 +321,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
           { label: 'Itinerary shared', value: form.itinerary_shared_with || 'Not set', empty: !form.itinerary_shared_with },
         ]}
       />
-      <OvNote>From your plan entries. Not a hazard rating.</OvNote>
+      <OvNote>From your plan entries, not the forecast itself.</OvNote>
     </OverviewCard>
   )
 
@@ -416,6 +423,34 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
         {/* 2.0 Hazard */}
         <div id={`${ids}-hazard`} className="anchor">
           <SectionCard {...cardProps('hazard')}>
+            <fieldset className="field">
+              <legend className="field-label">Forecast danger for the day</legend>
+              <Guide>
+                <p>
+                  Where the forecast rates each elevation band, pick the highest rating in the terrain you plan to
+                  travel through. Click the chosen rating again to clear it.
+                </p>
+              </Guide>
+              <div className="chip-row danger-row">
+                {DANGER_LEVELS.map((d) => (
+                  <label key={d.level} className="chip-radio">
+                    <input
+                      type="radio"
+                      name={`${ids}-danger`}
+                      value={d.level}
+                      checked={form.forecast_danger === d.level}
+                      onChange={() => update('forecast_danger', d.level)}
+                      onClick={() => form.forecast_danger === d.level && update('forecast_danger', null)}
+                    />
+                    <span>
+                      <i className="danger-swatch" style={{ background: d.color }} aria-hidden="true" />
+                      {d.level} · {d.name}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
             <Field label="Weather factors" help="— snowfall, wind, drifting snow, warming" htmlFor={`${ids}-wx`}>
               <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
             </Field>

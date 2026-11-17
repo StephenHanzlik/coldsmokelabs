@@ -322,10 +322,15 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   the owner can change it (a member gets 403), sharing needs the trip
   submitted (409 otherwise), and making it private deletes the row, so a
   later re-share gets a new C-number. A share row holds the summary the
-  browser assembles (`frontend/src/api/share.ts`): the plan's described
-  problems, party size (never names), and the lesson learned. Zone and
-  forecast danger aren't on the Plan form, so a real share leaves them blank
-  and the Community table shows a dash. Saving the reflection while shared
+  browser assembles (`frontend/src/api/share.ts`): the plan's forecast
+  danger, described problems, party size (never names), and the lesson
+  learned. The forecast danger is one 1 to 5 rating for the day, picked in
+  Plan 2.0 (`forecast_danger` in the draft, `DANGER_LEVELS` in
+  `api/planForm.ts`) and shared as text ("3 · Considerable"); a plan without
+  one shares a blank, which the table shows as a dash. Per-band ratings are
+  a possible next step. A shared trip's place is its state and center, as on
+  Your trips; the free-text zone the share once held was dropped (migration
+  0011). Saving the reflection while shared
   refreshes the summary, keeping its code and share date. "Shared by" links
   to the author's public profile (`#/u/<username>`,
   `GET /api/users/{username}`, `PublicProfilePage.tsx`), which never includes
