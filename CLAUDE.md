@@ -183,7 +183,13 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   (`TripWorkspace` waits for it), pushed shortly after each save, whichever
   was saved later winning (the server on a tie; the server also ignores an
   older push). PlanTab autosaves only on a real change, since the map
-  reports its areas back as it loads. Mock mode keeps drafts in the browser
+  reports its areas back as it loads. The form is deliberately light: the
+  group is names only (never phone numbers or emergency contacts; migration
+  0012 removed the ones older drafts saved), and the group's talk and group
+  gear are optional notes with the topics folded under them as guidance,
+  not checklists. Optional notes don't count toward a section's progress.
+  `normalizePlanningForm` keeps only the current fields, so a dropped field
+  leaves a draft the next time it loads. Mock mode keeps drafts in the browser
   only. The exception is the route maps: the planned route
   under Plan 3.0's "Route, with check-in stops" and the recorded track under
   Reflect's summary. Both use `RouteMapField` (with `useTripRoutes`, which
