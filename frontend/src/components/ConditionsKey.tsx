@@ -1,5 +1,6 @@
 import type { RoadWeatherResult, SnotelResult } from '../api/types'
 import { LayerData, STATION_COLOURS } from '../map/useConditionLayers'
+import { SnotelMark } from './SnotelGlyph'
 
 // The Conditions map's key for its station layers, under the map's toggles (so
 // it goes into full screen with them): a line for each saying what it
@@ -32,7 +33,7 @@ export default function ConditionsKey({
     <div className="cx-key" aria-label="Weather layers key">
       {snotel.status !== 'off' && (
         <p className="cx-key-row">
-          <i className="cx-key-dot" style={{ background: STATION_COLOURS.snotel }} aria-hidden="true" />
+          <SnotelMark />
           <span>
             <b>SNOTEL</b> snow depth, 24 h change
             <span className="cx-key-note">

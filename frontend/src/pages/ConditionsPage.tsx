@@ -15,6 +15,7 @@ import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
 import { LinePoint, useDrawLine } from '../map/useDrawLine'
 import AreaList from '../components/AreaList'
 import ConditionsKey from '../components/ConditionsKey'
+import { SnotelFlake } from '../components/SnotelGlyph'
 import PointForecastCard, { PointForecastState } from '../components/PointForecastCard'
 import { roadLabel, snotelLabel, stationFeatures } from '../map/conditionLayers'
 import { roadPopup, snotelPopup } from '../map/conditionPopups'
@@ -583,7 +584,7 @@ export default function ConditionsPage() {
               label: 'SNOTEL',
               pressed: layers.snotel,
               onToggle: () => updateLayers({ snotel: !layers.snotel }),
-              icon: <i className="cx-toggle-dot" aria-hidden="true" />,
+              icon: <SnotelFlake />,
             },
             {
               label: 'Road weather',
