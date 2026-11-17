@@ -5,7 +5,7 @@ import type { TripRoutes } from '../api/useTripRoutes'
 import Icon from './Icon'
 
 // The prompt to add a trip's route files, above its map: the planned route on
-// Plan, the GPS track on Ride and Debrief, or both when neither is in yet.
+// Plan, the GPS track on Tour and Reflect, or both when neither is in yet.
 // Each phase shows it only for the routes it expects and the trip lacks, so
 // once both are added nothing prompts. Plan can also draw the planned route
 // on its map (`onDraw`).

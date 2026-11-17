@@ -1,5 +1,5 @@
--- Shared, debriefed trips, newest share first; only one author's when
--- author is set. Plans and trips still in Ride stay private even if shared.
+-- Shared, submitted trips, newest share first; only one author's when
+-- author is set. Plans and trips still in Tour stay private even if shared.
 -- name: ListSharedTrips :many
 SELECT t.id, t.title, t.state, t.avalanche_center, t.status, t.start_date, t.end_date,
        s.number, s.shared_at, s.zone, s.danger, s.party, s.problems, s.excerpt,
@@ -9,7 +9,7 @@ FROM trip_shares s
 JOIN trips t ON t.id = s.trip_id
 JOIN users u ON u.id = t.owner_id
 LEFT JOIN user_avatars a ON a.user_id = u.id
-WHERE t.status = 'debriefed'
+WHERE t.status = 'submitted'
   AND (sqlc.narg(author)::text IS NULL OR u.username = sqlc.narg(author))
 ORDER BY s.shared_at DESC, s.number DESC
 LIMIT 200;
@@ -28,7 +28,7 @@ SELECT * FROM snow_profile_tests WHERE trip_id = ANY(@trip_ids::uuid[]) ORDER BY
 SELECT u.id, u.username, u.city, u.state, u.created_at, u.is_test,
        a.updated_at AS avatar_updated_at,
        (SELECT count(*) FROM trip_shares s JOIN trips t ON t.id = s.trip_id
-        WHERE t.owner_id = u.id AND t.status = 'debriefed') AS shared_trips
+        WHERE t.owner_id = u.id AND t.status = 'submitted') AS shared_trips
 FROM users u
 LEFT JOIN user_avatars a ON a.user_id = u.id
 WHERE u.username = $1;

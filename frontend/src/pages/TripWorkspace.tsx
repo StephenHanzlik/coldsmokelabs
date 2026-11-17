@@ -6,8 +6,8 @@ import { formatDateRange } from '../api/format'
 import { PHASES, Phase, phaseOf } from '../api/records'
 import Icon from '../components/Icon'
 import PlanTab from './PlanTab'
-import RideTab from './RideTab'
-import DebriefTab from './DebriefTab'
+import TourTab from './TourTab'
+import ReflectTab from './ReflectTab'
 
 export interface PhaseProps {
   trip: Trip
@@ -116,8 +116,8 @@ export default function TripWorkspace({
   return (
     <>
       {tab === 'plan' && <PlanTab key={`plan-${trip.id}`} {...props} />}
-      {tab === 'ride' && <RideTab key={`ride-${trip.id}`} {...props} />}
-      {tab === 'debrief' && <DebriefTab key={`debrief-${trip.id}`} {...props} />}
+      {tab === 'tour' && <TourTab key={`tour-${trip.id}`} {...props} />}
+      {tab === 'reflect' && <ReflectTab key={`reflect-${trip.id}`} {...props} />}
     </>
   )
 }

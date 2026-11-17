@@ -17,7 +17,7 @@ const FLOW = [
   { where: 'At your desk', field: false, title: 'Reflect', body: 'Reflect on decision points and capture what you’d change.' },
 ]
 
-// Example content for the hero card and the Ride / Debrief panels. Marked as
+// Example content for the hero card and the Tour / Reflect panels. Marked as
 // examples on the page; none of it is a real trip.
 const EXAMPLE_PROBLEMS = [
   { name: 'Wind slab', cells: ['N:ALP', 'NE:ALP', 'E:ALP', 'NE:NTL', 'E:NTL'] },
@@ -293,7 +293,7 @@ export default function Landing({ onStartTrip }: Props) {
               <span className="lp-panel-note">Example</span>
             </div>
             <img
-              src="/images/debrief-map.jpg"
+              src="/images/reflect-map.jpg"
               width={2240}
               height={1400}
               alt="Trip map of Red Lady Bowl on Mount Emmons: the planned route dashed in grey, the recorded track in black, a slope to avoid shaded red below the summit, and two observations and a stability test pinned along the track"

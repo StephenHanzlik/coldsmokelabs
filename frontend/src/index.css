@@ -1406,7 +1406,7 @@ legend {
 }
 
 /* The rail's phase badge: one phase icon in a 22px disc with a hairline
-   graphite ring, white for Plan and Ride and lime once debriefed. */
+   graphite ring, white for Plan, Tour, and Reflect and lime once submitted. */
 .phase-badge {
   display: grid;
   place-items: center;
@@ -1446,7 +1446,7 @@ legend {
   white-space: nowrap;
 }
 
-/* Linked phase steps: Plan, Ride, and Debrief on a hairline. Done steps
+/* Linked phase steps: Plan, Tour, and Reflect on a hairline. Done steps
    are pale lime, the current step is a white node in a graphite ring, and
    steps still ahead are a faint icon. */
 .steps {
@@ -1773,7 +1773,7 @@ legend {
   padding: 14px 20px;
 }
 
-/* Share to Community (Debrief) */
+/* Share to Community (Reflect) */
 .share-row {
   display: flex;
   align-items: center;
@@ -2015,7 +2015,7 @@ legend {
   right: 0;
 }
 
-/* Ride: field record */
+/* Tour: field record */
 .entries {
   list-style: none;
   margin: 0;
@@ -2318,7 +2318,7 @@ legend {
 }
 
 /* Imported route maps: the planned route under Plan 3.0's route field, the
-   recorded track under Debrief's summary. */
+   recorded track under Reflection's summary. */
 .route-map {
   display: grid;
   gap: 8px;
@@ -2336,7 +2336,7 @@ legend {
   gap: 6px 12px;
 }
 
-/* Debrief, before a track is added: an invitation to add one, above the
+/* Reflect, before a track is added: an invitation to add one, above the
    trip map so far. */
 .route-invite {
   display: flex;
@@ -2665,7 +2665,7 @@ legend {
   margin-top: 6px;
 }
 
-/* Ride: snow profile. The plot is the editor: depth runs down from the snow
+/* Tour: snow profile. The plot is the editor: depth runs down from the snow
    surface, hand hardness grows left from the right-hand axis. */
 .sp-nums {
   flex: 1 1 300px;
@@ -3294,7 +3294,7 @@ legend {
   margin: 2px 0;
 }
 
-/* Debrief: decision points */
+/* Reflect: decision points */
 .reflections {
   margin-bottom: 12px;
 }
@@ -3541,7 +3541,7 @@ button.link-pick:hover {
   color: var(--ov-2);
 }
 
-/* Debrief: the recorded track's profile under its row, with the plan dashed. */
+/* Reflect: the recorded track's profile under its row, with the plan dashed. */
 .ov-sparkline {
   display: block;
   width: 100%;
@@ -4217,7 +4217,7 @@ button.link-pick:hover {
   margin-bottom: 2px;
 }
 
-/* Debrief's example: a screenshot of a trip map, its key, and one decision. */
+/* Reflect's example: a screenshot of a trip map, its key, and one decision. */
 .lp-map img {
   display: block;
   width: 100%;

@@ -39,7 +39,7 @@ const ENTRY_FORMS: { id: EntryForm; label: string }[] = [
 
 const emptyPlace = (): PlaceValue => ({ name: '', lat: null, lon: null })
 
-export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
+export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const ids = useId()
   const [observations, setObservations] = useState<Observation[]>([])
   const [tests, setTests] = useState<SnowProfileTest[]>([])
@@ -80,6 +80,13 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
   useEffect(() => {
     saveProfileDraft(trip.id, profile)
   }, [trip.id, profile])
+
+  // Finishing the write-up moves the trip on to Reflect. The tab opens
+  // either way; Reflect's first save moves it there too.
+  function goToReflect() {
+    if (trip.status === 'plan' || trip.status === 'tour') onStatusChange('reflect').catch(() => {})
+    onGoTo('reflect')
+  }
 
   function reload() {
     setLoadError(null)
@@ -435,7 +442,7 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
           {record.length > 0 && (
             <div className="card-foot">
               <span className="help">Finished writing up the day?</span>
-              <button type="button" className="btn btn-quiet" onClick={() => onGoTo('debrief')}>
+              <button type="button" className="btn btn-quiet" onClick={goToReflect}>
                 Go to Reflect
                 <Icon name="arrow-right" size={14} />
               </button>

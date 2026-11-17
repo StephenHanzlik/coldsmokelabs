@@ -28,15 +28,15 @@ to, rather than needing a rewrite.
 Never use "AIARE" (or spell out American Institute for Avalanche Research and
 Education) anywhere in this codebase — code, comments, docs, commit messages,
 UI copy. The user is deliberately avoiding referencing that specific
-organization for copyright reasons, even though the Plan/Ride/Debrief
+organization for copyright reasons, even though the Plan/Tour/Reflect
 structure is inspired by their field book model. Use generic language ("a
 structured backcountry trip planning framework," "avalanche education
 programs") instead.
 
 ## Writing style
 
-Use the Oxford (serial) comma in every list of three or more: "Plan, Ride,
-and Debrief," not "Plan, Ride and Debrief." This applies everywhere text is
+Use the Oxford (serial) comma in every list of three or more: "Plan, Tour,
+and Reflect," not "Plan, Tour and Reflect." This applies everywhere text is
 written: UI copy, code comments, docs, commit messages, and PR descriptions.
 
 ## Stack and why
@@ -47,7 +47,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   server persistence layer works (raw SQL + a thin binding layer, no ORM
   magic), which was the deciding precedent during planning.
 - **Database**: PostgreSQL, chosen over a document store. The core data (Trip
-  → Plan/Observations/Debrief, with Debrief referencing specific
+  → Plan/Observations/Reflect, with Reflect referencing specific
   Observations) is genuinely relational; JSONB columns handle the genuinely
   variable parts (snow profile test payloads, forecast blobs, checklists)
   without giving up relational integrity everywhere else.
@@ -149,6 +149,14 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   pre-account trips; `make dev-claim-demo-trips EMAIL=...` (or
   `backend/db/claim_demo_trips.sql`) moves them to a real account. Not built
   yet: email verification and password reset by email.
+- **Trip status: four values, three tabs.** `trips.status` is `plan`,
+  `tour`, `reflect`, or `submitted` (`STATUSES` in
+  `frontend/src/api/records.ts`; `PHASES` is the three tabs, whose ids match
+  the first three, as do the URLs: `#/trips/<id>/tour`). Plan's sign-off
+  moves a trip to Tour; Tour's "Go to Reflect" or Reflect's first save moves
+  it to Reflect; Reflect's Submit moves it to Submitted, the final state. The
+  Reflect form is stored in `reflections`. Only a submitted trip can be
+  shared or appear in Community.
 - **The Plan form is saved whole, not field by field.** The form's shape
   hasn't been mapped onto the `plans` table's own columns, so the whole draft
   is stored as one JSON document in `plans.draft` (migration 0007) through
@@ -233,20 +241,22 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   `#/trips/community`), each one sortable, filterable table whose rows open
   into a trip report. `GET /api/community/trips`
   (`internal/httpapi/community.go`) lists trips with a `trip_shares` row that
-  are debriefed (plans and trips still in Tour stay private even with one),
+  are submitted (status `submitted`; trips in Plan, Tour, or Reflect stay
+  private even with one),
   with their routes and raw field record, and the browser builds the field
   record (`frontend/src/api/community.ts`). Reflect ends with a "Share to
   Community" card: a Private / Shared switch. The switch is part of the
-  form: it saves nothing itself, and Reflect's "Save trip" button saves the
-  debrief and then applies it through `PUT`/`DELETE /api/trips/{id}/share`
+  form: it saves nothing itself, and Reflect's "Save draft" button (or "Submit", once
+  submitted) saves the
+  reflection and then applies it through `PUT`/`DELETE /api/trips/{id}/share`
   (`internal/httpapi/share.go`). Only
   the owner can change it (a member gets 403), sharing needs the trip
-  debriefed (409 otherwise), and making it private deletes the row, so a
+  submitted (409 otherwise), and making it private deletes the row, so a
   later re-share gets a new C-number. A share row holds the summary the
   browser assembles (`frontend/src/api/share.ts`): the plan's described
   problems, party size (never names), and the lesson learned. Zone and
   forecast danger aren't on the Plan form, so a real share leaves them blank
-  and the Community table shows a dash. Saving the debrief while shared
+  and the Community table shows a dash. Saving the reflection while shared
   refreshes the summary, keeping its code and share date. "Shared by" links
   to the author's public profile (`#/u/<username>`,
   `GET /api/users/{username}`, `PublicProfilePage.tsx`), which never includes
@@ -272,7 +282,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   must keep to six decimal places: Terra Draw silently drops anything more
   precise.
   Your own trips' reports are assembled in the browser
-  (`frontend/src/api/tripReport.ts`) from the routes, field record, debrief,
+  (`frontend/src/api/tripReport.ts`) from the routes, field record, reflection,
   and the browser-stored Plan draft, so they inherit the Plan caveat above.
   The Your trips table loads every trip's report up front to fill its Problems
   and Field record columns (`useOwnSummaries` in

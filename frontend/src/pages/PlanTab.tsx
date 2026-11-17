@@ -203,7 +203,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     setDraft(next)
     setShowReminders(true)
     try {
-      if (trip.status === 'planning') await onStatusChange('active')
+      if (trip.status === 'plan') await onStatusChange('tour')
     } catch (e) {
       setSignError(`The plan is signed off, but the trip could not be moved to Tour: ${String(e)}`)
     } finally {
@@ -337,7 +337,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
 
   return (
     <PhaseFrame header={header} aside={aside}>
-      {showReminders && <SignOffDialog onClose={() => setShowReminders(false)} onGoToRide={() => onGoTo('ride')} />}
+      {showReminders && <SignOffDialog onClose={() => setShowReminders(false)} onGoToTour={() => onGoTo('tour')} />}
       <div className="stack">
         {/* 1.0 Group */}
         <div id={`${ids}-group`} className="anchor">
@@ -719,7 +719,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 <SavedAt at={draft.savedAt} where="this browser" />
                 <div className="btn-row">
                   {draft.signedOffAt ? (
-                    <button type="button" className="btn btn-primary" onClick={() => onGoTo('ride')}>
+                    <button type="button" className="btn btn-primary" onClick={() => onGoTo('tour')}>
                       Go to Tour
                       <Icon name="arrow-right" size={14} />
                     </button>

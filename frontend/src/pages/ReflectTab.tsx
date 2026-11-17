@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { api } from '../api/client'
-import type { Debrief, DecisionReflection, Observation, SnowProfileTest, TripShare } from '../api/types'
+import type { Reflection, DecisionReflection, Observation, SnowProfileTest, TripShare } from '../api/types'
 import { shareSummary } from '../api/share'
 import { buildFieldRecord, formatTime } from '../api/records'
 import { stateName } from '../api/states'
@@ -33,9 +33,9 @@ function readReflections(raw: unknown): DecisionReflection[] {
     .map((r) => ({ ...newReflection(), ...r, entry_ids: Array.isArray(r.entry_ids) ? r.entry_ids : [] }))
 }
 
-export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
+export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const ids = useId()
-  const [debrief, setDebrief] = useState<Debrief | null>(null)
+  const [stored, setStored] = useState<Reflection | null>(null)
   const [observations, setObservations] = useState<Observation[]>([])
   const [tests, setTests] = useState<SnowProfileTest[]>([])
   const [loading, setLoading] = useState(true)
@@ -49,7 +49,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // The trip's Community share as saved, null while private, and the
-  // switch's choice, which Save trip applies. Only a debriefed trip can be
+  // switch's choice, which saving applies. Only a submitted trip can be
   // shared; it can be made private again at any time.
   const [share, setShare] = useState<TripShare | null>(null)
   const [wantShared, setWantShared] = useState(false)
@@ -72,8 +72,8 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   useEffect(() => {
     let alive = true
     Promise.all([
-      api.getDebrief(trip.id).catch((e) => {
-        // No debrief yet is the normal starting state.
+      api.getReflection(trip.id).catch((e) => {
+        // No reflection yet is the normal starting state.
         if (String(e).includes('404')) return null
         throw e
       }),
@@ -83,7 +83,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
     ])
       .then(([d, o, t, sh]) => {
         if (!alive) return
-        setDebrief(d)
+        setStored(d)
         setSummary(d?.summary ?? '')
         setLessons(d?.lessons_learned ?? '')
         setReflections(readReflections(d?.decision_reflections))
@@ -101,7 +101,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
 
   const record = useMemo(() => buildFieldRecord(observations, tests), [observations, tests])
   const codeOf = useMemo(() => new Map(record.map((e) => [e.id, e.code])), [record])
-  // Ride's placed entries stay on the map under the recorded track.
+  // Tour's placed entries stay on the map under the recorded track.
   const pins = useMemo(() => pinsOf(record), [record])
   // The plan's slopes to avoid and turnaround, from the Plan draft (kept in
   // this browser), drawn under the day as it went.
@@ -122,28 +122,32 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
     setDirty(true)
   }
 
-  const canShare = trip.status === 'debriefed'
+  const canShare = trip.status === 'submitted'
   const shareChanged = wantShared !== !!share
   const unsaved = dirty || shareChanged
 
-  // Saves the debrief, then applies the share switch. A shared trip's summary
+  // Saves the reflection, then applies the share switch. A shared trip's summary
   // is refreshed on every save, so Community shows the lesson as it now reads.
-  async function save(): Promise<Debrief | null> {
+  async function save(): Promise<Reflection | null> {
     setSaving(true)
     setError(null)
-    let saved: Debrief
+    let saved: Reflection
     try {
-      saved = await api.upsertDebrief(trip.id, {
+      saved = await api.upsertReflection(trip.id, {
         summary,
         lessons_learned: lessons,
         decision_reflections: reflections.filter((r) => r.decision.trim() || r.reflection.trim()),
       })
-      setDebrief(saved)
+      setStored(saved)
       setDirty(false)
     } catch (e) {
       setError(`Couldn’t save the reflection: ${errorText(e)}`)
       setSaving(false)
       return null
+    }
+    // Writing the reflection moves a trip still in Plan or Tour to Reflect.
+    if (trip.status === 'plan' || trip.status === 'tour') {
+      await onStatusChange('reflect').catch((e) => setError(`Saved, but couldn’t move the trip to Reflect: ${errorText(e)}`))
     }
     try {
       if (wantShared && canShare) {
@@ -165,13 +169,13 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
     setSubmitting(true)
     setError(null)
     try {
-      if (unsaved || !debrief) {
+      if (unsaved || !stored) {
         const saved = await save()
         if (!saved) return
       }
-      const done = await api.submitDebrief(trip.id)
-      setDebrief(done)
-      if (trip.status !== 'debriefed') await onStatusChange('debriefed')
+      const done = await api.submitReflection(trip.id)
+      setStored(done)
+      if (trip.status !== 'submitted') await onStatusChange('submitted')
     } catch (e) {
       setError(`Couldn’t submit the reflection: ${String(e)}`)
     } finally {
@@ -181,7 +185,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
 
   const filledReflections = reflections.filter((r) => r.decision.trim())
   const linked = new Set(reflections.flatMap((r) => r.entry_ids))
-  const steps = [summary.trim().length > 0, filledReflections.length > 0, lessons.trim().length > 0, !!debrief?.submitted_at]
+  const steps = [summary.trim().length > 0, filledReflections.length > 0, lessons.trim().length > 0, !!stored?.submitted_at]
 
   const aside = (
     <OverviewCard
@@ -192,7 +196,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       <Progress
         steps={steps.map((s, i) => (s ? 'done' : i === steps.findIndex((x) => !x) ? 'current' : 'ahead'))}
         label="Reflect"
-        value={debrief?.submitted_at ? 'Submitted' : unsaved ? 'Unsaved changes' : debrief ? 'Saved' : 'Not started'}
+        value={stored?.submitted_at ? 'Submitted' : unsaved ? 'Unsaved changes' : stored ? 'Saved' : 'Not started'}
       />
       <OvList rows={[{ label: 'Recorded', value: recordedSummary?.text ?? 'Not yet', empty: !recordedSummary }]} />
       {recordedSummary && <RouteSparkline points={recordedSummary.points} overlay={recordedSummary.overlay} />}
@@ -203,8 +207,8 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
           { label: 'Entries referenced', value: linked.size ? `${linked.size} of ${record.length}` : 'None yet', empty: linked.size === 0 },
           {
             label: 'Submitted',
-            value: debrief?.submitted_at ? formatDate(debrief.submitted_at.slice(0, 10)) : 'Not yet',
-            empty: !debrief?.submitted_at,
+            value: stored?.submitted_at ? formatDate(stored.submitted_at.slice(0, 10)) : 'Not yet',
+            empty: !stored?.submitted_at,
           },
           { label: 'Community', value: share ? `Shared · ${share.code}` : 'Private', empty: !share },
         ]}
@@ -296,7 +300,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
                     {record.length === 0 ? (
                       <p className="help">
                         No field record yet.{' '}
-                        <button type="button" className="link-btn" onClick={() => onGoTo('ride')}>
+                        <button type="button" className="link-btn" onClick={() => onGoTo('tour')}>
                           Write up the day in Tour
                         </button>{' '}
                         to link entries here.
@@ -423,23 +427,32 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
         <div className="card action-bar">
           {error ? (
             <span className="saved saved-error">{error}</span>
-          ) : debrief?.submitted_at ? (
+          ) : stored?.submitted_at ? (
             <span className="saved saved-ok">
               <Icon name="check" size={14} />
-              Submitted {new Date(debrief.submitted_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+              Submitted {new Date(stored.submitted_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
               {unsaved && ' · unsaved changes'}
             </span>
           ) : (
-            <span className="saved">{unsaved ? 'Unsaved changes' : debrief ? 'Saved to this trip' : 'Not saved yet'}</span>
+            <span className="saved">{unsaved ? 'Unsaved changes' : stored ? 'Saved to this trip' : 'Not saved yet'}</span>
           )}
+          {/* Until it's submitted, the reflection can be saved as a draft. Once
+              submitted, Submit saves changes to the submitted trip, the
+              share switch included. */}
           <div className="btn-row">
-            <button type="button" className="btn btn-quiet" onClick={save} disabled={saving || submitting || !unsaved}>
-              {saving ? 'Saving…' : 'Save trip'}
-            </button>
-            {!debrief?.submitted_at && (
-              <button type="button" className="btn btn-accent" onClick={submit} disabled={submitting || saving}>
-                {submitting ? 'Submitting…' : 'Submit reflection'}
+            {stored?.submitted_at ? (
+              <button type="button" className="btn btn-accent" onClick={save} disabled={saving || !unsaved}>
+                {saving ? 'Submitting…' : 'Submit'}
               </button>
+            ) : (
+              <>
+                <button type="button" className="btn btn-quiet" onClick={save} disabled={saving || submitting || !unsaved}>
+                  {saving && !submitting ? 'Saving…' : 'Save draft'}
+                </button>
+                <button type="button" className="btn btn-accent" onClick={submit} disabled={submitting || saving}>
+                  {submitting ? 'Submitting…' : 'Submit'}
+                </button>
+              </>
             )}
           </div>
         </div>

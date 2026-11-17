@@ -48,7 +48,7 @@ export function testSeedSql(): string {
     'BEGIN;',
     '',
     '-- Earlier test data. Deleting the trips removes their plans, routes, field',
-    '-- records, debriefs, and shares with them; deleting the accounts removes',
+    '-- records, reflections, and shares with them; deleting the accounts removes',
     '-- their sessions and avatars.',
     'DELETE FROM trips WHERE owner_id IN (SELECT id FROM users WHERE is_test);',
     'DELETE FROM users WHERE is_test;',
@@ -96,19 +96,19 @@ export function testSeedSql(): string {
       ),
     ),
     insert(
-      'debriefs',
+      'reflections',
       ['id', 'trip_id', 'summary', 'decision_reflections', 'lessons_learned', 'submitted_at', 'created_at', 'updated_at'],
       trips
-        .filter((t) => t.debrief)
+        .filter((t) => t.reflection)
         .map((t) => [
-          t.debrief!.id,
+          t.reflection!.id,
           t.id,
-          t.debrief!.summary,
-          { json: t.debrief!.decision_reflections ?? [] },
-          t.debrief!.lessons_learned,
-          t.debrief!.submitted_at,
-          t.debrief!.submitted_at,
-          t.debrief!.submitted_at,
+          t.reflection!.summary,
+          { json: t.reflection!.decision_reflections ?? [] },
+          t.reflection!.lessons_learned,
+          t.reflection!.submitted_at,
+          t.reflection!.submitted_at,
+          t.reflection!.submitted_at,
         ]),
     ),
     '-- Plan drafts, as the Plan tab saves them.',

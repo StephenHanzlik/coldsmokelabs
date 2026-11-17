@@ -14,8 +14,8 @@ export type IconName =
   | 'route'
   | 'external'
   | 'phase-plan'
-  | 'phase-ride'
-  | 'phase-debrief'
+  | 'phase-tour'
+  | 'phase-reflect'
 
 const PATHS: Record<IconName, string> = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -32,8 +32,8 @@ const PATHS: Record<IconName, string> = {
   external: 'M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4',
   // The three trip phases: a folded map, a slope with a skin track, and a field notebook.
   'phase-plan': 'M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13',
-  'phase-ride': 'M2.5 17.5L9.5 4.5l3.6 6.4 2.4-3.4 6 10zM6.5 16l3-1.6-1.4-1.4 2.6-1.4',
-  'phase-debrief': 'M6.5 3.5h11v17h-11zM4.5 7.5h4M4.5 12h4M4.5 16.5h4M11 8.5h4M11 12h4',
+  'phase-tour': 'M2.5 17.5L9.5 4.5l3.6 6.4 2.4-3.4 6 10zM6.5 16l3-1.6-1.4-1.4 2.6-1.4',
+  'phase-reflect': 'M6.5 3.5h11v17h-11zM4.5 7.5h4M4.5 12h4M4.5 16.5h4M11 8.5h4M11 12h4',
 }
 
 export default function Icon({ name, size = 16, className }: { name: IconName; size?: number; className?: string }) {

@@ -78,8 +78,8 @@ func TestCreateAndGetTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}
-	if created.Status != db.TripStatusPlanning {
-		t.Errorf("expected default status 'planning', got %q", created.Status)
+	if created.Status != db.TripStatusPlan {
+		t.Errorf("expected default status 'plan', got %q", created.Status)
 	}
 
 	got, err := q.GetTrip(ctx, created.ID)
@@ -124,7 +124,7 @@ func TestDeleteTripRemovesItsRecord(t *testing.T) {
 	if rec := owner.do(http.MethodPost, base+"/observations", `{"observation_type":"general","notes":"Wind loading"}`); rec.Code != http.StatusCreated {
 		t.Fatalf("POST observation: got %d %s", rec.Code, rec.Body.String())
 	}
-	owner.do(http.MethodPatch, base+"/status", `{"status":"debriefed"}`)
+	owner.do(http.MethodPatch, base+"/status", `{"status":"submitted"}`)
 	if rec := owner.do(http.MethodPut, base+"/share", `{"excerpt":"Gone soon."}`); rec.Code != http.StatusOK {
 		t.Fatalf("PUT share: got %d %s", rec.Code, rec.Body.String())
 	}

@@ -5,7 +5,7 @@
 -- environment. Nothing in the API sets it.
 ALTER TABLE users ADD COLUMN is_test BOOLEAN NOT NULL DEFAULT false;
 
--- A trip shared to the Community tab. The route, field record, and debrief are
+-- A trip shared to the Community tab. The route, field record, and reflection are
 -- read live from their own tables; this row holds the summary the browser
 -- assembled from the plan when the trip was shared (the plan form is still
 -- saved in the browser, so the server can't build it). number gives each

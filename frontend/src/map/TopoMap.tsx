@@ -9,7 +9,7 @@ import { setSlopeShading, useSlopeShading } from './slopePref'
 // (raises the terrain and tilts the map), and Full screen. Pages draw their
 // own things (a route, a picked point) on the map handed to `onReady`; lines
 // and markers follow the ground in 3D. A page can add toggles of its own to
-// the row (Debrief's Plan), so they're there in full screen too.
+// the row (Reflect's Plan), so they're there in full screen too.
 
 /** Tilt when 3D turns on: steep enough to read the relief, low enough to keep the route in view. */
 const TILT_3D = 60

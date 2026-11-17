@@ -14,9 +14,9 @@ import (
 	"coldsmokelabs/internal/db"
 )
 
-// Sharing a trip to the Community tab. The owner turns it on from Debrief
-// once the debrief is submitted, and can turn it off again at any time. The
-// route, field record, and debrief are read live from their own tables; the
+// Sharing a trip to the Community tab. The owner turns it on from Reflect
+// once the reflection is submitted, and can turn it off again at any time. The
+// route, field record, and reflection are read live from their own tables; the
 // share row holds the summary the browser assembled from the plan (see
 // trip_shares in db/schema.sql).
 
@@ -126,14 +126,14 @@ func (s *Server) getShare(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, toTripShare(share))
 }
 
-// putShare shares a debriefed trip, or refreshes the summary of one that's
+// putShare shares a submitted trip, or refreshes the summary of one that's
 // already shared.
 func (s *Server) putShare(w http.ResponseWriter, r *http.Request) {
 	if !requireOwner(w, r) {
 		return
 	}
 	trip := currentTrip(r)
-	if trip.Status != db.TripStatusDebriefed {
+	if trip.Status != db.TripStatusSubmitted {
 		writeError(w, http.StatusConflict, "submit the reflection before sharing this trip")
 		return
 	}

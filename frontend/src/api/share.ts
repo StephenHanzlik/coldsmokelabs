@@ -3,7 +3,7 @@ import { loadPlanDraft } from './planStore'
 import type { ShareSummary } from './types'
 
 // What a shared trip carries beyond its routes and field record, built from
-// the Plan draft and the debrief: the avalanche problems, the party's size
+// the Plan draft and the reflection: the avalanche problems, the party's size
 // (never names), and the lesson learned. Zone and forecast danger aren't on
 // the Plan form, so they stay blank. The limits match trip_shares' checks.
 export function shareSummary(tripId: string, lessonsLearned: string | null | undefined): ShareSummary {

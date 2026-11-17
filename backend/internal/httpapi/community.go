@@ -68,7 +68,7 @@ func dateString(d pgtype.Date) *string {
 	return &s
 }
 
-// listCommunityTrips lists shared, debriefed trips, each with its routes and
+// listCommunityTrips lists shared, submitted trips, each with its routes and
 // field record: everything the Community table and its reports draw. Four
 // queries in all, however many trips.
 func (s *Server) listCommunityTrips(w http.ResponseWriter, r *http.Request) {

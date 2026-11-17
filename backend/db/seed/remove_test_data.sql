@@ -1,5 +1,5 @@
 -- Removes every test account (users.is_test) and everything they made:
--- their trips (with plans, routes, field records, debriefs, and shares),
+-- their trips (with plans, routes, field records, reflections, and shares),
 -- sessions, and avatars. Real accounts and their trips are never touched.
 --   make test-data-remove                                  (local Docker database)
 --   make test-data-remote-remove TEST_DATA_DATABASE_URL=…  (staging or production)
