@@ -1,5 +1,5 @@
 import { avalancheCenter } from '../api/avalancheCenters'
-import { stateName } from '../api/states'
+import { placeName } from '../api/states'
 import Icon from './Icon'
 
 // Where a trip is: its state, then its avalanche center. Every place that
@@ -18,12 +18,23 @@ export function CenterAbbr({ id }: { id: string | null | undefined }) {
   )
 }
 
-// "Colorado · CAIC", or just the state when the trip has no center.
-export function TripPlace({ state, center, empty = 'No state' }: { state: string | null; center?: string | null; empty?: string }) {
+// "Colorado · CAIC", or just the state when the trip has no center, or what
+// the planner typed for Other.
+export function TripPlace({
+  state,
+  center,
+  other,
+  empty = 'No state',
+}: {
+  state: string | null
+  center?: string | null
+  other?: string | null
+  empty?: string
+}) {
   const c = avalancheCenter(center)
   return (
     <>
-      {stateName(state) ?? empty}
+      {placeName(state, other) ?? empty}
       {c && (
         <>
           {' · '}

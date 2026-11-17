@@ -16,7 +16,6 @@ export interface Sample {
   state: string
   zone: string
   start_date: string
-  end_date: string
   shared_at: string
   status: TripStatus
   party: number
@@ -43,7 +42,6 @@ export const SAMPLES: Sample[] = [
     state: 'CO',
     zone: 'Front Range',
     start_date: '2026-11-09',
-    end_date: '2026-11-09',
     shared_at: '2026-11-12',
     status: 'submitted',
     party: 3,
@@ -66,7 +64,6 @@ export const SAMPLES: Sample[] = [
     state: 'CO',
     zone: 'Front Range',
     start_date: '2026-11-07',
-    end_date: '2026-11-07',
     shared_at: '2026-11-10',
     status: 'submitted',
     party: 2,
@@ -86,7 +83,6 @@ export const SAMPLES: Sample[] = [
     state: 'UT',
     zone: 'Salt Lake',
     start_date: '2026-11-06',
-    end_date: '2026-11-06',
     shared_at: '2026-11-09',
     status: 'submitted',
     party: 4,
@@ -109,7 +105,6 @@ export const SAMPLES: Sample[] = [
     state: 'WA',
     zone: 'West Slopes North',
     start_date: '2026-11-05',
-    end_date: '2026-11-05',
     shared_at: '2026-11-08',
     status: 'submitted',
     party: 3,
@@ -132,7 +127,6 @@ export const SAMPLES: Sample[] = [
     state: 'WY',
     zone: 'Tetons',
     start_date: '2026-11-02',
-    end_date: '2026-11-02',
     shared_at: '2026-11-04',
     status: 'submitted',
     party: 2,
@@ -152,7 +146,6 @@ export const SAMPLES: Sample[] = [
     state: 'MT',
     zone: 'Bridger Range',
     start_date: '2026-11-22',
-    end_date: '2026-11-22',
     shared_at: '2026-11-13',
     status: 'plan',
     party: 5,
@@ -172,7 +165,6 @@ export const SAMPLES: Sample[] = [
     state: 'WA',
     zone: 'Snoqualmie Pass',
     start_date: '2026-11-10',
-    end_date: '2026-11-10',
     shared_at: '2026-11-11',
     status: 'tour',
     party: 2,
@@ -192,7 +184,6 @@ export const SAMPLES: Sample[] = [
     state: 'CO',
     zone: 'Northern San Juan',
     start_date: '2026-10-31',
-    end_date: '2026-11-01',
     shared_at: '2026-11-03',
     status: 'submitted',
     party: 3,

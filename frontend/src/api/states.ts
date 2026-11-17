@@ -15,3 +15,9 @@ export const US_STATES: [string, string][] = [
 
 export const stateName = (code: string | null): string | null =>
   code ? (US_STATES.find(([c]) => c === code)?.[1] ?? code) : null
+
+// Where a trip is, in words: its state's name, or what the planner typed
+// after choosing Other (a state with no avalanche center, a province, a
+// country). Null when it has neither.
+export const placeName = (code: string | null, other?: string | null): string | null =>
+  stateName(code) ?? (other?.trim() || null)

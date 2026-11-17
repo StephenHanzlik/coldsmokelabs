@@ -32,7 +32,7 @@ export default function TripRail({
       (t) =>
         t.title.toLowerCase().includes(q) ||
         (t.state ?? '').toLowerCase() === q ||
-        placeText(t.state, t.avalanche_center).toLowerCase().includes(q),
+        placeText(t.state, t.avalanche_center, t.state_other).toLowerCase().includes(q),
     )
   }, [trips, query])
 

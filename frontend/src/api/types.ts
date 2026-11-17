@@ -25,9 +25,15 @@ export interface Trip {
   // The avalanche center the trip plans against (api/avalancheCenters.ts);
   // null for none. Trips saved before it existed may not have the field.
   avalanche_center?: string | null
+  // Set instead of state when the planner chose Other: free text, such as
+  // "Vermont" or "British Columbia". Such a trip has no avalanche center.
+  state_other?: string | null
   status: TripStatus
   start_date: string | null
+  // Kept in the database, but no longer set or shown: each trip is one day.
   end_date: string | null
+  // When the day starts, local clock time ("06:30"); optional.
+  start_time?: string | null
   created_at: string
   updated_at: string
 }
@@ -318,6 +324,7 @@ export interface CommunityTripRow {
   title: string
   state: string | null
   avalanche_center: string | null
+  state_other?: string | null
   status: TripStatus
   start_date: string | null
   end_date: string | null

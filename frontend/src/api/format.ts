@@ -5,10 +5,9 @@ export function formatDate(d: string | null): string {
   return new Date(y, m - 1, day).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-// Shows a date range, or whichever end is known.
-export function formatDateRange(start: string | null, end: string | null): string {
-  if (!start && !end) return 'No dates set'
-  if (start && end && start === end) return formatDate(start)
-  if (start && end) return `${formatDate(start)} – ${formatDate(end)}`
-  return formatDate(start ?? end)
+// A trip's day, with its start time when there is one: "Nov 21, 2026 · 06:30".
+// Each trip is one day, so trips.end_date is never shown.
+export function formatTripDay(date: string | null, time?: string | null): string {
+  if (!date) return 'No date set'
+  return time ? `${formatDate(date)} · ${time}` : formatDate(date)
 }

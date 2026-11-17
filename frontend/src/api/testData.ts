@@ -55,7 +55,6 @@ export interface TestTrip {
   avalanche_center: string | null
   status: TripStatus
   start_date: string
-  end_date: string
   created_at: string
   // Null: a private trip (a plan, or one still in Tour).
   share: { shared_at: string; zone: string; danger: string; party: number; problems: { type: string; cells: string[] }[]; excerpt: string } | null
@@ -168,7 +167,6 @@ export function testTrips(): TestTrip[] {
       avalanche_center: defaultCenter(s.state),
       status: s.status,
       start_date: s.start_date,
-      end_date: s.end_date,
       created_at: `${s.start_date}T02:00:00Z`,
       share: shared
         ? { shared_at: `${s.shared_at}T18:00:00Z`, zone: s.zone, danger: s.danger, party: s.party, problems: s.problems, excerpt: s.excerpt }
@@ -201,7 +199,7 @@ export function testCommunityRows(): CommunityTripRow[] {
         avalanche_center: t.avalanche_center,
         status: t.status,
         start_date: t.start_date,
-        end_date: t.end_date,
+        end_date: null,
         shared_at: t.share!.shared_at,
         zone: t.share!.zone,
         danger: t.share!.danger,

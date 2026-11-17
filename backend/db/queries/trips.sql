@@ -1,6 +1,6 @@
 -- name: CreateTrip :one
-INSERT INTO trips (owner_id, title, state, start_date, end_date, avalanche_center)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO trips (owner_id, title, state, state_other, start_date, start_time, avalanche_center)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- The trips a user can see: ones they own, and ones they're a member of.
