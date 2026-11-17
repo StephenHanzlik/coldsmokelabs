@@ -1,4 +1,4 @@
-import type { BBox, PointForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
+import type { BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -95,7 +95,7 @@ const httpApi = {
       if (e instanceof ApiError && e.status === 404) return null
       throw e
     }),
-  createTrip: (input: { title: string; state: string; avalanche_center: string | null; start_date?: string; end_date?: string }) =>
+  createTrip: (input: { title: string; state: string | null; state_other: string | null; avalanche_center: string | null; start_date?: string; start_time?: string }) =>
     request<Trip>('/api/trips', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -126,6 +126,8 @@ const httpApi = {
   getRoute: (tripId: string, kind: RouteKind) => request<TripRoute | null>(`/api/trips/${tripId}/routes/${kind}`),
   saveRoute: (tripId: string, kind: RouteKind, input: { file_name: string; geojson: RouteGeoJSON }) =>
     request<TripRoute>(`/api/trips/${tripId}/routes/${kind}`, { method: 'PUT', body: JSON.stringify(input) }),
+  // Open to anyone on the trip, unlike the Conditions page's point forecast.
+  getRouteForecast: (tripId: string) => request<RouteForecast | null>(`/api/trips/${tripId}/routes/planned/forecast`),
   deleteRoute: (tripId: string, kind: RouteKind) =>
     request<void>(`/api/trips/${tripId}/routes/${kind}`, { method: 'DELETE' }),
 

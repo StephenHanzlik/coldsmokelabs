@@ -25,9 +25,15 @@ export interface Trip {
   // The avalanche center the trip plans against (api/avalancheCenters.ts);
   // null for none. Trips saved before it existed may not have the field.
   avalanche_center?: string | null
+  // Set instead of state when the planner chose Other: free text, such as
+  // "Vermont" or "British Columbia". Such a trip has no avalanche center.
+  state_other?: string | null
   status: TripStatus
   start_date: string | null
+  // Kept in the database, but no longer set or shown: each trip is one day.
   end_date: string | null
+  // When the day starts, local clock time ("06:30"); optional.
+  start_time?: string | null
   created_at: string
   updated_at: string
 }
@@ -238,6 +244,55 @@ export interface PointForecast {
   bands: ForecastBand[]
 }
 
+/** One point's forecast for the trip's day (internal/openmeteo/day.go). */
+export interface RouteDayForecast {
+  sky: Sky
+  high_f: number | null
+  low_f: number | null
+  /** On the day, midnight to midnight. */
+  snow_in: number
+  rain_in: number
+  /** The 72 hours before the day starts. */
+  snow_before_72h_in: number
+  rain_before_72h_in: number
+  /** Touring hours (06:00 to 18:00): the strongest wind and gust, and where it mostly blows from. */
+  wind_mph: number | null
+  gust_mph: number | null
+  wind_from_deg: number | null
+  freezing_level_ft: number | null
+}
+
+export type RouteForecastRole = 'trailhead' | 'middle' | 'high_point'
+
+export interface RouteForecastPoint {
+  role: RouteForecastRole
+  latitude: number
+  longitude: number
+  elevation_ft: number
+  /** Along the route's lines, as routeProfile measures it. */
+  distance_m: number
+  /** Null unless the forecast is ready. */
+  forecast: RouteDayForecast | null
+}
+
+/**
+ * The planned route's forecast on the trip's day, at its trailhead, the
+ * point where it first reaches its median elevation, and its high point.
+ * 'too_far' is beyond the 16-day forecast (available_from is when it
+ * comes in); 'no_elevations' is a route still waiting on its elevations.
+ */
+export interface RouteForecast {
+  status: 'ready' | 'too_far' | 'past' | 'no_elevations'
+  date?: string
+  available_from?: string
+  timezone?: string
+  model?: string
+  attribution?: string
+  /** The highest of the points' touring-hours freezing levels. */
+  freezing_level_ft: number | null
+  points: RouteForecastPoint[]
+}
+
 /** A SNOTEL station (NRCS AWDB) and its latest hourly reading. */
 export interface SnotelStation {
   triplet: string
@@ -318,6 +373,7 @@ export interface CommunityTripRow {
   title: string
   state: string | null
   avalanche_center: string | null
+  state_other?: string | null
   status: TripStatus
   start_date: string | null
   end_date: string | null

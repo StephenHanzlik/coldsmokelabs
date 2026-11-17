@@ -6,7 +6,7 @@ import { fromCommunityRow } from './community'
 import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 import { defaultCenter } from './avalancheCenters'
-import { samplePointForecast, sampleRoadWeather, sampleSnotel } from './sampleConditions'
+import { samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -128,7 +128,7 @@ function trip(id: string, title: string, state: string, date: string, status: Tr
     avalanche_center: defaultCenter(state),
     status,
     start_date: date,
-    end_date: date,
+    end_date: null,
     created_at: created,
     updated_at: created,
   }
@@ -348,6 +348,7 @@ function ownCommunityRows(): CommunityTripRow[] {
         title: t.title,
         state: t.state,
         avalanche_center: t.avalanche_center ?? null,
+        state_other: t.state_other ?? null,
         status: t.status,
         start_date: t.start_date,
         end_date: t.end_date,
@@ -452,9 +453,11 @@ export const mockApi: Api = {
       title: input.title,
       state: input.state,
       avalanche_center: input.avalanche_center,
+      state_other: input.state_other,
       status: 'plan',
       start_date: input.start_date ?? null,
-      end_date: input.end_date ?? null,
+      end_date: null,
+      start_time: input.start_time ?? null,
       created_at: nowIso(),
       updated_at: nowIso(),
     }
@@ -497,6 +500,12 @@ export const mockApi: Api = {
   // Routes saved before kinds existed count as planned.
   getRoute: (tripId, kind) =>
     delay(getDb().routes.find((r) => r.trip_id === tripId && (r.kind ?? 'planned') === kind) ?? null),
+  getRouteForecast: (tripId) => {
+    const t = tripOr404(tripId)
+    if (!t) return notFound('trip')
+    const route = getDb().routes.find((r) => r.trip_id === tripId && (r.kind ?? 'planned') === 'planned')
+    return delay(route ? sampleRouteForecast(route.geojson, t.start_date) : null)
+  },
   saveRoute: (tripId, kind, input) => {
     if (!tripOr404(tripId)) return notFound('trip')
     const routes = getDb().routes

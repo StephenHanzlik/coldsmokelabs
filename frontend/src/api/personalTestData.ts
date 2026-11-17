@@ -154,7 +154,6 @@ function planTrip(): TestTrip {
     avalanche_center: 'caic',
     status: 'plan',
     start_date: '2026-11-22',
-    end_date: '2026-11-22',
     created_at: '2026-11-13T02:45:00Z',
     share: null,
     reflection: null,
@@ -215,7 +214,6 @@ function tourTrip(): TestTrip {
     avalanche_center: 'caic',
     status: 'tour',
     start_date: '2026-11-14',
-    end_date: '2026-11-14',
     created_at: '2026-11-10T03:00:00Z',
     share: null,
     reflection: null,
@@ -378,7 +376,6 @@ function reflectTrip(): TestTrip {
     avalanche_center: 'caic',
     status: 'submitted',
     start_date: '2026-11-08',
-    end_date: '2026-11-08',
     created_at: '2026-11-04T02:10:00Z',
     share: null,
     reflection: {

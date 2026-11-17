@@ -153,7 +153,7 @@ export function useYourList(trips: Trip[], sheets: Map<string, string>) {
           (phase === 'all' || t.status === phase) &&
           (!q ||
             t.title.toLowerCase().includes(q) ||
-            placeText(t.state, t.avalanche_center).toLowerCase().includes(q) ||
+            placeText(t.state, t.avalanche_center, t.state_other).toLowerCase().includes(q) ||
             (sheets.get(t.id) ?? '').includes(q)),
       )
       .sort((a, b) => compare[sort.key](a, b) * (sort.dir === 'asc' ? 1 : -1) || byDate(b, a))
@@ -196,7 +196,7 @@ export function useCommunityList(items: CommunityTrip[]) {
           (!q ||
             t.title.toLowerCase().includes(q) ||
             t.zone.toLowerCase().includes(q) ||
-            placeText(t.state, t.avalanche_center).toLowerCase().includes(q) ||
+            placeText(t.state, t.avalanche_center, t.state_other).toLowerCase().includes(q) ||
             t.author.username.toLowerCase().includes(q)) &&
           (!state || t.state === state) &&
           (!problem || t.problems.some((p) => p.type === problem)),

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <title>ColdSmoke Labs</title>
+  <defs><path id="top-stellar-plate-lime" d="M116 500A384 384 0 0 1 884 500"/><path id="bottom-stellar-plate-lime" d="M82 500A418 418 0 0 0 918 500"/></defs>
+  <circle cx="500" cy="500" r="498" fill="#1c1f22"/>
+  <circle cx="500" cy="500" r="454" fill="#d6f25c"/>
+  <path d="M500 500L500 272.48M500 500L697.04 386.24M500 500L697.04 613.76M500 500L500 727.52M500 500L302.96 613.76M500 500L302.96 386.24" fill="none" stroke="#1c1f22" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M553.72 406.95L607.44 500L553.72 593.05L446.28 593.05L392.56 500L446.28 406.95ZM500 291.44L541.08 237.72L500 184L458.92 237.72ZM680.62 395.72L747.68 404.44L773.66 342L706.6 333.28ZM680.62 604.28L706.6 666.72L773.66 658L747.68 595.56ZM500 708.56L458.92 762.28L500 816L541.08 762.28ZM319.38 604.28L252.32 595.56L226.34 658L293.4 666.72ZM319.38 395.72L293.4 333.28L226.34 342L252.32 404.44Z" fill="#1c1f22" stroke="#1c1f22" stroke-width="10" stroke-linejoin="round"/>
+  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" font-size="76" letter-spacing="-2" fill="#1c1f22">
+    <textPath href="#top-stellar-plate-lime" startOffset="50%" text-anchor="middle">ColdSmoke Labs.</textPath>
+  </text>
+  <text font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="31" letter-spacing="7" fill="#1c1f22">
+    <textPath href="#bottom-stellar-plate-lime" startOffset="50%" text-anchor="middle">BACKCOUNTRY TOUR PLANNER</textPath>
+  </text>
+</svg>

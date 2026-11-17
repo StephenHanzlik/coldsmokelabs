@@ -1,9 +1,12 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Map as MapLibreMap, Popup } from 'maplibre-gl'
-import { api } from '../api/client'
+import { api, isNotFound } from '../api/client'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs, routeToGpx } from '../api/routeFile'
-import type { MapArea, RouteGeoJSON, ForecastZones } from '../api/types'
+import type { MapArea, RouteGeoJSON, ForecastZones, Trip } from '../api/types'
+import { avalancheCenter } from '../api/avalancheCenters'
+import { formatTripDay } from '../api/format'
+import { formatRoute } from '../api/route'
 import { RouteDetails } from '../components/RouteMapField'
 import { DEFAULT_LAB, MapLab, maplibregl } from '../map/maplibre'
 import { pointElevation, withTerrainElevations } from '../map/terrainElevation'
@@ -15,6 +18,7 @@ import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
 import { LinePoint, useDrawLine } from '../map/useDrawLine'
 import AreaList from '../components/AreaList'
 import ConditionsKey from '../components/ConditionsKey'
+import { SnotelFlake } from '../components/SnotelGlyph'
 import PointForecastCard, { PointForecastState } from '../components/PointForecastCard'
 import { roadLabel, snotelLabel, stationFeatures } from '../map/conditionLayers'
 import { roadPopup, snotelPopup } from '../map/conditionPopups'
@@ -30,6 +34,11 @@ import { stationAt, useLayerData, useMapView, useStationLayer } from '../map/use
 // while drawing. Areas and a line drawn by hand are proofs of concept, kept
 // in this browser: red areas drawn on the map, and a route line that stands
 // in for the plan while there is one.
+//
+// Opened on a trip (#/conditions/<tripId>, Plan 2.0's link, in a new
+// window), it shows that trip's planned route and any recorded track in
+// place of the sample, or frames the trip's avalanche center's zones when
+// there's no route yet.
 
 const SAMPLE = {
   planned: { url: '/samples/red-lady-bowl-planned.json', name: 'Red Lady Bowl plan' },
@@ -178,7 +187,14 @@ interface LoadedRoute {
   geojson: RouteGeoJSON
 }
 
-export default function ConditionsPage() {
+// The trip the page was opened on, and its routes as the lab's slots.
+type TripLoad =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; trip: Trip; hasRoute: boolean }
+
+export default function ConditionsPage({ tripId }: { tripId?: string }) {
+  const [tripLoad, setTripLoad] = useState<TripLoad | null>(tripId ? { status: 'loading' } : null)
   const [position, setPosition] = useState<[number, number] | null>(null)
   // The clicked point's forecast, in a popup on the map. The card renders
   // into the popup's element through a portal; a newer click replaces an
@@ -331,10 +347,48 @@ export default function ConditionsPage() {
     if (map && bounds) map.fitBounds(bounds, { ...FIT, duration: 900 })
   }, [map, routes])
 
-  // Start with the sample, so there's something to look at.
+  // Start with the trip it was opened on, or the sample, so there's
+  // something to look at.
   useEffect(() => {
-    loadSample()
-  }, [])
+    if (tripId) loadTrip(tripId)
+    else loadSample()
+  }, [tripId])
+
+  // A trip with no route yet opens on its center's forecast zones.
+  const tripTrip = tripLoad?.status === 'ready' ? tripLoad : null
+  useEffect(() => {
+    if (!map || !zones || !tripTrip || tripTrip.hasRoute || !tripTrip.trip.avalanche_center) return
+    const id = tripTrip.trip.avalanche_center
+    let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity
+    for (const f of zones.features) {
+      if (f.properties.center_id?.toLowerCase() !== id) continue
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates
+      for (const poly of polys)
+        for (const [lon, lat] of poly[0]) {
+          w = Math.min(w, lon)
+          e = Math.max(e, lon)
+          s = Math.min(s, lat)
+          n = Math.max(n, lat)
+        }
+    }
+    if (w < e) map.fitBounds([[w, s], [e, n]], { ...FIT, duration: 900 })
+  }, [map, zones, tripTrip])
+
+  async function loadTrip(id: string) {
+    setTripLoad({ status: 'loading' })
+    try {
+      const [trip, plan, track] = await Promise.all([api.getTrip(id), api.getRoute(id, 'planned'), api.getRoute(id, 'recorded')])
+      setRoutes({
+        planned: plan ? { name: `${trip.title} plan`, geojson: plan.geojson } : null,
+        recorded: track ? { name: `${trip.title} track`, geojson: track.geojson } : null,
+      })
+      setShown({ planned: true, recorded: true })
+      setRouteError(null)
+      setTripLoad({ status: 'ready', trip, hasRoute: !!(plan || track) })
+    } catch (e) {
+      setTripLoad({ status: 'error', message: isNotFound(e) ? 'That trip wasn’t found, or isn’t one of yours.' : `The trip couldn’t be loaded: ${String(e)}` })
+    }
+  }
 
   // Load the forecast zones once, the first time they're shown.
   useEffect(() => {
@@ -387,6 +441,7 @@ export default function ConditionsPage() {
   return (
     <div>
       {forecast && createPortal(<PointForecastCard state={forecast} />, popupEl)}
+      {tripLoad && <TripBar load={tripLoad} />}
       <section className="card map-lab" aria-labelledby="map-lab-title">
         <div className="card-head">
           <h2 className="card-title" id="map-lab-title">
@@ -583,7 +638,7 @@ export default function ConditionsPage() {
               label: 'SNOTEL',
               pressed: layers.snotel,
               onToggle: () => updateLayers({ snotel: !layers.snotel }),
-              icon: <i className="cx-toggle-dot" aria-hidden="true" />,
+              icon: <SnotelFlake />,
             },
             {
               label: 'Road weather',
@@ -692,6 +747,41 @@ export default function ConditionsPage() {
           </div>
         )}
       </section>
+    </div>
+  )
+}
+
+// The trip the page was opened on, above the lab: its name and day, a way
+// back to its plan, and a way out to the plain page.
+function TripBar({ load }: { load: TripLoad }) {
+  if (load.status === 'loading') return <p className="cx-trip" role="status">Loading the trip…</p>
+  if (load.status === 'error')
+    return (
+      <p className="callout callout-error cx-trip-error" role="alert">
+        {load.message}
+      </p>
+    )
+  const { trip, hasRoute } = load
+  const center = avalancheCenter(trip.avalanche_center)
+  return (
+    <div className="cx-trip">
+      <p className="cx-trip-name">
+        <span className="cx-trip-kind">Trip</span>
+        <a className="source-link" href={formatRoute({ view: 'trips', sub: { kind: 'trip', id: trip.id, tab: 'plan' } })}>
+          {trip.title}
+        </a>
+        <span className="cx-trip-meta">{formatTripDay(trip.start_date, trip.start_time)}</span>
+      </p>
+      <p className="help">
+        {hasRoute
+          ? 'Its routes are on the map. Click anywhere for the forecast there.'
+          : center
+            ? `No planned route yet, so the map opens on ${center.abbr}’s forecast zones. Click anywhere for the forecast there.`
+            : 'No planned route yet. Click anywhere for the forecast there.'}
+      </p>
+      <a className="link-btn cx-trip-close" href={formatRoute({ view: 'conditions' })}>
+        Close the trip
+      </a>
     </div>
   )
 }

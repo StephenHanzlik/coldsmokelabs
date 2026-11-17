@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <title>ColdSmoke Labs</title>
+  <defs><path id="top-hex-core-lime" d="M116 500A384 384 0 0 1 884 500"/><path id="bottom-hex-core-lime" d="M82 500A418 418 0 0 0 918 500"/></defs>
+  <circle cx="500" cy="500" r="498" fill="#1c1f22"/>
+  <circle cx="500" cy="500" r="454" fill="#d6f25c"/>
+  <path d="M500 405.2L582.1 452.6L582.1 547.4L500 594.8L417.9 547.4L417.9 452.6ZM500 405.2L500 184M500 278.8L441.9 220.7M500 278.8L558.1 220.7M582.1 452.6L773.66 342M691.56 389.4L712.83 310.04M691.56 389.4L770.93 410.66M582.1 547.4L773.66 658M691.56 610.6L770.93 589.34M691.56 610.6L712.83 689.96M500 594.8L500 816M500 721.2L558.1 779.3M500 721.2L441.9 779.3M417.9 547.4L226.34 658M308.44 610.6L287.17 689.96M308.44 610.6L229.07 589.34M417.9 452.6L226.34 342M308.44 389.4L229.07 410.66M308.44 389.4L287.17 310.04" fill="none" stroke="#1c1f22" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" font-size="76" letter-spacing="-2" fill="#1c1f22">
+    <textPath href="#top-hex-core-lime" startOffset="50%" text-anchor="middle">ColdSmoke Labs.</textPath>
+  </text>
+  <text font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="31" letter-spacing="7" fill="#1c1f22">
+    <textPath href="#bottom-hex-core-lime" startOffset="50%" text-anchor="middle">BACKCOUNTRY TOUR PLANNER</textPath>
+  </text>
+</svg>

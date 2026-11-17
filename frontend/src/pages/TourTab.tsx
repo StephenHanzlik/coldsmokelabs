@@ -12,8 +12,8 @@ import {
   localInputToIso,
 } from '../api/records'
 import { draftSnowDepth, emptyProfileDraft, isBelowGround, loadProfileDraft, ProfileDraft, saveProfileDraft, toSavedProfile } from '../api/snowProfile'
-import { stateName } from '../api/states'
-import { formatDate } from '../api/format'
+import { placeName } from '../api/states'
+import { formatTripDay } from '../api/format'
 import { ASPECT_NAMES } from '../api/planForm'
 import LocationPicker, { PlaceValue, WhereMap } from '../components/LocationPicker'
 import FieldReminders from '../components/FieldReminders'
@@ -220,7 +220,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
     <OverviewCard
       label="Tour overview"
       title={trip.title}
-      meta={<><span className="mono">Sheet {sheet}</span> · {stateName(trip.state) ?? 'No state'} · {trip.start_date ? formatDate(trip.start_date) : 'No date'}</>}
+      meta={<><span className="mono">Sheet {sheet}</span> · {placeName(trip.state, trip.state_other) ?? 'No state'} · {trip.start_date ? formatTripDay(trip.start_date, trip.start_time) : 'No date'}</>}
     >
       <OvList
         rows={[

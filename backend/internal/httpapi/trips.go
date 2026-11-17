@@ -3,7 +3,10 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"regexp"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -17,14 +20,31 @@ func tripIDFromRequest(r *http.Request) (uuid.UUID, error) {
 }
 
 // The owner is always the signed-in user; any owner_id in the body is ignored.
+// A trip is in a State, or somewhere typed as StateOther, never both.
 type createTripRequest struct {
-	Title     string  `json:"title"`
-	State     string  `json:"state"`      // two-letter US state code, e.g. "CO"
-	StartDate *string `json:"start_date"` // YYYY-MM-DD
-	EndDate   *string `json:"end_date"`   // YYYY-MM-DD
+	Title      string  `json:"title"`
+	State      *string `json:"state"`       // two-letter US state code, e.g. "CO"
+	StateOther *string `json:"state_other"` // free text, e.g. "Vermont"
+	StartDate  *string `json:"start_date"`  // YYYY-MM-DD
+	StartTime  *string `json:"start_time"`  // HH:MM, local clock time
 	// An id from avalanche_centers.json that covers State; null, missing, or
-	// "" for none (N/A).
+	// "" for none (N/A). A StateOther trip has none.
 	AvalancheCenter *string `json:"avalanche_center"`
+}
+
+// A time of day as the browser's time input sends it: "06:30".
+var clockTime = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
+
+// nonEmpty is s trimmed, or nil when it's missing or blank.
+func nonEmpty(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	t := strings.TrimSpace(*s)
+	if t == "" {
+		return nil
+	}
+	return &t
 }
 
 func parseDate(s *string) (pgtype.Date, error) {
@@ -48,35 +68,45 @@ func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "title is required")
 		return
 	}
-	if !usStates[req.State] {
-		writeError(w, http.StatusBadRequest, "state must be a two-letter US state code")
+	state, other, center := nonEmpty(req.State), nonEmpty(req.StateOther), nonEmpty(req.AvalancheCenter)
+	switch {
+	case state != nil && other != nil:
+		writeError(w, http.StatusBadRequest, "give state or state_other, not both")
 		return
-	}
-	var center *string
-	if req.AvalancheCenter != nil && *req.AvalancheCenter != "" {
-		if !centerCovers(*req.AvalancheCenter, req.State) {
-			writeError(w, http.StatusBadRequest, "avalanche_center must be a center that covers the trip's state")
+	case other != nil:
+		if utf8.RuneCountInString(*other) > 100 {
+			writeError(w, http.StatusBadRequest, "state_other must be at most 100 characters")
 			return
 		}
-		center = req.AvalancheCenter
+		if center != nil {
+			writeError(w, http.StatusBadRequest, "a trip with state_other has no avalanche_center")
+			return
+		}
+	case state == nil || !usStates[*state]:
+		writeError(w, http.StatusBadRequest, "state must be a two-letter US state code, or give state_other")
+		return
+	case center != nil && !centerCovers(*center, *state):
+		writeError(w, http.StatusBadRequest, "avalanche_center must be a center that covers the trip's state")
+		return
 	}
 	startDate, err := parseDate(req.StartDate)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid start_date")
 		return
 	}
-	endDate, err := parseDate(req.EndDate)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid end_date")
+	startTime := nonEmpty(req.StartTime)
+	if startTime != nil && !clockTime.MatchString(*startTime) {
+		writeError(w, http.StatusBadRequest, "start_time must be HH:MM")
 		return
 	}
 
 	trip, err := s.q.CreateTrip(r.Context(), db.CreateTripParams{
 		OwnerID:         currentUserID(r),
 		Title:           req.Title,
-		State:           &req.State,
+		State:           state,
+		StateOther:      other,
 		StartDate:       startDate,
-		EndDate:         endDate,
+		StartTime:       startTime,
 		AvalancheCenter: center,
 	})
 	if err != nil {
