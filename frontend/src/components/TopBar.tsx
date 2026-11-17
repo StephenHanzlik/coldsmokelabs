@@ -4,9 +4,9 @@ import Icon from './Icon'
 
 export type View = 'home' | 'trips' | 'conditions' | 'signin' | 'profile'
 
-// The signed-in user's avatar and name, opening their profile; or a sign-in
-// link. Nothing while the session is still being checked, so it doesn't
-// flash "Sign in" at someone who is.
+// The signed-in user's avatar and name (just the avatar on the landing page),
+// opening their profile; or a sign-in link. Nothing while the session is still
+// being checked, so it doesn't flash "Sign in" at someone who is.
 function Account({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: View) => void }) {
   const { state } = useAuth()
   if (state.status === 'loading') return null
@@ -26,7 +26,7 @@ function Account({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: Vi
       onClick={() => onNavigate('profile')}
     >
       <Avatar user={state.user} size={28} />
-      <span className="hide-narrow">{state.user.username}</span>
+      {view !== 'home' && <span className="hide-narrow">{state.user.username}</span>}
     </button>
   )
 }
