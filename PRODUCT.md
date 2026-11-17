@@ -63,10 +63,9 @@ book carries the plan into the field and carries the observations back:
 Live entry on a phone in the field is **not** the current assumption. There
 is no offline sync, and building one would be a deliberate future decision.
 - Trip lifecycle: `planning → active → debriefed`.
-- The Conditions page gets weather from NWS (nearest station, with its
-  distance from the selected point shown) and elevation from the USGS
-  elevation service. It's exploratory, isn't attached to trips yet, and is
-  open only to the usernames in `CONDITIONS_USERS`.
+- The Conditions page shows Avalanche.org's forecast zones on its map lab.
+  It's exploratory, isn't attached to trips yet, and is open only to the
+  usernames in `CONDITIONS_USERS`.
 - Deployed at `coldsmokelabs.io`.
 
 ## Capabilities and Constraints
@@ -87,9 +86,8 @@ is no offline sync, and building one would be a deliberate future decision.
 - Terminology: **Plan, Tour, and Reflect** are the phase names. A **trip** is the
   unit, and the field terms (avalanche problem, ECT, PST, red flag) are
   standard avalanche-education vocabulary.
-- **Possible direction:** more weather features in the Plan phase. Today
-  weather lives only on the separate Conditions page, and `Plan.weather_forecast`
-  is an unused JSONB column. This is under consideration, not committed.
+- **Possible direction:** more weather features in the Plan phase. Today the
+  app has no weather lookup, and `Plan.weather_forecast` is an unused JSONB column. This is under consideration, not committed.
 - **Future action:** a short Plan summary sized for copying into the paper
   field book before the tour. This is noted for later and isn't scheduled.
 - **Open decision:** whether ColdSmoke Labs will ever flag concerns, for example a

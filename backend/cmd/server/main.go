@@ -14,13 +14,12 @@ import (
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/httpapi"
 	"coldsmokelabs/internal/terrain"
-	"coldsmokelabs/internal/weather"
 )
 
 func main() {
 	cfg := config.Load()
-	log.Printf("startup: port=%q database_url_len=%d weather_user_agent_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v conditions_users=%q",
-		cfg.Port, len(cfg.DatabaseURL), len(cfg.WeatherUserAgent), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled, cfg.ConditionsUsers)
+	log.Printf("startup: port=%q database_url_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v conditions_users=%q",
+		cfg.Port, len(cfg.DatabaseURL), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled, cfg.ConditionsUsers)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -37,8 +36,7 @@ func main() {
 	log.Println("startup: database ping ok")
 
 	queries := db.New(pool)
-	weatherClient := weather.NewClient(cfg.WeatherUserAgent)
-	router := httpapi.NewRouter(queries, weatherClient, terrain.NewHTTPSource(), httpapi.Options{
+	router := httpapi.NewRouter(queries, terrain.NewHTTPSource(), httpapi.Options{
 		CookieSecure:    cfg.CookieSecure,
 		AllowedOrigins:  cfg.AllowedOrigins,
 		AllowSignup:     cfg.SignupEnabled,
@@ -46,8 +44,8 @@ func main() {
 	})
 
 	// Timeouts so slow or stalled clients can't hold connections open
-	// indefinitely. WriteTimeout is generous for Conditions lookups, which wait
-	// on NWS and USGS.
+	// indefinitely. WriteTimeout is generous for the Conditions forecast, which
+	// waits on Avalanche.org.
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           router,

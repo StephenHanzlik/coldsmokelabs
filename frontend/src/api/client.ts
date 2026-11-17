@@ -1,4 +1,4 @@
-import type { CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ConditionsSummary } from './types'
+import type { CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -151,8 +151,7 @@ const httpApi = {
     request<TripShare>(`/api/trips/${tripId}/share`, json('PUT', summary)),
   unshareTrip: (tripId: string) => request<void>(`/api/trips/${tripId}/share`, { method: 'DELETE' }),
 
-  getConditions: (lat: number, lon: number) =>
-    request<ConditionsSummary>(`/api/conditions?lat=${lat}&lon=${lon}`),
+  getAvalancheZones: () => request<ForecastZones>('/api/conditions/avalanche-zones'),
 }
 
 export type Api = typeof httpApi

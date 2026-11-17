@@ -1,12 +1,8 @@
 package httpapi
 
 import (
-	"errors"
 	"net/http"
 	"slices"
-	"strconv"
-
-	"coldsmokelabs/internal/weather"
 )
 
 // canSeeConditions reports whether username may open the Conditions page.
@@ -33,29 +29,15 @@ func (s *Server) requireConditionsAccess(next http.Handler) http.Handler {
 	})
 }
 
-// getConditions is the Conditions page's lookup for one point: elevation
-// from USGS, and current weather and the forecast from the nearest NWS
-// station.
-func (s *Server) getConditions(w http.ResponseWriter, r *http.Request) {
-	lat, err := strconv.ParseFloat(r.URL.Query().Get("lat"), 64)
+// getAvalancheZones serves the Avalanche.org forecast zone polygons for the
+// Conditions map, as the upstream GeoJSON. Clients may cache it for ten minutes.
+func (s *Server) getAvalancheZones(w http.ResponseWriter, r *http.Request) {
+	body, err := s.avalanche.Layer(r.Context())
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid or missing lat")
+		writeError(w, http.StatusBadGateway, "failed to fetch avalanche.org forecast zones")
 		return
 	}
-	lon, err := strconv.ParseFloat(r.URL.Query().Get("lon"), 64)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid or missing lon")
-		return
-	}
-
-	summary, err := s.weather.PointSummary(r.Context(), lat, lon)
-	if errors.Is(err, weather.ErrNoCoverage) {
-		writeError(w, http.StatusUnprocessableEntity, "no NWS forecast coverage for this location (US only)")
-		return
-	}
-	if err != nil {
-		writeError(w, http.StatusBadGateway, "failed to fetch weather.gov data")
-		return
-	}
-	writeJSON(w, http.StatusOK, summary)
+	w.Header().Set("Content-Type", "application/geo+json")
+	w.Header().Set("Cache-Control", "private, max-age=600")
+	_, _ = w.Write(body)
 }

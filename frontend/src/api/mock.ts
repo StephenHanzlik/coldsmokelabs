@@ -1,5 +1,5 @@
 import type { Api } from './client'
-import type { CommunityTripRow, Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ConditionsSummary } from './types'
+import type { CommunityTripRow, Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
@@ -636,6 +636,6 @@ export const mockApi: Api = {
     return delay(undefined)
   },
 
-  getConditions: (): Promise<ConditionsSummary> =>
-    Promise.reject(new Error('Conditions lookups need the backend; the mock API does not fake NWS data.')),
+  getAvalancheZones: (): Promise<ForecastZones> =>
+    Promise.reject(new Error('The avalanche forecast needs the backend; the mock API does not fake it.')),
 }
