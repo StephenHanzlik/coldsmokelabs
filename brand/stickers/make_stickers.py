@@ -16,9 +16,10 @@ FONT = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, s
 C = 500  # centre of a 1000 x 1000 sticker
 R_DISC = 498  # the coloured disc: the whole sticker
 BORDER = 16  # the thin graphite border, drawn inside the disc's edge
-TEXT_BASELINE = 372  # the curved name's baseline, its caps clear of the border
-BOTTOM_FLAKE = 392  # the small flake across from the name
-FLAKE_R = 212  # the big flake's arms
+TEXT_BASELINE = 392  # the name's baseline over the top; its caps run out toward the border
+TAG_BASELINE = 438  # the tagline's baseline under the bottom; its caps run in toward the centre
+FLAKE_R = 300  # the flake's arms: big enough to fill the card, clear of the lettering
+FLAKE_STROKE = 70
 
 
 def n(v):
@@ -41,18 +42,22 @@ def flake_path(cx, cy, r):
 
 
 def sticker(fill):
-    # The name runs clockwise over the top, so it reads left to right.
+    # The name runs clockwise over the top and the tagline anticlockwise
+    # under the bottom, so both read left to right, upright.
     arc = f"M{C - TEXT_BASELINE} {C}A{TEXT_BASELINE} {TEXT_BASELINE} 0 0 1 {C + TEXT_BASELINE} {C}"
+    tag_arc = f"M{C - TAG_BASELINE} {C}A{TAG_BASELINE} {TAG_BASELINE} 0 0 0 {C + TAG_BASELINE} {C}"
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
   <title>ColdSmoke Labs</title>
-  <defs><path id="name-arc" d="{arc}"/></defs>
+  <defs><path id="name-arc" d="{arc}"/><path id="tag-arc" d="{tag_arc}"/></defs>
   <circle cx="{C}" cy="{C}" r="{R_DISC}" fill="{fill}"/>
   <circle cx="{C}" cy="{C}" r="{R_DISC - BORDER / 2}" fill="none" stroke="{GRAPHITE}" stroke-width="{BORDER}"/>
-  <path d="{flake_path(C, C, FLAKE_R)}" fill="none" stroke="{GRAPHITE}" stroke-width="36" stroke-linecap="round"/>
-  <text font-family="{FONT}" font-weight="700" font-size="88" letter-spacing="3" fill="{GRAPHITE}">
+  <path d="{flake_path(C, C, FLAKE_R)}" fill="none" stroke="{GRAPHITE}" stroke-width="{FLAKE_STROKE}" stroke-linecap="round" stroke-linejoin="round"/>
+  <text font-family="{FONT}" font-weight="700" font-size="76" letter-spacing="3" fill="{GRAPHITE}">
     <textPath href="#name-arc" startOffset="50%" text-anchor="middle">ColdSmoke Labs</textPath>
   </text>
-  <path d="{flake_path(C, C + BOTTOM_FLAKE, 30)}" fill="none" stroke="{GRAPHITE}" stroke-width="9" stroke-linecap="round"/>
+  <text font-family="{FONT}" font-weight="700" font-size="44" letter-spacing="4" fill="{GRAPHITE}">
+    <textPath href="#tag-arc" startOffset="50%" text-anchor="middle">Backcountry Tour Planner</textPath>
+  </text>
 </svg>
 """
 
@@ -73,7 +78,9 @@ for name, fill in COLOURS.items():
 
 # All four side by side, for a quick look.
 sheet = "".join(
-    f'<div style="width:500px;height:500px">{sticker(fill).replace(chr(34) + "name-arc" + chr(34), chr(34) + "arc-" + name + chr(34)).replace("#name-arc", "#arc-" + name)}</div>'
+    '<div style="width:500px;height:500px">'
+    + sticker(fill).replace("name-arc", f"name-arc-{name}").replace("tag-arc", f"tag-arc-{name}")
+    + "</div>"
     for name, fill in COLOURS.items()
 )
 with open(f"{RENDER}/sheet.html", "w") as f:

@@ -1,11 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
   <title>ColdSmoke Labs</title>
-  <defs><path id="name-arc" d="M128 500A372 372 0 0 1 872 500"/></defs>
+  <defs><path id="name-arc" d="M108 500A392 392 0 0 1 892 500"/><path id="tag-arc" d="M62 500A438 438 0 0 0 938 500"/></defs>
   <circle cx="500" cy="500" r="498" fill="#5fb8e6"/>
   <circle cx="500" cy="500" r="490.0" fill="none" stroke="#1c1f22" stroke-width="16"/>
-  <path d="M500 500L500 288M500 372.8L452.03 324.83M500 372.8L547.97 324.83M500 500L683.6 394M610.16 436.4L627.72 370.87M610.16 436.4L675.69 453.96M500 500L683.6 606M610.16 563.6L675.69 546.04M610.16 563.6L627.72 629.13M500 500L500 712M500 627.2L547.97 675.17M500 627.2L452.03 675.17M500 500L316.4 606M389.84 563.6L372.28 629.13M389.84 563.6L324.31 546.04M500 500L316.4 394M389.84 436.4L324.31 453.96M389.84 436.4L372.28 370.87" fill="none" stroke="#1c1f22" stroke-width="36" stroke-linecap="round"/>
-  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="700" font-size="88" letter-spacing="3" fill="#1c1f22">
+  <path d="M500 500L500 200M500 320L432.12 252.12M500 320L567.88 252.12M500 500L759.81 350M655.88 410L680.73 317.27M655.88 410L748.61 434.85M500 500L759.81 650M655.88 590L748.61 565.15M655.88 590L680.73 682.73M500 500L500 800M500 680L567.88 747.88M500 680L432.12 747.88M500 500L240.19 650M344.12 590L319.27 682.73M344.12 590L251.39 565.15M500 500L240.19 350M344.12 410L251.39 434.85M344.12 410L319.27 317.27" fill="none" stroke="#1c1f22" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"/>
+  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="700" font-size="76" letter-spacing="3" fill="#1c1f22">
     <textPath href="#name-arc" startOffset="50%" text-anchor="middle">ColdSmoke Labs</textPath>
   </text>
-  <path d="M500 892L500 862M500 874L493.21 867.21M500 874L506.79 867.21M500 892L525.98 877M515.59 883L518.07 873.73M515.59 883L524.86 885.48M500 892L525.98 907M515.59 901L524.86 898.52M515.59 901L518.07 910.27M500 892L500 922M500 910L506.79 916.79M500 910L493.21 916.79M500 892L474.02 907M484.41 901L481.93 910.27M484.41 901L475.14 898.52M500 892L474.02 877M484.41 883L475.14 885.48M484.41 883L481.93 873.73" fill="none" stroke="#1c1f22" stroke-width="9" stroke-linecap="round"/>
+  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="700" font-size="44" letter-spacing="4" fill="#1c1f22">
+    <textPath href="#tag-arc" startOffset="50%" text-anchor="middle">Backcountry Tour Planner</textPath>
+  </text>
 </svg>
