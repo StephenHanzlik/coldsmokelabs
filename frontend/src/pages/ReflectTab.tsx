@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { api } from '../api/client'
+import { api, isNotFound } from '../api/client'
 import type { Reflection, DecisionReflection, Observation, SnowProfileTest, TripShare } from '../api/types'
 import { shareSummary } from '../api/share'
 import { buildFieldRecord, formatTime } from '../api/records'
@@ -74,7 +74,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
     Promise.all([
       api.getReflection(trip.id).catch((e) => {
         // No reflection yet is the normal starting state.
-        if (String(e).includes('404')) return null
+        if (isNotFound(e)) return null
         throw e
       }),
       api.listObservations(trip.id),
