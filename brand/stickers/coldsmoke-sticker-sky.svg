@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <title>ColdSmoke Labs</title>
+  <defs><path id="name-arc" d="M138 500A362 362 0 0 1 862 500"/></defs>
+  <circle cx="500" cy="500" r="496" fill="#ffffff"/>
+  <circle cx="500" cy="500" r="482" fill="#1c1f22"/>
+  <circle cx="500" cy="500" r="318" fill="#5fb8e6"/>
+  <path d="M500 500L500 308M500 384.8L456.56 341.36M500 384.8L543.44 341.36M500 500L666.28 404M599.77 442.4L615.67 383.05M599.77 442.4L659.11 458.3M500 500L666.28 596M599.77 557.6L659.11 541.7M599.77 557.6L615.67 616.95M500 500L500 692M500 615.2L543.44 658.64M500 615.2L456.56 658.64M500 500L333.72 596M400.23 557.6L384.33 616.95M400.23 557.6L340.89 541.7M500 500L333.72 404M400.23 442.4L340.89 458.3M400.23 442.4L384.33 383.05" fill="none" stroke="#1c1f22" stroke-width="34" stroke-linecap="round"/>
+  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="700" font-size="88" letter-spacing="3" fill="#ffffff">
+    <textPath href="#name-arc" startOffset="50%" text-anchor="middle">ColdSmoke Labs</textPath>
+  </text>
+  <path d="M500 900L500 870M500 882L493.21 875.21M500 882L506.79 875.21M500 900L525.98 885M515.59 891L518.07 881.73M515.59 891L524.86 893.48M500 900L525.98 915M515.59 909L524.86 906.52M515.59 909L518.07 918.27M500 900L500 930M500 918L506.79 924.79M500 918L493.21 924.79M500 900L474.02 915M484.41 909L481.93 918.27M484.41 909L475.14 906.52M500 900L474.02 885M484.41 891L475.14 893.48M484.41 891L481.93 881.73" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+</svg>
