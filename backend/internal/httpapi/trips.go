@@ -22,6 +22,9 @@ type createTripRequest struct {
 	State     string  `json:"state"`      // two-letter US state code, e.g. "CO"
 	StartDate *string `json:"start_date"` // YYYY-MM-DD
 	EndDate   *string `json:"end_date"`   // YYYY-MM-DD
+	// An id from avalanche_centers.json that covers State; null, missing, or
+	// "" for none (N/A).
+	AvalancheCenter *string `json:"avalanche_center"`
 }
 
 func parseDate(s *string) (pgtype.Date, error) {
@@ -49,6 +52,14 @@ func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "state must be a two-letter US state code")
 		return
 	}
+	var center *string
+	if req.AvalancheCenter != nil && *req.AvalancheCenter != "" {
+		if !centerCovers(*req.AvalancheCenter, req.State) {
+			writeError(w, http.StatusBadRequest, "avalanche_center must be a center that covers the trip's state")
+			return
+		}
+		center = req.AvalancheCenter
+	}
 	startDate, err := parseDate(req.StartDate)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid start_date")
@@ -61,11 +72,12 @@ func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 	}
 
 	trip, err := s.q.CreateTrip(r.Context(), db.CreateTripParams{
-		OwnerID:   currentUserID(r),
-		Title:     req.Title,
-		State:     &req.State,
-		StartDate: startDate,
-		EndDate:   endDate,
+		OwnerID:         currentUserID(r),
+		Title:           req.Title,
+		State:           &req.State,
+		StartDate:       startDate,
+		EndDate:         endDate,
+		AvalancheCenter: center,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create trip")

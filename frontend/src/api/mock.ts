@@ -5,6 +5,7 @@ import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
 import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
+import { defaultCenter } from './avalancheCenters'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -26,6 +27,8 @@ interface Db {
   sampleRoutesAdded?: boolean
   // Set once the sample Ride trip's entries have been given points.
   sampleEntriesPlaced?: boolean
+  // Set once trips saved before avalanche centers have their state's first.
+  centersAdded?: boolean
 }
 
 // Where each sample trip is, for its generated planned route and recorded
@@ -55,6 +58,16 @@ function addSampleRoutes(db: Db): Db {
     }
   }
   return { ...db, routes: [...db.routes, ...added], sampleRoutesAdded: true }
+}
+
+// Gives trips stored before avalanche centers existed their state's first
+// center, as a new trip there would start on.
+function addCenters(db: Db): Db {
+  return {
+    ...db,
+    trips: db.trips.map((t) => (t.avalanche_center === undefined && t.state ? { ...t, avalanche_center: defaultCenter(t.state) } : t)),
+    centersAdded: true,
+  }
 }
 
 // The sample Ride trip's entries, by when they happened, and how far along
@@ -111,6 +124,7 @@ function trip(id: string, title: string, state: string, date: string, status: Tr
     owner_id: USER,
     title,
     state,
+    avalanche_center: defaultCenter(state),
     status,
     start_date: date,
     end_date: date,
@@ -298,6 +312,7 @@ function load(): Db {
   const before = db
   if (!db.sampleRoutesAdded) db = addSampleRoutes(db)
   if (!db.sampleEntriesPlaced) db = placeSampleEntries(db)
+  if (!db.centersAdded) db = addCenters(db)
   if (db !== before) persist(db)
   return db
 }
@@ -342,6 +357,7 @@ function ownCommunityRows(): CommunityTripRow[] {
         author: { id: me.id, username: me.username, avatar_url: me.avatar_url, is_test: false },
         title: t.title,
         state: t.state,
+        avalanche_center: t.avalanche_center ?? null,
         status: t.status,
         start_date: t.start_date,
         end_date: t.end_date,
@@ -439,6 +455,7 @@ export const mockApi: Api = {
       owner_id: USER,
       title: input.title,
       state: input.state,
+      avalanche_center: input.avalanche_center,
       status: 'planning',
       start_date: input.start_date ?? null,
       end_date: input.end_date ?? null,

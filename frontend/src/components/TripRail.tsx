@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Trip } from '../api/types'
 import { formatDate } from '../api/format'
 import { isInProgress, phaseLabel } from '../api/records'
-import { stateName } from '../api/states'
+import { placeText } from '../api/avalancheCenters'
 import Icon from './Icon'
 import PhaseBadge from './PhaseBadge'
 
@@ -32,7 +32,7 @@ export default function TripRail({
       (t) =>
         t.title.toLowerCase().includes(q) ||
         (t.state ?? '').toLowerCase() === q ||
-        (stateName(t.state) ?? '').toLowerCase().includes(q),
+        placeText(t.state, t.avalanche_center).toLowerCase().includes(q),
     )
   }, [trips, query])
 

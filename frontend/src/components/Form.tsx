@@ -141,7 +141,7 @@ export function SavedAt({ at, where }: { at: string | null; where?: string }) {
 }
 
 // A section prompt with its source links read inline at "{links}":
-// "See what expert forecasters are saying at avalanche.org or avalanche.ca."
+// "See what expert forecasters are saying at CAIC."
 function withLinks(rule: string, links?: SourceLink[]): ReactNode {
   const [before, after] = rule.split('{links}')
   if (after === undefined) return rule
@@ -151,7 +151,7 @@ function withLinks(rule: string, links?: SourceLink[]): ReactNode {
       {before} at{' '}
       {links.map((l, i) => (
         <span key={l.href}>
-          {i > 0 && (i === links.length - 1 ? ' or ' : ', ')}
+          {i > 0 && (i < links.length - 1 ? ', ' : links.length > 2 ? ', or ' : ' or ')}
           <a className="source-link" href={l.href} target="_blank" rel="noopener noreferrer" title={`${l.region} avalanche forecasts`}>
             {l.label}
             <Icon name="external" size={11} />

@@ -214,6 +214,28 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   layers on). The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
+- **A trip's place is its state and its avalanche center.** Profiles keep
+  a city and any of the 50 states; trips are planned only in the 12 states
+  with a center on avalanche.org's list
+  (`frontend/src/api/avalancheCenters.ts`, from
+  https://avalanche.org/us-avalanche-centers/, less the National Avalanche
+  Center). New trip fills the center in from the state (the state's first
+  center); the planner can pick another center in that state, or N/A, which
+  saves null. `trips.avalanche_center` (migration 0008) holds the center's
+  id; the backend checks the id, and that the center covers the trip's
+  state, against its own copy of the list
+  (`internal/httpapi/avalanche_centers.json`), and a Vitest test fails if the
+  two copies differ, so edit both. The trip header and the collapsed Trips
+  and Community rows show the center's abbreviation beside the state
+  (`components/TripPlace.tsx`); the graphite cards' headers show only the
+  state. Beside the roses, in Plan's card and in an expanded trip report, it
+  reads "Avalanche center CAIC", the abbreviation linked to the center's own
+  site. Nothing calls the center a forecast: the app carries no center's
+  forecast, and "CAIC forecast" beside the roses would suggest they came from
+  one. Plan 2.0's prompt links the trip's center ("See what expert
+  forecasters are saying at CAIC."), or avalanche.org when the trip has none. A trip's center
+  can't be changed after it's created yet, and trips from before 0008 have
+  none.
 - **Community reads from the database; owners share from Reflect.** The
   Trips page has Your trips and Community tabs (`#/trips`,
   `#/trips/community`), each one sortable, filterable table whose rows open

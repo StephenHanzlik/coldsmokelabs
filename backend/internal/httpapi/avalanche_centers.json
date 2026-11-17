@@ -1,0 +1,209 @@
+[
+  {
+    "id": "cnfaic",
+    "abbr": "CNFAIC",
+    "name": "Chugach National Forest Avalanche Center",
+    "url": "https://www.cnfaic.org/",
+    "states": [
+      "AK"
+    ]
+  },
+  {
+    "id": "hpac",
+    "abbr": "HPAC",
+    "name": "Hatcher Pass Avalanche Center",
+    "url": "https://hpavalanche.org/",
+    "states": [
+      "AK"
+    ]
+  },
+  {
+    "id": "aaic",
+    "abbr": "AAIC",
+    "name": "Alaska Avalanche Information Center",
+    "url": "https://alaskasnow.org/",
+    "states": [
+      "AK"
+    ]
+  },
+  {
+    "id": "kpac",
+    "abbr": "KPAC",
+    "name": "Kachina Peaks Avalanche Center",
+    "url": "https://kachinapeaks.org/",
+    "states": [
+      "AZ"
+    ]
+  },
+  {
+    "id": "sac",
+    "abbr": "SAC",
+    "name": "Sierra Avalanche Center",
+    "url": "https://www.sierraavalanchecenter.org/",
+    "states": [
+      "CA"
+    ]
+  },
+  {
+    "id": "esac",
+    "abbr": "ESAC",
+    "name": "Eastern Sierra Avalanche Center",
+    "url": "https://www.esavalanche.org/",
+    "states": [
+      "CA"
+    ]
+  },
+  {
+    "id": "bac",
+    "abbr": "BAC",
+    "name": "Bridgeport Avalanche Center",
+    "url": "https://bridgeportavalanchecenter.org/",
+    "states": [
+      "CA"
+    ]
+  },
+  {
+    "id": "msac",
+    "abbr": "MSAC",
+    "name": "Mount Shasta Avalanche Center",
+    "url": "https://www.shastaavalanche.org/",
+    "states": [
+      "CA"
+    ]
+  },
+  {
+    "id": "caic",
+    "abbr": "CAIC",
+    "name": "Colorado Avalanche Information Center",
+    "url": "https://avalanche.state.co.us/",
+    "states": [
+      "CO"
+    ]
+  },
+  {
+    "id": "cbac",
+    "abbr": "CBAC",
+    "name": "Crested Butte Avalanche Center",
+    "url": "https://cbavalanchecenter.org/",
+    "states": [
+      "CO"
+    ]
+  },
+  {
+    "id": "snfac",
+    "abbr": "SNFAC",
+    "name": "Sawtooth Avalanche Center",
+    "url": "https://www.sawtoothavalanche.com/",
+    "states": [
+      "ID"
+    ]
+  },
+  {
+    "id": "pac",
+    "abbr": "PAC",
+    "name": "Payette Avalanche Center",
+    "url": "https://payetteavalanche.org/",
+    "states": [
+      "ID"
+    ]
+  },
+  {
+    "id": "ipac",
+    "abbr": "IPAC",
+    "name": "Idaho Panhandle Avalanche Center",
+    "url": "https://www.idahopanhandleavalanche.org/",
+    "states": [
+      "ID"
+    ]
+  },
+  {
+    "id": "gnfac",
+    "abbr": "GNFAC",
+    "name": "Gallatin National Forest Avalanche Center",
+    "url": "https://www.mtavalanche.com/",
+    "states": [
+      "MT"
+    ]
+  },
+  {
+    "id": "fac",
+    "abbr": "FAC",
+    "name": "Flathead Avalanche Center",
+    "url": "https://www.flatheadavalanche.org/",
+    "states": [
+      "MT"
+    ]
+  },
+  {
+    "id": "wcmac",
+    "abbr": "WCMAC",
+    "name": "West Central Montana Avalanche Center",
+    "url": "https://missoulaavalanche.org/",
+    "states": [
+      "MT"
+    ]
+  },
+  {
+    "id": "mwac",
+    "abbr": "MWAC",
+    "name": "Mount Washington Avalanche Center",
+    "url": "https://www.mountwashingtonavalanchecenter.org/",
+    "states": [
+      "NH"
+    ]
+  },
+  {
+    "id": "tac",
+    "abbr": "TAC",
+    "name": "Taos Avalanche Center",
+    "url": "https://taosavalanchecenter.org/",
+    "states": [
+      "NM"
+    ]
+  },
+  {
+    "id": "coac",
+    "abbr": "COAC",
+    "name": "Central Oregon Avalanche Center",
+    "url": "https://www.coavalanche.org/",
+    "states": [
+      "OR"
+    ]
+  },
+  {
+    "id": "wac",
+    "abbr": "WAC",
+    "name": "Wallowa Avalanche Center",
+    "url": "https://www.wallowaavalanchecenter.org/",
+    "states": [
+      "OR"
+    ]
+  },
+  {
+    "id": "uac",
+    "abbr": "UAC",
+    "name": "Utah Avalanche Center",
+    "url": "https://utahavalanchecenter.org/",
+    "states": [
+      "UT"
+    ]
+  },
+  {
+    "id": "nwac",
+    "abbr": "NWAC",
+    "name": "Northwest Avalanche Center",
+    "url": "https://nwac.us/",
+    "states": [
+      "WA"
+    ]
+  },
+  {
+    "id": "btac",
+    "abbr": "BTAC",
+    "name": "Bridger-Teton Avalanche Center",
+    "url": "https://jhavalanche.org/",
+    "states": [
+      "WY"
+    ]
+  }
+]

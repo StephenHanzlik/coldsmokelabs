@@ -68,7 +68,11 @@ CREATE TABLE trips (
     start_date DATE,
     end_date DATE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- The avalanche center for the trip's area (avalanche_centers.json
+    -- in internal/httpapi); null for none. Added in 0008.
+    avalanche_center TEXT
+        CONSTRAINT trips_avalanche_center_format CHECK (avalanche_center ~ '^[a-z]{2,12}$')
 );
 
 CREATE TABLE trip_members (
