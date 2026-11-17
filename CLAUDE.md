@@ -258,9 +258,10 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   AWDB is down) and two days of hourly SWE, depth, and temperature for the
   stations in view. `GET /api/conditions/road` is state DOT road weather
   (`internal/roadweather`): a `Provider` per state, and only Caltrans's
-  keyless CWWP2 so far. CDOT, UDOT, WSDOT, and ITD need free registration
-  keys and would be Providers configured from the environment. Mock mode
-  serves made-up data (`frontend/src/api/sampleConditions.ts`).
+  keyless CWWP2 so far. Other states are deferred until their keys exist;
+  `docs/conditions-data-sources.md` has what was found about each, the plan
+  for adding them, and a deferred SNOTEL fallback for NRCS outages. Mock
+  mode serves made-up data (`frontend/src/api/sampleConditions.ts`).
 - **A trip's place is its state and its avalanche center.** Profiles keep
   a city and any of the 50 states; trips are planned only in the 12 states
   with a center on avalanche.org's list
