@@ -14,7 +14,6 @@ export interface Sample {
   author: string
   title: string
   state: string
-  zone: string
   start_date: string
   shared_at: string
   status: TripStatus
@@ -40,7 +39,6 @@ export const SAMPLES: Sample[] = [
     author: 'test_kowalski',
     title: 'Jones Pass — Butler Gulch',
     state: 'CO',
-    zone: 'Front Range',
     start_date: '2026-11-09',
     shared_at: '2026-11-12',
     status: 'submitted',
@@ -62,7 +60,6 @@ export const SAMPLES: Sample[] = [
     author: 'test_whitfield',
     title: 'Cameron Pass — Montgomery Pass',
     state: 'CO',
-    zone: 'Front Range',
     start_date: '2026-11-07',
     shared_at: '2026-11-10',
     status: 'submitted',
@@ -81,7 +78,6 @@ export const SAMPLES: Sample[] = [
     author: 'test_okafor',
     title: 'Little Cottonwood — Grizzly Gulch',
     state: 'UT',
-    zone: 'Salt Lake',
     start_date: '2026-11-06',
     shared_at: '2026-11-09',
     status: 'submitted',
@@ -103,7 +99,6 @@ export const SAMPLES: Sample[] = [
     author: 'test_lindqvist',
     title: 'Mount Baker — Table Mountain',
     state: 'WA',
-    zone: 'West Slopes North',
     start_date: '2026-11-05',
     shared_at: '2026-11-08',
     status: 'submitted',
@@ -125,7 +120,6 @@ export const SAMPLES: Sample[] = [
     author: 'test_okafor',
     title: 'Teton Pass — Mount Glory',
     state: 'WY',
-    zone: 'Tetons',
     start_date: '2026-11-02',
     shared_at: '2026-11-04',
     status: 'submitted',
@@ -144,7 +138,6 @@ export const SAMPLES: Sample[] = [
     author: 'test_lindqvist',
     title: 'Bridger Range — Saddle Peak',
     state: 'MT',
-    zone: 'Bridger Range',
     start_date: '2026-11-22',
     shared_at: '2026-11-13',
     status: 'plan',
@@ -163,7 +156,6 @@ export const SAMPLES: Sample[] = [
     author: 'test_lindqvist',
     title: 'Snoqualmie Pass — Kendall Peak',
     state: 'WA',
-    zone: 'Snoqualmie Pass',
     start_date: '2026-11-10',
     shared_at: '2026-11-11',
     status: 'tour',
@@ -182,7 +174,6 @@ export const SAMPLES: Sample[] = [
     author: 'test_kowalski',
     title: 'Red Mountain Pass — McMillan Peak',
     state: 'CO',
-    zone: 'Northern San Juan',
     start_date: '2026-10-31',
     shared_at: '2026-11-03',
     status: 'submitted',

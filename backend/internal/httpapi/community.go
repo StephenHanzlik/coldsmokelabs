@@ -41,7 +41,6 @@ type communityTrip struct {
 	StartDate       *string              `json:"start_date"`
 	EndDate         *string              `json:"end_date"`
 	SharedAt        string               `json:"shared_at"`
-	Zone            string               `json:"zone"`
 	Danger          string               `json:"danger"`
 	Party           *int32               `json:"party"`
 	Problems        json.RawMessage      `json:"problems"`
@@ -125,7 +124,6 @@ func (s *Server) listCommunityTrips(w http.ResponseWriter, r *http.Request) {
 			StartDate:       dateString(row.StartDate),
 			EndDate:         dateString(row.EndDate),
 			SharedAt:        row.SharedAt.Time.UTC().Format(time.RFC3339),
-			Zone:            row.Zone,
 			Danger:          row.Danger,
 			Party:           row.Party,
 			Problems:        defaultJSON(row.Problems, "[]"),

@@ -58,8 +58,8 @@ describe('Plan drafts', () => {
   })
 
   it('counts only the prompts that matter, not the optional notes', () => {
-    expect(planProgress(emptyPlanningForm())).toEqual({ done: 0, total: 11 })
+    expect(planProgress(emptyPlanningForm())).toEqual({ done: 0, total: 12 })
     const done = personalTestTrips().find((t) => t.status === 'plan')!.plan!.form
-    expect(planProgress(done)).toEqual({ done: 11, total: 11 })
+    expect(planProgress(done)).toEqual({ done: 12, total: 12 })
   })
 })

@@ -195,7 +195,6 @@ export function useCommunityList(items: CommunityTrip[]) {
         (t) =>
           (!q ||
             t.title.toLowerCase().includes(q) ||
-            t.zone.toLowerCase().includes(q) ||
             placeText(t.state, t.avalanche_center, t.state_other).toLowerCase().includes(q) ||
             t.author.username.toLowerCase().includes(q)) &&
           (!state || t.state === state) &&

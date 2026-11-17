@@ -571,6 +571,23 @@ legend {
   outline-offset: 2px;
 }
 
+/* Plan 2.0's forecast danger: the scale's own colors as small swatches */
+.danger-row {
+  margin-top: 10px;
+}
+
+.danger-swatch {
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+.chip-radio input:checked + span .danger-swatch {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7);
+}
+
 /* Compass and elevation pickers */
 .chip {
   display: grid;

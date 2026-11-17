@@ -23,7 +23,6 @@ import (
 type tripShare struct {
 	Code     string          `json:"code"`
 	SharedAt string          `json:"shared_at"`
-	Zone     string          `json:"zone"`
 	Danger   string          `json:"danger"`
 	Party    *int32          `json:"party"`
 	Problems json.RawMessage `json:"problems"`
@@ -41,7 +40,6 @@ func toTripShare(s db.TripShare) tripShare {
 	return tripShare{
 		Code:     shareCode(s.Number),
 		SharedAt: s.SharedAt.Time.UTC().Format(time.RFC3339),
-		Zone:     s.Zone,
 		Danger:   s.Danger,
 		Party:    s.Party,
 		Problems: defaultJSON(s.Problems, "[]"),
@@ -55,7 +53,6 @@ type shareProblem struct {
 }
 
 type putShareRequest struct {
-	Zone     string         `json:"zone"`
 	Danger   string         `json:"danger"`
 	Party    *int32         `json:"party"`
 	Problems []shareProblem `json:"problems"`
@@ -65,12 +62,9 @@ type putShareRequest struct {
 // The limits match trip_shares' CHECK constraints, counted in characters as
 // Postgres's char_length does.
 func (req *putShareRequest) validate() error {
-	req.Zone = strings.TrimSpace(req.Zone)
 	req.Danger = strings.TrimSpace(req.Danger)
 	req.Excerpt = strings.TrimSpace(req.Excerpt)
 	switch {
-	case utf8.RuneCountInString(req.Zone) > 100:
-		return errors.New("zone must be at most 100 characters")
 	case utf8.RuneCountInString(req.Danger) > 60:
 		return errors.New("danger must be at most 60 characters")
 	case utf8.RuneCountInString(req.Excerpt) > 2000:
@@ -157,7 +151,6 @@ func (s *Server) putShare(w http.ResponseWriter, r *http.Request) {
 	}
 	share, err := s.q.UpsertTripShare(r.Context(), db.UpsertTripShareParams{
 		TripID:   trip.ID,
-		Zone:     req.Zone,
 		Danger:   req.Danger,
 		Party:    req.Party,
 		Problems: problems,

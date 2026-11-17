@@ -167,6 +167,7 @@ function planTrip(): TestTrip {
         date: '2026-11-22',
         group: [...GROUP, { name: 'Casey' }],
         weather_factors: '8–12 in. new since Thursday. W–NW winds 20–30 mph at ridgetop Friday night, easing Saturday afternoon. Highs in the low 20s.',
+        forecast_danger: 3,
         avalanche_problems: [
           {
             problem_type: 'Wind slab',
@@ -285,6 +286,7 @@ function tourTrip(): TestTrip {
         date: '2026-11-14',
         group: GROUP,
         weather_factors: 'A few inches new Thursday, W winds 25 mph at ridgetop.',
+        forecast_danger: 2,
         avalanche_problems: [
           { problem_type: 'Wind slab', size: 'D1.5', cells: ['NE:ALP', 'E:ALP', 'SE:ALP', 'E:NTL'], terrain_features: 'Lee of the Divide', danger_trend_timing: 'Steady' },
           { problem_type: 'Persistent slab', size: 'D2', cells: ['N:NTL', 'NE:NTL', 'N:BTL'], terrain_features: 'Thin, rocky slopes', danger_trend_timing: 'Steady' },
@@ -398,6 +400,7 @@ function reflectTrip(): TestTrip {
         date: '2026-11-08',
         group: GROUP,
         weather_factors: 'Clear and cold after Wednesday’s storm. Light NW winds.',
+        forecast_danger: 2,
         avalanche_problems: [
           { problem_type: 'Persistent slab', size: 'D2', cells: ['NW:NTL', 'N:NTL', 'NE:NTL', 'N:ALP', 'NE:ALP'], terrain_features: 'Shallow, rocky slopes', danger_trend_timing: 'Steady' },
           { problem_type: 'Wind slab', size: 'D1.5', cells: ['NE:ALP', 'E:ALP', 'SE:ALP'], terrain_features: 'Lee of the ridge', danger_trend_timing: 'Easing' },
