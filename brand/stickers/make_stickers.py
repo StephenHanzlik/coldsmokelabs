@@ -9,17 +9,16 @@ import sys
 OUT, RENDER = sys.argv[1], sys.argv[2]
 
 GRAPHITE = "#1c1f22"
-WHITE = "#ffffff"
 # The forecast roses' problem colours, which the avatar monograms use too.
 COLOURS = {"lime": "#d6f25c", "sky": "#5fb8e6", "sand": "#d9b37a", "rose": "#e59a9a"}
 FONT = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif"
 
 C = 500  # centre of a 1000 x 1000 sticker
-R_EDGE = 496  # white die-cut margin
-R_RING = 482  # graphite ring
-R_DISC = 318  # coloured disc
-TEXT_BASELINE = 362  # the curved name's baseline, centring it in the ring
-BOTTOM_FLAKE = 400  # the small flake in the ring's bottom
+R_DISC = 498  # the coloured disc: the whole sticker
+BORDER = 16  # the thin graphite border, drawn inside the disc's edge
+TEXT_BASELINE = 372  # the curved name's baseline, its caps clear of the border
+BOTTOM_FLAKE = 392  # the small flake across from the name
+FLAKE_R = 212  # the big flake's arms
 
 
 def n(v):
@@ -47,14 +46,13 @@ def sticker(fill):
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
   <title>ColdSmoke Labs</title>
   <defs><path id="name-arc" d="{arc}"/></defs>
-  <circle cx="{C}" cy="{C}" r="{R_EDGE}" fill="{WHITE}"/>
-  <circle cx="{C}" cy="{C}" r="{R_RING}" fill="{GRAPHITE}"/>
   <circle cx="{C}" cy="{C}" r="{R_DISC}" fill="{fill}"/>
-  <path d="{flake_path(C, C, 192)}" fill="none" stroke="{GRAPHITE}" stroke-width="34" stroke-linecap="round"/>
-  <text font-family="{FONT}" font-weight="700" font-size="88" letter-spacing="3" fill="{WHITE}">
+  <circle cx="{C}" cy="{C}" r="{R_DISC - BORDER / 2}" fill="none" stroke="{GRAPHITE}" stroke-width="{BORDER}"/>
+  <path d="{flake_path(C, C, FLAKE_R)}" fill="none" stroke="{GRAPHITE}" stroke-width="36" stroke-linecap="round"/>
+  <text font-family="{FONT}" font-weight="700" font-size="88" letter-spacing="3" fill="{GRAPHITE}">
     <textPath href="#name-arc" startOffset="50%" text-anchor="middle">ColdSmoke Labs</textPath>
   </text>
-  <path d="{flake_path(C, C + BOTTOM_FLAKE, 30)}" fill="none" stroke="{WHITE}" stroke-width="9" stroke-linecap="round"/>
+  <path d="{flake_path(C, C + BOTTOM_FLAKE, 30)}" fill="none" stroke="{GRAPHITE}" stroke-width="9" stroke-linecap="round"/>
 </svg>
 """
 

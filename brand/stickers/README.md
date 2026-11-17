@@ -1,10 +1,10 @@
 # ColdSmoke Labs snowflake stickers
 
-Round stickers for laptops, bottles, and marketing: the six-armed snowflake
-from the Conditions map's SNOTEL marker, in graphite on a coloured disc,
-inside a graphite ring with "ColdSmoke Labs" curved across the top and a
-small white flake at the bottom. A thin white margin around the edge is the
-die-cut border.
+Round stickers for laptops, bottles, and marketing: one colour edge to
+edge, a thin graphite border, and in graphite inside it, "ColdSmoke Labs"
+curved across the top, the six-armed snowflake from the Conditions map's
+SNOTEL marker in the middle, and a small flake at the bottom. There's no
+white anywhere; the border is the die-cut edge.
 
 | File | Colour |
 |---|---|
@@ -15,8 +15,8 @@ die-cut border.
 | `coldsmoke-stickers-sheet.png` | All four side by side, for a quick look |
 
 The four colours are the forecast roses' problem colours, which the avatar
-monograms use too, and the flake and ring are graphite `#1c1f22`, as the
-avatars put a graphite letter on the same colours.
+monograms use too, and the border, name, and flakes are graphite `#1c1f22`,
+as the avatars put a graphite letter on the same colours.
 
 ## Using them
 
