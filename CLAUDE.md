@@ -153,8 +153,11 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   `tour`, `reflect`, or `submitted` (`STATUSES` in
   `frontend/src/api/records.ts`; `PHASES` is the three tabs, whose ids match
   the first three, as do the URLs: `#/trips/<id>/tour`). Plan's sign-off
-  moves a trip to Tour; Tour's "Go to Reflect" or Reflect's first save moves
-  it to Reflect; Reflect's Submit moves it to Submitted, the final state. The
+  moves a trip to Tour; Tour's "Go to Reflect" (offered even with nothing
+  recorded) moves it to Reflect; Reflect's Submit moves it to Submitted, the
+  final state. A phase's tab is greyed out until the trip reaches it, and
+  earlier phases stay open (`TripWorkspace`); a link to a locked phase shows
+  the current one. The
   Reflect form is stored in `reflections`. Only a submitted trip can be
   shared or appear in Community.
 - **The Plan form is saved whole, not field by field.** The form's shape

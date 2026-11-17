@@ -145,10 +145,6 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
       setSaving(false)
       return null
     }
-    // Writing the reflection moves a trip still in Plan or Tour to Reflect.
-    if (trip.status === 'plan' || trip.status === 'tour') {
-      await onStatusChange('reflect').catch((e) => setError(`Saved, but couldn’t move the trip to Reflect: ${errorText(e)}`))
-    }
     try {
       if (wantShared && canShare) {
         setShare(await api.shareTrip(trip.id, shareSummary(trip.id, saved.lessons_learned)))

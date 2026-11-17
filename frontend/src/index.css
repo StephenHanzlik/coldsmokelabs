@@ -1785,6 +1785,13 @@ legend {
   color: var(--ink-3);
 }
 
+/* A phase tab the trip hasn't reached: the same grey as a step still ahead
+   in the status mark. */
+.segmented button[role='tab']:disabled {
+  color: var(--step-ahead);
+  cursor: not-allowed;
+}
+
 .segmented button:disabled:not([aria-checked='true']):hover {
   background: none;
 }
