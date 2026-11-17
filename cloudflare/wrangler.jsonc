@@ -13,9 +13,13 @@
     "run_worker_first": ["/api/*", "/healthz"]
   },
 
-  // Backend: the existing Go binary, unchanged, run as a Container.
+  // Backend: the existing Go binary, unchanged, run as a Container. The name
+  // is pinned because the app was created when this Worker was "companion":
+  // wrangler otherwise looks for "coldsmokelabs-backendcontainer", finds
+  // nothing, and deploys never update the backend image.
   "containers": [
     {
+      "name": "companion-backendcontainer",
       "class_name": "BackendContainer",
       "image": "../backend/Dockerfile",
       "instance_type": "basic",
