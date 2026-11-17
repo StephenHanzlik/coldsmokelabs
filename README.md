@@ -107,13 +107,14 @@ make test-data-remote-remove TEST_DATA_DATABASE_URL=postgres://...
 The SQL is generated from `frontend/src/api/testData.ts`, the same data mock
 mode shows; run `npm run seed:sql` in `frontend/` after changing it.
 
-The backend reads two auth settings from the environment:
+The backend reads these access settings from the environment:
 
 | Variable          | Default                 | Meaning                                                                 |
 | ----------------- | ----------------------- | ----------------------------------------------------------------------- |
 | `COOKIE_SECURE`   | `true`                  | HTTPS-only session cookie. Local dev (`make up`, `make dev-backend`) sets `false`. |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | Origins that may call the API with the cookie, comma-separated. `none` in production, where the app and API share one origin. |
 | `SIGNUP_ENABLED`  | `false`                 | `true` opens sign-up (`POST /api/auth/signup`). Off, accounts come only from the seed. |
+| `CONDITIONS_USERS` | `gnarls_von_powderborne` | Usernames that see the Conditions page (`GET /api/conditions`), comma-separated. Everyone else gets a 404 there and no link. `none` closes it to everyone. |
 
 ## Data model
 

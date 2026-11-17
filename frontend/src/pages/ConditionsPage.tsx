@@ -2,7 +2,7 @@ import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { api } from '../api/client'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs, routeToGpx } from '../api/routeFile'
-import type { MapArea, RouteGeoJSON, WeatherSummary } from '../api/types'
+import type { MapArea, RouteGeoJSON, ConditionsSummary } from '../api/types'
 import { RouteDetails } from '../components/RouteMapField'
 import { DEFAULT_LAB, MapLab } from '../map/maplibre'
 import { withTerrainElevations } from '../map/terrainElevation'
@@ -13,7 +13,7 @@ import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
 import { LinePoint, useDrawLine } from '../map/useDrawLine'
 import AreaList from '../components/AreaList'
 
-// Weather POC, and for now the map lab: try base maps and layers on one map,
+// Conditions page (a point lookup proof of concept), and for now the map lab: try base maps and layers on one map,
 // with a sample trip (Red Lady Bowl on Mount Emmons, Crested Butte: a plan and
 // the track recorded on 2/20/2022, with field record labels) or files of your
 // own. Clicking the map still looks up weather for that point, except while
@@ -135,9 +135,9 @@ interface LoadedRoute {
   geojson: RouteGeoJSON
 }
 
-export default function WeatherPoc() {
+export default function ConditionsPage() {
   const [position, setPosition] = useState<[number, number] | null>(null)
-  const [weather, setWeather] = useState<WeatherSummary | null>(null)
+  const [weather, setWeather] = useState<ConditionsSummary | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -217,7 +217,7 @@ export default function WeatherPoc() {
     setError(null)
     setLoading(true)
     try {
-      const data = await api.getWeather(lat, lon)
+      const data = await api.getConditions(lat, lon)
       setWeather(data)
     } catch (e) {
       setError(String(e))

@@ -7,7 +7,7 @@ related_targets: ["frontend/src/pages/TripsList.tsx","frontend/src/pages/Landing
 
 # Trips workspace and landing
 
-Scope: the Trips workspace (trip rail, Plan / Ride / Debrief) in Operate mode, and the landing page in Persuade mode. The Weather POC only inherits the shell.
+Scope: the Trips workspace (trip rail, Plan / Ride / Debrief) in Operate mode, and the landing page in Persuade mode. The Conditions page only inherits the shell.
 
 Audience: any backcountry tourer, working at a desk before and after the tour. Guiding services are a credibility bar only, with no guide features. The jobs on Trips are evenly split between resuming a trip, starting one, and reviewing the season.
 

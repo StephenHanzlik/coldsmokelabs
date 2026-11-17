@@ -54,7 +54,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 - **Frontend**: React + Vite + TypeScript, plain `fetch`, no router library
   (state-based view switching is enough at this scale) and no query-caching
   library yet.
-- **Mapping**: MapLibre GL JS, used by every map (Weather, Tour's "Where"
+- **Mapping**: MapLibre GL JS, used by every map (Conditions, Tour's "Where"
   points, Plan's planned route, Reflect's recorded track, and the Trips
   reports) through `frontend/src/map/TopoMap.tsx`, all on the Winter base
   (`frontend/src/map/winterStyle.ts`: OpenFreeMap vector tiles, blue-grey
@@ -117,7 +117,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
    nearest NWS station for current conditions/forecast — with
    `station_distance_mi` surfaced in the API response so the frontend can
    show how far that reading actually is from the selected point.
-6. **Browsers block JS from setting `User-Agent`.** That's why `/api/weather`
+6. **Browsers block JS from setting `User-Agent`.** That's why `/api/conditions`
    proxies through the Go backend instead of the frontend calling
    `api.weather.gov` directly — NWS asks for an identifying User-Agent, and
    only server-side code can set one.
@@ -197,10 +197,19 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   golden files from the Red Lady Bowl samples and two fixture tiles in
   `backend/internal/terrain/testdata/`, and the frontend tests
   (`npm test`, Vitest) compare against them. After a deliberate change, run
-  `go test ./internal/terrain -update` and update both copies. The Weather
+  `go test ./internal/terrain -update` and update both copies. The Conditions
   page's single-point elevation still comes from USGS (gotcha 5).
-- The Weather POC (`frontend/src/pages/WeatherPoc.tsx`,
-  `backend/internal/weather/`) is intentionally decoupled from the Trip
+- The **Conditions page** (`#/conditions`, `frontend/src/pages/ConditionsPage.tsx`,
+  `GET /api/conditions` in `internal/httpapi/conditions.go`, which calls the
+  NWS/USGS client in `backend/internal/weather/`) was the Weather POC; an
+  old `#/weather` link still lands on it. It's open to only the usernames
+  in `CONDITIONS_USERS` (default `gnarls_von_powderborne`): the backend
+  answers 404 to anyone else signed in, and `/api/me`'s
+  `can_see_conditions` hides the nav link and sends them to Trips. Access
+  is checked by username on each request, so renaming that account drops
+  its access until the variable changes. `WEATHER_USER_AGENT` kept its name
+  on purpose: it's a Worker secret, and it is the NWS client's setting. It
+  is intentionally decoupled from the Trip
   model — nothing it fetches is persisted. It also hosts the **map lab**, the
   only place with the full controls: a switch between Winter and Topo
   (OpenTopoMap raster), Winter's hillshade, contours, and labels, slope

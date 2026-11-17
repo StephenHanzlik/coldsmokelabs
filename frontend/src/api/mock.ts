@@ -1,5 +1,5 @@
 import type { Api } from './client'
-import type { CommunityTripRow, Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, WeatherSummary } from './types'
+import type { CommunityTripRow, Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ConditionsSummary } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
@@ -386,7 +386,13 @@ const sampleProfile = (): Profile => ({
   state: 'CO',
   avatar_url: null,
   created_at: '2026-01-04T17:00:00Z',
+  can_see_conditions: false,
 })
+// Who sees the Conditions page, as the backend's CONDITIONS_USERS default.
+// Worked out from the username each time, like the backend, so a rename in
+// the profile form moves access with it.
+const MOCK_CONDITIONS_USERS = ['gnarls_von_powderborne']
+const withAccess = (p: Profile): Profile => ({ ...p, can_see_conditions: MOCK_CONDITIONS_USERS.includes(p.username) })
 function loadAuth(): MockAuth {
   try {
     const raw = localStorage.getItem(AUTH_KEY)
@@ -403,7 +409,7 @@ function saveAuth(next: MockAuth): Profile {
     // Storage unavailable: lasts this page load.
   }
   auth = next
-  return next.profile
+  return withAccess(next.profile)
 }
 let auth: MockAuth | null = null
 const getAuth = () => (auth ??= loadAuth())
@@ -417,7 +423,7 @@ const readAsDataUrl = (blob: Blob) =>
   })
 
 export const mockApi: Api = {
-  me: () => delay(getAuth().signedIn ? getAuth().profile : null),
+  me: () => delay(getAuth().signedIn ? withAccess(getAuth().profile) : null),
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
   logout: () => {
     saveAuth({ ...getAuth(), signedIn: false })
@@ -630,6 +636,6 @@ export const mockApi: Api = {
     return delay(undefined)
   },
 
-  getWeather: (): Promise<WeatherSummary> =>
-    Promise.reject(new Error('Weather lookups need the backend; the mock API does not fake NWS data.')),
+  getConditions: (): Promise<ConditionsSummary> =>
+    Promise.reject(new Error('Conditions lookups need the backend; the mock API does not fake NWS data.')),
 }
