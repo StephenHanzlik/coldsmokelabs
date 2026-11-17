@@ -21,6 +21,11 @@ export class ApiError extends Error {
   }
 }
 
+// A 404 from either API: the real one throws ApiError with the status, mock
+// mode an Error whose message starts "404".
+export const isNotFound = (e: unknown) =>
+  e instanceof ApiError ? e.status === 404 : String(e).includes('404')
+
 // Fired when the API says the session is gone (expired, signed out
 // elsewhere, password changed), so the app can show the sign-in screen.
 export const SIGNED_OUT_EVENT = 'coldsmokelabs:signed-out'
