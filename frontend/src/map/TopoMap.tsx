@@ -9,7 +9,8 @@ import { setSlopeShading, useSlopeShading } from './slopePref'
 // (raises the terrain and tilts the map), and Full screen. Pages draw their
 // own things (a route, a picked point) on the map handed to `onReady`; lines
 // and markers follow the ground in 3D. A page can add toggles of its own to
-// the row (Reflect's Plan), so they're there in full screen too.
+// the row (Reflect's Plan, the Conditions page's data layers) and a key under
+// it, so they're there in full screen too.
 
 /** Tilt when 3D turns on: steep enough to read the relief, low enough to keep the route in view. */
 const TILT_3D = 60
@@ -110,6 +111,7 @@ export default function TopoMap({
   slopeKey = 'full-screen',
   fit = FIT,
   toggles = [],
+  overlay,
 }: {
   /** Where the map opens. Read once; move the map through `onReady`'s map after that. */
   view: TopoView
@@ -130,6 +132,8 @@ export default function TopoMap({
   /** How a map opened on bounds fits them, then and when its box resizes. */
   fit?: FitOptions
   toggles?: MapToggle[]
+  /** A page's own key or panel, under the toggles and slope key (the Conditions page's layers key). */
+  overlay?: ReactNode
 }) {
   const lab: MapLab = { ...DEFAULT_LAB, ...labProp }
   const labRef = useRef(lab)
@@ -344,6 +348,7 @@ export default function TopoMap({
             )}
           </div>
         )}
+        {overlay}
       </div>
     </div>
   )

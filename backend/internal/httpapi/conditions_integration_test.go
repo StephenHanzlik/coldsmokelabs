@@ -9,10 +9,12 @@ import (
 )
 
 // The Conditions page is open only to the usernames in ConditionsUsers:
-// everyone else gets a 404 from its endpoint and no flag on their profile.
+// everyone else gets a 404 from its endpoints and no flag on their profile.
 func TestConditionsOnlyForListedUsers(t *testing.T) {
 	q := setupTestDB(t)
-	h := httpapi.NewRouter(q, nil, httpapi.Options{
+	// No forecast or station clients: a listed user reaching those
+	// endpoints gets a 503 instead of a call to Open-Meteo, NRCS, or Caltrans.
+	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
 		AllowedOrigins:  []string{"http://localhost:5173"},
 		AllowSignup:     true,
 		ConditionsUsers: []string{"gnarls_von_powderborne"},
@@ -30,16 +32,27 @@ func TestConditionsOnlyForListedUsers(t *testing.T) {
 		return p.CanSeeConditions
 	}
 
+	// The point forecast and station layers sit behind the same gate.
+	layers := []string{
+		"/api/conditions/forecast?lat=39.8&lon=-105.8",
+		"/api/conditions/snotel?bbox=-106,39,-105,40",
+		"/api/conditions/road?bbox=-106,39,-105,40",
+	}
+
 	// Signed out: sign in first, like every other API.
-	if rec := (&client{t: t, h: h}).do(http.MethodGet, "/api/conditions/avalanche-zones", ""); rec.Code != http.StatusUnauthorized {
-		t.Fatalf("signed out: got %d %s", rec.Code, rec.Body.String())
+	for _, path := range append([]string{"/api/conditions/avalanche-zones"}, layers...) {
+		if rec := (&client{t: t, h: h}).do(http.MethodGet, path, ""); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("signed out, %s: got %d %s", path, rec.Code, rec.Body.String())
+		}
 	}
 
 	// Signed in but not listed: no such page. The 404 comes before the
 	// handler fetches anything, so the test never reaches Avalanche.org.
 	other, _ := signUp(t, h, "other@example.com", "someone_else")
-	if rec := other.do(http.MethodGet, "/api/conditions/avalanche-zones", ""); rec.Code != http.StatusNotFound {
-		t.Fatalf("unlisted user: got %d %s", rec.Code, rec.Body.String())
+	for _, path := range append([]string{"/api/conditions/avalanche-zones"}, layers...) {
+		if rec := other.do(http.MethodGet, path, ""); rec.Code != http.StatusNotFound {
+			t.Fatalf("unlisted user, %s: got %d %s", path, rec.Code, rec.Body.String())
+		}
 	}
 	if canSee(other) {
 		t.Error("unlisted user's profile says they can see Conditions")
@@ -50,5 +63,11 @@ func TestConditionsOnlyForListedUsers(t *testing.T) {
 	gnarls, _ := signUp(t, h, "gnarls@example.com", "gnarls_von_powderborne")
 	if !canSee(gnarls) {
 		t.Error("listed user's profile doesn't say they can see Conditions")
+	}
+	// Through the gate: the unconfigured layers answer for themselves.
+	for _, path := range layers {
+		if rec := gnarls.do(http.MethodGet, path, ""); rec.Code != http.StatusServiceUnavailable {
+			t.Errorf("listed user, %s: got %d %s", path, rec.Code, rec.Body.String())
+		}
 	}
 }

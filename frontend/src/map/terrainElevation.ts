@@ -248,3 +248,16 @@ export async function withTerrainElevations(geojson: RouteGeoJSON, read: TileRea
     return geojson
   }
 }
+
+/**
+ * The ground elevation at one point, in metres, from the same z13 terrain
+ * tiles (the Conditions page sends it with a clicked point's forecast). Null
+ * when a tile can't be read.
+ */
+export async function pointElevation(lon: number, lat: number, read: TileReader = browserTiles): Promise<number | null> {
+  try {
+    return await new Sampler(read).elevation(lon, lat)
+  } catch {
+    return null
+  }
+}

@@ -25,7 +25,7 @@ type Options struct {
 	// the seeded ones (db/seed/test_data.sql), and new ones are added there.
 	AllowSignup bool
 	// ConditionsUsers are the usernames that may open the Conditions page
-	// (GET /api/conditions/avalanche-zones). Everyone else gets a 404 there.
+	// (GET /api/conditions/...). Everyone else gets a 404 there.
 	ConditionsUsers []string
 }
 
@@ -36,12 +36,14 @@ type Server struct {
 	// Elevation tiles for filling in routes saved without elevations; nil
 	// stores such routes without them.
 	terrain terrain.TileSource
-	opts    Options
-	limits  authLimits
+	// The Conditions page's point forecast and station layers; any of them can be nil.
+	layers Layers
+	opts   Options
+	limits authLimits
 }
 
-func NewRouter(q *db.Queries, tiles terrain.TileSource, opts Options) http.Handler {
-	return (&Server{q: q, avalanche: avalanche.NewClient(), terrain: tiles, opts: opts}).routes()
+func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
+	return (&Server{q: q, avalanche: avalanche.NewClient(), terrain: tiles, layers: layers, opts: opts}).routes()
 }
 
 // routes builds the handler for s; tests use it to swap in fakes.
@@ -91,7 +93,17 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/avatar", s.deleteAvatar)
 		})
 
-		r.With(s.requireConditionsAccess).Get("/api/conditions/avalanche-zones", s.getAvalancheZones)
+		// The Conditions page's data: Avalanche.org's forecast zones, the
+		// forecast for a clicked point, and the map's station layers. Open to
+		// the Conditions users only, like the page, and each read spends a
+		// free upstream's daily allowance.
+		r.Group(func(r chi.Router) {
+			r.Use(s.requireConditionsAccess)
+			r.Get("/api/conditions/avalanche-zones", s.getAvalancheZones)
+			r.Get("/api/conditions/forecast", s.getPointForecast)
+			r.Get("/api/conditions/snotel", s.getSnotelStations)
+			r.Get("/api/conditions/road", s.getRoadWeather)
+		})
 
 		r.Get("/api/community/trips", s.listCommunityTrips)
 		r.Get("/api/users/{username}", s.getPublicProfile)

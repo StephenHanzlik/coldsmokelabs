@@ -2324,6 +2324,339 @@ legend {
   font: 600 11px/1.5 var(--font);
 }
 
+/* The Conditions map's station layers: chips in the toggle row, a key under it,
+   and station popups. Snow stations are a deep snow blue, road stations a
+   slate square; neither is a record pin (white with a graphite ring). */
+.cx-toggle-dot,
+.cx-toggle-square {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.cx-toggle-square {
+  border-radius: 2px;
+}
+
+.topo-toggle[aria-pressed='true'] .cx-toggle-dot,
+.topo-toggle[aria-pressed='true'] .cx-toggle-square {
+  background: currentColor;
+}
+
+.cx-key {
+  display: grid;
+  gap: 6px;
+  width: 248px;
+  max-width: 100%;
+  padding: 6px 8px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.92);
+  color: var(--ink);
+  font: 400 11px/1.45 var(--font);
+}
+
+.cx-key-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+
+.cx-key-row + .cx-key-row {
+  padding-top: 6px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.cx-key-note {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+.cx-key-dot,
+.cx-key-square {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+  transform: translateY(1px);
+}
+
+.cx-key-square {
+  border-radius: 2px;
+}
+
+/* Station popups: a white card with a graphite edge, no lift. */
+.cx-popup .maplibregl-popup-content {
+  padding: 9px 11px 10px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  color: var(--ink);
+  font-family: var(--font);
+}
+
+.cx-popup .maplibregl-popup-close-button {
+  width: 22px;
+  height: 22px;
+  font-size: 16px;
+  color: var(--ink-3);
+}
+
+.cx-pop-kind {
+  margin: 0 18px 1px 0;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.cx-pop-title {
+  margin: 0 18px 6px 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.cx-pop-figs {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.cx-pop-figs dt {
+  color: var(--ink-2);
+}
+
+.cx-pop-figs dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cx-pop-note {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.cx-pop-meta {
+  margin: 0 0 4px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.cx-pop-meta.is-stale {
+  color: var(--danger);
+}
+
+.cx-pop-link {
+  font-size: 12px;
+}
+
+/* The forecast for a clicked point, in a popup on the Conditions map: the point
+   up top, then elevation bands from ridge to valley with the freezing level
+   drawn between them. A white card with a graphite edge, no lift, like the
+   station popups. */
+.pf-popup .maplibregl-popup-content {
+  padding: 11px 12px 9px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  color: var(--ink);
+  font-family: var(--font);
+}
+
+.pf-popup .maplibregl-popup-close-button {
+  width: 24px;
+  height: 24px;
+  font-size: 17px;
+  color: var(--ink-3);
+}
+
+.pf {
+  --snow: #2f6aa3;
+  width: 312px;
+  max-width: 100%;
+}
+
+.wx-icon {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.wx-icon.is-snow {
+  color: var(--snow, #2f6aa3);
+}
+
+.pf-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 18px;
+}
+
+.pf-kind {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.pf-title {
+  margin: 0;
+  font: 700 15px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-now {
+  font-weight: 600;
+}
+
+.pf-sub {
+  margin: 1px 0 0;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.pf-wind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.pf-wind svg {
+  flex: none;
+  color: var(--ink);
+}
+
+.pf-bands {
+  width: 100%;
+  margin: 9px 0 6px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.pf-bands thead th {
+  padding: 0 4px 3px 0;
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.pf-bands tbody th,
+.pf-bands td {
+  padding: 3px 4px 3px 0;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pf-bands tbody th {
+  font: 600 12px/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-bands td {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-bands td.pf-sky {
+  width: 22px;
+  padding-top: 1px;
+  padding-bottom: 0;
+}
+
+.pf-bands tr.is-point th,
+.pf-bands tr.is-point td {
+  background: var(--well);
+  font-weight: 700;
+}
+
+.pf-bands tr.is-point th {
+  box-shadow: inset 2px 0 0 var(--ink);
+  padding-left: 5px;
+}
+
+.pf-bands td.pf-amt {
+  white-space: nowrap;
+}
+
+.pf-bands td.is-snow,
+.pf-bands td.is-mixed {
+  color: var(--snow);
+  font-weight: 700;
+}
+
+.pf-bands td.is-none {
+  color: var(--ink-3);
+}
+
+.pf-glyph {
+  margin-right: 2px;
+  vertical-align: -1px;
+}
+
+.pf-glyph.is-rain {
+  color: var(--ink-3);
+}
+
+/* The drop after a snow amount: some of it falls as rain. */
+.pf-bands td.is-mixed .pf-glyph.is-rain {
+  margin: 0 0 0 3px;
+}
+
+/* The freezing level, a dashed rule between the bands it falls between. */
+.pf-bands tr.pf-freeze td {
+  position: relative;
+  height: 14px;
+  padding: 0;
+  border-bottom: none;
+}
+
+.pf-bands tr.pf-freeze td::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed var(--snow);
+}
+
+.pf-bands tr.pf-freeze span {
+  position: relative;
+  margin-left: 30%;
+  padding: 0 5px;
+  background: var(--surface);
+  color: var(--snow);
+  font: 600 10.5px/1 var(--font);
+}
+
+.pf-note {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.pf-note .source-link {
+  font-size: 11px;
+}
+
+.pf-error {
+  margin: 4px 18px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
 /* Imported route maps: the planned route under Plan 3.0's route field, the
    recorded track under Reflection's summary. */
 .route-map {

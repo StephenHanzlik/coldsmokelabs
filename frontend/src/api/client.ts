@@ -1,4 +1,4 @@
-import type { CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
+import type { BBox, PointForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -157,6 +157,19 @@ const httpApi = {
   unshareTrip: (tripId: string) => request<void>(`/api/trips/${tripId}/share`, { method: 'DELETE' }),
 
   getAvalancheZones: () => request<ForecastZones>('/api/conditions/avalanche-zones'),
+  // Open-Meteo at a clicked point, in elevation bands around the ground
+  // there (metres) when the browser has it; without one, the backend looks
+  // it up.
+  getPointForecast: (lat: number, lon: number, elevationM?: number | null) =>
+    request<PointForecast>(
+      `/api/conditions/forecast?lat=${lat}&lon=${lon}${elevationM != null ? `&elevation_m=${Math.round(elevationM)}` : ''}`,
+    ),
+  // The Conditions map's station layers. An aborted read (the map moved
+  // on) rejects with the browser's AbortError.
+  getSnotel: (bbox: BBox, signal?: AbortSignal) =>
+    request<SnotelResult>(`/api/conditions/snotel?bbox=${bbox.join(',')}`, { signal }),
+  getRoadWeather: (bbox: BBox, signal?: AbortSignal) =>
+    request<RoadWeatherResult>(`/api/conditions/road?bbox=${bbox.join(',')}`, { signal }),
 }
 
 export type Api = typeof httpApi

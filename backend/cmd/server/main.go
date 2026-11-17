@@ -13,8 +13,15 @@ import (
 	"coldsmokelabs/internal/config"
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/httpapi"
+	"coldsmokelabs/internal/openmeteo"
+	"coldsmokelabs/internal/roadweather"
+	"coldsmokelabs/internal/snotel"
 	"coldsmokelabs/internal/terrain"
 )
+
+// upstreamUserAgent identifies the backend to the public data sources the
+// Conditions page reads (Open-Meteo, NRCS AWDB, and state DOT feeds).
+const upstreamUserAgent = "coldsmokelabs (personal backcountry trip planner)"
 
 func main() {
 	cfg := config.Load()
@@ -36,7 +43,14 @@ func main() {
 	log.Println("startup: database ping ok")
 
 	queries := db.New(pool)
-	router := httpapi.NewRouter(queries, terrain.NewHTTPSource(), httpapi.Options{
+	// The Conditions page's forecast and station layers. None of their
+	// upstreams needs a key; they're told who's asking.
+	layers := httpapi.Layers{
+		Forecast: openmeteo.NewClient(upstreamUserAgent),
+		Snotel:   snotel.NewClient(upstreamUserAgent),
+		Road:     roadweather.NewService(roadweather.NewCaltrans(upstreamUserAgent)),
+	}
+	router := httpapi.NewRouter(queries, terrain.NewHTTPSource(), layers, httpapi.Options{
 		CookieSecure:    cfg.CookieSecure,
 		AllowedOrigins:  cfg.AllowedOrigins,
 		AllowSignup:     cfg.SignupEnabled,

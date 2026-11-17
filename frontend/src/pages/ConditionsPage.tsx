@@ -1,25 +1,35 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import { createPortal } from 'react-dom'
+import type { Map as MapLibreMap, Popup } from 'maplibre-gl'
 import { api } from '../api/client'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs, routeToGpx } from '../api/routeFile'
 import type { MapArea, RouteGeoJSON, ForecastZones } from '../api/types'
 import { RouteDetails } from '../components/RouteMapField'
-import { DEFAULT_LAB, MapLab } from '../map/maplibre'
-import { withTerrainElevations } from '../map/terrainElevation'
-import { DEFAULT_CENTER } from '../map/PickMap'
+import { DEFAULT_LAB, MapLab, maplibregl } from '../map/maplibre'
+import { pointElevation, withTerrainElevations } from '../map/terrainElevation'
+import { DEFAULT_CENTER, usePickMarker } from '../map/PickMap'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
 import { useForecastZones } from '../map/useForecastZones'
 import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
 import { LinePoint, useDrawLine } from '../map/useDrawLine'
 import AreaList from '../components/AreaList'
+import ConditionsKey from '../components/ConditionsKey'
+import PointForecastCard, { PointForecastState } from '../components/PointForecastCard'
+import { roadLabel, snotelLabel, stationFeatures } from '../map/conditionLayers'
+import { roadPopup, snotelPopup } from '../map/conditionPopups'
+import { stationAt, useLayerData, useMapView, useStationLayer } from '../map/useConditionLayers'
 
 // Conditions page: the map lab (try base maps and layers on one map, with a
 // sample trip, Red Lady Bowl on Mount Emmons, Crested Butte: a plan and the
 // track recorded on 2/20/2022, with field record labels, or files of your
-// own) and Avalanche.org's forecast zones. Areas and a line drawn by hand are
-// proofs of concept, kept in this browser: red areas drawn on the map, and a
-// route line that stands in for the plan while there is one.
+// own), Avalanche.org's forecast zones, and two station layers toggled on the
+// map: SNOTEL (NRCS AWDB) and state DOT road weather. Clicking a station
+// opens its reading; clicking anywhere else opens a forecast for that point
+// on the map (Open-Meteo, in elevation bands around the ground there), except
+// while drawing. Areas and a line drawn by hand are proofs of concept, kept
+// in this browser: red areas drawn on the map, and a route line that stands
+// in for the plan while there is one.
 
 const SAMPLE = {
   planned: { url: '/samples/red-lady-bowl-planned.json', name: 'Red Lady Bowl plan' },
@@ -49,6 +59,39 @@ function useStoredLab(): [MapLab, (patch: Partial<MapLab>) => void] {
     })
   }
   return [lab, update]
+}
+
+const LAYERS_KEY = 'coldsmokelabs.weatherLayers'
+
+interface WeatherLayers {
+  snotel: boolean
+  road: boolean
+}
+
+const DEFAULT_LAYERS: WeatherLayers = { snotel: true, road: true }
+
+// Which data layers are on, remembered in this browser.
+function useStoredLayers(): [WeatherLayers, (patch: Partial<WeatherLayers>) => void] {
+  const [layers, setLayers] = useState<WeatherLayers>(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LAYERS_KEY) ?? '{}')
+      return { snotel: raw.snotel ?? DEFAULT_LAYERS.snotel, road: raw.road ?? DEFAULT_LAYERS.road }
+    } catch {
+      return DEFAULT_LAYERS
+    }
+  })
+  function update(patch: Partial<WeatherLayers>) {
+    setLayers((prev) => {
+      const next = { ...prev, ...patch }
+      try {
+        localStorage.setItem(LAYERS_KEY, JSON.stringify(next))
+      } catch {
+        // Blocked storage: the choice lasts for this visit.
+      }
+      return next
+    })
+  }
+  return [layers, update]
 }
 
 const AREAS_KEY = 'coldsmokelabs.mapLab.areas'
@@ -136,6 +179,15 @@ interface LoadedRoute {
 }
 
 export default function ConditionsPage() {
+  const [position, setPosition] = useState<[number, number] | null>(null)
+  // The clicked point's forecast, in a popup on the map. The card renders
+  // into the popup's element through a portal; a newer click replaces an
+  // answer still on its way.
+  const [forecast, setForecast] = useState<PointForecastState | null>(null)
+  const popupEl = useMemo(() => document.createElement('div'), [])
+  const popupRef = useRef<Popup | null>(null)
+  const clickRef = useRef(0)
+
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [lab, updateLab] = useStoredLab()
   const [routes, setRoutes] = useState<Record<Slot, LoadedRoute | null>>({ planned: null, recorded: null })
@@ -164,6 +216,28 @@ export default function ConditionsPage() {
   }
   const [areas, setAreas] = useStoredAreas()
 
+  // The station layers follow the map's view, from about a state's width.
+  const [layers, updateLayers] = useStoredLayers()
+  const view = useMapView(map)
+  const snotel = useLayerData(layers.snotel, view, 6, api.getSnotel)
+  const road = useLayerData(layers.road, view, 6, api.getRoadWeather)
+  const snotelPins = useMemo(
+    () => (snotel.data ? stationFeatures(snotel.data.stations, (s) => s.triplet, snotelLabel, (s) => s.observed_at) : null),
+    [snotel.data],
+  )
+  const roadPins = useMemo(
+    () => (road.data ? stationFeatures(road.data.stations, (s) => s.id, roadLabel, (s) => s.observed_at) : null),
+    [road.data],
+  )
+  useStationLayer(map, 'snotel', snotelPins, (id) => {
+    const s = snotel.data?.stations.find((x) => x.triplet === id)
+    return s ? snotelPopup(s) : null
+  })
+  useStationLayer(map, 'road', roadPins, (id) => {
+    const s = road.data?.stations.find((x) => x.id === id)
+    return s ? roadPopup(s) : null
+  })
+
   // The drawn line: stored when it's finished or an edit ends, and followed
   // on the map as it moves.
   const [storedLine, setStoredLine] = useStoredLine()
@@ -175,6 +249,14 @@ export default function ConditionsPage() {
     setLiveLine(null)
   }
 
+  // Clicks draw or select areas or the line while those are on, rather than
+  // opening a forecast, and a click on a station is left to its popup.
+  usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, (lat, lon) => {
+    if (drawMode !== 'off' || lineMode !== 'off') return
+    if (map && stationAt(map, lat, lon)) return
+    setPosition([lat, lon])
+    openForecast(lat, lon)
+  })
   // Drawn as in Reflect: the recorded track solid over the dashed plan. A
   // drawn line stands in for the plan: on the map as it moves, and in the
   // profile and figures with its elevations once they're in.
@@ -196,6 +278,53 @@ export default function ConditionsPage() {
   useEffect(() => () => {
     if (gpxUrl) URL.revokeObjectURL(gpxUrl)
   }, [gpxUrl])
+
+  // The popup goes with its map.
+  useEffect(() => () => {
+    popupRef.current?.remove()
+    popupRef.current = null
+  }, [map])
+
+  // Content that changes size (loading, then the bands) can change which
+  // way the popup should open; setting its point again re-places it.
+  useEffect(() => {
+    const p = popupRef.current
+    if (p) p.setLngLat(p.getLngLat())
+  }, [forecast])
+
+  function openForecast(lat: number, lon: number) {
+    if (!map) return
+    popupRef.current?.remove()
+    // Above the pick pin, which stands about 40 px tall.
+    const popup = new maplibregl.Popup({ className: 'pf-popup', maxWidth: '340px', offset: [0, -38], focusAfterOpen: false })
+      .setLngLat([lon, lat])
+      .setDOMContent(popupEl)
+      .addTo(map)
+    popup.on('close', () => {
+      if (popupRef.current !== popup) return
+      popupRef.current = null
+      clickRef.current++
+      setForecast(null)
+    })
+    popupRef.current = popup
+
+    // Open-Meteo is asked for the ground elevation at the point, from the
+    // terrain tiles the map shades with; if those can't be read, the backend
+    // looks it up from Open-Meteo instead.
+    const click = ++clickRef.current
+    const current = () => click === clickRef.current
+    setForecast({ status: 'loading', elevationFt: null })
+    pointElevation(lon, lat)
+      .then((ele) => {
+        if (!current()) return null
+        setForecast({ status: 'loading', elevationFt: ele != null ? ele * 3.28084 : null })
+        return api.getPointForecast(lat, lon, ele)
+      })
+      .then(
+        (f) => f && current() && setForecast({ status: 'ready', forecast: f }),
+        (e) => current() && setForecast({ status: 'error', message: e instanceof Error ? e.message : String(e) }),
+      )
+  }
 
   // Fly to the routes when they're loaded.
   useEffect(() => {
@@ -257,6 +386,7 @@ export default function ConditionsPage() {
 
   return (
     <div>
+      {forecast && createPortal(<PointForecastCard state={forecast} />, popupEl)}
       <section className="card map-lab" aria-labelledby="map-lab-title">
         <div className="card-head">
           <h2 className="card-title" id="map-lab-title">
@@ -442,12 +572,27 @@ export default function ConditionsPage() {
 
         <TopoMap
           className="is-pick map-lab-map"
-          label="Map lab"
+          label="Map lab: click a point for its forecast"
           view={{ center: DEFAULT_CENTER, zoom: 9 }}
           lab={lab}
           slopeKey="always"
           onReady={setMap}
-          toggles={[{ label: 'Avalanche forecast', pressed: zonesShown, onToggle: () => setZonesShown((v) => !v) }]}
+          toggles={[
+            { label: 'Avalanche forecast', pressed: zonesShown, onToggle: () => setZonesShown((v) => !v) },
+            {
+              label: 'SNOTEL',
+              pressed: layers.snotel,
+              onToggle: () => updateLayers({ snotel: !layers.snotel }),
+              icon: <i className="cx-toggle-dot" aria-hidden="true" />,
+            },
+            {
+              label: 'Road weather',
+              pressed: layers.road,
+              onToggle: () => updateLayers({ road: !layers.road }),
+              icon: <i className="cx-toggle-square" aria-hidden="true" />,
+            },
+          ]}
+          overlay={<ConditionsKey snotel={snotel} road={road} />}
         />
         {zonesShown && (zonesError || zones) && (
           <p className="help" role="status">

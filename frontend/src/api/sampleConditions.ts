@@ -1,0 +1,99 @@
+import type { BBox, ForecastBand, PointForecast, RoadStation, RoadWeatherResult, SnotelResult, SnotelStation } from './types'
+
+// Made-up Conditions page data for mock mode, so it can be worked on with no
+// backend. Values are invented: a point forecast that cools with elevation,
+// and a few stations near the mock trips (Front Range and Crested Butte)
+// with plausible readings. Every attribution says it's sample data.
+
+const SAMPLE = 'Sample data (mock mode), not a forecast'
+
+const round1 = (v: number) => Math.round(v * 10) / 10
+
+// A smooth, repeatable stand-in for terrain: higher toward the Divide.
+const fakeElevationFt = (lat: number, lon: number) =>
+  Math.round(9000 + 2200 * Math.sin(lat * 9) * Math.cos(lon * 7) + 900 * Math.sin(lon * 23))
+
+/**
+ * Bands around a point, as the backend builds them (internal/openmeteo):
+ * the point's elevation (metres, or a made-up one without it) and round
+ * numbers 1,500 and 3,000 ft either side, highest first. Colder higher up,
+ * about 4.5 °F per 1,000 ft, so the made-up storm is rain low and snow high.
+ */
+export function samplePointForecast(lat: number, lon: number, elevationM?: number | null): PointForecast {
+  const pointFt = elevationM != null ? Math.round(elevationM * 3.28084) : fakeElevationFt(lat, lon)
+  const elevations = [
+    pointFt,
+    ...[3000, 1500, -1500, -3000]
+      .map((off) => Math.round((pointFt + off) / 500) * 500)
+      .filter((ft) => ft >= 0 && Math.abs(ft - pointFt) >= 300),
+  ].sort((a, b) => b - a)
+  const tempAt = (ft: number) => 52 - 4.5 * (ft / 1000 - 5)
+  const bands = elevations.map((ft): ForecastBand => {
+    const t = tempAt(ft)
+    const frozen = t + 6 < 32
+    const slushy = !frozen && t - 2 < 32
+    const precip = 0.35 + (ft - 7000) / 40000
+    return {
+      elevation_ft: ft,
+      is_point: ft === pointFt,
+      sky: frozen ? 'snow' : slushy ? 'mixed' : 'rain',
+      temp_now_f: Math.round(t),
+      high_24h_f: Math.round(t + 6),
+      low_24h_f: Math.round(t - 7),
+      snow_24h_in: frozen ? round1(precip * 10) : slushy ? round1(precip * 4) : 0,
+      snow_72h_in: frozen ? round1(precip * 18) : slushy ? round1(precip * 7) : 0,
+      rain_24h_in: frozen ? 0 : Math.round(precip * (slushy ? 20 : 50)) / 100,
+      rain_72h_in: frozen ? 0 : Math.round(precip * (slushy ? 35 : 90)) / 100,
+      gust_max_24h_mph: Math.round(25 + (ft - 7000) / 250),
+    }
+  })
+  return {
+    model: 'sample',
+    attribution: SAMPLE,
+    latitude: lat,
+    longitude: lon,
+    timezone: 'America/Denver',
+    valid_from: new Date().toISOString().slice(0, 13) + ':00',
+    elevation_ft: pointFt,
+    elevation_source: elevationM != null ? 'point' : 'model',
+    // Where tempAt crosses 32 °F.
+    freezing_level_ft: Math.round(5000 + ((52 - 32) / 4.5) * 1000),
+    wind: { now_mph: 14, gust_max_24h_mph: Math.round(25 + (pointFt - 7000) / 250), from_deg: 255 },
+    bands,
+  }
+}
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
+
+const SNOTEL: Omit<SnotelStation, 'observed_at'>[] = [
+  { triplet: '335:CO:SNTL', name: 'Berthoud Summit', state: 'CO', elevation_ft: 11300, lat: 39.8, lon: -105.78, url: '', swe_in: 4.6, swe_change_24h_in: 0.4, snow_depth_in: 27, snow_depth_change_24h_in: 5, air_temp_f: 14.2 },
+  { triplet: '602:CO:SNTL', name: 'Loveland Basin', state: 'CO', elevation_ft: 11400, lat: 39.67, lon: -105.9, url: '', swe_in: 5.1, swe_change_24h_in: 0.3, snow_depth_in: 31, snow_depth_change_24h_in: 4, air_temp_f: 12.8 },
+  { triplet: '505:CO:SNTL', name: 'Jones Pass', state: 'CO', elevation_ft: 10400, lat: 39.76, lon: -105.91, url: '', swe_in: 3.9, swe_change_24h_in: 0.2, snow_depth_in: 22, snow_depth_change_24h_in: 3, air_temp_f: 16.5 },
+  { triplet: '380:CO:SNTL', name: 'Butte', state: 'CO', elevation_ft: 10160, lat: 38.89, lon: -106.95, url: '', swe_in: 3.2, swe_change_24h_in: 0, snow_depth_in: 18, snow_depth_change_24h_in: -1, air_temp_f: 19.1 },
+  { triplet: '737:CO:SNTL', name: 'Schofield Pass', state: 'CO', elevation_ft: 10700, lat: 39.02, lon: -107.05, url: '', swe_in: 6.4, swe_change_24h_in: 0.6, snow_depth_in: 35, snow_depth_change_24h_in: 7, air_temp_f: 11.3 },
+]
+
+export function sampleSnotel([w, s, e, n]: BBox): SnotelResult {
+  return {
+    attribution: SAMPLE,
+    partial: false,
+    stations: SNOTEL.filter((st) => st.lat >= s && st.lat <= n && st.lon >= w && st.lon <= e).map((st, i) => ({
+      ...st,
+      observed_at: hoursAgo(i === 3 ? 30 : 0.5),
+    })),
+  }
+}
+
+const ROAD: Omit<RoadStation, 'observed_at'>[] = [
+  { id: 'sample-1', source: 'Sample', state: 'CO', name: 'US-40 : Berthoud Pass', route: 'US-40', elevation_ft: 11307, lat: 39.798, lon: -105.777, air_temp_f: 15.4, surface_temp_f: 18.1, wind_avg_mph: 22, wind_gust_mph: 41, wind_dir_deg: 290, relative_humidity_pct: 78 },
+  { id: 'sample-2', source: 'Sample', state: 'CO', name: 'I-70 : Eisenhower Tunnel West', route: 'I-70', elevation_ft: 11013, lat: 39.68, lon: -105.93, air_temp_f: 13.9, surface_temp_f: 21.6, wind_avg_mph: 15, wind_gust_mph: 33, wind_dir_deg: 270, relative_humidity_pct: 81 },
+  { id: 'sample-3', source: 'Sample', state: 'CO', name: 'CO-135 : Crested Butte', route: 'CO-135', elevation_ft: 8885, lat: 38.87, lon: -106.98, air_temp_f: 24.8, surface_temp_f: 29.0, wind_avg_mph: 4, wind_gust_mph: 11, wind_dir_deg: 200, relative_humidity_pct: 64 },
+]
+
+export function sampleRoadWeather([w, s, e, n]: BBox): RoadWeatherResult {
+  const stations = ROAD.filter((st) => st.lat >= s && st.lat <= n && st.lon >= w && st.lon <= e).map((st) => ({
+    ...st,
+    observed_at: hoursAgo(0.25),
+  }))
+  return { stations, sources: [{ name: 'Sample', state: 'CO', url: '', ok: true, count: stations.length }] }
+}
