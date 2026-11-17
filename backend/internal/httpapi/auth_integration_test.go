@@ -23,12 +23,12 @@ const testPassword = "long enough passphrase"
 
 // newRouter opens sign-ups, since the tests make their accounts that way.
 func newRouter(q *db.Queries) http.Handler {
-	return httpapi.NewRouter(q, nil, nil, httpapi.Options{AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true})
+	return httpapi.NewRouter(q, nil, httpapi.Options{AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true})
 }
 
 func TestSignupClosedByDefault(t *testing.T) {
 	q := setupTestDB(t)
-	c := &client{t: t, h: httpapi.NewRouter(q, nil, nil, httpapi.Options{})}
+	c := &client{t: t, h: httpapi.NewRouter(q, nil, httpapi.Options{})}
 	rec := c.do(http.MethodPost, "/api/auth/signup", `{"email":"new@example.com","username":"newbie","password":"`+testPassword+`"}`)
 	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "sign-ups are closed") || c.cookie != nil {
 		t.Fatalf("closed sign-up: %d %s", rec.Code, rec.Body.String())

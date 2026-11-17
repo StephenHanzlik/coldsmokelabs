@@ -2,24 +2,24 @@ import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { api } from '../api/client'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs, routeToGpx } from '../api/routeFile'
-import type { MapArea, RouteGeoJSON, ConditionsSummary } from '../api/types'
+import type { MapArea, RouteGeoJSON, ForecastZones } from '../api/types'
 import { RouteDetails } from '../components/RouteMapField'
 import { DEFAULT_LAB, MapLab } from '../map/maplibre'
 import { withTerrainElevations } from '../map/terrainElevation'
-import { DEFAULT_CENTER, usePickMarker } from '../map/PickMap'
+import { DEFAULT_CENTER } from '../map/PickMap'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
+import { useForecastZones } from '../map/useForecastZones'
 import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
 import { LinePoint, useDrawLine } from '../map/useDrawLine'
 import AreaList from '../components/AreaList'
 
-// Conditions page (a point lookup proof of concept), and for now the map lab: try base maps and layers on one map,
-// with a sample trip (Red Lady Bowl on Mount Emmons, Crested Butte: a plan and
-// the track recorded on 2/20/2022, with field record labels) or files of your
-// own. Clicking the map still looks up weather for that point, except while
-// drawing or editing areas or a line (proofs of concept, kept in this
-// browser: red areas drawn on the map, and a route line drawn by hand, which
-// stands in for the plan while there is one).
+// Conditions page: the map lab (try base maps and layers on one map, with a
+// sample trip, Red Lady Bowl on Mount Emmons, Crested Butte: a plan and the
+// track recorded on 2/20/2022, with field record labels, or files of your
+// own) and Avalanche.org's forecast zones. Areas and a line drawn by hand are
+// proofs of concept, kept in this browser: red areas drawn on the map, and a
+// route line that stands in for the plan while there is one.
 
 const SAMPLE = {
   planned: { url: '/samples/red-lady-bowl-planned.json', name: 'Red Lady Bowl plan' },
@@ -136,16 +136,15 @@ interface LoadedRoute {
 }
 
 export default function ConditionsPage() {
-  const [position, setPosition] = useState<[number, number] | null>(null)
-  const [weather, setWeather] = useState<ConditionsSummary | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [lab, updateLab] = useStoredLab()
   const [routes, setRoutes] = useState<Record<Slot, LoadedRoute | null>>({ planned: null, recorded: null })
   const [shown, setShown] = useState<Record<Slot, boolean>>({ planned: true, recorded: true })
   const [routeError, setRouteError] = useState<string | null>(null)
+  // Avalanche.org's forecast zones, fetched the first time the toggle is on.
+  const [zones, setZones] = useState<ForecastZones | null>(null)
+  const [zonesShown, setZonesShown] = useState(true)
+  const [zonesError, setZonesError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const winter = lab.basemap === 'winter'
 
@@ -176,10 +175,6 @@ export default function ConditionsPage() {
     setLiveLine(null)
   }
 
-  // Clicks draw or select areas or the line while those are on, rather than looking up weather.
-  usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, (lat, lon) => {
-    if (drawMode === 'off' && lineMode === 'off') handleSelect(lat, lon)
-  })
   // Drawn as in Debrief: the recorded track solid over the dashed plan. A
   // drawn line stands in for the plan: on the map as it moves, and in the
   // profile and figures with its elevations once they're in.
@@ -190,6 +185,7 @@ export default function ConditionsPage() {
   const overlay = recorded ? planned : null
   const { bounds } = useRouteLayers(map, main?.geojson ?? null, overlay?.geojson)
   const { drawing, selected } = useDrawAreas(map, drawMode, areas, setAreas)
+  useForecastZones(map, zones, zonesShown)
   const line = useDrawLine(map, lineMode, liveLine, setLiveLine, setStoredLine, () => setLineToolMode('edit'))
   const plannedDetails = planned && liveRoute ? drawn.route : planned?.geojson
   const mainDetails = recorded ? recorded.geojson : plannedDetails
@@ -211,20 +207,20 @@ export default function ConditionsPage() {
     loadSample()
   }, [])
 
-  async function handleSelect(lat: number, lon: number) {
-    setPosition([lat, lon])
-    setWeather(null)
-    setError(null)
-    setLoading(true)
-    try {
-      const data = await api.getConditions(lat, lon)
-      setWeather(data)
-    } catch (e) {
-      setError(String(e))
-    } finally {
-      setLoading(false)
-    }
-  }
+  // Load the forecast zones once, the first time they're shown.
+  useEffect(() => {
+    if (!zonesShown || zones) return
+    api
+      .getAvalancheZones()
+      .then((z) => {
+        setZones(z)
+        setZonesError(null)
+      })
+      .catch((e) => setZonesError(String(e)))
+  }, [zonesShown, zones])
+
+  // The forecast's issue date, from the first zone that has one.
+  const zonesIssued = zones?.features.map((f) => f.properties.start_date).find((d) => d) ?? null
 
   async function loadSample() {
     try {
@@ -261,11 +257,6 @@ export default function ConditionsPage() {
 
   return (
     <div>
-      <p className="muted">
-        NWS (api.weather.gov) point lookup POC — US coverage only, nothing here is persisted. Click the map
-        to select a point.
-      </p>
-
       <section className="card map-lab" aria-labelledby="map-lab-title">
         <div className="card-head">
           <h2 className="card-title" id="map-lab-title">
@@ -451,12 +442,22 @@ export default function ConditionsPage() {
 
         <TopoMap
           className="is-pick map-lab-map"
-          label="Map lab: click a point for weather"
+          label="Map lab"
           view={{ center: DEFAULT_CENTER, zoom: 9 }}
           lab={lab}
           slopeKey="always"
           onReady={setMap}
+          toggles={[{ label: 'Avalanche forecast', pressed: zonesShown, onToggle: () => setZonesShown((v) => !v) }]}
         />
+        {zonesShown && (zonesError || zones) && (
+          <p className="help" role="status">
+            {zonesError
+              ? 'The avalanche forecast couldn’t be loaded.'
+              : `Avalanche forecast from Avalanche.org, each zone’s highest danger rating for the day${
+                  zonesIssued ? `, issued ${new Date(zonesIssued).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : ''
+                }.`}
+          </p>
+        )}
 
         {(drawMode !== 'off' || areas.length > 0) && (
           <div className="map-lab-areas">
@@ -467,7 +468,7 @@ export default function ConditionsPage() {
                   : 'Click the map to start an area, one corner per click.'
                 : drawMode === 'edit'
                   ? 'Click an area to select it, then drag it, a corner, or the dot between two corners (which adds one). Right-click a corner to remove it.'
-                  : 'Switch to Draw or Edit to change areas. Clicking the map looks up weather.'}
+                  : 'Switch to Draw or Edit to change areas.'}
             </p>
             <AreaList areas={areas} onChange={setAreas} selected={selected} />
           </div>
@@ -546,68 +547,6 @@ export default function ConditionsPage() {
           </div>
         )}
       </section>
-
-      <div className="card">
-        <h3>Point data</h3>
-        {!position && <p className="muted">No point selected yet.</p>}
-        {position && (
-          <p className="muted">
-            {position[0].toFixed(4)}, {position[1].toFixed(4)}
-          </p>
-        )}
-        {loading && <p className="muted">Fetching weather.gov data…</p>}
-        {error && <p style={{ color: 'crimson' }}>{error}</p>}
-
-        {weather && (
-          <div>
-            <p>
-              <strong>
-                {weather.city || 'Unknown location'}
-                {weather.state ? `, ${weather.state}` : ''}
-              </strong>
-            </p>
-            {weather.elevation_ft != null && (
-              <p>
-                Elevation: {Math.round(weather.elevation_ft)} ft ({Math.round(weather.elevation_m ?? 0)} m){' '}
-                <span className="muted">
-                  ({weather.elevation_source === 'usgs' ? 'USGS terrain data at this point' : 'estimated'})
-                </span>
-              </p>
-            )}
-            {weather.temp_f != null && (
-              <p>
-                Current: {Math.round(weather.temp_f)}°F ({weather.temp_c?.toFixed(1)}°C)
-                {weather.conditions ? ` — ${weather.conditions}` : ''}
-              </p>
-            )}
-            {weather.wind_kph != null && <p>Wind: {weather.wind_kph.toFixed(1)} km/h</p>}
-            {weather.relative_humidity_pct != null && (
-              <p>Humidity: {Math.round(weather.relative_humidity_pct)}%</p>
-            )}
-            {weather.station_id && (
-              <p className="muted">
-                Nearest station: {weather.station_id}
-                {weather.station_distance_mi != null && ` (${weather.station_distance_mi.toFixed(1)} mi away)`}
-                {weather.observed_at && ` · observed ${new Date(weather.observed_at).toLocaleString()}`}
-              </p>
-            )}
-
-            {weather.forecast.length > 0 && (
-              <div>
-                <h4>Forecast</h4>
-                {weather.forecast.map((p) => (
-                  <div key={p.name} className="list-item">
-                    <strong>{p.name}</strong>: {p.temperature}°{p.temperature_unit} — {p.short_forecast}
-                    <div className="muted">
-                      Wind {p.wind_speed} {p.wind_direction}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
     </div>
   )
 }

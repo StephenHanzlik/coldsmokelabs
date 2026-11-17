@@ -106,33 +106,18 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 4. **sqlc 1.31.1 requires Go >= 1.26.** `backend/Dockerfile`'s base images
    are pinned to `golang:1.26-alpine` for this reason — don't drop them back
    to 1.23 without checking sqlc's current minimum.
-5. **NWS elevation data is unreliable in mountain terrain — don't use it.**
-   `api.weather.gov`'s observation stations are ranked by lat/lon proximity,
-   not elevation, and cluster at airports (often in valleys, miles from and
-   thousands of feet off the point a user actually clicked). Verified
-   empirically: Nederland, CO (8,238 ft) came back as 5,289 ft — the
-   elevation of Boulder Municipal Airport, 16 miles away. Fix:
-   `internal/weather/client.go` gets elevation from USGS's Elevation Point
-   Query Service (a real DEM, free, no key) instead, and only uses the
-   nearest NWS station for current conditions/forecast — with
-   `station_distance_mi` surfaced in the API response so the frontend can
-   show how far that reading actually is from the selected point.
-6. **Browsers block JS from setting `User-Agent`.** That's why `/api/conditions`
-   proxies through the Go backend instead of the frontend calling
-   `api.weather.gov` directly — NWS asks for an identifying User-Agent, and
-   only server-side code can set one.
-7. **Slope shading reads elevation tiles no deeper than z13.** The AWS
+5. **Slope shading reads elevation tiles no deeper than z13.** The AWS
    Terrain Tiles go to z15, but past z13 they're upsampled from ~10 m source
    data, and the stair-stepped elevations compute as false steep bands
    (streaks of 46°+ through low-angle forest, seen on Mount Baker). The
    `slope://` source stops at z12 (each tile reads the four z13 DEM tiles
    beneath it) and MapLibre enlarges it past that. Don't raise
    `SLOPE_MAX_ZOOM` for "more detail."
-8. **MapLibre v6 is ESM-only and finds its worker relative to its own
+6. **MapLibre v6 is ESM-only and finds its worker relative to its own
    module URL**, which Vite's dependency pre-bundling moves. `src/map/maplibre.ts`
    imports the worker with `?worker&url` and calls `setWorkerUrl` before any
    map exists; import MapLibre from there, not from `maplibre-gl` directly.
-9. **`npx tsc -p .` in `frontend/` type-checks nothing.** The root
+7. **`npx tsc -p .` in `frontend/` type-checks nothing.** The root
    `tsconfig.json` only holds references. Use
    `npx tsc -p tsconfig.app.json --noEmit` (or `tsc -b`, as `npm run build`
    does).
@@ -197,20 +182,18 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   golden files from the Red Lady Bowl samples and two fixture tiles in
   `backend/internal/terrain/testdata/`, and the frontend tests
   (`npm test`, Vitest) compare against them. After a deliberate change, run
-  `go test ./internal/terrain -update` and update both copies. The Conditions
-  page's single-point elevation still comes from USGS (gotcha 5).
-- The **Conditions page** (`#/conditions`, `frontend/src/pages/ConditionsPage.tsx`,
-  `GET /api/conditions` in `internal/httpapi/conditions.go`, which calls the
-  NWS/USGS client in `backend/internal/weather/`) was the Weather POC; an
-  old `#/weather` link still lands on it. It's open to only the usernames
+  `go test ./internal/terrain -update` and update both copies.
+- The **Conditions page** (`#/conditions`, `frontend/src/pages/ConditionsPage.tsx`)
+  was the Weather POC; its NWS point lookup is gone, and an old `#/weather`
+  link still lands on it. Its forecast zones come from
+  `GET /api/conditions/avalanche-zones` (`internal/httpapi/conditions.go`,
+  cached in `internal/avalanche/`). It's open to only the usernames
   in `CONDITIONS_USERS` (default `gnarls_von_powderborne`): the backend
   answers 404 to anyone else signed in, and `/api/me`'s
   `can_see_conditions` hides the nav link and sends them to Trips. Access
   is checked by username on each request, so renaming that account drops
-  its access until the variable changes. `WEATHER_USER_AGENT` kept its name
-  on purpose: it's a Worker secret, and it is the NWS client's setting. It
-  is intentionally decoupled from the Trip
-  model — nothing it fetches is persisted. It also hosts the **map lab**, the
+  its access until the variable changes. The page is intentionally decoupled
+  from the Trip model — nothing it fetches is persisted. It also hosts the **map lab**, the
   only place with the full controls: a switch between Winter and Topo
   (OpenTopoMap raster), Winter's hillshade, contours, and labels, slope
   opacity and 3D relief sliders, and a sample trip in

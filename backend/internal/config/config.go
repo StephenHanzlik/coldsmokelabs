@@ -6,9 +6,8 @@ import (
 )
 
 type Config struct {
-	Port             string
-	DatabaseURL      string
-	WeatherUserAgent string
+	Port        string
+	DatabaseURL string
 	// CookieSecure marks the session cookie HTTPS-only. Defaults to true;
 	// only plain-http local dev sets COOKIE_SECURE=false.
 	CookieSecure bool
@@ -27,15 +26,12 @@ type Config struct {
 
 func Load() Config {
 	return Config{
-		Port:        getEnv("PORT", "8080"),
-		DatabaseURL: getEnv("DATABASE_URL", "postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable"),
-		// api.weather.gov asks every client to identify itself; set
-		// WEATHER_USER_AGENT to "your-app (contact@example.com)" per their guidelines.
-		WeatherUserAgent: getEnv("WEATHER_USER_AGENT", "coldsmokelabs-poc (local dev, no contact set)"),
-		CookieSecure:     getEnv("COOKIE_SECURE", "true") != "false",
-		AllowedOrigins:   splitList(getEnv("ALLOWED_ORIGINS", "http://localhost:5173")),
-		SignupEnabled:    getEnv("SIGNUP_ENABLED", "false") == "true",
-		ConditionsUsers:  splitList(getEnv("CONDITIONS_USERS", "gnarls_von_powderborne")),
+		Port:            getEnv("PORT", "8080"),
+		DatabaseURL:     getEnv("DATABASE_URL", "postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable"),
+		CookieSecure:    getEnv("COOKIE_SECURE", "true") != "false",
+		AllowedOrigins:  splitList(getEnv("ALLOWED_ORIGINS", "http://localhost:5173")),
+		SignupEnabled:   getEnv("SIGNUP_ENABLED", "false") == "true",
+		ConditionsUsers: splitList(getEnv("CONDITIONS_USERS", "gnarls_von_powderborne")),
 	}
 }
 

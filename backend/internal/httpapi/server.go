@@ -7,9 +7,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"coldsmokelabs/internal/avalanche"
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/terrain"
-	"coldsmokelabs/internal/weather"
 )
 
 // Options are the deployment-specific security settings.
@@ -25,13 +25,14 @@ type Options struct {
 	// the seeded ones (db/seed/test_data.sql), and new ones are added there.
 	AllowSignup bool
 	// ConditionsUsers are the usernames that may open the Conditions page
-	// (GET /api/conditions). Everyone else gets a 404 there.
+	// (GET /api/conditions/avalanche-zones). Everyone else gets a 404 there.
 	ConditionsUsers []string
 }
 
 type Server struct {
-	q       *db.Queries
-	weather *weather.Client
+	q *db.Queries
+	// avalanche caches the Avalanche.org forecast zones for the Conditions map.
+	avalanche *avalanche.Client
 	// Elevation tiles for filling in routes saved without elevations; nil
 	// stores such routes without them.
 	terrain terrain.TileSource
@@ -39,8 +40,8 @@ type Server struct {
 	limits  authLimits
 }
 
-func NewRouter(q *db.Queries, weatherClient *weather.Client, tiles terrain.TileSource, opts Options) http.Handler {
-	return (&Server{q: q, weather: weatherClient, terrain: tiles, opts: opts}).routes()
+func NewRouter(q *db.Queries, tiles terrain.TileSource, opts Options) http.Handler {
+	return (&Server{q: q, avalanche: avalanche.NewClient(), terrain: tiles, opts: opts}).routes()
 }
 
 // routes builds the handler for s; tests use it to swap in fakes.
@@ -90,7 +91,7 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/avatar", s.deleteAvatar)
 		})
 
-		r.With(s.requireConditionsAccess).Get("/api/conditions", s.getConditions)
+		r.With(s.requireConditionsAccess).Get("/api/conditions/avalanche-zones", s.getAvalancheZones)
 
 		r.Get("/api/community/trips", s.listCommunityTrips)
 		r.Get("/api/users/{username}", s.getPublicProfile)

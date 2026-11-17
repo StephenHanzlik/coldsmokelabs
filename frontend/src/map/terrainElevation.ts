@@ -16,7 +16,7 @@ import { DEM_MAX_ZOOM, demPixels } from './slope'
 // compare against golden files the Go tests write.
 //
 //   - Tiles are read at z13 only (DEM_MAX_ZOOM): deeper tiles are upsampled
-//     and stair-stepped (CLAUDE.md, gotcha 7).
+//     and stair-stepped (CLAUDE.md, gotcha 5).
 //   - Each pixel is Terrarium-encoded: elevation_m = R*256 + G + B/256 - 32768.
 //     A point's elevation is interpolated bilinearly between the four pixel
 //     centers around it, in Web Mercator pixel coordinates at z13.

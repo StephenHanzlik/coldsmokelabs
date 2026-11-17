@@ -12,7 +12,7 @@ import (
 // everyone else gets a 404 from its endpoint and no flag on their profile.
 func TestConditionsOnlyForListedUsers(t *testing.T) {
 	q := setupTestDB(t)
-	h := httpapi.NewRouter(q, nil, nil, httpapi.Options{
+	h := httpapi.NewRouter(q, nil, httpapi.Options{
 		AllowedOrigins:  []string{"http://localhost:5173"},
 		AllowSignup:     true,
 		ConditionsUsers: []string{"gnarls_von_powderborne"},
@@ -31,32 +31,24 @@ func TestConditionsOnlyForListedUsers(t *testing.T) {
 	}
 
 	// Signed out: sign in first, like every other API.
-	if rec := (&client{t: t, h: h}).do(http.MethodGet, "/api/conditions?lat=39&lon=-106", ""); rec.Code != http.StatusUnauthorized {
+	if rec := (&client{t: t, h: h}).do(http.MethodGet, "/api/conditions/avalanche-zones", ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("signed out: got %d %s", rec.Code, rec.Body.String())
 	}
 
-	// Signed in but not listed: no such page. The bad query shows the 404
-	// comes before the handler looks at the request at all.
+	// Signed in but not listed: no such page. The 404 comes before the
+	// handler fetches anything, so the test never reaches Avalanche.org.
 	other, _ := signUp(t, h, "other@example.com", "someone_else")
-	if rec := other.do(http.MethodGet, "/api/conditions", ""); rec.Code != http.StatusNotFound {
+	if rec := other.do(http.MethodGet, "/api/conditions/avalanche-zones", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("unlisted user: got %d %s", rec.Code, rec.Body.String())
 	}
 	if canSee(other) {
 		t.Error("unlisted user's profile says they can see Conditions")
 	}
 
-	// Listed: the handler runs (and rejects the missing lat, which keeps the
-	// test off NWS).
+	// Listed: the profile says so. The zones aren't fetched here, which
+	// would call Avalanche.org from the test.
 	gnarls, _ := signUp(t, h, "gnarls@example.com", "gnarls_von_powderborne")
-	if rec := gnarls.do(http.MethodGet, "/api/conditions", ""); rec.Code != http.StatusBadRequest {
-		t.Fatalf("listed user: got %d %s", rec.Code, rec.Body.String())
-	}
 	if !canSee(gnarls) {
 		t.Error("listed user's profile doesn't say they can see Conditions")
-	}
-
-	// The old endpoint is gone.
-	if rec := gnarls.do(http.MethodGet, "/api/weather?lat=39&lon=-106", ""); rec.Code != http.StatusNotFound {
-		t.Fatalf("/api/weather: got %d %s", rec.Code, rec.Body.String())
 	}
 }
