@@ -51,7 +51,7 @@ export default function TopBar({ view, onNavigate }: { view: View | 'user'; onNa
             How it works
           </a>
           {conditions && (
-            <button className="topbar-link hide-narrow" onClick={() => onNavigate('conditions')}>
+            <button className="topbar-link hide-phone" onClick={() => onNavigate('conditions')}>
               Conditions
             </button>
           )}
