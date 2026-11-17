@@ -4320,14 +4320,6 @@ button.link-pick:hover {
   }
 }
 
-/* Kept until the landing bar runs out of room on a phone (the wordmark,
-   Conditions, the avatar, and Open trips don't fit under 560px). */
-@media (max-width: 560px) {
-  .hide-phone {
-    display: none;
-  }
-}
-
 @media (max-width: 900px) {
   .trips-page {
     grid-template-columns: minmax(0, 1fr);

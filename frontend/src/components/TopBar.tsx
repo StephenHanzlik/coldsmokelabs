@@ -33,7 +33,8 @@ function Account({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: Vi
 
 // view is the current page; a public profile (user) highlights nothing.
 export default function TopBar({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: View) => void }) {
-  // Conditions shows only once signed in, and only to the users it's open to.
+  // Conditions never shows on the landing page; elsewhere only once signed
+  // in, and only to the users it's open to.
   const { state } = useAuth()
   const conditions = state.status === 'signed-in' && state.user.can_see_conditions
   return (
@@ -50,11 +51,6 @@ export default function TopBar({ view, onNavigate }: { view: View | 'user'; onNa
           <a href="#how-it-works" className="topbar-link hide-narrow">
             How it works
           </a>
-          {conditions && (
-            <button className="topbar-link hide-phone" onClick={() => onNavigate('conditions')}>
-              Conditions
-            </button>
-          )}
           <Account view={view} onNavigate={onNavigate} />
           <button className="btn btn-accent btn-sm" onClick={() => onNavigate('trips')}>
             Open trips
