@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { emptyPlanningForm, normalizePlanningForm, planProgress } from '../src/api/planForm'
+import { personalTestTrips } from '../src/api/personalTestData'
+
+// A draft saved before the form was simplified: members with phone numbers
+// and emergency contacts, and the three checklists.
+const legacyDraft = {
+  date: '2026-11-22',
+  group: [
+    { name: 'Sam', contact: '555-0132', emergency_contact: 'Alex · 555-0177' },
+    { name: 'Jordan', contact: '555-0148', emergency_contact: 'Riley · 555-0109' },
+  ],
+  group_checks: {
+    goals: { checked: true, notes: 'Ridge if it’s good' },
+    skills: { checked: true, notes: '' },
+    health: { checked: false, notes: 'Sam’s knee' },
+  },
+  step_c_checks: { route_recorded: true },
+  gear: {
+    first_aid: { checked: true, carried_by: 'Sam' },
+    navigation: { checked: true, carried_by: '' },
+  },
+  route: 'Current Creek to the second bench.',
+  itinerary_shared_with: 'Pat, back by 4 p.m.',
+}
+
+describe('Plan drafts', () => {
+  it('drops phone numbers and emergency contacts from older drafts', () => {
+    const form = normalizePlanningForm(legacyDraft)
+    expect(form.group).toEqual([{ name: 'Sam' }, { name: 'Jordan' }])
+    expect(JSON.stringify(form)).not.toMatch(/555-|contact/)
+  })
+
+  it('drops the old checklists but keeps their notes', () => {
+    const form = normalizePlanningForm(legacyDraft)
+    expect(Object.keys(form).sort()).toEqual(Object.keys(emptyPlanningForm()).sort())
+    expect(form.group_notes).toBe('Goals: Ridge if it’s good\nHealth: Sam’s knee')
+    expect(form.gear_notes).toBe('First aid kit: Sam')
+    expect(form.route).toBe(legacyDraft.route)
+    expect(form.itinerary_shared_with).toBe(legacyDraft.itinerary_shared_with)
+  })
+
+  it('keeps notes already written in the new fields', () => {
+    const form = normalizePlanningForm({ ...legacyDraft, group_notes: 'Easy pace', gear_notes: 'Sam: first aid' })
+    expect(form.group_notes).toBe('Easy pace')
+    expect(form.gear_notes).toBe('Sam: first aid')
+  })
+
+  it('loads a current draft unchanged', () => {
+    for (const trip of personalTestTrips()) {
+      expect(normalizePlanningForm(trip.plan!.form)).toEqual(trip.plan!.form)
+    }
+  })
+
+  it('counts only the prompts that matter, not the optional notes', () => {
+    expect(planProgress(emptyPlanningForm())).toEqual({ done: 0, total: 11 })
+    const done = personalTestTrips().find((t) => t.status === 'plan')!.plan!.form
+    expect(planProgress(done)).toEqual({ done: 11, total: 11 })
+  })
+})

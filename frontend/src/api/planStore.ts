@@ -85,6 +85,9 @@ export function syncPlanDraft(tripId: string): Promise<void> {
       if (remote && remote.saved_at && !later(local?.savedAt, remote.saved_at)) {
         writeLocal(tripId, { form: normalizePlanningForm(remote.form), savedAt: remote.saved_at, signedOffAt: remote.signed_off_at })
       } else if (local?.savedAt && later(local.savedAt, remote?.saved_at)) {
+        // Rewritten in the current shape too, so fields the form has dropped
+        // (members' phone numbers, the old checklists) leave this browser.
+        writeLocal(tripId, local)
         await api.putPlanDraft(tripId, local)
       }
     })().catch(() => {})

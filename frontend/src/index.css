@@ -467,24 +467,24 @@ legend {
   color: var(--ink-3);
 }
 
-.checklist {
+.member-list {
   list-style: none;
-  margin: 0;
+  margin: 0 0 10px;
   padding: 0;
-  border-top: 1px solid var(--line-soft);
-}
-
-.checklist-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: 8px 16px;
-  align-items: center;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line-soft);
+  gap: 6px;
+  max-width: 360px;
 }
 
-.checklist-row-single {
-  grid-template-columns: minmax(0, 1fr);
+.member-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.member-row .input {
+  flex: 1;
+  min-width: 0;
 }
 
 .options {
@@ -785,27 +785,6 @@ legend {
 
 .table tr:last-child td {
   border-bottom: 0;
-}
-
-.table-inputs td {
-  padding: 6px 6px 6px 0;
-}
-
-.table-inputs th {
-  padding-left: 0;
-}
-
-.table-inputs .input {
-  min-width: 140px;
-}
-
-.cell-action {
-  width: 40px;
-  text-align: right;
-}
-
-.cell-select {
-  width: 42%;
 }
 
 .cell-muted {
@@ -4757,10 +4736,6 @@ button.link-pick:hover {
 
   .problem-where {
     margin-bottom: 14px;
-  }
-
-  .checklist-row {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .entry {

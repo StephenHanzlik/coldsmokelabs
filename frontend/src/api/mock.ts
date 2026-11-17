@@ -246,15 +246,8 @@ function seed(): Db {
   // to show on first run.
   if (!hasPlanDraft(t5)) {
     const form: PlanningForm = emptyPlanningForm()
-    form.group = [
-      { name: 'Sam', contact: '555-0132', emergency_contact: 'Alex · 555-0177' },
-      { name: 'Jordan', contact: '555-0148', emergency_contact: 'Riley · 555-0109' },
-      { name: 'Casey', contact: '555-0161', emergency_contact: 'Morgan · 555-0120' },
-      { name: 'Taylor', contact: '555-0193', emergency_contact: 'Jamie · 555-0115' },
-    ]
-    for (const k of Object.keys(form.group_checks) as (keyof PlanningForm['group_checks'])[]) {
-      form.group_checks[k].checked = true
-    }
+    form.group = [{ name: 'Sam' }, { name: 'Jordan' }, { name: 'Casey' }, { name: 'Taylor' }]
+    form.group_notes = 'Taylor is newer to touring, so we’ll keep the pace easy.'
     form.weather_factors =
       '8–12 in. new since Thursday. W–NW winds 20–30 mph at ridgetop Friday night, easing Saturday afternoon.'
     form.avalanche_problems = [
@@ -281,11 +274,7 @@ function seed(): Db {
   }
   if (!hasPlanDraft(t4)) {
     const form = emptyPlanningForm()
-    form.group = [
-      { name: 'Sam', contact: '', emergency_contact: '' },
-      { name: 'Casey', contact: '', emergency_contact: '' },
-      { name: 'Jordan', contact: '', emergency_contact: '' },
-    ]
+    form.group = [{ name: 'Sam' }, { name: 'Casey' }, { name: 'Jordan' }]
     form.avalanche_problems = [
       { problem_type: 'Wind slab', size: 'D1.5', cells: ['NE:ALP', 'E:ALP', 'SE:ALP', 'E:NTL'], terrain_features: '', danger_trend_timing: '' },
       { problem_type: 'Persistent slab', size: 'D2', cells: ['N:NTL', 'NE:NTL', 'N:BTL'], terrain_features: '', danger_trend_timing: '' },
