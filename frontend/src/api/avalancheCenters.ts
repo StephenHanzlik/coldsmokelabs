@@ -19,7 +19,7 @@
 // (backend/internal/httpapi/avalanche_centers.json); test/avalancheCenters.test.ts
 // fails if the two differ.
 
-import { US_STATES, stateName } from './states'
+import { US_STATES, placeName } from './states'
 
 export interface AvalancheCenter {
   id: string
@@ -96,8 +96,9 @@ export const CENTER_STATES: [string, string][] = US_STATES.filter(([code]) => AV
 export const avalancheCenter = (id: string | null | undefined): AvalancheCenter | null =>
   id ? (AVALANCHE_CENTERS.find((c) => c.id === id) ?? null) : null
 
-// A trip's place as text, for search: the state's name and the center's.
-export const placeText = (state: string | null, center?: string | null): string => {
+// A trip's place as text, for search: the state's name (or what was typed
+// for Other) and the center's.
+export const placeText = (state: string | null, center?: string | null, other?: string | null): string => {
   const c = avalancheCenter(center)
-  return [stateName(state), c?.abbr, c?.name].filter(Boolean).join(' ')
+  return [placeName(state, other), c?.abbr, c?.name].filter(Boolean).join(' ')
 }

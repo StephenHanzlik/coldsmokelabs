@@ -29,8 +29,8 @@ import {
 import { PlanDraft, loadPlanDraft, savePlanDraft } from '../api/planStore'
 import { CenterLink } from '../components/TripPlace'
 import { avalancheCenter } from '../api/avalancheCenters'
-import { stateName } from '../api/states'
-import { formatDate } from '../api/format'
+import { placeName, stateName } from '../api/states'
+import { formatDate, formatTripDay } from '../api/format'
 import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
 import Icon from '../components/Icon'
 import { SignOffDialog } from '../components/FieldReminders'
@@ -255,7 +255,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     <OverviewCard
       label="Plan overview"
       title={trip.title}
-      meta={<><span className="mono">Sheet {sheet}</span> · {stateName(trip.state) ?? 'No state'} · {trip.start_date ? formatDate(trip.start_date) : 'No date'}</>}
+      meta={<><span className="mono">Sheet {sheet}</span> · {placeName(trip.state, trip.state_other) ?? 'No state'} · {trip.start_date ? formatTripDay(trip.start_date, trip.start_time) : 'No date'}</>}
     >
       <Progress
         steps={PLAN_SECTIONS.map((s) => {

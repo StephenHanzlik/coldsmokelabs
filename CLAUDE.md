@@ -291,7 +291,20 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   one. Plan 2.0's prompt links the trip's center ("See what expert
   forecasters are saying at CAIC."), or avalanche.org when the trip has none. A trip's center
   can't be changed after it's created yet, and trips from before 0008 have
-  none.
+  none. The State list ends with **Other**: the planner types the place
+  (a state with no center, a province, a country) into `trips.state_other`
+  (migration 0010), which is shown wherever a state would be (`placeName` in
+  `api/states.ts`). Such a trip has no state and no center; the API refuses
+  both together, and so do the table's constraints.
+- **One trip is one day.** The forecast, the problem roses, and the
+  turnaround are a single day's, and so is a field book page, so a
+  multi-day outing is a trip per day. New trip asks for a date and an
+  optional start time (`trips.start_time`, local clock "HH:MM" text, no time
+  zone, migration 0010), shown with the date as "Nov 28, 2026 · 06:30"
+  (`formatTripDay` in `api/format.ts`). `trips.end_date` stays in the
+  database but nothing sets or shows it, and the test data has none. A
+  "Plan the next day" action that copies the group, place, center, and route
+  into a new trip is the intended follow-up.
 - **Community reads from the database; owners share from Reflect.** The
   Trips page has Your trips and Community tabs (`#/trips`,
   `#/trips/community`), each one sortable, filterable table whose rows open

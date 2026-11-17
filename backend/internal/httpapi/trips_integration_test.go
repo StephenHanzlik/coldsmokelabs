@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -203,6 +204,55 @@ func TestCreateTripAvalancheCenter(t *testing.T) {
 	} {
 		if code, _ := center(body); code != http.StatusBadRequest {
 			t.Errorf("%s: got %d, want 400", body, code)
+		}
+	}
+}
+
+func TestCreateTripOtherPlaceAndStartTime(t *testing.T) {
+	q, _ := setupSeededDB(t)
+	h := newRouter(q)
+	c, _ := signUp(t, h, "other@example.com", "other")
+
+	type trip struct {
+		State           *string `json:"state"`
+		StateOther      *string `json:"state_other"`
+		StartTime       *string `json:"start_time"`
+		AvalancheCenter *string `json:"avalanche_center"`
+	}
+	create := func(body string) (int, trip) {
+		t.Helper()
+		rec := c.do(http.MethodPost, "/api/trips", body)
+		var got trip
+		_ = json.Unmarshal(rec.Body.Bytes(), &got)
+		return rec.Code, got
+	}
+	str := func(p *string) string {
+		if p == nil {
+			return "<nil>"
+		}
+		return *p
+	}
+
+	// Other: the typed place, trimmed, with no state and no center.
+	code, got := create(`{"title":"Spruce Peak","state":null,"state_other":"  Vermont ","avalanche_center":null,"start_time":"06:30"}`)
+	if code != http.StatusCreated || got.State != nil || str(got.StateOther) != "Vermont" || got.AvalancheCenter != nil || str(got.StartTime) != "06:30" {
+		t.Errorf("Other: got %d state=%s other=%s center=%s time=%s", code, str(got.State), str(got.StateOther), str(got.AvalancheCenter), str(got.StartTime))
+	}
+	// A state with no start time saves none.
+	if code, got := create(`{"title":"Berthoud","state":"CO","avalanche_center":"caic","start_time":""}`); code != http.StatusCreated || got.StartTime != nil || got.StateOther != nil {
+		t.Errorf("CO, blank time: got %d other=%s time=%s", code, str(got.StateOther), str(got.StartTime))
+	}
+
+	for _, body := range []string{
+		`{"title":"Both","state":"CO","state_other":"Vermont"}`,                // never both
+		`{"title":"Neither","state":null,"state_other":"  "}`,                  // one is required
+		`{"title":"Center","state_other":"Vermont","avalanche_center":"caic"}`, // Other has no center
+		`{"title":"Long","state_other":"` + strings.Repeat("x", 101) + `"}`,    // at most 100 characters
+		`{"title":"Late","state":"CO","start_time":"24:00"}`,                   // a real time of day
+		`{"title":"Seconds","state":"CO","start_time":"06:30:00"}`,             // HH:MM only
+	} {
+		if code, _ := create(body); code != http.StatusBadRequest {
+			t.Errorf("%.60s: got %d, want 400", body, code)
 		}
 	}
 }

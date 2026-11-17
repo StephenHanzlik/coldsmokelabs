@@ -3,8 +3,8 @@ import { api, isNotFound } from '../api/client'
 import type { Reflection, DecisionReflection, Observation, SnowProfileTest, TripShare } from '../api/types'
 import { shareSummary } from '../api/share'
 import { buildFieldRecord, formatTime } from '../api/records'
-import { stateName } from '../api/states'
-import { formatDate } from '../api/format'
+import { placeName } from '../api/states'
+import { formatDate, formatTripDay } from '../api/format'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
@@ -187,7 +187,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
     <OverviewCard
       label="Reflect overview"
       title={trip.title}
-      meta={<><span className="mono">Sheet {sheet}</span> · {stateName(trip.state) ?? 'No state'} · {trip.start_date ? formatDate(trip.start_date) : 'No date'}</>}
+      meta={<><span className="mono">Sheet {sheet}</span> · {placeName(trip.state, trip.state_other) ?? 'No state'} · {trip.start_date ? formatTripDay(trip.start_date, trip.start_time) : 'No date'}</>}
     >
       <Progress
         steps={steps.map((s, i) => (s ? 'done' : i === steps.findIndex((x) => !x) ? 'current' : 'ahead'))}

@@ -35,6 +35,8 @@ type communityTrip struct {
 	Title           string               `json:"title"`
 	State           *string              `json:"state"`
 	AvalancheCenter *string              `json:"avalanche_center"`
+	StateOther      *string              `json:"state_other"`
+	StartTime       *string              `json:"start_time"`
 	Status          db.TripStatus        `json:"status"`
 	StartDate       *string              `json:"start_date"`
 	EndDate         *string              `json:"end_date"`
@@ -117,6 +119,8 @@ func (s *Server) listCommunityTrips(w http.ResponseWriter, r *http.Request) {
 			Title:           row.Title,
 			State:           row.State,
 			AvalancheCenter: row.AvalancheCenter,
+			StateOther:      row.StateOther,
+			StartTime:       row.StartTime,
 			Status:          row.Status,
 			StartDate:       dateString(row.StartDate),
 			EndDate:         dateString(row.EndDate),

@@ -73,7 +73,17 @@ CREATE TABLE trips (
     -- The avalanche center for the trip's area (avalanche_centers.json
     -- in internal/httpapi); null for none. Added in 0008.
     avalanche_center TEXT
-        CONSTRAINT trips_avalanche_center_format CHECK (avalanche_center ~ '^[a-z]{2,12}$')
+        CONSTRAINT trips_avalanche_center_format CHECK (avalanche_center ~ '^[a-z]{2,12}$'),
+    -- Typed in place of a state when the planner chooses Other; such a trip
+    -- has no avalanche center. Added in 0010.
+    state_other TEXT
+        CONSTRAINT trips_state_other_length CHECK (char_length(state_other) BETWEEN 1 AND 100),
+    -- Local clock time the day starts ("06:30"), optional. Each trip is one
+    -- day: end_date is no longer set or shown. Added in 0010.
+    start_time TEXT
+        CONSTRAINT trips_start_time_format CHECK (start_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+    CONSTRAINT trips_one_place CHECK (state IS NULL OR state_other IS NULL),
+    CONSTRAINT trips_other_has_no_center CHECK (state_other IS NULL OR avalanche_center IS NULL)
 );
 
 CREATE TABLE trip_members (

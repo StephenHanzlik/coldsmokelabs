@@ -1,8 +1,8 @@
 import { Fragment, ReactNode } from 'react'
 import type { Trip } from '../api/types'
-import { stateName } from '../api/states'
+import { placeName } from '../api/states'
 import { CenterAbbr } from './TripPlace'
-import { formatDateRange } from '../api/format'
+import { formatTripDay } from '../api/format'
 import { TripReport, communityReport, isEmptyReport } from '../api/tripReport'
 import {
   CommunityList,
@@ -160,7 +160,7 @@ export function YoursTable({
                   </td>
                   {wide && (
                     <td>
-                      {stateName(t.state) ?? dash}
+                      {placeName(t.state, t.state_other) ?? dash}
                       {t.avalanche_center && (
                         <span className="row-sub">
                           <CenterAbbr id={t.avalanche_center} />
@@ -169,7 +169,7 @@ export function YoursTable({
                     </td>
                   )}
                   <td className="cell-detail">
-                    {formatDateRange(t.start_date, t.end_date)}
+                    {formatTripDay(t.start_date)}
                   </td>
                   <td className="cell-detail">
                     <StatusMark status={t.status} withLabel />
@@ -244,7 +244,7 @@ export function CommunityTable({ f, open, showAuthor = true }: { f: CommunityLis
                   <td className="cell-main">
                     <span className="row-title">{t.title}</span>
                     <span className="row-sub">
-                      {[t.zone, stateName(t.state)].filter(Boolean).join(', ')}
+                      {[t.zone, placeName(t.state, t.state_other)].filter(Boolean).join(', ')}
                       {t.avalanche_center && (
                         <>
                           {' · '}
@@ -259,7 +259,7 @@ export function CommunityTable({ f, open, showAuthor = true }: { f: CommunityLis
                       </span>
                     ) : null}
                   </td>
-                  <td className="cell-detail">{formatDateRange(t.start_date, t.end_date)}</td>
+                  <td className="cell-detail">{formatTripDay(t.start_date)}</td>
                   <td className="cell-detail">{t.danger || dash}</td>
                   <td className={`cell-quiet cell-line${t.problems.length ? '' : ' is-empty'}`}>{problemNames(t.problems) || dash}</td>
                   {wide && (

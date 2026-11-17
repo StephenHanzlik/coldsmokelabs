@@ -14,6 +14,8 @@ import TripWorkspace, { PhaseFrame } from './TripWorkspace'
 import TripsHome from './TripsHome'
 
 const NONE = 'none'
+// The State list's last choice: somewhere with no avalanche center, typed in.
+const OTHER = 'other'
 
 function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; onCreated: (t: Trip) => void; onCancel: () => void }) {
   const id = useId()
@@ -22,13 +24,14 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
   // A center id, or NONE once the planner picks N/A. Choosing a state fills
   // in its first center; the planner can change it or pick N/A after.
   const [center, setCenter] = useState('')
+  const [other, setOther] = useState('')
+  const isOther = state === OTHER
   const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
+  const [startTime, setStartTime] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const datesValid = !startDate || !endDate || endDate >= startDate
-  const ready = title.trim().length > 0 && state !== '' && datesValid && !saving
+  const ready = title.trim().length > 0 && state !== '' && (!isOther || other.trim() !== '') && !saving
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
@@ -38,10 +41,11 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
     try {
       const t = await api.createTrip({
         title: title.trim(),
-        state,
-        avalanche_center: center && center !== NONE ? center : null,
+        state: isOther ? null : state,
+        state_other: isOther ? other.trim() : null,
+        avalanche_center: !isOther && center && center !== NONE ? center : null,
         start_date: startDate || undefined,
-        end_date: endDate || undefined,
+        start_time: startTime || undefined,
       })
       onCreated(t)
     } catch (err) {
@@ -99,14 +103,14 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
             />
           </Field>
           <div className="grid-2">
-            <Field label="State" help="— with an avalanche center" htmlFor={`${id}-state`}>
+            <Field label="State" help="— or Other, if it isn’t listed" htmlFor={`${id}-state`}>
               <select
                 id={`${id}-state`}
                 className="input"
                 value={state}
                 onChange={(e) => {
                   setState(e.target.value)
-                  setCenter(defaultCenter(e.target.value) ?? NONE)
+                  setCenter(e.target.value === OTHER ? NONE : (defaultCenter(e.target.value) ?? NONE))
                 }}
                 required
               >
@@ -116,10 +120,12 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
                     {name}
                   </option>
                 ))}
+                <option disabled>──────────</option>
+                <option value={OTHER}>Other</option>
               </select>
             </Field>
-            <Field label="Avalanche center" help="— filled in from the state" htmlFor={`${id}-center`}>
-              <select id={`${id}-center`} className="input" value={center} onChange={(e) => setCenter(e.target.value)} disabled={!state}>
+            <Field label="Avalanche center" help={isOther ? '— none outside the listed states' : '— filled in from the state'} htmlFor={`${id}-center`}>
+              <select id={`${id}-center`} className="input" value={center} onChange={(e) => setCenter(e.target.value)} disabled={!state || isOther}>
                 {!state && <option value="">Choose a state first</option>}
                 {centersIn(state).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -130,23 +136,28 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
               </select>
             </Field>
           </div>
-          <div className="grid-2">
-            <Field label="Start date" htmlFor={`${id}-start`}>
-              <input id={`${id}-start`} className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-            </Field>
-            <Field label="End date" htmlFor={`${id}-end`}>
+          {isOther && (
+            <Field label="Where" help="— a state, province, or country" htmlFor={`${id}-other`}>
               <input
-                id={`${id}-end`}
+                id={`${id}-other`}
                 className="input"
-                type="date"
-                value={endDate}
-                min={startDate || undefined}
-                aria-invalid={!datesValid}
-                onChange={(e) => setEndDate(e.target.value)}
+                placeholder="e.g. Vermont, or British Columbia"
+                maxLength={100}
+                value={other}
+                onChange={(e) => setOther(e.target.value)}
+                autoFocus
+                required
               />
             </Field>
+          )}
+          <div className="grid-2">
+            <Field label="Date" help="— one trip per day" htmlFor={`${id}-start`}>
+              <input id={`${id}-start`} className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            </Field>
+            <Field label="Start time" help="— optional" htmlFor={`${id}-time`}>
+              <input id={`${id}-time`} className="input" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+            </Field>
           </div>
-          {!datesValid && <p className="callout callout-error">The end date is before the start date.</p>}
           {error && <p className="callout callout-error">{error}</p>}
           <div className="form-foot">
             <span className="help">You can change the plan any time before you sign it off.</span>
