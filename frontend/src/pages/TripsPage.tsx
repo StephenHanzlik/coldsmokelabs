@@ -9,7 +9,6 @@ import type { TripsRoute } from '../api/route'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard } from '../components/Overview'
-import TripRail from '../components/TripRail'
 import TripWorkspace, { PhaseFrame } from './TripWorkspace'
 import TripsHome from './TripsHome'
 
@@ -233,23 +232,12 @@ export default function TripsPage({
   }
   const home = () => onNavigate({ kind: 'home' })
   const missing = route.kind === 'trip' && !loading && !selected
-  // The list pages (Your trips, Community) are one full-width table, so the
-  // rail, which would list the same trips beside it, stays out of the way.
+  // Every view is full width: the lists are one table, and a trip's header
+  // links back to it (All trips).
   const listing = route.kind === 'home' || route.kind === 'community' || missing || (route.kind === 'trip' && loading)
 
   return (
-    <div className={`trips-page${route.kind === 'home' || route.kind === 'community' ? '' : ' has-focus'}${listing ? ' is-list' : ''}`}>
-      {!listing && (
-        <TripRail
-          trips={trips}
-          sheets={sheets}
-          selectedId={selected?.id ?? null}
-          loading={loading}
-          onSelect={open}
-          onHome={home}
-          onNew={() => onNavigate({ kind: 'new' })}
-        />
-      )}
+    <div className="trips-page">
       <div className="trips-content">
         {route.kind === 'new' && (
           <NewTripForm

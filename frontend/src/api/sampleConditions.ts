@@ -1,4 +1,5 @@
-import type { BBox, ForecastBand, PointForecast, RoadStation, RoadWeatherResult, SnotelResult, SnotelStation } from './types'
+import { routeForecastPoints } from './routeForecast'
+import type { BBox, ForecastBand, PointForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, SnotelResult, SnotelStation } from './types'
 
 // Made-up Conditions page data for mock mode, so it can be worked on with no
 // backend. Values are invented: a point forecast that cools with elevation,
@@ -61,6 +62,51 @@ export function samplePointForecast(lat: number, lon: number, elevationM?: numbe
     wind: { now_mph: 14, gust_max_24h_mph: Math.round(25 + (pointFt - 7000) / 250), from_deg: 255 },
     bands,
   }
+}
+
+const localDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/**
+ * A planned route's forecast on the trip's day, as the backend answers it,
+ * with the same made-up storm as the point forecast: colder higher up, snow
+ * high and a mix low. Beyond 16 days out it's too far; before today, past.
+ */
+export function sampleRouteForecast(geojson: RouteGeoJSON, date: string | null): RouteForecast {
+  const located = routeForecastPoints(geojson)
+  if (!located) return { status: 'no_elevations', freezing_level_ft: null, points: [] }
+  const today = localDate(new Date())
+  const day = date ?? today
+  const base = { date: day, timezone: 'America/Denver', model: 'sample', attribution: SAMPLE }
+  const freezing = Math.round(5000 + ((52 - 32) / 4.5) * 1000)
+  const last = new Date()
+  last.setDate(last.getDate() + 15)
+  if (day > localDate(last)) {
+    const [y, m, d] = day.split('-').map(Number)
+    const from = new Date(y, m - 1, d - 15)
+    return { ...base, status: 'too_far', available_from: localDate(from), freezing_level_ft: null, points: located.map((p) => ({ ...p, forecast: null })) }
+  }
+  if (day < today) return { ...base, status: 'past', freezing_level_ft: null, points: located.map((p) => ({ ...p, forecast: null })) }
+  const points = located.map((p) => {
+    const band = samplePointForecast(p.latitude, p.longitude, p.elevation_ft / 3.28084).bands.find((b) => b.is_point)!
+    return {
+      ...p,
+      forecast: {
+        sky: band.sky,
+        high_f: band.high_24h_f,
+        low_f: band.low_24h_f,
+        snow_in: band.snow_24h_in,
+        rain_in: band.rain_24h_in,
+        snow_before_72h_in: band.snow_72h_in,
+        rain_before_72h_in: band.rain_72h_in,
+        wind_mph: Math.round(12 + (p.elevation_ft - 9000) / 300),
+        gust_mph: band.gust_max_24h_mph,
+        wind_from_deg: 265,
+        freezing_level_ft: freezing,
+      },
+    }
+  })
+  return { ...base, status: 'ready', freezing_level_ft: freezing, points }
 }
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()

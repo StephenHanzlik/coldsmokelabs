@@ -232,7 +232,7 @@ export interface RouteStats {
 
 const EARTH_RADIUS_M = 6_371_008.8
 
-function haversine(a: RoutePosition, b: RoutePosition): number {
+export function haversine(a: RoutePosition, b: RoutePosition): number {
   const rad = Math.PI / 180
   const dLat = (b[1] - a[1]) * rad
   const dLon = (b[0] - a[0]) * rad

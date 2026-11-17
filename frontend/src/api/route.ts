@@ -8,6 +8,8 @@ import type { Phase } from './records'
 //   #/trips/<id>[/<phase>]  a trip, optionally on a phase tab
 //   #/conditions            Conditions (only for the users the backend allows;
 //                           an old #/weather link lands here too)
+//   #/conditions/<tripId>   Conditions, opened on a trip's routes (Plan 2.0's
+//                           link, in a new window)
 //   #/signin                sign in (an old #/signup link lands here too)
 //   #/profile               your profile
 //   #/u/<username>          someone's public profile
@@ -16,7 +18,7 @@ export type TripsRoute = { kind: 'home' } | { kind: 'community' } | { kind: 'new
 
 export type Route =
   | { view: 'home' }
-  | { view: 'conditions' }
+  | { view: 'conditions'; tripId?: string }
   | { view: 'signin' }
   | { view: 'profile' }
   | { view: 'user'; username: string }
@@ -26,7 +28,8 @@ const PHASE_IDS: Phase[] = ['plan', 'tour', 'reflect']
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
-  if (parts[0] === 'conditions' || parts[0] === 'signin' || parts[0] === 'profile') return { view: parts[0] }
+  if (parts[0] === 'conditions') return parts[1] ? { view: 'conditions', tripId: parts[1] } : { view: 'conditions' }
+  if (parts[0] === 'signin' || parts[0] === 'profile') return { view: parts[0] }
   if (parts[0] === 'weather') return { view: 'conditions' }
   if (parts[0] === 'signup') return { view: 'signin' }
   if (parts[0] === 'u' && parts[1]) return { view: 'user', username: parts[1] }
@@ -41,6 +44,7 @@ export function parseRoute(hash: string): Route {
 export function formatRoute(r: Route): string {
   if (r.view === 'home') return '#/'
   if (r.view === 'user') return `#/u/${encodeURIComponent(r.username)}`
+  if (r.view === 'conditions') return r.tripId ? `#/conditions/${encodeURIComponent(r.tripId)}` : '#/conditions'
   if (r.view !== 'trips') return `#/${r.view}`
   const s = r.sub
   if (s.kind === 'home') return '#/trips'
