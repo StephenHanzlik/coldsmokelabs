@@ -72,15 +72,13 @@ function slopeBeside(route: RouteGeoJSON, frac: number, n: number, title: string
   return { id: testId(AREA, n), title, rings: [ring.map(([x, y]) => [round(x), round(y)] as [number, number])] }
 }
 
-const checked = <K extends string>(rec: Record<K, unknown>, value: unknown) =>
-  Object.fromEntries(Object.keys(rec).map((k) => [k, value])) as Record<K, never>
-
 function fullPlan(base: Partial<PlanningForm>): PlanningForm {
-  const form = emptyPlanningForm()
-  form.group_checks = checked(form.group_checks, { checked: true, notes: '' })
-  form.step_c_checks = checked(form.step_c_checks, true)
-  form.gear = checked(form.gear, { checked: true, carried_by: '' })
-  return { ...form, ...base }
+  return {
+    ...emptyPlanningForm(),
+    group_notes: 'Same goals and pace. Everyone has skied with each other before.',
+    gear_notes: 'Gnarls has the first aid kit and the satellite messenger; Sam has the repair kit.',
+    ...base,
+  }
 }
 
 let obsN = 100
@@ -140,11 +138,7 @@ function snowTest(
   }
 }
 
-const GROUP = [
-  { name: 'Gnarls', contact: '555-0101', emergency_contact: 'Pat · 555-0140' },
-  { name: 'Sam', contact: '555-0132', emergency_contact: 'Alex · 555-0177' },
-  { name: 'Jordan', contact: '555-0148', emergency_contact: 'Riley · 555-0109' },
-]
+const GROUP = [{ name: 'Gnarls' }, { name: 'Sam' }, { name: 'Jordan' }]
 
 // --- Plan: Berthoud Pass ------------------------------------------------------
 
@@ -171,7 +165,7 @@ function planTrip(): TestTrip {
       signed_off_at: null,
       form: fullPlan({
         date: '2026-11-22',
-        group: [...GROUP, { name: 'Casey', contact: '555-0161', emergency_contact: 'Morgan · 555-0120' }],
+        group: [...GROUP, { name: 'Casey' }],
         weather_factors: '8–12 in. new since Thursday. W–NW winds 20–30 mph at ridgetop Friday night, easing Saturday afternoon. Highs in the low 20s.',
         avalanche_problems: [
           {
@@ -198,7 +192,7 @@ function planTrip(): TestTrip {
         turnaround_point: 'Second bench',
         turnaround_time: '12:30',
         turnaround_at: [turn[0], turn[1]],
-        itinerary_shared_with: 'Pat (555-0140), back by 4 p.m.',
+        itinerary_shared_with: 'Pat, back by 4 p.m.',
         confidence_statement: 'Confident in the plan as long as we keep off loaded slopes above the second bench.',
       }),
     },
