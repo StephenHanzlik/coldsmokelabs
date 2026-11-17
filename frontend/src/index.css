@@ -2327,19 +2327,13 @@ legend {
 /* The Conditions map's station layers: chips in the toggle row, a key under it,
    and station popups. Snow stations are a deep snow blue, road stations a
    slate square; neither is a record pin (white with a graphite ring). */
-.cx-toggle-dot,
 .cx-toggle-square {
   width: 9px;
   height: 9px;
   border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-
-.cx-toggle-square {
   border-radius: 2px;
 }
 
-.topo-toggle[aria-pressed='true'] .cx-toggle-dot,
 .topo-toggle[aria-pressed='true'] .cx-toggle-square {
   background: currentColor;
 }
@@ -2374,19 +2368,20 @@ legend {
   color: var(--ink-3);
 }
 
-.cx-key-dot,
 .cx-key-square {
   flex: none;
   width: 10px;
   height: 10px;
   border: 1.5px solid #fff;
-  border-radius: 50%;
+  border-radius: 2px;
   box-shadow: 0 0 0 1px var(--line);
   transform: translateY(1px);
 }
 
-.cx-key-square {
-  border-radius: 2px;
+/* The SNOTEL marker itself, in the key. */
+.cx-key .snotel-mark {
+  flex: none;
+  transform: translateY(2px);
 }
 
 /* Station popups: a white card with a graphite edge, no lift. */

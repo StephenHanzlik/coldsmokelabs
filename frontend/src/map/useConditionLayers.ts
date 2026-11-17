@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import type { BBox } from '../api/types'
 import { maplibregl } from './maplibre'
 import type { StationProps } from './conditionLayers'
+import { SNOTEL_LABEL_OFFSET_EM, SNOTEL_MARKER_IMAGE, addSnotelImage } from './snotelMarkers'
 
 // Fetching and drawing the Conditions map's station layers: SNOTEL and state
 // DOT road weather. Each follows the map's view, fetching again (debounced)
@@ -150,18 +151,14 @@ function addStationLayers(map: MapLibreMap, kind: StationKind) {
   map.addSource(source, { type: 'geojson', data: empty() })
   let mark: LayerSpecification
   if (kind === 'snotel') {
+    // A snow-blue dot with a white flake (snotelMarkers.ts).
+    addSnotelImage(map)
     mark = {
       id: markId,
-      type: 'circle',
+      type: 'symbol',
       source,
-      paint: {
-        'circle-radius': 6,
-        'circle-color': STATION_COLOURS.snotel,
-        'circle-stroke-color': '#fff',
-        'circle-stroke-width': 2,
-        'circle-opacity': faded as never,
-        'circle-stroke-opacity': faded as never,
-      },
+      layout: { 'icon-image': SNOTEL_MARKER_IMAGE, 'icon-allow-overlap': true },
+      paint: { 'icon-opacity': faded as never },
     }
   } else {
     if (!map.hasImage('cx-road-square')) map.addImage('cx-road-square', squareImage(STATION_COLOURS.road), { pixelRatio: 2 })
@@ -184,7 +181,8 @@ function addStationLayers(map: MapLibreMap, kind: StationKind) {
       'text-font': BOLD,
       'text-size': 11,
       'text-anchor': 'left',
-      'text-offset': [0.85, 0],
+      // Clear of the mark: the flake dot is wider than the road square.
+      'text-offset': [kind === 'snotel' ? SNOTEL_LABEL_OFFSET_EM : 0.85, 0],
       'text-optional': true,
     },
     paint: {
@@ -214,6 +212,7 @@ export function useStationLayer(
     ;(map.getSource(`cx-${kind}`) as GeoJSONSource).setData(features ?? empty())
     setVisible(map, stationLayerIds(kind), !!features)
   }, [map, kind, features])
+
 
   useEffect(() => {
     if (!map) return
