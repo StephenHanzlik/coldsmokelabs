@@ -195,6 +195,119 @@ export interface WeatherSummary {
   forecast: ForecastPeriod[]
 }
 
+// The Weather map's data layers. Each is proxied and cached by the backend;
+// nothing is stored. A map view's bounds go up as [west, south, east, north].
+export type BBox = [number, number, number, number]
+
+/** One point of the Open-Meteo forecast grid, at the centre of its cell. */
+export interface ForecastCell {
+  lat: number
+  lon: number
+  /** The terrain elevation the model was downscaled to here. */
+  elevation_ft: number | null
+  temp_f: number | null
+  snow_24h_in: number | null
+  snow_72h_in: number | null
+  gust_max_24h_mph: number | null
+  freezing_level_ft: number | null
+  /** First hour the values cover, UTC. */
+  valid_from: string
+}
+
+export interface ForecastGrid {
+  model: string
+  attribution: string
+  lat_step: number
+  lon_step: number
+  cells: ForecastCell[]
+}
+
+export interface DailyModelForecast {
+  date: string
+  high_f: number | null
+  low_f: number | null
+  snow_in: number | null
+  precip_in: number | null
+  gust_max_mph: number | null
+  wind_dir_deg: number | null
+}
+
+export interface HourlyModelForecast {
+  time: string
+  temp_f: number | null
+  snow_in: number | null
+  gust_mph: number | null
+  freezing_level_ft: number | null
+}
+
+/** Open-Meteo's week at one point. */
+export interface PointForecast {
+  model: string
+  attribution: string
+  latitude: number
+  longitude: number
+  elevation_ft: number | null
+  timezone: string
+  daily: DailyModelForecast[]
+  hourly: HourlyModelForecast[]
+}
+
+/** A SNOTEL station (NRCS AWDB) and its latest hourly reading. */
+export interface SnotelStation {
+  triplet: string
+  name: string
+  state: string
+  elevation_ft: number | null
+  lat: number
+  lon: number
+  url: string
+  observed_at: string | null
+  swe_in: number | null
+  swe_change_24h_in: number | null
+  snow_depth_in: number | null
+  snow_depth_change_24h_in: number | null
+  air_temp_f: number | null
+}
+
+export interface SnotelResult {
+  attribution: string
+  stations: SnotelStation[]
+  /** Some readings couldn't be fetched; those stations show without values. */
+  partial: boolean
+}
+
+/** A state DOT road weather station (RWIS) and its latest reading. */
+export interface RoadStation {
+  id: string
+  source: string
+  state: string
+  name: string
+  route: string
+  elevation_ft: number | null
+  lat: number
+  lon: number
+  observed_at: string
+  air_temp_f: number | null
+  surface_temp_f: number | null
+  wind_avg_mph: number | null
+  wind_gust_mph: number | null
+  wind_dir_deg: number | null
+  relative_humidity_pct: number | null
+}
+
+export interface RoadWeatherSource {
+  name: string
+  state: string
+  url: string
+  ok: boolean
+  count: number
+}
+
+export interface RoadWeatherResult {
+  stations: RoadStation[]
+  sources: RoadWeatherSource[]
+}
+
 // A trip another tourer has shared, as the Community tab shows it.
 export interface CommunityProblem {
   type: string

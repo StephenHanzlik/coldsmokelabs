@@ -132,7 +132,19 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
    module URL**, which Vite's dependency pre-bundling moves. `src/map/maplibre.ts`
    imports the worker with `?worker&url` and calls `setWorkerUrl` before any
    map exists; import MapLibre from there, not from `maplibre-gl` directly.
-9. **`npx tsc -p .` in `frontend/` type-checks nothing.** The root
+9. **The Weather layers' upstreams have quirks the clients already handle.**
+   AWDB's hourly dates are in each station's own standard time
+   (`dataTimeZone`, hours from UTC, no daylight saving); its JSON keys were
+   confirmed from the CRAN `awdb` package's parser while AWDB itself was
+   answering 502 (Nov 2026). Caltrans's CWWP2 values are NTCIP 1204
+   strings (tenths of °C, tenths of m/s, sentinels like 1001 and 65535),
+   its date and time fields are Pacific local time (use `recordEpoch`),
+   districts without RWIS answer 500, District 10's file is malformed JSON
+   (two sensor entries in one object, repaired before decoding), and some
+   stations report months-old readings while marked in service (dropped
+   after a week; the map fades anything over three hours). Open-Meteo
+   answers one location as an object and several as an array.
+10. **`npx tsc -p .` in `frontend/` type-checks nothing.** The root
    `tsconfig.json` only holds references. Use
    `npx tsc -p tsconfig.app.json --noEmit` (or `tsc -b`, as `npm run build`
    does).
@@ -214,6 +226,26 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   layers on). The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
+- **The Weather map has three data layers**, toggled as chips in its own
+  control row (Forecast, SNOTEL, and Road weather) with a key under them
+  (`frontend/src/components/ConditionsKey.tsx`), all remembered in the
+  browser. Each is proxied and cached in memory by the backend, behind
+  sign-in since each read spends a free upstream's allowance, and nothing
+  is stored. `GET /api/weather/grid?bbox=w,s,e,n` is Open-Meteo's model
+  blend (`internal/openmeteo`) on a lattice of fixed multiples of 0.03° to
+  0.5° (longitude 1.3x wider), at most 160 points, so pans reuse cached
+  points; the browser draws each point as a coloured cell for one variable
+  (`frontend/src/map/conditionLayers.ts`). `GET /api/weather/forecast` is
+  Open-Meteo's week at a clicked point, shown under the NWS forecast.
+  `GET /api/weather/snotel` reads SNOTEL straight from NRCS AWDB
+  (`internal/snotel`): the station list (cached a day, served stale while
+  AWDB is down) and two days of hourly SWE, depth, and temperature for the
+  stations in view. `GET /api/weather/road` is state DOT road weather
+  (`internal/roadweather`): a `Provider` per state, and only Caltrans's
+  keyless CWWP2 so far. CDOT, UDOT, WSDOT, and ITD need free registration
+  keys and would be Providers configured from the environment. Mock mode
+  serves made-up layers (`frontend/src/api/sampleConditions.ts`, with the
+  same lattice).
 - **Community reads from the database; owners share from Reflect.** The
   Trips page has Your trips and Community tabs (`#/trips`,
   `#/trips/community`), each one sortable, filterable table whose rows open

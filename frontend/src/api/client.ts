@@ -1,4 +1,4 @@
-import type { CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, WeatherSummary } from './types'
+import type { BBox, ForecastGrid, PointForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, WeatherSummary } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -153,6 +153,17 @@ const httpApi = {
 
   getWeather: (lat: number, lon: number) =>
     request<WeatherSummary>(`/api/weather?lat=${lat}&lon=${lon}`),
+
+  // The Weather map's layers. An aborted read (the map moved on) rejects
+  // with the browser's AbortError.
+  getForecastGrid: (bbox: BBox, signal?: AbortSignal) =>
+    request<ForecastGrid>(`/api/weather/grid?bbox=${bbox.join(',')}`, { signal }),
+  getPointForecast: (lat: number, lon: number) =>
+    request<PointForecast>(`/api/weather/forecast?lat=${lat}&lon=${lon}`),
+  getSnotel: (bbox: BBox, signal?: AbortSignal) =>
+    request<SnotelResult>(`/api/weather/snotel?bbox=${bbox.join(',')}`, { signal }),
+  getRoadWeather: (bbox: BBox, signal?: AbortSignal) =>
+    request<RoadWeatherResult>(`/api/weather/road?bbox=${bbox.join(',')}`, { signal }),
 }
 
 export type Api = typeof httpApi

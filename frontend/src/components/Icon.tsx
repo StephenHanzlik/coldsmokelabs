@@ -54,3 +54,26 @@ export default function Icon({ name, size = 16, className }: { name: IconName; s
     </svg>
   )
 }
+
+/** The same icon as a DOM element, for content built outside React (map popups). */
+export function iconElement(name: IconName, size = 16): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  for (const [k, v] of Object.entries({
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': name === 'mark' ? 2 : 1.75,
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+  })) {
+    svg.setAttribute(k, String(v))
+  }
+  const path = document.createElementNS(ns, 'path')
+  path.setAttribute('d', PATHS[name])
+  svg.append(path)
+  return svg
+}

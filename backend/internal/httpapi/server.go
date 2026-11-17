@@ -32,12 +32,14 @@ type Server struct {
 	// Elevation tiles for filling in routes saved without elevations; nil
 	// stores such routes without them.
 	terrain terrain.TileSource
-	opts    Options
-	limits  authLimits
+	// The Weather map's data layers; any of them can be nil.
+	layers Layers
+	opts   Options
+	limits authLimits
 }
 
-func NewRouter(q *db.Queries, weatherClient *weather.Client, tiles terrain.TileSource, opts Options) http.Handler {
-	return (&Server{q: q, weather: weatherClient, terrain: tiles, opts: opts}).routes()
+func NewRouter(q *db.Queries, weatherClient *weather.Client, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
+	return (&Server{q: q, weather: weatherClient, terrain: tiles, layers: layers, opts: opts}).routes()
 }
 
 // routes builds the handler for s; tests use it to swap in fakes.
@@ -87,6 +89,13 @@ func (s *Server) routes() http.Handler {
 			r.Put("/avatar", s.putAvatar)
 			r.Delete("/avatar", s.deleteAvatar)
 		})
+
+		// The Weather map's layers. Signed in only, like the page: each read
+		// spends a free upstream's daily allowance.
+		r.Get("/api/weather/grid", s.getForecastGrid)
+		r.Get("/api/weather/forecast", s.getPointForecast)
+		r.Get("/api/weather/snotel", s.getSnotelStations)
+		r.Get("/api/weather/road", s.getRoadWeather)
 
 		r.Get("/api/community/trips", s.listCommunityTrips)
 		r.Get("/api/users/{username}", s.getPublicProfile)

@@ -23,12 +23,12 @@ const testPassword = "long enough passphrase"
 
 // newRouter opens sign-ups, since the tests make their accounts that way.
 func newRouter(q *db.Queries) http.Handler {
-	return httpapi.NewRouter(q, nil, nil, httpapi.Options{AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true})
+	return httpapi.NewRouter(q, nil, nil, httpapi.Layers{}, httpapi.Options{AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true})
 }
 
 func TestSignupClosedByDefault(t *testing.T) {
 	q := setupTestDB(t)
-	c := &client{t: t, h: httpapi.NewRouter(q, nil, nil, httpapi.Options{})}
+	c := &client{t: t, h: httpapi.NewRouter(q, nil, nil, httpapi.Layers{}, httpapi.Options{})}
 	rec := c.do(http.MethodPost, "/api/auth/signup", `{"email":"new@example.com","username":"newbie","password":"`+testPassword+`"}`)
 	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "sign-ups are closed") || c.cookie != nil {
 		t.Fatalf("closed sign-up: %d %s", rec.Code, rec.Body.String())
@@ -207,7 +207,7 @@ func TestLogoutInvalidatesToken(t *testing.T) {
 func TestEverythingNeedsSignIn(t *testing.T) {
 	q := setupTestDB(t)
 	anon := &client{t: t, h: newRouter(q)}
-	for _, path := range []string{"/api/me", "/api/trips", "/api/trips/" + uuid.NewString() + "/plan"} {
+	for _, path := range []string{"/api/me", "/api/trips", "/api/trips/" + uuid.NewString() + "/plan", "/api/weather/grid?bbox=-106,39,-105,40", "/api/weather/snotel?bbox=-106,39,-105,40", "/api/weather/road?bbox=-106,39,-105,40", "/api/weather/forecast?lat=39.8&lon=-105.8"} {
 		if rec := anon.do(http.MethodGet, path, ""); rec.Code != http.StatusUnauthorized {
 			t.Errorf("GET %s signed out: got %d, want 401", path, rec.Code)
 		}

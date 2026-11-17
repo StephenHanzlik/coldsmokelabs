@@ -13,6 +13,9 @@ import (
 	"coldsmokelabs/internal/config"
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/httpapi"
+	"coldsmokelabs/internal/openmeteo"
+	"coldsmokelabs/internal/roadweather"
+	"coldsmokelabs/internal/snotel"
 	"coldsmokelabs/internal/terrain"
 	"coldsmokelabs/internal/weather"
 )
@@ -38,7 +41,12 @@ func main() {
 
 	queries := db.New(pool)
 	weatherClient := weather.NewClient(cfg.WeatherUserAgent)
-	router := httpapi.NewRouter(queries, weatherClient, terrain.NewHTTPSource(), httpapi.Options{
+	layers := httpapi.Layers{
+		Forecast: openmeteo.NewClient(cfg.WeatherUserAgent),
+		Snotel:   snotel.NewClient(cfg.WeatherUserAgent),
+		Road:     roadweather.NewService(roadweather.NewCaltrans(cfg.WeatherUserAgent)),
+	}
+	router := httpapi.NewRouter(queries, weatherClient, terrain.NewHTTPSource(), layers, httpapi.Options{
 		CookieSecure:   cfg.CookieSecure,
 		AllowedOrigins: cfg.AllowedOrigins,
 		AllowSignup:    cfg.SignupEnabled,

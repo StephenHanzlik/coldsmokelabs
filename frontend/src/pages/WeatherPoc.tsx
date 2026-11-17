@@ -2,7 +2,7 @@ import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { api } from '../api/client'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile, routeElapsedMs, routeToGpx } from '../api/routeFile'
-import type { MapArea, RouteGeoJSON, WeatherSummary } from '../api/types'
+import type { MapArea, PointForecast, RouteGeoJSON, WeatherSummary } from '../api/types'
 import { RouteDetails } from '../components/RouteMapField'
 import { DEFAULT_LAB, MapLab } from '../map/maplibre'
 import { withTerrainElevations } from '../map/terrainElevation'
@@ -12,9 +12,18 @@ import { useRouteLayers } from '../map/useRouteLayers'
 import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
 import { LinePoint, useDrawLine } from '../map/useDrawLine'
 import AreaList from '../components/AreaList'
+import ConditionsKey from '../components/ConditionsKey'
+import ModelForecast from '../components/ModelForecast'
+import { GridVariable, isGridVariable, roadLabel, snotelLabel, stationFeatures } from '../map/conditionLayers'
+import { roadPopup, snotelPopup } from '../map/conditionPopups'
+import { stationAt, useGridLayer, useLayerData, useMapView, useStationLayer } from '../map/useConditionLayers'
 
 // Weather POC, and for now the map lab: try base maps and layers on one map,
-// with a sample trip (Red Lady Bowl on Mount Emmons, Crested Butte: a plan and
+// with three data layers toggled on the map itself: Open-Meteo's gridded
+// model forecast, SNOTEL stations (NRCS AWDB), and state DOT road weather
+// stations. Clicking a station opens its reading; clicking anywhere else
+// looks up NWS and Open-Meteo for that point. The map also carries the lab,
+// a sample trip (Red Lady Bowl on Mount Emmons, Crested Butte: a plan and
 // the track recorded on 2/20/2022, with field record labels) or files of your
 // own. Clicking the map still looks up weather for that point, except while
 // drawing or editing areas or a line (proofs of concept, kept in this
@@ -49,6 +58,49 @@ function useStoredLab(): [MapLab, (patch: Partial<MapLab>) => void] {
     })
   }
   return [lab, update]
+}
+
+const LAYERS_KEY = 'coldsmokelabs.weatherLayers'
+
+interface WeatherLayers {
+  grid: boolean
+  variable: GridVariable
+  snotel: boolean
+  road: boolean
+}
+
+const DEFAULT_LAYERS: WeatherLayers = { grid: true, variable: 'snow_72h_in', snotel: true, road: true }
+
+// Which data layers are on, remembered in this browser.
+function useStoredLayers(): [WeatherLayers, (patch: Partial<WeatherLayers>) => void] {
+  const [layers, setLayers] = useState<WeatherLayers>(() => {
+    try {
+      const raw = { ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(LAYERS_KEY) ?? '{}') }
+      return { ...raw, variable: isGridVariable(raw.variable) ? raw.variable : DEFAULT_LAYERS.variable }
+    } catch {
+      return DEFAULT_LAYERS
+    }
+  })
+  function update(patch: Partial<WeatherLayers>) {
+    setLayers((prev) => {
+      const next = { ...prev, ...patch }
+      try {
+        localStorage.setItem(LAYERS_KEY, JSON.stringify(next))
+      } catch {
+        // Blocked storage: the choice lasts for this visit.
+      }
+      return next
+    })
+  }
+  return [layers, update]
+}
+
+function GridIcon() {
+  return (
+    <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true">
+      <path d="M1 1h12v12H1zM5 1v12M9 1v12M1 5h12M1 9h12" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  )
 }
 
 const AREAS_KEY = 'coldsmokelabs.mapLab.areas'
@@ -140,6 +192,8 @@ export default function WeatherPoc() {
   const [weather, setWeather] = useState<WeatherSummary | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [model, setModel] = useState<PointForecast | null>(null)
+  const [modelError, setModelError] = useState<string | null>(null)
 
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [lab, updateLab] = useStoredLab()
@@ -165,6 +219,31 @@ export default function WeatherPoc() {
   }
   const [areas, setAreas] = useStoredAreas()
 
+  // The data layers follow the map's view. Stations show from about a
+  // state's width; the grid needs a closer view to stay within its points.
+  const [layers, updateLayers] = useStoredLayers()
+  const view = useMapView(map)
+  const grid = useLayerData(layers.grid, view, 7, api.getForecastGrid)
+  const snotel = useLayerData(layers.snotel, view, 6, api.getSnotel)
+  const road = useLayerData(layers.road, view, 6, api.getRoadWeather)
+  useGridLayer(map, grid.data, layers.variable)
+  const snotelPins = useMemo(
+    () => (snotel.data ? stationFeatures(snotel.data.stations, (s) => s.triplet, snotelLabel, (s) => s.observed_at) : null),
+    [snotel.data],
+  )
+  const roadPins = useMemo(
+    () => (road.data ? stationFeatures(road.data.stations, (s) => s.id, roadLabel, (s) => s.observed_at) : null),
+    [road.data],
+  )
+  useStationLayer(map, 'snotel', snotelPins, (id) => {
+    const s = snotel.data?.stations.find((x) => x.triplet === id)
+    return s ? snotelPopup(s) : null
+  })
+  useStationLayer(map, 'road', roadPins, (id) => {
+    const s = road.data?.stations.find((x) => x.id === id)
+    return s ? roadPopup(s) : null
+  })
+
   // The drawn line: stored when it's finished or an edit ends, and followed
   // on the map as it moves.
   const [storedLine, setStoredLine] = useStoredLine()
@@ -176,9 +255,12 @@ export default function WeatherPoc() {
     setLiveLine(null)
   }
 
-  // Clicks draw or select areas or the line while those are on, rather than looking up weather.
+  // Clicks draw or select areas or the line while those are on, rather than
+  // looking up weather, and a click on a station is left to its popup.
   usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, (lat, lon) => {
-    if (drawMode === 'off' && lineMode === 'off') handleSelect(lat, lon)
+    if (drawMode !== 'off' || lineMode !== 'off') return
+    if (map && stationAt(map, lat, lon)) return
+    handleSelect(lat, lon)
   })
   // Drawn as in Debrief: the recorded track solid over the dashed plan. A
   // drawn line stands in for the plan: on the map as it moves, and in the
@@ -216,6 +298,13 @@ export default function WeatherPoc() {
     setWeather(null)
     setError(null)
     setLoading(true)
+    // Open-Meteo answers anywhere, so it doesn't wait on (or fail with) NWS.
+    setModel(null)
+    setModelError(null)
+    api.getPointForecast(lat, lon).then(
+      (f) => setModel(f),
+      (e) => setModelError(e instanceof Error ? e.message : String(e)),
+    )
     try {
       const data = await api.getWeather(lat, lon)
       setWeather(data)
@@ -262,8 +351,9 @@ export default function WeatherPoc() {
   return (
     <div>
       <p className="muted">
-        NWS (api.weather.gov) point lookup POC — US coverage only, nothing here is persisted. Click the map
-        to select a point.
+        Click the map for a point’s NWS forecast (US only) and Open-Meteo’s mountain forecast. The
+        Forecast, SNOTEL, and Road weather toggles on the map add Open-Meteo’s gridded model forecast,
+        NRCS snow stations, and state DOT road stations. Nothing here is saved.
       </p>
 
       <section className="card map-lab" aria-labelledby="map-lab-title">
@@ -456,6 +546,30 @@ export default function WeatherPoc() {
           lab={lab}
           slopeKey="always"
           onReady={setMap}
+          toggles={[
+            { label: 'Forecast', pressed: layers.grid, onToggle: () => updateLayers({ grid: !layers.grid }), icon: <GridIcon /> },
+            {
+              label: 'SNOTEL',
+              pressed: layers.snotel,
+              onToggle: () => updateLayers({ snotel: !layers.snotel }),
+              icon: <i className="cx-toggle-dot" aria-hidden="true" />,
+            },
+            {
+              label: 'Road weather',
+              pressed: layers.road,
+              onToggle: () => updateLayers({ road: !layers.road }),
+              icon: <i className="cx-toggle-square" aria-hidden="true" />,
+            },
+          ]}
+          overlay={
+            <ConditionsKey
+              grid={grid}
+              variable={layers.variable}
+              onVariable={(variable) => updateLayers({ variable })}
+              snotel={snotel}
+              road={road}
+            />
+          }
         />
 
         {(drawMode !== 'off' || areas.length > 0) && (
@@ -594,7 +708,7 @@ export default function WeatherPoc() {
 
             {weather.forecast.length > 0 && (
               <div>
-                <h4>Forecast</h4>
+                <h4>NWS forecast</h4>
                 {weather.forecast.map((p) => (
                   <div key={p.name} className="list-item">
                     <strong>{p.name}</strong>: {p.temperature}°{p.temperature_unit} — {p.short_forecast}
@@ -606,6 +720,10 @@ export default function WeatherPoc() {
               </div>
             )}
           </div>
+        )}
+
+        {position && (
+          <ModelForecast forecast={model} error={modelError} clickedElevationFt={weather?.elevation_ft ?? null} />
         )}
       </div>
     </div>

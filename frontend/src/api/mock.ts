@@ -1,10 +1,13 @@
 import type { Api } from './client'
+// Used only when a call runs, after client.ts (which imports this file) has loaded.
+import { ApiError } from './client'
 import type { CommunityTripRow, Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, WeatherSummary } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
 import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
+import { ViewTooLargeError, sampleGrid, samplePointForecast, sampleRoadWeather, sampleSnotel } from './sampleConditions'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -615,4 +618,16 @@ export const mockApi: Api = {
 
   getWeather: (): Promise<WeatherSummary> =>
     Promise.reject(new Error('Weather lookups need the backend; the mock API does not fake NWS data.')),
+
+  // The Weather map's layers, from made-up sample data (sampleConditions.ts).
+  getForecastGrid: (bbox) => {
+    try {
+      return delay(sampleGrid(bbox), 250)
+    } catch (e) {
+      return Promise.reject(e instanceof ViewTooLargeError ? new ApiError(422, e.message) : e)
+    }
+  },
+  getPointForecast: (lat, lon) => delay(samplePointForecast(lat, lon)),
+  getSnotel: (bbox) => delay(sampleSnotel(bbox), 200),
+  getRoadWeather: (bbox) => delay(sampleRoadWeather(bbox), 200),
 }
