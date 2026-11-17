@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
   <title>ColdSmoke Labs</title>
-  <defs><path id="name-arc" d="M108 500A392 392 0 0 1 892 500"/><path id="tag-arc" d="M62 500A438 438 0 0 0 938 500"/></defs>
-  <circle cx="500" cy="500" r="498" fill="#d6f25c"/>
-  <circle cx="500" cy="500" r="490.0" fill="none" stroke="#1c1f22" stroke-width="16"/>
-  <path d="M500 500L500 200M500 320L432.12 252.12M500 320L567.88 252.12M500 500L759.81 350M655.88 410L680.73 317.27M655.88 410L748.61 434.85M500 500L759.81 650M655.88 590L748.61 565.15M655.88 590L680.73 682.73M500 500L500 800M500 680L567.88 747.88M500 680L432.12 747.88M500 500L240.19 650M344.12 590L319.27 682.73M344.12 590L251.39 565.15M500 500L240.19 350M344.12 410L251.39 434.85M344.12 410L319.27 317.27" fill="none" stroke="#1c1f22" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"/>
-  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="700" font-size="76" letter-spacing="3" fill="#1c1f22">
-    <textPath href="#name-arc" startOffset="50%" text-anchor="middle">ColdSmoke Labs</textPath>
+  <defs><path id="top-lime" d="M108 500A392 392 0 0 1 892 500"/><path id="bottom-lime" d="M72 500A428 428 0 0 0 928 500"/></defs>
+  <circle cx="500" cy="500" r="498" fill="#1c1f22"/>
+  <circle cx="500" cy="500" r="466" fill="none" stroke="#d6f25c" stroke-width="10"/>
+  <path d="M500 500L500 238M500 342.8L440.72 283.52M500 342.8L559.28 283.52M500 500L726.9 369M636.14 421.4L657.84 340.42M636.14 421.4L717.12 443.1M500 500L726.9 631M636.14 578.6L717.12 556.9M636.14 578.6L657.84 659.58M500 500L500 762M500 657.2L559.28 716.48M500 657.2L440.72 716.48M500 500L273.1 631M363.86 578.6L342.16 659.58M363.86 578.6L282.88 556.9M500 500L273.1 369M363.86 421.4L282.88 443.1M363.86 421.4L342.16 340.42" fill="none" stroke="#d6f25c" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" font-size="80" letter-spacing="-2" fill="#ffffff">
+    <textPath href="#top-lime" startOffset="50%" text-anchor="middle">ColdSmoke Labs<tspan fill="#d6f25c">.</tspan></textPath>
   </text>
-  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="700" font-size="44" letter-spacing="4" fill="#1c1f22">
-    <textPath href="#tag-arc" startOffset="50%" text-anchor="middle">Backcountry Tour Planner</textPath>
+  <text font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" font-size="33" letter-spacing="7" fill="#a9afb3">
+    <textPath href="#bottom-lime" startOffset="50%" text-anchor="middle">BACKCOUNTRY TOUR PLANNER</textPath>
   </text>
 </svg>
