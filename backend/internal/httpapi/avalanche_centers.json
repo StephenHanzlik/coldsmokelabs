@@ -18,10 +18,46 @@
     ]
   },
   {
-    "id": "aaic",
-    "abbr": "AAIC",
-    "name": "Alaska Avalanche Information Center",
-    "url": "https://alaskasnow.org/",
+    "id": "vac",
+    "abbr": "VAC",
+    "name": "Valdez Avalanche Center",
+    "url": "https://alaskasnow.org/valdez/",
+    "states": [
+      "AK"
+    ]
+  },
+  {
+    "id": "hac",
+    "abbr": "HAC",
+    "name": "Haines Avalanche Center",
+    "url": "https://alaskasnow.org/haines-hac/",
+    "states": [
+      "AK"
+    ]
+  },
+  {
+    "id": "cac",
+    "abbr": "CAC",
+    "name": "Cordova Avalanche Center",
+    "url": "https://alaskasnow.org/cordova/",
+    "states": [
+      "AK"
+    ]
+  },
+  {
+    "id": "earac",
+    "abbr": "EARAC",
+    "name": "Eastern Alaska Range Avalanche Center",
+    "url": "https://alaskasnow.org/eastern-ak-range/",
+    "states": [
+      "AK"
+    ]
+  },
+  {
+    "id": "caac",
+    "abbr": "CAAC",
+    "name": "Coastal Alaska Avalanche Center",
+    "url": "https://www.coastalakavalanche.org/",
     "states": [
       "AK"
     ]
@@ -41,7 +77,8 @@
     "name": "Sierra Avalanche Center",
     "url": "https://www.sierraavalanchecenter.org/",
     "states": [
-      "CA"
+      "CA",
+      "NV"
     ]
   },
   {
@@ -113,7 +150,8 @@
     "name": "Idaho Panhandle Avalanche Center",
     "url": "https://www.idahopanhandleavalanche.org/",
     "states": [
-      "ID"
+      "ID",
+      "MT"
     ]
   },
   {
@@ -122,7 +160,9 @@
     "name": "Gallatin National Forest Avalanche Center",
     "url": "https://www.mtavalanche.com/",
     "states": [
-      "MT"
+      "MT",
+      "WY",
+      "ID"
     ]
   },
   {
@@ -140,7 +180,8 @@
     "name": "West Central Montana Avalanche Center",
     "url": "https://missoulaavalanche.org/",
     "states": [
-      "MT"
+      "MT",
+      "ID"
     ]
   },
   {
@@ -162,7 +203,16 @@
     ]
   },
   {
-    "id": "coac",
+    "id": "nysac",
+    "abbr": "NYSDEC",
+    "name": "New York State Department of Environmental Conservation",
+    "url": "https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry/backcountry-information-for-adirondack-park",
+    "states": [
+      "NY"
+    ]
+  },
+  {
+    "id": "coaa",
     "abbr": "COAC",
     "name": "Central Oregon Avalanche Center",
     "url": "https://www.coavalanche.org/",
@@ -180,12 +230,22 @@
     ]
   },
   {
+    "id": "soaix",
+    "abbr": "SOAIX",
+    "name": "Southern Oregon Avalanche Info Exchange",
+    "url": "https://www.oregonsnow.org/",
+    "states": [
+      "OR"
+    ]
+  },
+  {
     "id": "uac",
     "abbr": "UAC",
     "name": "Utah Avalanche Center",
     "url": "https://utahavalanchecenter.org/",
     "states": [
-      "UT"
+      "UT",
+      "ID"
     ]
   },
   {
@@ -194,14 +254,25 @@
     "name": "Northwest Avalanche Center",
     "url": "https://nwac.us/",
     "states": [
-      "WA"
+      "WA",
+      "OR"
     ]
   },
   {
     "id": "btac",
     "abbr": "BTAC",
     "name": "Bridger-Teton Avalanche Center",
-    "url": "https://jhavalanche.org/",
+    "url": "https://bridgertetonavalanchecenter.org/",
+    "states": [
+      "WY",
+      "ID"
+    ]
+  },
+  {
+    "id": "ewyaix",
+    "abbr": "EWYAIX",
+    "name": "Eastern Wyoming Avalanche Information Center",
+    "url": "https://ewyoavalanche.org/",
     "states": [
       "WY"
     ]

@@ -182,6 +182,10 @@ func TestCreateTripAvalancheCenter(t *testing.T) {
 	if code, got := center(`{"title":"Crested Butte","state":"CO","avalanche_center":"cbac"}`); code != http.StatusCreated || got == nil || *got != "cbac" {
 		t.Errorf("CO with cbac: got %d %v, want 201 cbac", code, got)
 	}
+	// A center whose zones cross into a neighbor covers it too.
+	if code, got := center(`{"title":"Mt Hood","state":"OR","avalanche_center":"nwac"}`); code != http.StatusCreated || got == nil || *got != "nwac" {
+		t.Errorf("OR with nwac: got %d %v, want 201 nwac", code, got)
+	}
 	// N/A, sent as null, as "", or left out, saves none.
 	for _, body := range []string{
 		`{"title":"No center","state":"CO","avalanche_center":null}`,
