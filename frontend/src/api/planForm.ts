@@ -209,10 +209,8 @@ export interface SourceLink {
   region: string
 }
 
-export const FORECAST_LINKS: SourceLink[] = [
-  { label: 'avalanche.org', href: 'https://avalanche.org/', region: 'US' },
-  { label: 'avalanche.ca', href: 'https://avalanche.ca/map', region: 'Canada' },
-]
+// Plan 2.0 shows the trip's own avalanche center instead, when it has one.
+export const FORECAST_LINKS: SourceLink[] = [{ label: 'avalanche.org', href: 'https://avalanche.org/', region: 'US' }]
 
 export const PLAN_SECTIONS: { id: PlanSectionId; no: string; title: string; rule?: string; links?: SourceLink[] }[] = [
   { id: 'group', no: '1.0', title: 'Assemble your group' },

@@ -90,7 +90,7 @@ const httpApi = {
       if (e instanceof ApiError && e.status === 404) return null
       throw e
     }),
-  createTrip: (input: { title: string; state: string; start_date?: string; end_date?: string }) =>
+  createTrip: (input: { title: string; state: string; avalanche_center: string | null; start_date?: string; end_date?: string }) =>
     request<Trip>('/api/trips', {
       method: 'POST',
       body: JSON.stringify(input),

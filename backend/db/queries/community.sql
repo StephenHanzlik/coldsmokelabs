@@ -1,7 +1,7 @@
 -- Shared, debriefed trips, newest share first; only one author's when
 -- author is set. Plans and trips still in Ride stay private even if shared.
 -- name: ListSharedTrips :many
-SELECT t.id, t.title, t.state, t.status, t.start_date, t.end_date,
+SELECT t.id, t.title, t.state, t.avalanche_center, t.status, t.start_date, t.end_date,
        s.number, s.shared_at, s.zone, s.danger, s.party, s.problems, s.excerpt,
        u.id AS author_id, u.username AS author_username, u.is_test AS author_is_test,
        a.updated_at AS author_avatar_updated_at

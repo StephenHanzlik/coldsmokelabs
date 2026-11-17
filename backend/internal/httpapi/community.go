@@ -29,24 +29,25 @@ type communityAuthor struct {
 }
 
 type communityTrip struct {
-	ID            uuid.UUID            `json:"id"`
-	Code          string               `json:"code"`
-	Author        communityAuthor      `json:"author"`
-	Title         string               `json:"title"`
-	State         *string              `json:"state"`
-	Status        db.TripStatus        `json:"status"`
-	StartDate     *string              `json:"start_date"`
-	EndDate       *string              `json:"end_date"`
-	SharedAt      string               `json:"shared_at"`
-	Zone          string               `json:"zone"`
-	Danger        string               `json:"danger"`
-	Party         *int32               `json:"party"`
-	Problems      json.RawMessage      `json:"problems"`
-	Excerpt       string               `json:"excerpt"`
-	PlannedRoute  json.RawMessage      `json:"planned_route"`
-	RecordedRoute json.RawMessage      `json:"recorded_route"`
-	Observations  []db.Observation     `json:"observations"`
-	SnowTests     []db.SnowProfileTest `json:"snow_tests"`
+	ID              uuid.UUID            `json:"id"`
+	Code            string               `json:"code"`
+	Author          communityAuthor      `json:"author"`
+	Title           string               `json:"title"`
+	State           *string              `json:"state"`
+	AvalancheCenter *string              `json:"avalanche_center"`
+	Status          db.TripStatus        `json:"status"`
+	StartDate       *string              `json:"start_date"`
+	EndDate         *string              `json:"end_date"`
+	SharedAt        string               `json:"shared_at"`
+	Zone            string               `json:"zone"`
+	Danger          string               `json:"danger"`
+	Party           *int32               `json:"party"`
+	Problems        json.RawMessage      `json:"problems"`
+	Excerpt         string               `json:"excerpt"`
+	PlannedRoute    json.RawMessage      `json:"planned_route"`
+	RecordedRoute   json.RawMessage      `json:"recorded_route"`
+	Observations    []db.Observation     `json:"observations"`
+	SnowTests       []db.SnowProfileTest `json:"snow_tests"`
 }
 
 // avatarURL is where a user's photo is served, versioned so a new upload
@@ -113,21 +114,22 @@ func (s *Server) listCommunityTrips(w http.ResponseWriter, r *http.Request) {
 				AvatarURL: avatarURL(row.AuthorUsername, row.AuthorAvatarUpdatedAt),
 				IsTest:    row.AuthorIsTest,
 			},
-			Title:         row.Title,
-			State:         row.State,
-			Status:        row.Status,
-			StartDate:     dateString(row.StartDate),
-			EndDate:       dateString(row.EndDate),
-			SharedAt:      row.SharedAt.Time.UTC().Format(time.RFC3339),
-			Zone:          row.Zone,
-			Danger:        row.Danger,
-			Party:         row.Party,
-			Problems:      defaultJSON(row.Problems, "[]"),
-			Excerpt:       row.Excerpt,
-			PlannedRoute:  json.RawMessage("null"),
-			RecordedRoute: json.RawMessage("null"),
-			Observations:  []db.Observation{},
-			SnowTests:     []db.SnowProfileTest{},
+			Title:           row.Title,
+			State:           row.State,
+			AvalancheCenter: row.AvalancheCenter,
+			Status:          row.Status,
+			StartDate:       dateString(row.StartDate),
+			EndDate:         dateString(row.EndDate),
+			SharedAt:        row.SharedAt.Time.UTC().Format(time.RFC3339),
+			Zone:            row.Zone,
+			Danger:          row.Danger,
+			Party:           row.Party,
+			Problems:        defaultJSON(row.Problems, "[]"),
+			Excerpt:         row.Excerpt,
+			PlannedRoute:    json.RawMessage("null"),
+			RecordedRoute:   json.RawMessage("null"),
+			Observations:    []db.Observation{},
+			SnowTests:       []db.SnowProfileTest{},
 		}
 		byID[row.ID] = &out[i]
 	}

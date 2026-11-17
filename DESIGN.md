@@ -298,7 +298,7 @@ Compact, bold, and square-cornered.
 
 ### Links
 One link grammar: graphite text with a 1px field-stroke underline at a 3px offset that darkens to graphite on hover (150ms). Text-button links (Clear, map toggles) are 600; source links are 700 and end in an 11px external icon in ink-muted.
-- **Inline source links:** a section rule can carry a `{links}` marker where its source links read inline in the sentence, joined with commas and a final "or" ("See what expert forecasters are saying at avalanche.org or avalanche.ca."). They open in a new tab. Links read as part of the prose, never as a separate list or button row.
+- **Inline source links:** a section rule can carry a `{links}` marker where its source links read inline in the sentence, joined with commas and a final ", or" ("See what expert forecasters are saying at CAIC.", naming the trip's avalanche center, or avalanche.org when it has none). They open in a new tab. Links read as part of the prose, never as a separate list or button row.
 
 ### Inputs / Fields
 - **Style:** white fill, 1px field-stroke border, 3px radius, 36px min height, 14px text; labels above in 13px bold with inline muted help.

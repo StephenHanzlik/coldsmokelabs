@@ -1,0 +1,30 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { AVALANCHE_CENTERS, CENTER_STATES, defaultCenter } from '../src/api/avalancheCenters'
+import { US_STATES } from '../src/api/states'
+
+// The backend checks a trip's center against its own copy of the list. The
+// two have to match, or the form offers a center the API refuses.
+const BACKEND = new URL('../../backend/internal/httpapi/avalanche_centers.json', import.meta.url)
+
+describe('avalanche centers', () => {
+  it('match the backend list', () => {
+    expect(JSON.parse(readFileSync(BACKEND, 'utf8'))).toEqual(AVALANCHE_CENTERS)
+  })
+
+  it('have unique, id-shaped ids and real states', () => {
+    const ids = AVALANCHE_CENTERS.map((c) => c.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    // Matches the trips_avalanche_center_format constraint (migration 0008).
+    for (const id of ids) expect(id).toMatch(/^[a-z]{2,12}$/)
+    const codes = new Set(US_STATES.map(([code]) => code))
+    for (const c of AVALANCHE_CENTERS) for (const s of c.states) expect(codes).toContain(s)
+  })
+
+  it('give every plannable state a default center', () => {
+    expect(CENTER_STATES.map(([code]) => code)).toEqual(['AK', 'AZ', 'CA', 'CO', 'ID', 'MT', 'NH', 'NM', 'OR', 'UT', 'WA', 'WY'])
+    for (const [code] of CENTER_STATES) expect(defaultCenter(code)).not.toBeNull()
+    expect(defaultCenter('CO')).toBe('caic')
+    expect(defaultCenter('KS')).toBeNull()
+  })
+})

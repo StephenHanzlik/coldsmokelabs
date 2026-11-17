@@ -6,6 +6,7 @@ import { pinsOf } from '../map/useRecordPins'
 import FieldEntryRow from './FieldEntryRow'
 import Rose, { problemColor } from './Rose'
 import RouteMap from './RouteMap'
+import { CenterLink } from './TripPlace'
 
 // The body of a trip report, shown when a Trips table row is opened, for your
 // trips and for community trips. On the left the route map with the problem
@@ -18,7 +19,7 @@ const MI = 1609.344
 const fmtFt = (m: number) => (Math.round((m * FT_PER_M) / 10) * 10).toLocaleString('en-US')
 
 function Roses({ report }: { report: TripReport }) {
-  if (report.problems.length === 0 && !report.side) return null
+  if (report.problems.length === 0 && !report.side && !report.center) return null
   return (
     <div className="report-roses" aria-label="Avalanche problems">
       {report.problems.map((p, i) => (
@@ -31,6 +32,12 @@ function Roses({ report }: { report: TripReport }) {
         </figure>
       ))}
       {report.problems.length === 0 && <p className="report-none">No avalanche problems recorded.</p>}
+      {report.center && (
+        <p className="report-side">
+          <span>Avalanche center</span>
+          <CenterLink id={report.center} />
+        </p>
+      )}
       {report.side && (
         <p className="report-side">
           <span>{report.side.label}</span>

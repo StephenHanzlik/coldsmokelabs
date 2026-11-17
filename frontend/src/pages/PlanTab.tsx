@@ -14,6 +14,7 @@ import {
   PlanSectionId,
   PlanningForm,
   STEP_C_ITEMS,
+  SourceLink,
   StepCKey,
   TERRAIN_EXPOSURE_FOOTNOTE,
   TERRAIN_MINDSETS,
@@ -26,6 +27,8 @@ import {
   sectionProgress,
 } from '../api/planForm'
 import { PlanDraft, loadPlanDraft, savePlanDraft } from '../api/planStore'
+import { CenterLink } from '../components/TripPlace'
+import { avalancheCenter } from '../api/avalancheCenters'
 import { stateName } from '../api/states'
 import { formatDate } from '../api/format'
 import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
@@ -243,6 +246,11 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     .map((p, i) => ({ p, color: problemColor(i) }))
     .filter(({ p }) => p.problem_type.trim() && p.cells.length > 0)
 
+  const center = avalancheCenter(trip.avalanche_center)
+  // 2.0's prompt sends you to the trip's own center, or to avalanche.org
+  // when the trip has none.
+  const centerSource: SourceLink[] = center ? [{ label: center.abbr, href: center.url, region: stateName(trip.state) ?? center.name }] : []
+
   const aside = (
     <OverviewCard
       label="Plan overview"
@@ -273,6 +281,12 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
         ]}
       />
       <div className="ov-roses">
+        {center && (
+          <p className="ov-rose-source">
+            <span>Avalanche center</span>
+            <CenterLink id={center.id} />
+          </p>
+        )}
         {problems.length === 0 ? (
           <p className="ov-empty">Avalanche problems from 2.0 appear here by aspect and elevation.</p>
         ) : (
@@ -312,7 +326,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       no: s.no,
       title: s.title,
       rule: s.rule,
-      links: s.links,
+      links: id === 'hazard' && centerSource.length ? centerSource : s.links,
       status: <Count done={p.done} total={p.total} />,
       summary: sectionSummary(form, id),
       open: open === id,

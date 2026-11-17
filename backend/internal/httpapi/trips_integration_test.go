@@ -163,3 +163,42 @@ func TestDeleteTripRemovesItsRecord(t *testing.T) {
 		t.Errorf("DELETE bad id: got %d, want 404", rec.Code)
 	}
 }
+
+func TestCreateTripAvalancheCenter(t *testing.T) {
+	q, _ := setupSeededDB(t)
+	h := newRouter(q)
+	c, _ := signUp(t, h, "center@example.com", "center")
+
+	center := func(body string) (int, *string) {
+		t.Helper()
+		rec := c.do(http.MethodPost, "/api/trips", body)
+		var trip struct {
+			AvalancheCenter *string `json:"avalanche_center"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &trip)
+		return rec.Code, trip.AvalancheCenter
+	}
+
+	if code, got := center(`{"title":"Crested Butte","state":"CO","avalanche_center":"cbac"}`); code != http.StatusCreated || got == nil || *got != "cbac" {
+		t.Errorf("CO with cbac: got %d %v, want 201 cbac", code, got)
+	}
+	// N/A, sent as null, as "", or left out, saves none.
+	for _, body := range []string{
+		`{"title":"No center","state":"CO","avalanche_center":null}`,
+		`{"title":"No center","state":"CO","avalanche_center":""}`,
+		`{"title":"No center","state":"CO"}`,
+	} {
+		if code, got := center(body); code != http.StatusCreated || got != nil {
+			t.Errorf("%s: got %d %v, want 201 null", body, code, got)
+		}
+	}
+	// A center has to exist and cover the trip's state.
+	for _, body := range []string{
+		`{"title":"Wrong state","state":"UT","avalanche_center":"caic"}`,
+		`{"title":"Unknown","state":"CO","avalanche_center":"xyz"}`,
+	} {
+		if code, _ := center(body); code != http.StatusBadRequest {
+			t.Errorf("%s: got %d, want 400", body, code)
+		}
+	}
+}

@@ -19,6 +19,9 @@ export interface Trip {
   owner_id: string
   title: string
   state: string | null
+  // The avalanche center the trip plans against (api/avalancheCenters.ts);
+  // null for none. Trips saved before it existed may not have the field.
+  avalanche_center?: string | null
   status: TripStatus
   start_date: string | null
   end_date: string | null
@@ -218,6 +221,7 @@ export interface CommunityTripRow {
   author: CommunityAuthor
   title: string
   state: string | null
+  avalanche_center: string | null
   status: TripStatus
   start_date: string | null
   end_date: string | null
