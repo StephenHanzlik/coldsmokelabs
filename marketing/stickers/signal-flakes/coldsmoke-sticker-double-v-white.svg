@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <title>ColdSmoke Labs</title>
+  <defs><path id="top-double-v-white" d="M116 500A384 384 0 0 1 884 500"/><path id="bottom-double-v-white" d="M82 500A418 418 0 0 0 918 500"/></defs>
+  <circle cx="500" cy="500" r="498" fill="#1c1f22"/>
+  <circle cx="500" cy="500" r="454" fill="#ffffff"/>
+  <path d="M500 500L500 184M500 367.28L437.44 304.72M500 367.28L562.56 304.72M500 272.48L450.84 223.32M500 272.48L549.16 223.32M500 500L773.66 342M614.94 433.64L637.84 348.17M614.94 433.64L700.4 456.54M697.04 386.24L715.03 319.09M697.04 386.24L764.19 404.23M500 500L773.66 658M614.94 566.36L700.4 543.46M614.94 566.36L637.84 651.83M697.04 613.76L764.19 595.77M697.04 613.76L715.03 680.91M500 500L500 816M500 632.72L562.56 695.28M500 632.72L437.44 695.28M500 727.52L549.16 776.68M500 727.52L450.84 776.68M500 500L226.34 658M385.06 566.36L362.16 651.83M385.06 566.36L299.6 543.46M302.96 613.76L284.97 680.91M302.96 613.76L235.81 595.77M500 500L226.34 342M385.06 433.64L299.6 456.54M385.06 433.64L362.16 348.17M302.96 386.24L235.81 404.23M302.96 386.24L284.97 319.09" fill="none" stroke="#1c1f22" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" font-size="76" letter-spacing="-2" fill="#1c1f22">
+    <textPath href="#top-double-v-white" startOffset="50%" text-anchor="middle">ColdSmoke Labs.</textPath>
+  </text>
+  <text font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="31" letter-spacing="7" fill="#1c1f22">
+    <textPath href="#bottom-double-v-white" startOffset="50%" text-anchor="middle">BACKCOUNTRY TOUR PLANNER</textPath>
+  </text>
+</svg>
