@@ -18,7 +18,7 @@ import (
 )
 
 // A trip's route maps: the planned route (Plan) and the recorded track
-// (Debrief), one of each per trip. The frontend parses the GPX, KML, or
+// (Reflect), one of each per trip. The frontend parses the GPX, KML, or
 // GeoJSON file the user picked and sends its line(s) and waypoints as a
 // GeoJSON FeatureCollection of LineString and Point features. The backend
 // checks that shape and stores it as-is, apart from filling in elevations for

@@ -7,8 +7,8 @@ import { TABLE, TestTrip, TestUser, testId } from './testData'
 // each phase and every map filled in:
 //   - Plan:    Berthoud Pass, a full plan with a slope to avoid and a
 //              turnaround pin, on the planned route
-//   - Ride:    Loveland Pass, a signed-off plan and the field record so far
-//   - Debrief: Red Mountain Pass, every kind of observation and snow test,
+//   - Tour:    Loveland Pass, a signed-off plan and the field record so far
+//   - Reflect: Red Mountain Pass, every kind of observation and snow test,
 //              decision points, and lessons learned
 // Every pin sits exactly on a vertex of the line it's drawn over (the
 // turnaround on the planned route, field entries on the recorded track);
@@ -30,9 +30,9 @@ const OWNER = PERSONAL_TEST_ACCOUNT.id
 const AREA = 7
 
 // The sample routes these trips borrow their shapes from (api/sampleRoutes.ts).
-const BERTHOUD: SampleSite = { id: 'mock-trip-berthoud', lat: 39.8, lng: -105.78, max_elevation_ft: 11900, status: 'planning' }
-const LOVELAND: SampleSite = { id: 'mock-trip-loveland', lat: 39.665, lng: -105.885, max_elevation_ft: 12450, status: 'active' }
-const RED_MOUNTAIN: SampleSite = { id: 'mock-trip-red-mountain', lat: 37.88, lng: -107.74, max_elevation_ft: 12100, status: 'debriefed' }
+const BERTHOUD: SampleSite = { id: 'mock-trip-berthoud', lat: 39.8, lng: -105.78, max_elevation_ft: 11900, status: 'plan' }
+const LOVELAND: SampleSite = { id: 'mock-trip-loveland', lat: 39.665, lng: -105.885, max_elevation_ft: 12450, status: 'tour' }
+const RED_MOUNTAIN: SampleSite = { id: 'mock-trip-red-mountain', lat: 37.88, lng: -107.74, max_elevation_ft: 12100, status: 'submitted' }
 
 type Position = [number, number, number?]
 
@@ -158,12 +158,12 @@ function planTrip(): TestTrip {
     title: 'Berthoud Pass — Current Creek',
     state: 'CO',
     avalanche_center: 'caic',
-    status: 'planning',
+    status: 'plan',
     start_date: '2026-11-22',
     end_date: '2026-11-22',
     created_at: '2026-11-13T02:45:00Z',
     share: null,
-    debrief: null,
+    reflection: null,
     routes: [{ id: testId(TABLE.route, 101), kind: 'planned', file_name: 'current-creek-plan.gpx', geojson: planned }],
     observations: [],
     snow_tests: [],
@@ -206,9 +206,9 @@ function planTrip(): TestTrip {
   }
 }
 
-// --- Ride: Loveland Pass --------------------------------------------------------
+// --- Tour: Loveland Pass --------------------------------------------------------
 
-function rideTrip(): TestTrip {
+function tourTrip(): TestTrip {
   const id = testId(TABLE.trip, 102)
   const routes = sampleRoutes(LOVELAND)!
   const recorded = lineOnly(routes.recorded!)
@@ -219,12 +219,12 @@ function rideTrip(): TestTrip {
     title: 'Loveland Pass — Dry Gulch',
     state: 'CO',
     avalanche_center: 'caic',
-    status: 'active',
+    status: 'tour',
     start_date: '2026-11-14',
     end_date: '2026-11-14',
     created_at: '2026-11-10T03:00:00Z',
     share: null,
-    debrief: null,
+    reflection: null,
     routes: [
       { id: testId(TABLE.route, 102), kind: 'planned', file_name: 'dry-gulch-plan.gpx', geojson: lineOnly(routes.planned) },
       { id: testId(TABLE.route, 103), kind: 'recorded', file_name: 'dry-gulch-track.gpx', geojson: recorded },
@@ -312,9 +312,9 @@ function rideTrip(): TestTrip {
   }
 }
 
-// --- Debrief: Red Mountain Pass -------------------------------------------------
+// --- Reflect: Red Mountain Pass -------------------------------------------------
 
-function debriefTrip(): TestTrip {
+function reflectTrip(): TestTrip {
   const id = testId(TABLE.trip, 103)
   const routes = sampleRoutes(RED_MOUNTAIN)!
   const recorded = lineOnly(routes.recorded!)
@@ -363,13 +363,13 @@ function debriefTrip(): TestTrip {
 
   const reflections: DecisionReflection[] = [
     {
-      id: testId(TABLE.debrief, 201),
+      id: testId(TABLE.reflection, 201),
       decision: 'Dig a pit before committing to the ridge',
       reflection: 'The avalanche across the drainage and the whumpf made it worth the stop. The CT and ECT both found the facets at 35 cm.',
       entry_ids: [observations[2].id, observations[3].id, tests[0].id, tests[2].id],
     },
     {
-      id: testId(TABLE.debrief, 202),
+      id: testId(TABLE.reflection, 202),
       decision: 'Skip the NE bowl and ski the east trees',
       reflection: 'Right call. The bowl matched every sign we saw; the trees skied well and kept us out of avalanche terrain.',
       entry_ids: [planChange.id, tactic.id],
@@ -382,13 +382,13 @@ function debriefTrip(): TestTrip {
     title: 'Red Mountain Pass — Hayden',
     state: 'CO',
     avalanche_center: 'caic',
-    status: 'debriefed',
+    status: 'submitted',
     start_date: '2026-11-08',
     end_date: '2026-11-08',
     created_at: '2026-11-04T02:10:00Z',
     share: null,
-    debrief: {
-      id: testId(TABLE.debrief, 101),
+    reflection: {
+      id: testId(TABLE.reflection, 101),
       summary: 'Toured Hayden to the ridge. Found reactive facets above the October crust, skipped the NE bowl, and skied the east trees.',
       lessons_learned: 'Recent avalanches and whumpfs on our aspect were enough to change the plan before the pit confirmed it. Keep the alternative route ready.',
       submitted_at: '2026-11-09T03:20:00Z',
@@ -433,7 +433,7 @@ export function personalTestTrips(): TestTrip[] {
   if (!cached) {
     obsN = 100
     testN = 100
-    cached = [planTrip(), rideTrip(), debriefTrip()]
+    cached = [planTrip(), tourTrip(), reflectTrip()]
   }
   return cached
 }

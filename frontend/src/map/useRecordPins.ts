@@ -8,7 +8,7 @@ import { maplibregl } from './maplibre'
 // Whumpf in the trees). Observations are round, snow tests and profiles
 // square. The route files stay as imported; these come from the entries
 // themselves, so replacing a route keeps them, and each phase can add its own
-// (Ride's field record now, Plan's stops and Debrief's decision points later).
+// (Tour's field record now, Plan's stops and Reflect's decision points later).
 
 export interface MapPin {
   id: string

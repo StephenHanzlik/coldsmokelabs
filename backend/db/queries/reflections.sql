@@ -1,5 +1,5 @@
--- name: UpsertDebrief :one
-INSERT INTO debriefs (trip_id, summary, decision_reflections, lessons_learned)
+-- name: UpsertReflection :one
+INSERT INTO reflections (trip_id, summary, decision_reflections, lessons_learned)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (trip_id) DO UPDATE SET
     summary = EXCLUDED.summary,
@@ -8,10 +8,10 @@ ON CONFLICT (trip_id) DO UPDATE SET
     updated_at = now()
 RETURNING *;
 
--- name: GetDebriefByTrip :one
-SELECT * FROM debriefs WHERE trip_id = $1;
+-- name: GetReflectionByTrip :one
+SELECT * FROM reflections WHERE trip_id = $1;
 
--- name: SubmitDebrief :one
-UPDATE debriefs SET submitted_at = now()
+-- name: SubmitReflection :one
+UPDATE reflections SET submitted_at = now()
 WHERE trip_id = $1
 RETURNING *;

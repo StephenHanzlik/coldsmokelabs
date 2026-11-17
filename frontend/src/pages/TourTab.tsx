@@ -39,7 +39,7 @@ const ENTRY_FORMS: { id: EntryForm; label: string }[] = [
 
 const emptyPlace = (): PlaceValue => ({ name: '', lat: null, lon: null })
 
-export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
+export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const ids = useId()
   const [observations, setObservations] = useState<Observation[]>([])
   const [tests, setTests] = useState<SnowProfileTest[]>([])
@@ -80,6 +80,27 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
   useEffect(() => {
     saveProfileDraft(trip.id, profile)
   }, [trip.id, profile])
+
+  // Finishing the write-up moves the trip on to Reflect, which opens the
+  // Reflect tab. It's the only way there, so it's offered even with nothing
+  // recorded.
+  const [advancing, setAdvancing] = useState(false)
+  const [advanceError, setAdvanceError] = useState<string | null>(null)
+  async function goToReflect() {
+    setAdvanceError(null)
+    if (trip.status === 'plan' || trip.status === 'tour') {
+      setAdvancing(true)
+      try {
+        await onStatusChange('reflect')
+      } catch (e) {
+        setAdvanceError(`Couldn’t move the trip to Reflect: ${e instanceof Error ? e.message : String(e)}`)
+        return
+      } finally {
+        setAdvancing(false)
+      }
+    }
+    onGoTo('reflect')
+  }
 
   function reload() {
     setLoadError(null)
@@ -432,11 +453,15 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
               ))}
             </ol>
           )}
-          {record.length > 0 && (
+          {!loading && !loadError && (
             <div className="card-foot">
-              <span className="help">Finished writing up the day?</span>
-              <button type="button" className="btn btn-quiet" onClick={() => onGoTo('debrief')}>
-                Go to Reflect
+              {advanceError ? (
+                <span className="help saved-error">{advanceError}</span>
+              ) : (
+                <span className="help">{record.length > 0 ? 'Finished writing up the day?' : 'Nothing to record? You can still move on.'}</span>
+              )}
+              <button type="button" className="btn btn-quiet" onClick={goToReflect} disabled={advancing}>
+                {advancing ? 'Moving to Reflect…' : 'Go to Reflect'}
                 <Icon name="arrow-right" size={14} />
               </button>
             </div>

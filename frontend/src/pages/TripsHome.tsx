@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Trip } from '../api/types'
-import { PHASES } from '../api/records'
+import { STATUSES } from '../api/records'
 import {
   CommunityList,
   PhaseChoice,
@@ -21,7 +21,7 @@ import { CommunityTable, ExpandAll, YoursTable } from '../components/TripsTable'
 // filters in a single toolbar row; a row opens its trip report in place, and
 // in Your trips the name opens the trip. The tab names are the page title.
 //
-// Only debriefed trips are shared, and sharing isn't built yet, so against
+// Only submitted trips are shared, and sharing isn't built yet, so against
 // the real API Community is empty; mock mode shows sample shared trips
 // (api/sampleCommunity.ts).
 
@@ -36,11 +36,11 @@ function Search({ value, onChange, placeholder, label }: { value: string; onChan
   )
 }
 
-// All, Planning, Ride, or Debriefed, each with how many trips it holds.
+// All, Plan, Tour, Reflect, or Submitted, each with how many trips it holds.
 function PhaseChips({ f }: { f: YourList }) {
   const options: { value: PhaseChoice; label: string }[] = [
     { value: 'all', label: 'All' },
-    ...PHASES.map((p) => ({ value: p.status as PhaseChoice, label: p.statusLabel })),
+    ...STATUSES.map((s) => ({ value: s.status as PhaseChoice, label: s.label })),
   ]
   return (
     <div className="filter-chips" role="group" aria-label="Phase">

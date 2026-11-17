@@ -25,7 +25,7 @@ training, not only course graduates. They use ColdSmoke Labs in three situations
 
 ColdSmoke Labs gives each backcountry ski tour a structure and a record, organized
 around the three-phase trip planning framework that avalanche education
-programs teach: **Plan → Ride → Debrief**. It exists so that the preparation,
+programs teach: **Plan → Tour → Reflect**. It exists so that the preparation,
 the field observations and the reflection for a trip live together in one
 place and stay connected. A tourer should get better at decisions over time,
 not just keep a log.
@@ -62,7 +62,7 @@ book carries the plan into the field and carries the observations back:
 
 Live entry on a phone in the field is **not** the current assumption. There
 is no offline sync, and building one would be a deliberate future decision.
-- Trip lifecycle: `planning → active → debriefed`.
+- Trip lifecycle: `plan → tour → reflect → submitted`, shown as Plan, Tour, Reflect, and Submitted.
 - The Conditions page shows Avalanche.org's forecast zones on its map lab.
   It's exploratory, isn't attached to trips yet, and is open only to the
   usernames in `CONDITIONS_USERS`.
@@ -99,7 +99,7 @@ is no offline sync, and building one would be a deliberate future decision.
 - Product name: **ColdSmoke Labs** (the domain is coldsmokelabs.io). Published under
   Cold Mountain Software.
 - **Naming constraint (binding):** never name or spell out the avalanche
-  education organization whose field book inspired the Plan/Ride/Debrief
+  education organization whose field book inspired the Plan/Tour/Reflect
   structure. This applies to code, comments, docs, commit messages, and UI copy.
   Use generic language instead, such as "a structured trip planning framework"
   or "avalanche education programs". See `CLAUDE.md`.
@@ -112,7 +112,7 @@ is no offline sync, and building one would be a deliberate future decision.
   Unsplash. The credit is shown on the landing page and must stay with the
   photo.
 - Real product screenshots: `frontend/public/images/preview-plan.png`,
-  `preview-ride.png`, `preview-debrief.png`.
+  `preview-tour.png`, `preview-reflect.png`.
 - **None of the following exists, and none may be invented:** testimonials,
   user counts, partner or organization endorsements, safety outcome claims,
   accuracy claims about forecasts.

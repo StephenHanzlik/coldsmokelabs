@@ -1,5 +1,5 @@
 import type { Api } from './client'
-import type { CommunityTripRow, Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
+import type { CommunityTripRow, Reflection, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
@@ -10,23 +10,23 @@ import { samplePointForecast, sampleRoadWeather, sampleSnotel } from './sampleCo
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
-// persists in localStorage until "coldsmokelabs.mock.v1" is cleared.
+// persists in localStorage until "coldsmokelabs.mock.v2" is cleared.
 
 const USER = '00000000-0000-0000-0000-000000000001'
-const STORE_KEY = 'coldsmokelabs.mock.v1'
+const STORE_KEY = 'coldsmokelabs.mock.v2'
 
 interface Db {
   trips: Trip[]
   observations: Observation[]
   tests: SnowProfileTest[]
-  debriefs: Debrief[]
+  reflections: Reflection[]
   routes: TripRoute[]
   // Your trips shared to the Community tab, numbered after the test data's.
   shares?: (TripShare & { trip_id: string; number: number })[]
   // Set once the sample trips' routes have been added, so a route you
   // remove stays removed.
   sampleRoutesAdded?: boolean
-  // Set once the sample Ride trip's entries have been given points.
+  // Set once the sample Tour trip's entries have been given points.
   sampleEntriesPlaced?: boolean
   // Set once trips saved before avalanche centers have their state's first.
   centersAdded?: boolean
@@ -35,11 +35,11 @@ interface Db {
 // Where each sample trip is, for its generated planned route and recorded
 // track (api/sampleRoutes.ts).
 const SAMPLE_SITES: (SampleSite & { file: string })[] = [
-  { id: 'mock-trip-snoqualmie', lat: 47.445, lng: -121.43, max_elevation_ft: 4700, status: 'debriefed', file: 'source-lake' },
-  { id: 'mock-trip-red-mountain', lat: 37.88, lng: -107.74, max_elevation_ft: 12100, status: 'debriefed', file: 'hayden' },
-  { id: 'mock-trip-teton', lat: 43.49, lng: -110.97, max_elevation_ft: 10086, status: 'debriefed', file: 'glory-bowl' },
-  { id: 'mock-trip-loveland', lat: 39.665, lng: -105.885, max_elevation_ft: 12450, status: 'active', file: 'dry-gulch' },
-  { id: 'mock-trip-berthoud', lat: 39.8, lng: -105.78, max_elevation_ft: 11900, status: 'planning', file: 'current-creek' },
+  { id: 'mock-trip-snoqualmie', lat: 47.445, lng: -121.43, max_elevation_ft: 4700, status: 'submitted', file: 'source-lake' },
+  { id: 'mock-trip-red-mountain', lat: 37.88, lng: -107.74, max_elevation_ft: 12100, status: 'submitted', file: 'hayden' },
+  { id: 'mock-trip-teton', lat: 43.49, lng: -110.97, max_elevation_ft: 10086, status: 'submitted', file: 'glory-bowl' },
+  { id: 'mock-trip-loveland', lat: 39.665, lng: -105.885, max_elevation_ft: 12450, status: 'tour', file: 'dry-gulch' },
+  { id: 'mock-trip-berthoud', lat: 39.8, lng: -105.78, max_elevation_ft: 11900, status: 'plan', file: 'current-creek' },
 ]
 
 // Adds the sample routes to trips that don't have one of that kind yet.
@@ -71,7 +71,7 @@ function addCenters(db: Db): Db {
   }
 }
 
-// The sample Ride trip's entries, by when they happened, and how far along
+// The sample Tour trip's entries, by when they happened, and how far along
 // its recorded track each was (the field note has no point).
 const LOVELAND = 'mock-trip-loveland'
 const LOVELAND_PLACES: Record<string, number> = {
@@ -83,7 +83,7 @@ const LOVELAND_PLACES: Record<string, number> = {
 // Field record waypoints that earlier mock stores baked into its track.
 const BAKED_ENTRY = /^(OBS|PIT|TEST)-\d/
 
-// Puts the sample Ride trip's entries on its map: each gets a point on the
+// Puts the sample Tour trip's entries on its map: each gets a point on the
 // recorded track, and the track loses the waypoints that stood in for them.
 // Entries you've added, or already placed, are left alone.
 function placeSampleEntries(db: Db): Db {
@@ -157,11 +157,11 @@ function seed(): Db {
   const t4 = 'mock-trip-loveland'
   const t5 = 'mock-trip-berthoud'
   const trips = [
-    trip(t1, 'Snoqualmie Pass — Source Lake', 'WA', '2026-02-02', 'debriefed', '2026-01-28T19:00:00Z'),
-    trip(t2, 'Red Mountain Pass — Hayden', 'CO', '2026-02-21', 'debriefed', '2026-02-17T02:10:00Z'),
-    trip(t3, 'Teton Pass — Glory Bowl', 'WY', '2026-03-14', 'debriefed', '2026-03-10T01:30:00Z'),
-    trip(t4, 'Loveland Pass — Dry Gulch', 'CO', '2026-11-08', 'active', '2026-11-04T03:00:00Z'),
-    trip(t5, 'Berthoud Pass — Current Creek', 'CO', '2026-11-21', 'planning', '2026-11-12T02:45:00Z'),
+    trip(t1, 'Snoqualmie Pass — Source Lake', 'WA', '2026-02-02', 'submitted', '2026-01-28T19:00:00Z'),
+    trip(t2, 'Red Mountain Pass — Hayden', 'CO', '2026-02-21', 'submitted', '2026-02-17T02:10:00Z'),
+    trip(t3, 'Teton Pass — Glory Bowl', 'WY', '2026-03-14', 'submitted', '2026-03-10T01:30:00Z'),
+    trip(t4, 'Loveland Pass — Dry Gulch', 'CO', '2026-11-08', 'tour', '2026-11-04T03:00:00Z'),
+    trip(t5, 'Berthoud Pass — Current Creek', 'CO', '2026-11-21', 'plan', '2026-11-12T02:45:00Z'),
   ]
 
   const observations: Observation[] = [
@@ -226,7 +226,7 @@ function seed(): Db {
     },
   ]
 
-  const debrief = (trip_id: string, summary: string, lessons: string, at: string): Debrief => ({
+  const reflection = (trip_id: string, summary: string, lessons: string, at: string): Reflection => ({
     id: uid(),
     trip_id,
     summary,
@@ -236,10 +236,10 @@ function seed(): Db {
     created_at: at,
     updated_at: at,
   })
-  const debriefs = [
-    debrief(t1, 'Low-angle laps in the trees around Source Lake in poor visibility.', 'Bring a better plan for flat light; we wasted an hour route finding.', '2026-02-03T04:00:00Z'),
-    debrief(t2, 'Toured Hayden to the ridge, skied the east trees.', 'Our turnaround time held up. Keep setting it at the trailhead.', '2026-02-22T03:20:00Z'),
-    debrief(t3, 'Glory Bowl skin track, skied Twin Slides only after watching the slope.', 'Talk through the escape route before dropping in, not after.', '2026-03-15T02:00:00Z'),
+  const reflections = [
+    reflection(t1, 'Low-angle laps in the trees around Source Lake in poor visibility.', 'Bring a better plan for flat light; we wasted an hour route finding.', '2026-02-03T04:00:00Z'),
+    reflection(t2, 'Toured Hayden to the ridge, skied the east trees.', 'Our turnaround time held up. Keep setting it at the trailhead.', '2026-02-22T03:20:00Z'),
+    reflection(t3, 'Glory Bowl skin track, skied Twin Slides only after watching the slope.', 'Talk through the escape route before dropping in, not after.', '2026-03-15T02:00:00Z'),
   ]
 
   // A half-finished plan for the upcoming trip, so the Plan tab has something
@@ -296,7 +296,7 @@ function seed(): Db {
     savePlanDraft(t4, { form, savedAt: '2026-11-07T03:00:00Z', signedOffAt: '2026-11-07T03:05:00Z' })
   }
 
-  return { trips, observations, tests, debriefs, routes: [] }
+  return { trips, observations, tests, reflections, routes: [] }
 }
 
 function load(): Db {
@@ -341,14 +341,14 @@ function tripOr404(id: string) {
 let community: ReturnType<typeof testCommunityRows> | null = null
 const testCommunity = () => (community ??= testCommunityRows())
 
-// Your shared trips as Community rows, as the API builds them: debriefed
+// Your shared trips as Community rows, as the API builds them: submitted
 // trips only, with their routes and field record read live.
 function ownCommunityRows(): CommunityTripRow[] {
   const d = getDb()
   const me = getAuth().profile
   return (d.shares ?? []).flatMap((s): CommunityTripRow[] => {
     const t = d.trips.find((x) => x.id === s.trip_id)
-    if (!t || t.status !== 'debriefed') return []
+    if (!t || t.status !== 'submitted') return []
     const route = (kind: string) => d.routes.find((r) => r.trip_id === t.id && (r.kind ?? 'planned') === kind)?.geojson ?? null
     const { trip_id: _trip, number: _number, ...share } = s
     return [
@@ -463,7 +463,7 @@ export const mockApi: Api = {
       title: input.title,
       state: input.state,
       avalanche_center: input.avalanche_center,
-      status: 'planning',
+      status: 'plan',
       start_date: input.start_date ?? null,
       end_date: input.end_date ?? null,
       created_at: nowIso(),
@@ -484,7 +484,7 @@ export const mockApi: Api = {
     d.trips = d.trips.filter((t) => t.id !== tripId)
     d.observations = d.observations.filter(other)
     d.tests = d.tests.filter(other)
-    d.debriefs = d.debriefs.filter(other)
+    d.reflections = d.reflections.filter(other)
     d.routes = d.routes.filter(other)
     d.shares = d.shares?.filter(other)
     persist(d)
@@ -571,12 +571,12 @@ export const mockApi: Api = {
     return delay(t)
   },
 
-  getDebrief: (tripId) => {
-    const d = getDb().debriefs.find((x) => x.trip_id === tripId)
+  getReflection: (tripId) => {
+    const d = getDb().reflections.find((x) => x.trip_id === tripId)
     return d ? delay(d) : notFound('reflection')
   },
-  upsertDebrief: (tripId, input) => {
-    const list = getDb().debriefs
+  upsertReflection: (tripId, input) => {
+    const list = getDb().reflections
     let d = list.find((x) => x.trip_id === tripId)
     if (!d) {
       d = {
@@ -598,8 +598,8 @@ export const mockApi: Api = {
     persist(getDb())
     return delay(d)
   },
-  submitDebrief: (tripId) => {
-    const d = getDb().debriefs.find((x) => x.trip_id === tripId)
+  submitReflection: (tripId) => {
+    const d = getDb().reflections.find((x) => x.trip_id === tripId)
     if (!d) return notFound('reflection')
     d.submitted_at = nowIso()
     persist(getDb())
@@ -615,7 +615,7 @@ export const mockApi: Api = {
   shareTrip: (tripId, summary) => {
     const t = tripOr404(tripId)
     if (!t) return notFound('trip')
-    if (t.status !== 'debriefed') return Promise.reject(new Error('submit the reflection before sharing this trip'))
+    if (t.status !== 'submitted') return Promise.reject(new Error('submit the reflection before sharing this trip'))
     const d = getDb()
     const shares = (d.shares ??= [])
     let s = shares.find((x) => x.trip_id === tripId)

@@ -17,11 +17,11 @@ describe('test data', () => {
     }
   })
 
-  it('shares only debriefed trips, each with routes', () => {
+  it('shares only submitted trips, each with routes', () => {
     const shared = testTrips().filter((t) => t.share)
-    expect(shared.length).toBe(SAMPLES.filter((s) => s.status === 'debriefed').length)
+    expect(shared.length).toBe(SAMPLES.filter((s) => s.status === 'submitted').length)
     for (const t of shared) {
-      expect(t.status).toBe('debriefed')
+      expect(t.status).toBe('submitted')
       expect(t.routes.length).toBeGreaterThan(0)
     }
   })
@@ -37,7 +37,7 @@ describe('test data', () => {
 
   it('gives the personal account one trip in each phase, with full maps and plans', () => {
     const trips = personalTestTrips()
-    expect(trips.map((t) => t.status)).toEqual(['planning', 'active', 'debriefed'])
+    expect(trips.map((t) => t.status)).toEqual(['plan', 'tour', 'submitted'])
     expect(PERSONAL_TEST_ACCOUNT.password_hash).toMatch(/^\$argon2id\$/)
     for (const t of trips) {
       expect(t.owner_id).toBe(PERSONAL_TEST_ACCOUNT.id)
@@ -54,10 +54,10 @@ describe('test data', () => {
     for (const type of ['weather', 'terrain', 'avalanche', 'red_flag', 'general']) expect(obs.some((o) => o.observation_type === type)).toBe(true)
     for (const kind of ['plan_change', 'tactic']) expect(obs.some((o) => (o.data as { kind?: string }).kind === kind)).toBe(true)
     for (const type of ['compression_test', 'extended_column_test', 'propagation_saw_test', 'pit_profile']) expect(tests.some((s) => s.test_type === type)).toBe(true)
-    const debrief = trips[2]
-    expect(buildFieldRecord(debrief.observations, debrief.snow_tests).some((e) => e.kind === 'profile')).toBe(true)
-    const ids = new Set([...debrief.observations, ...debrief.snow_tests].map((e) => e.id))
-    for (const r of debrief.debrief!.decision_reflections!) for (const id of r.entry_ids) expect(ids.has(id)).toBe(true)
+    const submitted = trips[2]
+    expect(buildFieldRecord(submitted.observations, submitted.snow_tests).some((e) => e.kind === 'profile')).toBe(true)
+    const ids = new Set([...submitted.observations, ...submitted.snow_tests].map((e) => e.id))
+    for (const r of submitted.reflection!.decision_reflections!) for (const id of r.entry_ids) expect(ids.has(id)).toBe(true)
   })
 
   it('puts every point on a line: pins on the track, the turnaround on the plan, waypoints on their route', () => {

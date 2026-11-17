@@ -106,7 +106,7 @@ type updateTripStatusRequest struct {
 	Status string `json:"status"`
 }
 
-var validTripStatuses = map[string]bool{"planning": true, "active": true, "debriefed": true}
+var validTripStatuses = map[string]bool{"plan": true, "tour": true, "reflect": true, "submitted": true}
 
 func (s *Server) updateTripStatus(w http.ResponseWriter, r *http.Request) {
 	id, err := tripIDFromRequest(r)

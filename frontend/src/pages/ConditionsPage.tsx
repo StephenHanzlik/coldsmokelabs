@@ -257,7 +257,7 @@ export default function ConditionsPage() {
     setPosition([lat, lon])
     openForecast(lat, lon)
   })
-  // Drawn as in Debrief: the recorded track solid over the dashed plan. A
+  // Drawn as in Reflect: the recorded track solid over the dashed plan. A
   // drawn line stands in for the plan: on the map as it moves, and in the
   // profile and figures with its elevations once they're in.
   const recorded = shown.recorded ? routes.recorded : null

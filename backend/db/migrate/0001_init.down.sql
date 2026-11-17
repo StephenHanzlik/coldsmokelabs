@@ -1,4 +1,4 @@
-DROP TABLE IF EXISTS debriefs;
+DROP TABLE IF EXISTS reflections;
 DROP TABLE IF EXISTS snow_profile_tests;
 DROP TABLE IF EXISTS observations;
 DROP TABLE IF EXISTS plans;

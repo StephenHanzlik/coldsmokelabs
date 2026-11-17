@@ -89,13 +89,13 @@ func TestCommunityFromSeededTestData(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &trips); err != nil {
 		t.Fatal(err)
 	}
-	// Six debriefed trips are shared; the seeded plan and Ride trip stay private.
+	// Six submitted trips are shared; the seeded plan and Tour trip stay private.
 	if len(trips) != 6 {
 		t.Fatalf("got %d shared trips, want 6", len(trips))
 	}
 	var withRecord int
 	for _, tr := range trips {
-		if tr.Status != "debriefed" || !tr.Author.IsTest || !strings.HasPrefix(tr.Author.Username, "test_") || !strings.HasPrefix(tr.Code, "C-") {
+		if tr.Status != "submitted" || !tr.Author.IsTest || !strings.HasPrefix(tr.Author.Username, "test_") || !strings.HasPrefix(tr.Code, "C-") {
 			t.Errorf("unexpected trip: %+v", tr)
 		}
 		if len(tr.Problems) == 0 || string(tr.RecordedRoute) == "null" {

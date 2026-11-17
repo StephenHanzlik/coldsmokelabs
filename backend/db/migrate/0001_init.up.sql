@@ -1,6 +1,7 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-CREATE TYPE trip_status AS ENUM ('planning', 'active', 'debriefed');
+-- Plan, Tour, Reflect, and Submitted in the app; 'submitted' is where a trip ends.
+CREATE TYPE trip_status AS ENUM ('plan', 'tour', 'reflect', 'submitted');
 CREATE TYPE observation_type AS ENUM ('weather', 'terrain', 'avalanche', 'red_flag', 'general');
 CREATE TYPE snow_test_type AS ENUM ('compression_test', 'extended_column_test', 'propagation_saw_test', 'pit_profile', 'other');
 
@@ -16,7 +17,7 @@ CREATE TABLE trips (
     owner_id UUID NOT NULL REFERENCES users(id),
     title TEXT NOT NULL,
     zone TEXT,
-    status trip_status NOT NULL DEFAULT 'planning',
+    status trip_status NOT NULL DEFAULT 'plan',
     start_date DATE,
     end_date DATE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -75,7 +76,7 @@ CREATE TABLE snow_profile_tests (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE debriefs (
+CREATE TABLE reflections (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     trip_id UUID NOT NULL UNIQUE REFERENCES trips(id) ON DELETE CASCADE,
     summary TEXT,

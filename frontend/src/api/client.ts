@@ -1,4 +1,4 @@
-import type { BBox, PointForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
+import type { BBox, PointForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -79,7 +79,7 @@ const httpApi = {
   deleteAvatar: () => request<Profile>('/api/me/avatar', { method: 'DELETE' }),
 
   listTrips: () => request<Trip[]>('/api/trips'),
-  // Shared, debriefed trips, everyone's or one author's.
+  // Shared, submitted trips, everyone's or one author's.
   listCommunityTrips: (author?: string): Promise<CommunityTrip[]> =>
     request<CommunityTripRow[]>(`/api/community/trips${author ? `?author=${encodeURIComponent(author)}` : ''}`).then((rows) =>
       rows.map(fromCommunityRow),
@@ -96,7 +96,7 @@ const httpApi = {
       body: JSON.stringify(input),
     }),
   getTrip: (tripId: string) => request<Trip>(`/api/trips/${tripId}`),
-  // Takes the trip's plan, field record, routes, and debrief with it.
+  // Takes the trip's plan, field record, routes, and reflection with it.
   deleteTrip: (tripId: string) => request<void>(`/api/trips/${tripId}`, { method: 'DELETE' }),
   updateTripStatus: (tripId: string, status: string) =>
     request<Trip>(`/api/trips/${tripId}/status`, {
@@ -138,15 +138,15 @@ const httpApi = {
       body: JSON.stringify(input),
     }),
 
-  getDebrief: (tripId: string) => request<Debrief>(`/api/trips/${tripId}/debrief`),
-  upsertDebrief: (tripId: string, input: Partial<Debrief>) =>
-    request<Debrief>(`/api/trips/${tripId}/debrief`, { method: 'PUT', body: JSON.stringify(input) }),
-  submitDebrief: (tripId: string) =>
-    request<Debrief>(`/api/trips/${tripId}/debrief/submit`, { method: 'POST' }),
+  getReflection: (tripId: string) => request<Reflection>(`/api/trips/${tripId}/reflection`),
+  upsertReflection: (tripId: string, input: Partial<Reflection>) =>
+    request<Reflection>(`/api/trips/${tripId}/reflection`, { method: 'PUT', body: JSON.stringify(input) }),
+  submitReflection: (tripId: string) =>
+    request<Reflection>(`/api/trips/${tripId}/reflection/submit`, { method: 'POST' }),
 
   // The trip's Community share; null while it's private.
   getShare: (tripId: string) => request<TripShare | null>(`/api/trips/${tripId}/share`),
-  // Shares a debriefed trip, or refreshes the summary of one already shared.
+  // Shares a submitted trip, or refreshes the summary of one already shared.
   shareTrip: (tripId: string, summary: ShareSummary) =>
     request<TripShare>(`/api/trips/${tripId}/share`, json('PUT', summary)),
   unshareTrip: (tripId: string) => request<void>(`/api/trips/${tripId}/share`, { method: 'DELETE' }),

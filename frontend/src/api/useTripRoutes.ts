@@ -8,7 +8,7 @@ import { withTerrainElevations } from '../map/terrainElevation'
 
 // A trip's two route files, the planned route and the recorded GPS track,
 // loaded together for the trip map, with adding (as soon as a file is picked)
-// and removing. Plan, Ride, and Debrief each hold one of these. A line
+// and removing. Plan, Tour, and Reflect each hold one of these. A line
 // without elevations (a plan drawn in a mapping tool, say) gets them from the
 // terrain tiles before it's saved; if that fails, the backend fills them in
 // after the save, and the route is fetched again until it has. Plan can also

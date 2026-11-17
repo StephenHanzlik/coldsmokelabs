@@ -6,8 +6,8 @@ import { formatDateRange } from '../api/format'
 import { PHASES, Phase, phaseOf } from '../api/records'
 import Icon from '../components/Icon'
 import PlanTab from './PlanTab'
-import RideTab from './RideTab'
-import DebriefTab from './DebriefTab'
+import TourTab from './TourTab'
+import ReflectTab from './ReflectTab'
 
 export interface PhaseProps {
   trip: Trip
@@ -47,6 +47,12 @@ export default function TripWorkspace({
   onBack: () => void
 }) {
   const current = phaseOf(trip.status)
+  // A phase opens once the one before it is done: Tour with Plan's sign-off,
+  // Reflect with "Go to Reflect". Earlier phases stay open to go back to.
+  const reached = PHASES.findIndex((p) => p.id === current)
+  const isOpen = (phase: Phase) => PHASES.findIndex((p) => p.id === phase) <= reached
+  // A link to a phase that isn't open yet shows where the trip is instead.
+  const shown = isOpen(tab) ? tab : current
   const [confirming, setConfirming] = useState(false)
   // The tabs read the Plan draft as they open, so it's synced with the
   // server first: a moment on first open, instant after that.
@@ -86,13 +92,20 @@ export default function TripWorkspace({
         </p>
       </div>
       <div className="segmented" role="tablist" aria-label="Phase">
-        {PHASES.map((p) => (
+        {PHASES.map((p, i) => (
           <button
             key={p.id}
             role="tab"
-            aria-selected={tab === p.id}
+            aria-selected={shown === p.id}
+            disabled={!isOpen(p.id)}
             onClick={() => onTab(p.id)}
-            title={p.id === current ? `${p.label}: where this trip is now` : undefined}
+            title={
+              p.id === current
+                ? `${p.label}: where this trip is now`
+                : !isOpen(p.id)
+                  ? `Opens once ${PHASES[i - 1].label} is done`
+                  : undefined
+            }
           >
             {p.label}
             {p.id === current && <span className="tab-now" aria-label="(current phase)" />}
@@ -115,9 +128,9 @@ export default function TripWorkspace({
 
   return (
     <>
-      {tab === 'plan' && <PlanTab key={`plan-${trip.id}`} {...props} />}
-      {tab === 'ride' && <RideTab key={`ride-${trip.id}`} {...props} />}
-      {tab === 'debrief' && <DebriefTab key={`debrief-${trip.id}`} {...props} />}
+      {shown === 'plan' && <PlanTab key={`plan-${trip.id}`} {...props} />}
+      {shown === 'tour' && <TourTab key={`tour-${trip.id}`} {...props} />}
+      {shown === 'reflect' && <ReflectTab key={`reflect-${trip.id}`} {...props} />}
     </>
   )
 }

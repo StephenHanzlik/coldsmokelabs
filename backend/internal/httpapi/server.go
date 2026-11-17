@@ -126,7 +126,7 @@ func (s *Server) routes() http.Handler {
 				r.Get("/plan/draft", s.getPlanDraft)
 				r.Put("/plan/draft", s.putPlanDraft)
 
-				// {kind} is "planned" (Plan) or "recorded" (Debrief).
+				// {kind} is "planned" (Plan) or "recorded" (Reflect).
 				r.Get("/routes/{kind}", s.getRoute)
 				r.Put("/routes/{kind}", s.putRoute)
 				r.Delete("/routes/{kind}", s.deleteRoute)
@@ -137,9 +137,9 @@ func (s *Server) routes() http.Handler {
 				r.Get("/snow-tests", s.listSnowProfileTests)
 				r.Post("/snow-tests", s.createSnowProfileTest)
 
-				r.Get("/debrief", s.getDebrief)
-				r.Put("/debrief", s.upsertDebrief)
-				r.Post("/debrief/submit", s.submitDebrief)
+				r.Get("/reflection", s.getReflection)
+				r.Put("/reflection", s.upsertReflection)
+				r.Post("/reflection/submit", s.submitReflection)
 
 				// Shared to the Community tab, or null when private.
 				r.Get("/share", s.getShare)

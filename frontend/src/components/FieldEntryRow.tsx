@@ -5,7 +5,7 @@ import { SnowProfileFigure } from './SnowProfileEditor'
 
 // One entry in a trip's field record: code and time on the left, then its
 // badges, title, facts, place, text, snow profile, and why it matters. Used
-// on the Ride tab and inside a trip report.
+// on the Tour tab and inside a trip report.
 export default function FieldEntryRow({ e, plotHeight }: { e: FieldEntry; plotHeight?: number }) {
   return (
     <li className="entry">
