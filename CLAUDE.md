@@ -263,12 +263,20 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   for adding them, and a deferred SNOTEL fallback for NRCS outages. Mock
   mode serves made-up data (`frontend/src/api/sampleConditions.ts`).
 - **A trip's place is its state and its avalanche center.** Profiles keep
-  a city and any of the 50 states; trips are planned only in the 12 states
-  with a center on avalanche.org's list
-  (`frontend/src/api/avalancheCenters.ts`, from
-  https://avalanche.org/us-avalanche-centers/, less the National Avalanche
-  Center). New trip fills the center in from the state (the state's first
-  center); the planner can pick another center in that state, or N/A, which
+  a city and any of the 50 states; trips are planned only in the 14 states
+  where an avalanche center has a forecast zone
+  (`frontend/src/api/avalancheCenters.ts`). The list is every center in the
+  Avalanche.org API's map layer, plus Crested Butte, which keeps itself off
+  that layer; ids are the API's `center_id`, lowercased (migration 0009
+  moved `coac` to `coaa`). A center is offered in every state that holds at
+  least 10% of one of its zones, measured from the zone polygons against
+  Census state boundaries, so Oregon gets NWAC (Mt Hood) and Nevada the
+  Sierra Avalanche Center. Don't use the layer's `state` field for this:
+  it's the one state a center "largely operates in" (Island Park, mostly in
+  Idaho, says MT). A state's own centers come first and the first is the
+  default; neighbors' centers follow. Nothing re-derives the list; to
+  refresh it, redo that measurement. New trip fills the center in from the
+  state; the planner can pick another center in that state, or N/A, which
   saves null. `trips.avalanche_center` (migration 0008) holds the center's
   id; the backend checks the id, and that the center covers the trip's
   state, against its own copy of the list

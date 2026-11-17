@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { AVALANCHE_CENTERS, CENTER_STATES, defaultCenter } from '../src/api/avalancheCenters'
+import { AVALANCHE_CENTERS, CENTER_STATES, centersIn, defaultCenter } from '../src/api/avalancheCenters'
 import { US_STATES } from '../src/api/states'
 
 // The backend checks a trip's center against its own copy of the list. The
@@ -22,9 +22,28 @@ describe('avalanche centers', () => {
   })
 
   it('give every plannable state a default center', () => {
-    expect(CENTER_STATES.map(([code]) => code)).toEqual(['AK', 'AZ', 'CA', 'CO', 'ID', 'MT', 'NH', 'NM', 'OR', 'UT', 'WA', 'WY'])
+    expect(CENTER_STATES.map(([code]) => code)).toEqual(['AK', 'AZ', 'CA', 'CO', 'ID', 'MT', 'NV', 'NH', 'NM', 'NY', 'OR', 'UT', 'WA', 'WY'])
     for (const [code] of CENTER_STATES) expect(defaultCenter(code)).not.toBeNull()
     expect(defaultCenter('CO')).toBe('caic')
     expect(defaultCenter('KS')).toBeNull()
+  })
+
+  // Centers whose zones cross a state line are offered on both sides of it,
+  // after the state's own centers.
+  it('offer centers from across a state line where their zones reach', () => {
+    const ids = (state: string) => centersIn(state).map((c) => c.id)
+    expect(ids('OR')).toEqual(['coaa', 'wac', 'soaix', 'nwac']) // NWAC's Mt Hood zone
+    expect(ids('NV')).toEqual(['sac']) // the Nevada side of Tahoe
+    expect(ids('MT')).toEqual(['gnfac', 'fac', 'wcmac', 'ipac'])
+    expect(ids('ID').slice(0, 3)).toEqual(['snfac', 'pac', 'ipac'])
+    expect(ids('ID')).toEqual(expect.arrayContaining(['gnfac', 'wcmac', 'uac', 'btac']))
+    expect(ids('WY')).toEqual(['btac', 'ewyaix', 'gnfac'])
+  })
+
+  it('start every state on one of its own centers', () => {
+    for (const [code] of CENTER_STATES) {
+      const own = AVALANCHE_CENTERS.filter((c) => c.states[0] === code)
+      if (own.length) expect(own.map((c) => c.id)).toContain(defaultCenter(code))
+    }
   })
 })
