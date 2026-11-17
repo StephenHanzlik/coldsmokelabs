@@ -1,6 +1,6 @@
 .PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-claim-demo-trips test-data test-data-remove test-data-remote test-data-remote-remove
 
-DEV_DATABASE_URL := postgres://companion:companion@localhost:5432/companion?sslmode=disable
+DEV_DATABASE_URL := postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable
 
 ## --- Full stack in Docker (no local Go/Node/sqlc needed) -------------------
 
@@ -77,7 +77,7 @@ dev-test:
 DEMO_USER_ID := 00000000-0000-0000-0000-000000000001
 dev-claim-demo-trips:
 	@test -n "$(EMAIL)" || (echo "usage: make dev-claim-demo-trips EMAIL=you@example.com" && exit 1)
-	docker compose exec -T postgres psql -U companion -d companion -v ON_ERROR_STOP=1 \
+	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 \
 		-v email="$(EMAIL)" -v demo="$(DEMO_USER_ID)" -f - < backend/db/claim_demo_trips.sql
 
 ## --- Test data: four test accounts and their shared trips ------------------
@@ -87,10 +87,10 @@ dev-claim-demo-trips:
 ## the test data; the remove targets delete it. Real accounts are never touched.
 
 test-data:
-	docker compose exec -T postgres psql -U companion -d companion -v ON_ERROR_STOP=1 -f - < backend/db/seed/test_data.sql
+	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 -f - < backend/db/seed/test_data.sql
 
 test-data-remove:
-	docker compose exec -T postgres psql -U companion -d companion -v ON_ERROR_STOP=1 -f - < backend/db/seed/remove_test_data.sql
+	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 -f - < backend/db/seed/remove_test_data.sql
 
 # Staging or production: needs psql locally and the database's URL, e.g.
 #   make test-data-remote TEST_DATA_DATABASE_URL="$$NEON_DATABASE_URL"

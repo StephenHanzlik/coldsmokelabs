@@ -345,7 +345,7 @@ const xmlText = (s: string) =>
 export function routeToGpx(geojson: RouteGeoJSON, name: string): string {
   const out = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="Companion" xmlns="http://www.topografix.com/GPX/1/1">',
+    '<gpx version="1.1" creator="ColdSmoke Labs" xmlns="http://www.topografix.com/GPX/1/1">',
     `  <metadata><name>${xmlText(name)}</name></metadata>`,
   ]
   const pt = (tag: string, [lon, lat, ele]: RoutePosition, indent: string, inner = '') =>

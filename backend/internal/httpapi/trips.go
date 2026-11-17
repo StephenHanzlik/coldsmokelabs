@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 func tripIDFromRequest(r *http.Request) (uuid.UUID, error) {

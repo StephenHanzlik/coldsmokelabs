@@ -16,9 +16,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
-	"companion/internal/auth"
-	"companion/internal/db"
-	"companion/internal/terrain"
+	"coldsmokelabs/internal/auth"
+	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/terrain"
 )
 
 // fakeTiles serves flat ground at 3,000 m everywhere, or fails every tile
@@ -120,9 +120,9 @@ func newTestQueries(t *testing.T) *db.Queries {
 	t.Helper()
 	ctx := context.Background()
 	container, err := tcpostgres.Run(ctx, "postgres:16-alpine",
-		tcpostgres.WithDatabase("companion_test"),
-		tcpostgres.WithUsername("companion"),
-		tcpostgres.WithPassword("companion"),
+		tcpostgres.WithDatabase("coldsmokelabs_test"),
+		tcpostgres.WithUsername("coldsmokelabs"),
+		tcpostgres.WithPassword("coldsmokelabs"),
 		tcpostgres.BasicWaitStrategies(),
 	)
 	if err != nil {
@@ -184,7 +184,7 @@ func signedIn(t *testing.T, q *db.Queries, userID uuid.UUID, h http.Handler) htt
 		t.Fatalf("create session: %v", err)
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.AddCookie(&http.Cookie{Name: "companion_session", Value: token})
+		r.AddCookie(&http.Cookie{Name: "coldsmokelabs_session", Value: token})
 		h.ServeHTTP(w, r)
 	})
 }

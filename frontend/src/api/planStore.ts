@@ -14,7 +14,7 @@ export interface PlanDraft {
   signedOffAt: string | null
 }
 
-const key = (tripId: string) => `companion.plan.v1.${tripId}`
+const key = (tripId: string) => `coldsmokelabs.plan.v1.${tripId}`
 
 export function loadPlanDraft(tripId: string): PlanDraft {
   try {

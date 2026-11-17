@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 const tripKey ctxKey = 100

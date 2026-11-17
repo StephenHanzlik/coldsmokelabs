@@ -1,5 +1,5 @@
 ---
-name: Companion
+name: ColdSmoke Labs
 description: A backcountry trip companion laid out like a technical spec sheet with a Swiss map sheet's rigor.
 colors:
   signal-lime: "#d6f25c"
@@ -177,7 +177,7 @@ components:
     height: "22px"
 ---
 
-# Design System: Companion
+# Design System: ColdSmoke Labs
 
 ## Overview
 
@@ -324,7 +324,7 @@ The rose draws eight aspects around and three elevation bands from the centre ou
 In Plan the rose is the picker, drawn 212px wide with graphite 13px aspect letters. Every cell is a focusable checkbox (click, Enter, or Space toggles it, hover darkens it, focus thickens its stroke), the eight aspect letters toggle a whole wedge (hover or focus shades the letter's hit area rail-stone), and a row of 28px ALP / NTL / BTL band chips with band-tint swatches toggles a whole ring (pressed chips go graphite and the swatch border turns white), followed by a Clear link (disabled at 40% when empty) and a 12px muted plain-text summary announced politely ("Above treeline: N, NE. Near treeline: NE."). The overview card shows the same rose read-only with N, E, S, W only. Snow tests in Ride still pick a single aspect from a 3x3 compass of 36x30 chips laid out as on a map, with a graphite hub dot at the centre. Chips are white with a field-stroke border and turn graphite with white text when pressed.
 
 ### Navigation
-- **Top bar:** graphite, 56px, mountain mark plus "Companion." wordmark with a lime dot; links muted grey turning white on hover, the current page white with a 3px lime underline.
+- **Top bar:** graphite, 56px, mountain mark plus "ColdSmoke Labs." wordmark with a lime dot; links muted grey turning white on hover, the current page white with a 3px lime underline.
 - **Trip rail:** rail-stone column with a search field, uppercase group labels, and trip rows of mono trip number, bold title, muted date and phase, and the phase badge at the right. Rows darken to rail-stone-hover on hover; the current trip is a white row.
 - **Phase control:** a graphite-outlined segmented control; the selected phase fills graphite with white text.
 

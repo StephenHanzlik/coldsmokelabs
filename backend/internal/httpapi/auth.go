@@ -14,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"companion/internal/auth"
-	"companion/internal/db"
+	"coldsmokelabs/internal/auth"
+	"coldsmokelabs/internal/db"
 )
 
 // Rate limits on the endpoints that check passwords or create accounts. Per

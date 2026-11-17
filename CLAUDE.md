@@ -143,7 +143,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   `internal/httpapi/{auth,session,profile,access}.go`). Passwords are hashed
   with Argon2id (PHC strings in `users.password_hash`, never encrypted or
   reversible). Sessions are server-side: a random token in an HttpOnly,
-  SameSite=Lax cookie (`__Host-companion_session` when Secure), with only its
+  SameSite=Lax cookie (`__Host-coldsmokelabs_session` when Secure), with only its
   SHA-256 in `sessions`. Every `/api/trips` and `/api/me` route sits behind
   `requireUser`, and every `/api/trips/{tripID}/...` route behind
   `requireTripAccess` (owner or `trip_members`, else 404). `owner_id` and

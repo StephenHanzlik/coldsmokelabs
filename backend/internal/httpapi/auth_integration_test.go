@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"companion/internal/db"
-	"companion/internal/httpapi"
+	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/httpapi"
 )
 
 const testPassword = "long enough passphrase"
@@ -57,7 +57,7 @@ func (c *client) do(method, path, body string, headers ...string) *httptest.Resp
 	rec := httptest.NewRecorder()
 	c.h.ServeHTTP(rec, req)
 	for _, ck := range rec.Result().Cookies() {
-		if ck.Name == "companion_session" {
+		if ck.Name == "coldsmokelabs_session" {
 			if ck.MaxAge < 0 {
 				c.cookie = nil
 			} else {
@@ -168,10 +168,10 @@ func TestSignupLoginLogout(t *testing.T) {
 	}
 
 	// The seeded demo user has no password and can't sign in.
-	if _, err := q.CreateUser(context.Background(), db.CreateUserParams{Email: "demo@companion.local", Username: "demo"}); err != nil {
+	if _, err := q.CreateUser(context.Background(), db.CreateUserParams{Email: "demo@coldsmokelabs.local", Username: "demo"}); err != nil {
 		t.Fatal(err)
 	}
-	if rec := anon.do(http.MethodPost, "/api/auth/login", `{"email":"demo@companion.local","password":""}`); rec.Code != http.StatusUnauthorized {
+	if rec := anon.do(http.MethodPost, "/api/auth/login", `{"email":"demo@coldsmokelabs.local","password":""}`); rec.Code != http.StatusUnauthorized {
 		t.Errorf("passwordless user signed in: %d", rec.Code)
 	}
 
@@ -215,7 +215,7 @@ func TestEverythingNeedsSignIn(t *testing.T) {
 	if rec := anon.do(http.MethodPost, "/api/trips", `{"title":"x","state":"CO"}`); rec.Code != http.StatusUnauthorized {
 		t.Errorf("POST /api/trips signed out: got %d", rec.Code)
 	}
-	forged := &client{t: t, h: anon.h, cookie: &http.Cookie{Name: "companion_session", Value: "made-up-token"}}
+	forged := &client{t: t, h: anon.h, cookie: &http.Cookie{Name: "coldsmokelabs_session", Value: "made-up-token"}}
 	if rec := forged.do(http.MethodGet, "/api/trips", ""); rec.Code != http.StatusUnauthorized {
 		t.Errorf("forged cookie: got %d", rec.Code)
 	}

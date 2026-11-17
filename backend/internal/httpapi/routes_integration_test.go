@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 const sampleRoute = `{"type":"FeatureCollection","features":[

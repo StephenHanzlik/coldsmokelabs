@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"companion/internal/auth"
-	"companion/internal/db"
+	"coldsmokelabs/internal/auth"
+	"coldsmokelabs/internal/db"
 )
 
 // profileResponse is the signed-in user's own profile. Built field by field

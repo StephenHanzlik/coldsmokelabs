@@ -8,10 +8,10 @@ import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
-// persists in localStorage until "companion.mock.v1" is cleared.
+// persists in localStorage until "coldsmokelabs.mock.v1" is cleared.
 
 const USER = '00000000-0000-0000-0000-000000000001'
-const STORE_KEY = 'companion.mock.v1'
+const STORE_KEY = 'coldsmokelabs.mock.v1'
 
 interface Db {
   trips: Trip[]
@@ -357,14 +357,14 @@ function ownCommunityRows(): CommunityTripRow[] {
 // Mock accounts: one profile, signed in from the start so the sample trips
 // open straight away. Sign out, and any email and password signs back in.
 // The avatar is kept as a data URL.
-const AUTH_KEY = 'companion.mock.auth.v1'
+const AUTH_KEY = 'coldsmokelabs.mock.auth.v1'
 interface MockAuth {
   signedIn: boolean
   profile: Profile
 }
 const sampleProfile = (): Profile => ({
   id: USER,
-  email: 'demo@companion.local',
+  email: 'demo@coldsmokelabs.local',
   username: 'demo',
   city: 'Crested Butte',
   state: 'CO',

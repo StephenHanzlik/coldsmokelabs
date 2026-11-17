@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"companion/internal/weather"
+	"coldsmokelabs/internal/weather"
 )
 
 func (s *Server) getWeather(w http.ResponseWriter, r *http.Request) {

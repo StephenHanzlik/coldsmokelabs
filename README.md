@@ -1,10 +1,10 @@
-# Companion
+# ColdSmoke Labs
 
 A backcountry trip companion: **Plan** (prepare), **Ride** (record observations and
 snow profile tests in the field), **Debrief** (summarize, reflect, submit). Personal
 project, not affiliated with or endorsed by any avalanche education organization.
 
-![Companion landing page: "Do the thinking before the skin track." over a snowy mountain photo, with an example trip overview card showing aspect roses](docs/landing.jpg)
+![ColdSmoke Labs landing page: "Do the thinking before the skin track." over a snowy mountain photo, with an example trip overview card showing aspect roses](docs/landing.jpg)
 
 <sub>Hero photo by [Doug Duffee](https://unsplash.com/@rareair) on [Unsplash](https://unsplash.com/photos/pine-trees-under-white-and-blue-sky-Glhx0spvqXI).</sub>
 
@@ -41,7 +41,7 @@ make up      # builds and starts postgres, migrate, seed, backend, frontend, fro
 - Frontend: http://localhost:5173 (against the real backend)
 - Mock frontend: http://localhost:5174 (the in-browser mock API: sample trips,
   Community reports, and routes; no backend needed, data kept in the browser)
-- Postgres: localhost:5432 (user/pass/db: `companion`/`companion`/`companion`)
+- Postgres: localhost:5432 (user/pass/db: `coldsmokelabs`/`coldsmokelabs`/`coldsmokelabs`)
 
 ```sh
 make down    # stop and remove containers + the postgres volume

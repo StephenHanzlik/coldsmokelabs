@@ -23,7 +23,7 @@ export class ApiError extends Error {
 
 // Fired when the API says the session is gone (expired, signed out
 // elsewhere, password changed), so the app can show the sign-in screen.
-export const SIGNED_OUT_EVENT = 'companion:signed-out'
+export const SIGNED_OUT_EVENT = 'coldsmokelabs:signed-out'
 
 async function request<T>(path: string, init?: RequestInit & { quiet401?: boolean }): Promise<T> {
   // JSON bodies are labelled as such; a Blob (an image) carries its own type,

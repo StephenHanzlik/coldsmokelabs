@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"companion/internal/auth"
-	"companion/internal/db"
+	"coldsmokelabs/internal/auth"
+	"coldsmokelabs/internal/db"
 )
 
 // The session cookie. With Secure set (production) it takes the __Host-
@@ -20,9 +20,9 @@ import (
 // so a sibling subdomain can't set or overwrite it.
 func (s *Server) cookieName() string {
 	if s.opts.CookieSecure {
-		return "__Host-companion_session"
+		return "__Host-coldsmokelabs_session"
 	}
-	return "companion_session"
+	return "coldsmokelabs_session"
 }
 
 func (s *Server) setSessionCookie(w http.ResponseWriter, token string, expires time.Time) {

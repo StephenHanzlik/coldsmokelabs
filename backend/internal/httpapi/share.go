@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 // Sharing a trip to the Community tab. The owner turns it on from Debrief

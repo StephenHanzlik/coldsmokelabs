@@ -7,9 +7,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"companion/internal/db"
-	"companion/internal/terrain"
-	"companion/internal/weather"
+	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/terrain"
+	"coldsmokelabs/internal/weather"
 )
 
 // Options are the deployment-specific security settings.

@@ -10,11 +10,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"companion/internal/config"
-	"companion/internal/db"
-	"companion/internal/httpapi"
-	"companion/internal/terrain"
-	"companion/internal/weather"
+	"coldsmokelabs/internal/config"
+	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/httpapi"
+	"coldsmokelabs/internal/terrain"
+	"coldsmokelabs/internal/weather"
 )
 
 func main() {
@@ -57,7 +57,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("companion backend listening on :%s", cfg.Port)
+		log.Printf("coldsmokelabs backend listening on :%s", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 type upsertDebriefRequest struct {

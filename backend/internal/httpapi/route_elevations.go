@@ -8,8 +8,8 @@ import (
 	"math"
 	"time"
 
-	"companion/internal/db"
-	"companion/internal/terrain"
+	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/terrain"
 )
 
 // Routes drawn in a mapping tool (CalTopo, for example) often have no

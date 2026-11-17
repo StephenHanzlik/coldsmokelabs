@@ -26,7 +26,7 @@ const SAMPLE = {
   recorded: { url: '/samples/red-lady-bowl-recorded.json', name: 'Red Lady Bowl, 2/20/2022' },
 }
 type Slot = keyof typeof SAMPLE
-const LAB_KEY = 'companion.mapLab'
+const LAB_KEY = 'coldsmokelabs.mapLab'
 
 // The lab's settings, remembered in this browser.
 function useStoredLab(): [MapLab, (patch: Partial<MapLab>) => void] {
@@ -51,7 +51,7 @@ function useStoredLab(): [MapLab, (patch: Partial<MapLab>) => void] {
   return [lab, update]
 }
 
-const AREAS_KEY = 'companion.mapLab.areas'
+const AREAS_KEY = 'coldsmokelabs.mapLab.areas'
 
 // The lab's areas, remembered in this browser. Earlier versions stored Terra
 // Draw's features; those read as areas too.
@@ -78,7 +78,7 @@ function useStoredAreas(): [MapArea[], (areas: MapArea[]) => void] {
   return [areas, update]
 }
 
-const LINE_KEY = 'companion.mapLab.line'
+const LINE_KEY = 'coldsmokelabs.mapLab.line'
 const DRAWN_NAME = 'Drawn route'
 
 // The lab's drawn line, remembered in this browser: its points, [lon, lat].

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-11-15T18:51:30+00:00",
-  "title": "Design System: Companion",
+  "title": "Design System: ColdSmoke Labs",
   "extensions": {
     "colorMeta": {
       "signal-lime": {
@@ -271,7 +271,7 @@
       "kind": "nav",
       "refersTo": "top-bar",
       "description": "Graphite bar; active link underlined in lime, lime wordmark dot.",
-      "html": "<header class=\"ds-topbar\"><span class=\"ds-wordmark\">Companion<span>.</span></span><a class=\"ds-tl\" aria-current=\"page\" href=\"#\">Trips</a><a class=\"ds-tl\" href=\"#\">Weather</a></header>",
+      "html": "<header class=\"ds-topbar\"><span class=\"ds-wordmark\">ColdSmoke Labs<span>.</span></span><a class=\"ds-tl\" aria-current=\"page\" href=\"#\">Trips</a><a class=\"ds-tl\" href=\"#\">Weather</a></header>",
       "css": ".ds-topbar{display:flex;align-items:center;gap:16px;height:56px;padding:0 24px;background:#1c1f22;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}.ds-wordmark{color:#fff;font-weight:700;font-size:16px;margin-right:12px}.ds-wordmark span{color:#d6f25c}.ds-tl{display:inline-flex;align-items:center;height:100%;padding:0 12px;color:#b9bfc2;font-weight:600;font-size:14px;text-decoration:none}.ds-tl:hover{color:#fff}.ds-tl[aria-current=page]{color:#fff;box-shadow:inset 0 -3px #d6f25c}"
     },
     {

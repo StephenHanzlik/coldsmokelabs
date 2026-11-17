@@ -375,7 +375,7 @@ export const isBelowGround = (d: ProfileDraft) => {
   return depth !== null && profileBottom(d.layers) > depth
 }
 
-const draftKey = (tripId: string) => `companion.profile.v1.${tripId}`
+const draftKey = (tripId: string) => `coldsmokelabs.profile.v1.${tripId}`
 
 export function loadProfileDraft(tripId: string): ProfileDraft {
   const empty = emptyProfileDraft()

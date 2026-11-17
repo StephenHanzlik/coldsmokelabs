@@ -76,7 +76,7 @@ export default function Landing({ onStartTrip }: Props) {
           <div className="lp-hero-copy">
             <h1>Do the thinking before the skin track.</h1>
             <p>
-              Companion is the desktop side of your field book. Work through Plan, Ride, and Debrief in depth, carry the essentials uphill on
+              ColdSmoke Labs is the desktop side of your field book. Work through Prep, Tour, and Reflect in depth, carry the essentials uphill on
               paper, and come home to one connected record of the tour.
             </p>
             <div className="lp-ctas">
@@ -94,7 +94,7 @@ export default function Landing({ onStartTrip }: Props) {
               title="Snodgrass Mountain"
               meta={<><span className="mono">Sheet 014</span> · Crested Butte, CO · Jan 10, 2026</>}
             >
-              <Progress steps={['done', 'done', 'done', 'done', 'done']} label="Plan" value="24 of 24" />
+              <Progress steps={['done', 'done', 'done', 'done', 'done']} label="Prep" value="24 of 24" />
               <div className="ov-rose-grid">
                 {EXAMPLE_PROBLEMS.map((p, i) => (
                   <figure key={p.name} className="ov-rose">
@@ -140,7 +140,7 @@ export default function Landing({ onStartTrip }: Props) {
         <div className="lp-intro">
           <h2>Your field book stays in your pack. The depth lives here.</h2>
           <p>
-            The framework taught in avalanche education fits on a few pages of a field book. Companion gives each prompt room to be worked
+            The framework taught in avalanche education fits on a few pages of a field book. ColdSmoke Labs gives each prompt room to be worked
             through properly, with your group, before and after the tour.
           </p>
         </div>
@@ -325,7 +325,7 @@ export default function Landing({ onStartTrip }: Props) {
           <div>
             <h2>Your next tour starts at home.</h2>
             <p>
-              Companion structures and records your group’s thinking. It doesn’t rate hazard or make go/no-go calls, and it’s no substitute
+              ColdSmoke Labs structures and records your group’s thinking. It doesn’t rate hazard or make go/no-go calls, and it’s no substitute
               for avalanche education and experience.
             </p>
           </div>
@@ -333,8 +333,8 @@ export default function Landing({ onStartTrip }: Props) {
             Start a trip
           </button>
           <div className="lp-fine">
-            <span>An independent project. Not affiliated with or endorsed by any avalanche education organization.</span>
-            <span>Cold Mountain Software</span>
+            <span>Not affiliated with or endorsed by any avalanche education organization.</span>
+            <span>ColdSmoke Labs is built by Cold Mountain Software LLC · © 2026</span>
           </div>
         </div>
       </footer>
