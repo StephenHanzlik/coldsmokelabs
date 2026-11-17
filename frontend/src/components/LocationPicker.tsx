@@ -10,7 +10,7 @@ export interface PlaceValue {
   lon: number | null
 }
 
-/** The trip map behind Ride's Where fields: what's on it, and the routes to prompt for. */
+/** The trip map behind Tour's Where fields: what's on it, and the routes to prompt for. */
 export interface WhereMap {
   layers: TripMapLayers
   routes: TripRoutes
@@ -98,7 +98,7 @@ export default function LocationPicker({
           {hasContent && <TripMapLegend layers={layers} />}
         </>
       )}
-      {/* The trip's route files, small and below, as on Plan and Debrief. */}
+      {/* The trip's route files, small and below, as on Plan and Reflect. */}
       {[routes.planned, routes.recorded].map((r) => r && <RouteFileRow key={r.kind} route={r} routes={routes} />)}
     </div>
   )

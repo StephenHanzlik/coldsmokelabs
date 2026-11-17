@@ -17,7 +17,7 @@ import { defaultCenter } from './avalancheCenters'
 // ID starts 7e57 ("TEST"), so test data is recognizable anywhere it lands.
 
 export const testId = (table: number, n: number) => `7e57${String(table).padStart(4, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
-export const TABLE = { user: 1, trip: 2, observation: 3, test: 4, route: 5, debrief: 6 }
+export const TABLE = { user: 1, trip: 2, observation: 3, test: 4, route: 5, reflection: 6 }
 
 export interface TestUser {
   id: string
@@ -57,9 +57,9 @@ export interface TestTrip {
   start_date: string
   end_date: string
   created_at: string
-  // Null: a private trip (a plan, or one still in Ride).
+  // Null: a private trip (a plan, or one still in Tour).
   share: { shared_at: string; zone: string; danger: string; party: number; problems: { type: string; cells: string[] }[]; excerpt: string } | null
-  debrief: { id: string; summary: string; lessons_learned: string; submitted_at: string; decision_reflections?: DecisionReflection[] } | null
+  reflection: { id: string; summary: string; lessons_learned: string; submitted_at: string; decision_reflections?: DecisionReflection[] } | null
   // The Plan draft, as the Plan tab saves it (plans.draft).
   plan?: { form: PlanningForm; saved_at: string; signed_off_at: string | null } | null
   routes: { id: string; kind: 'planned' | 'recorded'; file_name: string; geojson: RouteGeoJSON }[]
@@ -145,7 +145,7 @@ function stripBaked(route: RouteGeoJSON): RouteGeoJSON {
 
 let cached: TestTrip[] | null = null
 
-// The test accounts' trips, in a stable order with stable IDs. Debriefed
+// The test accounts' trips, in a stable order with stable IDs. Submitted
 // trips are shared; the rest stay private.
 export function testTrips(): TestTrip[] {
   if (cached) return cached
@@ -154,7 +154,7 @@ export function testTrips(): TestTrip[] {
     const owner = TEST_USERS.find((u) => u.username === s.author)
     if (!owner) throw new Error(`sample ${s.id}: no test account named ${s.author}`)
     const id = testId(TABLE.trip, i + 1)
-    const shared = s.status === 'debriefed'
+    const shared = s.status === 'submitted'
     const generated = sampleRoutes(sampleSite(s))
     const routes: TestTrip['routes'] = []
     if (generated?.planned) routes.push({ id: testId(TABLE.route, ++ids.route), kind: 'planned', file_name: `${slug(s.title)}-plan.gpx`, geojson: generated.planned })
@@ -173,8 +173,8 @@ export function testTrips(): TestTrip[] {
       share: shared
         ? { shared_at: `${s.shared_at}T18:00:00Z`, zone: s.zone, danger: s.danger, party: s.party, problems: s.problems, excerpt: s.excerpt }
         : null,
-      debrief: shared
-        ? { id: testId(TABLE.debrief, i + 1), summary: s.excerpt, lessons_learned: s.excerpt, submitted_at: `${s.shared_at}T17:30:00Z` }
+      reflection: shared
+        ? { id: testId(TABLE.reflection, i + 1), summary: s.excerpt, lessons_learned: s.excerpt, submitted_at: `${s.shared_at}T17:30:00Z` }
         : null,
       routes,
       ...recordRows(s, id, owner.id, ids),

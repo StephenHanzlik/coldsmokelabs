@@ -7,11 +7,11 @@ type Step = 'done' | 'current' | 'ahead'
 
 const STEP_TEXT: Record<Step, string> = { done: 'done', current: 'underway', ahead: 'to come' }
 
-// Where a trip stands, as three linked steps: Plan, Ride, and Debrief.
+// Where a trip stands, as three linked steps: Plan, Tour, and Reflect.
 // Done steps are pale lime, the current step is ringed in graphite, and
-// steps still ahead are a faint icon. A debriefed trip has all three done.
+// steps still ahead are a faint icon. A submitted trip has all three done.
 export default function StatusMark({ status, withLabel = false }: { status: TripStatus | string; withLabel?: boolean }) {
-  const at = status === 'debriefed' ? PHASES.length : Math.max(0, PHASES.findIndex((p) => p.status === status))
+  const at = status === 'submitted' ? PHASES.length : Math.max(0, PHASES.findIndex((p) => p.status === status))
   const steps = PHASES.map((p, i) => ({ ...p, step: (i < at ? 'done' : i === at ? 'current' : 'ahead') as Step }))
   const label = phaseLabel(status)
   return (

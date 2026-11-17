@@ -11,7 +11,7 @@ import type { TurnaroundPin } from '../map/useTurnaroundPin'
 import { TERRAIN_SOURCE } from '../map/terrainElevation'
 
 // A trip's route map in a phase form: Plan 3.0 shows the planned route,
-// Debrief's Summary the GPS track over the plan, both with the field record's
+// Reflect's Summary the GPS track over the plan, both with the field record's
 // pins. Above it, the prompt for the routes this phase expects and the trip
 // lacks; below, the route's profile and figures, then each file in a small
 // row to replace or remove it. Files are saved as soon as they're picked,
@@ -20,7 +20,7 @@ import { TERRAIN_SOURCE } from '../map/terrainElevation'
 // slopes to avoid and its turnaround here, and can draw the planned route
 // itself instead of adding a file (saved the same way, and reshaped later
 // here); while one of its map tools is on, a bar above the map says what a
-// click does. With `planToggle` (Debrief), a
+// click does. With `planToggle` (Reflect), a
 // Plan toggle on the map hides everything planned (the route, slopes to
 // avoid, and turnaround), leaving the recorded track and the field record.
 

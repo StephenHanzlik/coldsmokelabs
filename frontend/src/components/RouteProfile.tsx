@@ -3,7 +3,7 @@ import { FT_PER_M, ProfilePoint } from '../api/routeFile'
 
 // The route's elevation profile: distance along the foot in miles, elevation
 // up the left in feet. Hovering reads off the distance and elevation. An
-// overlay profile (the planned route under a recorded track, in Debrief) is
+// overlay profile (the planned route under a recorded track, in Reflect) is
 // drawn dashed behind it on the same scales.
 
 const HEIGHT = 156

@@ -12,7 +12,7 @@ project, not affiliated with or endorsed by any avalanche education organization
 
 - **Backend**: Go, `chi` router, `pgx`, `sqlc` for typed SQL (no ORM).
 - **Database**: PostgreSQL. Structured tables for Trip/Plan/Observation/SnowProfileTest/
-  Debrief, with JSONB columns where the shape is genuinely variable (snow test results,
+  Reflect, with JSONB columns where the shape is genuinely variable (snow test results,
   forecast payloads, checklists).
 - **Frontend**: React + Vite + TypeScript, plain `fetch` against the REST API.
 - **Local dev / test fixtures**: everything runs in Docker. Backend integration tests
@@ -122,12 +122,12 @@ The backend reads these access settings from the environment:
 User (email, username, Argon2id password hash, city, state)
  ├── Session (1:many)      — signed-in browsers; only a SHA-256 of each cookie token is stored
  └── UserAvatar (0..1)     — profile photo, cropped and re-encoded by the backend
-Trip (owner, party, state, status: planning → active → debriefed)
+Trip (owner, party, state, status: plan → tour → reflect → submitted)
  ├── Plan (1:1)            — objectives, route, forecasts, hazards, checklist, sign-off
- ├── TripRoute (0..2)      — planned route (Plan) and recorded track (Debrief), from GPX/KML/GeoJSON files
+ ├── TripRoute (0..2)      — planned route (Plan) and recorded track (Reflect), from GPX/KML/GeoJSON files
  ├── Observation (1:many)  — timestamped field notes: weather/terrain/avalanche/red flag
  ├── SnowProfileTest (1:many) — CT/ECT/PST/pit profile; structured core + JSONB results
- └── Debrief (1:1)         — summary, decision reflections, lessons learned, submission
+ └── Reflection (1:1)      — summary, decision reflections, lessons learned, submission
 ```
 
 Full schema: `backend/db/schema.sql` (used by sqlc for codegen) and
@@ -151,7 +151,7 @@ backend/
   db/claim_demo_trips.sql moves the demo user's trips to an account
 frontend/
   src/api/                fetch client + TS types mirroring the API
-  src/pages/              Landing, TripsPage (trip rail), TripWorkspace (Plan/Ride/Debrief tabs)
+  src/pages/              Landing, TripsPage (trip rail), TripWorkspace (Plan/Tour/Reflect tabs)
   src/api/mock.ts         in-browser mock API for `npm run dev:mock`
 docker-compose.yml         full local stack
 Makefile                   up/down/build/sqlc/test/logs (Docker) + dev-* (native)

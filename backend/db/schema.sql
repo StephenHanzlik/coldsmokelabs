@@ -3,7 +3,8 @@
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-CREATE TYPE trip_status AS ENUM ('planning', 'active', 'debriefed');
+-- Plan, Tour, Reflect, and Submitted in the app; 'submitted' is where a trip ends.
+CREATE TYPE trip_status AS ENUM ('plan', 'tour', 'reflect', 'submitted');
 CREATE TYPE observation_type AS ENUM ('weather', 'terrain', 'avalanche', 'red_flag', 'general');
 CREATE TYPE snow_test_type AS ENUM ('compression_test', 'extended_column_test', 'propagation_saw_test', 'pit_profile', 'other');
 CREATE TYPE route_kind AS ENUM ('planned', 'recorded');
@@ -64,7 +65,7 @@ CREATE TABLE trips (
             'NM','NY','NC','ND','OH','OK','OR','PA','RI','SC',
             'SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'
         )),
-    status trip_status NOT NULL DEFAULT 'planning',
+    status trip_status NOT NULL DEFAULT 'plan',
     start_date DATE,
     end_date DATE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -131,7 +132,7 @@ CREATE TABLE snow_profile_tests (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE debriefs (
+CREATE TABLE reflections (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     trip_id UUID NOT NULL UNIQUE REFERENCES trips(id) ON DELETE CASCADE,
     summary TEXT,
@@ -143,7 +144,7 @@ CREATE TABLE debriefs (
 );
 
 -- A trip's route maps, imported from GPX, KML, or GeoJSON files: the planned
--- route (Plan) and the recorded track (Debrief), at most one of each. Stored
+-- route (Plan) and the recorded track (Reflect), at most one of each. Stored
 -- as the GeoJSON FeatureCollection the frontend parses from the file.
 CREATE TABLE trip_routes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -167,7 +168,7 @@ CREATE INDEX idx_sessions_user ON sessions(user_id);
 CREATE INDEX idx_sessions_expires ON sessions(expires_at);
 
 -- A trip shared to the Community tab: the summary the browser assembled from
--- the plan when it was shared. Route, field record, and debrief are read live.
+-- the plan when it was shared. Route, field record, and reflection are read live.
 CREATE TABLE trip_shares (
     trip_id UUID PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
     number INT GENERATED ALWAYS AS IDENTITY UNIQUE,

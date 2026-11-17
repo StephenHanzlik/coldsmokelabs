@@ -3,19 +3,29 @@ import { SnowProfileData, profileOf, profileTitle } from './snowProfile'
 
 // --- Trips -------------------------------------------------------------------
 
-export type Phase = 'plan' | 'ride' | 'debrief'
+export type Phase = 'plan' | 'tour' | 'reflect'
 
-export const PHASES: { id: Phase; label: string; status: TripStatus; statusLabel: string }[] = [
-  { id: 'plan', label: 'Plan', status: 'planning', statusLabel: 'Planning' },
-  { id: 'ride', label: 'Tour', status: 'active', statusLabel: 'Tour' },
-  { id: 'debrief', label: 'Reflect', status: 'debriefed', statusLabel: 'Reflected' },
+// The three phases, one tab each, named like the status a trip has while in it.
+export const PHASES: { id: Phase; label: string; status: TripStatus }[] = [
+  { id: 'plan', label: 'Plan', status: 'plan' },
+  { id: 'tour', label: 'Tour', status: 'tour' },
+  { id: 'reflect', label: 'Reflect', status: 'reflect' },
+]
+
+// A trip's four statuses in order: the three phases, then Submitted once the
+// reflection is submitted, which is where a trip ends.
+export const STATUSES: { status: TripStatus; label: string; phase: Phase }[] = [
+  { status: 'plan', label: 'Plan', phase: 'plan' },
+  { status: 'tour', label: 'Tour', phase: 'tour' },
+  { status: 'reflect', label: 'Reflect', phase: 'reflect' },
+  { status: 'submitted', label: 'Submitted', phase: 'reflect' },
 ]
 
 export const phaseOf = (status: TripStatus | string | null | undefined): Phase =>
-  PHASES.find((p) => p.status === status)?.id ?? 'plan'
+  STATUSES.find((s) => s.status === status)?.phase ?? 'plan'
 
 export const phaseLabel = (status: TripStatus | string | null | undefined) =>
-  PHASES.find((p) => p.status === status)?.statusLabel ?? 'Planning'
+  STATUSES.find((s) => s.status === status)?.label ?? 'Plan'
 
 // Sheet numbers count trips in the order they were created: 001, 002, …
 // Derived on the client so nothing new needs storing.
@@ -24,7 +34,7 @@ export function sheetNumbers(trips: Trip[]): Map<string, string> {
   return new Map(ordered.map((t, i) => [t.id, String(i + 1).padStart(3, '0')]))
 }
 
-export const isInProgress = (t: Trip) => t.status !== 'debriefed'
+export const isInProgress = (t: Trip) => t.status !== 'submitted'
 
 // --- Field record ------------------------------------------------------------
 

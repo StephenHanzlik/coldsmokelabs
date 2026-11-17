@@ -244,9 +244,9 @@ func TestTripsAreScopedToTheirOwner(t *testing.T) {
 	}
 	for _, c := range []struct{ method, path, body string }{
 		{http.MethodGet, base, ""},
-		{http.MethodPatch, base + "/status", `{"status":"active"}`},
+		{http.MethodPatch, base + "/status", `{"status":"tour"}`},
 		{http.MethodGet, base + "/plan", ""},
-		{http.MethodPut, base + "/debrief", `{"summary":"mine now"}`},
+		{http.MethodPut, base + "/reflection", `{"summary":"mine now"}`},
 		{http.MethodPost, base + "/observations", `{"observation_type":"weather"}`},
 		{http.MethodGet, base + "/routes/planned", ""},
 		{http.MethodDelete, base + "/routes/planned", ""},

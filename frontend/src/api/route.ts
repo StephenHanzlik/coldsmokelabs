@@ -22,7 +22,7 @@ export type Route =
   | { view: 'user'; username: string }
   | { view: 'trips'; sub: TripsRoute }
 
-const PHASE_IDS: Phase[] = ['plan', 'ride', 'debrief']
+const PHASE_IDS: Phase[] = ['plan', 'tour', 'reflect']
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)

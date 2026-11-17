@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from './client'
-import { PHASES } from './records'
+import { STATUSES } from './records'
 import { US_STATES } from './states'
 import { placeText } from './avalancheCenters'
 import { TripReport, isSharedReport, loadTripReport } from './tripReport'
@@ -105,7 +105,13 @@ export function recordText(r: TripReport['records']): string {
 
 // What opening a trip leads to, by the phase it is in.
 export const openLabel = (status: TripStatus | string) =>
-  status === 'planning' ? 'Continue plan' : status === 'active' ? 'Write up the day' : 'Open trip'
+  status === 'plan'
+    ? 'Continue plan'
+    : status === 'tour'
+      ? 'Write up the day'
+      : status === 'reflect'
+        ? 'Finish reflection'
+        : 'Open trip'
 
 // --- Filters and sorting ---------------------------------------------------------
 
@@ -133,7 +139,7 @@ export function useYourList(trips: Trip[], sheets: Map<string, string>) {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const order = PHASES.map((p) => p.status)
+    const order = STATUSES.map((s) => s.status)
     const byDate = (a: Trip, b: Trip) => (a.start_date ?? '').localeCompare(b.start_date ?? '')
     const compare: Record<YourSortKey, (a: Trip, b: Trip) => number> = {
       sheet: (a, b) => (sheets.get(a.id) ?? '').localeCompare(sheets.get(b.id) ?? ''),
@@ -155,9 +161,10 @@ export function useYourList(trips: Trip[], sheets: Map<string, string>) {
 
   const counts: Record<PhaseChoice, number> = {
     all: trips.length,
-    planning: trips.filter((t) => t.status === 'planning').length,
-    active: trips.filter((t) => t.status === 'active').length,
-    debriefed: trips.filter((t) => t.status === 'debriefed').length,
+    plan: trips.filter((t) => t.status === 'plan').length,
+    tour: trips.filter((t) => t.status === 'tour').length,
+    reflect: trips.filter((t) => t.status === 'reflect').length,
+    submitted: trips.filter((t) => t.status === 'submitted').length,
   }
   const filtered = query.trim() !== '' || phase !== 'all'
   const reset = () => (setQuery(''), setPhase('all'))

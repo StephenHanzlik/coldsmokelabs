@@ -6,7 +6,7 @@ import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
 
 // A trip report: what the Trips page shows when a row is opened or the
 // Reports view is on. The map, the problem roses, route figures, and one
-// short note. Your own trips build it from their plan, field record, debrief,
+// short note. Your own trips build it from their plan, field record, reflection,
 // and routes; a community trip arrives with it already summarized.
 
 export interface TripReport {
@@ -29,20 +29,20 @@ export const isEmptyReport = (r: TripReport) => r.problems.length === 0 && !r.pl
 const orNull = <T>(p: Promise<T>) => p.catch(() => null)
 
 export async function loadTripReport(trip: Trip): Promise<TripReport> {
-  const [, planned, recorded, observations, tests, debrief] = await Promise.all([
+  const [, planned, recorded, observations, tests, reflection] = await Promise.all([
     // Brings the browser's Plan draft up to date first; resolves either way.
     syncPlanDraft(trip.id).then(() => null),
     orNull(api.getRoute(trip.id, 'planned')),
     orNull(api.getRoute(trip.id, 'recorded')),
     api.listObservations(trip.id).catch(() => []),
     api.listSnowTests(trip.id).catch(() => []),
-    // No debrief yet answers 404.
-    orNull(api.getDebrief(trip.id)),
+    // No reflection yet answers 404.
+    orNull(api.getReflection(trip.id)),
   ])
   const { form } = loadPlanDraft(trip.id)
   const record = buildFieldRecord(observations ?? [], tests ?? [])
-  const lessons = debrief?.lessons_learned?.trim()
-  const summary = debrief?.summary?.trim()
+  const lessons = reflection?.lessons_learned?.trim()
+  const summary = reflection?.summary?.trim()
   const party = namedMembers(form).length
   const mindset = mindsetShort(form.terrain_mindset)
 
@@ -73,9 +73,9 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
   }
 }
 
-// Only finished reports are shared for now: a trip has to be debriefed before
-// it shows on the Community tab. Plans and trips still in Ride stay private.
-export const isSharedReport = (t: CommunityTrip) => t.status === 'debriefed'
+// Only finished reports are shared for now: a trip has to be submitted before
+// it shows on the Community tab. Plans and trips still in Tour stay private.
+export const isSharedReport = (t: CommunityTrip) => t.status === 'submitted'
 
 export function communityReport(t: CommunityTrip): TripReport {
   return {

@@ -14,7 +14,7 @@ export default function FieldReminders() {
   )
 }
 
-export function SignOffDialog({ onClose, onGoToRide }: { onClose: () => void; onGoToRide: () => void }) {
+export function SignOffDialog({ onClose, onGoToTour }: { onClose: () => void; onGoToTour: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -58,7 +58,7 @@ export function SignOffDialog({ onClose, onGoToRide }: { onClose: () => void; on
             className="btn btn-primary"
             onClick={() => {
               ref.current?.close()
-              onGoToRide()
+              onGoToTour()
             }}
           >
             Go to Tour

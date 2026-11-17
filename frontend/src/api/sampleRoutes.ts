@@ -5,7 +5,7 @@ import type { RouteGeoJSON, RouteLineFeature, RoutePosition, RouteWaypointFeatur
 // each looks like a skin track up and a ski line down. The planned route is a
 // clean loop; the recorded track wanders off it, carries timestamps, and puts
 // the trip's field record (PIT-01, OBS-02, ...) on the map as waypoints. The
-// sample trip still in Ride is the exception: its entries carry their own
+// sample trip still in Tour is the exception: its entries carry their own
 // points instead (sampleTrackPoint), as real ones do, and draw as pins.
 
 // Where a sample trip starts and how high it goes.
@@ -295,11 +295,11 @@ export function sampleRoutes(trip: SampleSite): SampleRoutes | null {
     type: 'FeatureCollection',
     features: [
       { type: 'Feature', properties: { name: 'Planned route' }, geometry: { type: 'LineString', coordinates: planCoords } },
-      ...(trip.status === 'planning' ? stopsOn(planCoords, spec.planStops) : []),
+      ...(trip.status === 'plan' ? stopsOn(planCoords, spec.planStops) : []),
     ],
   }
 
-  if (trip.status === 'planning') return { planned, recorded: null }
+  if (trip.status === 'plan') return { planned, recorded: null }
 
   // Recorded: the same idea, wandering off the plan. A turnaround comes back
   // down beside the up-track instead of taking the planned ski line.

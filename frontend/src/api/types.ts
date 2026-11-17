@@ -15,7 +15,7 @@ export interface Profile {
   can_see_conditions: boolean
 }
 
-export type TripStatus = 'planning' | 'active' | 'debriefed'
+export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'
 
 export interface Trip {
   id: string
@@ -88,7 +88,7 @@ export interface MapArea {
 }
 
 // 'planned' is drawn in a mapping tool before the tour (Plan); 'recorded' is
-// the GPS track from the tour itself (Debrief).
+// the GPS track from the tour itself (Reflect).
 export type RouteKind = 'planned' | 'recorded'
 
 // For a line that reaches the backend without elevations (the browser
@@ -148,7 +148,7 @@ export interface SnowProfileTest {
   created_at: string
 }
 
-// One entry in Debrief.decision_reflections. entry_ids point at observations
+// One entry in Reflection.decision_reflections. entry_ids point at observations
 // and snow profile tests from the same trip.
 export interface DecisionReflection {
   id: string
@@ -164,7 +164,7 @@ export interface RemotePlanDraft {
   signed_off_at: string | null
 }
 
-export interface Debrief {
+export interface Reflection {
   id: string
   trip_id: string
   summary: string | null
@@ -209,7 +209,7 @@ export interface CommunityAuthor {
   is_test: boolean
 }
 
-// GET /api/community/trips: one shared, debriefed trip with its routes and
+// GET /api/community/trips: one shared, submitted trip with its routes and
 // raw field record.
 export interface CommunityTripRow {
   id: string
@@ -235,7 +235,7 @@ export interface CommunityTripRow {
 
 // GET/PUT /api/trips/{id}/share: a trip shared to the Community tab, or null
 // while it's private. The summary is what the browser assembled from the plan
-// and debrief (api/share.ts); the routes and field record are read live.
+// and reflection (api/share.ts); the routes and field record are read live.
 export interface TripShare {
   code: string
   shared_at: string

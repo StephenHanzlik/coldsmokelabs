@@ -6,7 +6,7 @@ import { maplibregl } from './maplibre'
 
 // Draws an imported route on a map: the line in graphite, a white square at
 // the start, and the file's waypoints as labelled dots. An overlay route (the
-// planned route under a recorded track, in Debrief) is drawn dashed in grey
+// planned route under a recorded track, in Reflect) is drawn dashed in grey
 // beneath it.
 
 const INK = '#1c1f22'

@@ -25,7 +25,7 @@ export interface Sample {
   // Not stored: the counts come from the field record. Kept as a note of
   // what each sample's full record would hold.
   records: { obs: number; tests: number; flags: number }
-  // Debriefed trips share a lesson learned.
+  // Submitted trips share a lesson learned.
   excerpt: string
   lat: number
   lng: number
@@ -45,7 +45,7 @@ export const SAMPLES: Sample[] = [
     start_date: '2026-11-09',
     end_date: '2026-11-09',
     shared_at: '2026-11-12',
-    status: 'debriefed',
+    status: 'submitted',
     party: 3,
     danger: '3 · Considerable',
     max_elevation_ft: 12100,
@@ -68,7 +68,7 @@ export const SAMPLES: Sample[] = [
     start_date: '2026-11-07',
     end_date: '2026-11-07',
     shared_at: '2026-11-10',
-    status: 'debriefed',
+    status: 'submitted',
     party: 2,
     danger: '2 · Moderate',
     max_elevation_ft: 11300,
@@ -88,7 +88,7 @@ export const SAMPLES: Sample[] = [
     start_date: '2026-11-06',
     end_date: '2026-11-06',
     shared_at: '2026-11-09',
-    status: 'debriefed',
+    status: 'submitted',
     party: 4,
     danger: '3 · Considerable',
     max_elevation_ft: 10400,
@@ -111,7 +111,7 @@ export const SAMPLES: Sample[] = [
     start_date: '2026-11-05',
     end_date: '2026-11-05',
     shared_at: '2026-11-08',
-    status: 'debriefed',
+    status: 'submitted',
     party: 3,
     danger: '2 · Moderate',
     max_elevation_ft: 5700,
@@ -134,7 +134,7 @@ export const SAMPLES: Sample[] = [
     start_date: '2026-11-02',
     end_date: '2026-11-02',
     shared_at: '2026-11-04',
-    status: 'debriefed',
+    status: 'submitted',
     party: 2,
     danger: '2 · Moderate',
     max_elevation_ft: 10086,
@@ -154,7 +154,7 @@ export const SAMPLES: Sample[] = [
     start_date: '2026-11-22',
     end_date: '2026-11-22',
     shared_at: '2026-11-13',
-    status: 'planning',
+    status: 'plan',
     party: 5,
     danger: 'Not yet issued',
     max_elevation_ft: 9159,
@@ -174,7 +174,7 @@ export const SAMPLES: Sample[] = [
     start_date: '2026-11-10',
     end_date: '2026-11-10',
     shared_at: '2026-11-11',
-    status: 'active',
+    status: 'tour',
     party: 2,
     danger: '3 · Considerable',
     max_elevation_ft: 5784,
@@ -194,7 +194,7 @@ export const SAMPLES: Sample[] = [
     start_date: '2026-10-31',
     end_date: '2026-11-01',
     shared_at: '2026-11-03',
-    status: 'debriefed',
+    status: 'submitted',
     party: 3,
     danger: '2 · Moderate',
     max_elevation_ft: 12804,

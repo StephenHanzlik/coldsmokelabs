@@ -52,12 +52,19 @@ func TestShareTrip(t *testing.T) {
 
 	body := `{"zone":"","danger":"","party":3,"problems":[{"type":"Wind slab","cells":["NE:ALP","E:ALP"]}],"excerpt":"Turned at the bench."}`
 
-	// Not until it's debriefed.
+	// Not until it's submitted.
 	if rec := owner.do(http.MethodPut, share, body); rec.Code != http.StatusConflict {
-		t.Fatalf("share before debrief: %d %s", rec.Code, rec.Body.String())
+		t.Fatalf("share before submitting: %d %s", rec.Code, rec.Body.String())
 	}
-	if rec := owner.do(http.MethodPatch, "/api/trips/"+trip.ID+"/status", `{"status":"debriefed"}`); rec.Code != http.StatusOK {
-		t.Fatalf("debrief: %d", rec.Code)
+	// Nor while the reflection is still being written.
+	if rec := owner.do(http.MethodPatch, "/api/trips/"+trip.ID+"/status", `{"status":"reflect"}`); rec.Code != http.StatusOK {
+		t.Fatalf("to Reflect: %d", rec.Code)
+	}
+	if rec := owner.do(http.MethodPut, share, body); rec.Code != http.StatusConflict {
+		t.Fatalf("share in Reflect: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := owner.do(http.MethodPatch, "/api/trips/"+trip.ID+"/status", `{"status":"submitted"}`); rec.Code != http.StatusOK {
+		t.Fatalf("submit: %d", rec.Code)
 	}
 
 	// Only the owner can share; a member can see it, a stranger can't reach it.
@@ -142,9 +149,9 @@ func TestShareTrip(t *testing.T) {
 		t.Errorf("reshare: %d %s", rec.Code, rec.Body.String())
 	}
 
-	// A trip moved back out of Debrief drops off Community but keeps its share.
-	owner.do(http.MethodPatch, "/api/trips/"+trip.ID+"/status", `{"status":"active"}`)
+	// A trip moved back out of Reflect drops off Community but keeps its share.
+	owner.do(http.MethodPatch, "/api/trips/"+trip.ID+"/status", `{"status":"tour"}`)
 	if communityCount() != 0 {
-		t.Error("trip back in Ride is still on Community")
+		t.Error("trip back in Tour is still on Community")
 	}
 }
