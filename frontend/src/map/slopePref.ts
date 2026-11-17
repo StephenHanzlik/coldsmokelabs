@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 // this browser. Toggling it on one map turns it on for any other map open on
 // the page, and for maps opened later.
 
-const KEY = 'companion.slopeShading'
+const KEY = 'coldsmokelabs.slopeShading'
 const listeners = new Set<() => void>()
 
 function read(): boolean {

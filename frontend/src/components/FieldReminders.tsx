@@ -4,7 +4,7 @@ import StayAwareLoop from './StayAwareLoop'
 import Icon from './Icon'
 
 // The departure check and the Stay aware loop, side by side. Shown folded on
-// the Ride tab and in the dialog that opens when a plan is signed off.
+// the Tour tab and in the dialog that opens when a plan is signed off.
 export default function FieldReminders() {
   return (
     <div className="reminders-body">
@@ -48,7 +48,7 @@ export function SignOffDialog({ onClose, onGoToRide }: { onClose: () => void; on
       </div>
       <FieldReminders />
       <div className="dialog-foot">
-        <span className="help">These stay on the Ride tab under Field reminders.</span>
+        <span className="help">These stay on the Tour tab under Field reminders.</span>
         <div className="btn-row">
           <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
             Close
@@ -61,7 +61,7 @@ export function SignOffDialog({ onClose, onGoToRide }: { onClose: () => void; on
               onGoToRide()
             }}
           >
-            Go to Ride
+            Go to Tour
             <Icon name="arrow-right" size={14} />
           </button>
         </div>

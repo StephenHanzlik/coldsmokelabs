@@ -13,7 +13,7 @@ import Icon from './Icon'
 const COPY: Record<'planned' | 'recorded' | 'both', { title: string; body: string }> = {
   planned: {
     title: 'Add your planned route',
-    body: 'Draw the route in a mapping tool and add the file. It starts the trip map: Ride’s field record and your GPS track build up on it.',
+    body: 'Draw the route in a mapping tool and add the file. It starts the trip map: Tour’s field record and your GPS track build up on it.',
   },
   recorded: {
     title: 'Add your GPS track if you recorded one',
@@ -26,7 +26,7 @@ const COPY: Record<'planned' | 'recorded' | 'both', { title: string; body: strin
 }
 
 const DRAW_BODY =
-  'Add the file from a mapping tool, or draw the route on the map here. It starts the trip map: Ride’s field record and your GPS track build up on it.'
+  'Add the file from a mapping tool, or draw the route on the map here. It starts the trip map: Tour’s field record and your GPS track build up on it.'
 
 const BUTTON: Record<RouteKind, string> = {
   planned: 'Add planned route',

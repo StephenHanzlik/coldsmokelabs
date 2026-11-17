@@ -38,7 +38,7 @@ export default function TripRail({
 
   const groups = [
     { label: 'In progress', items: filtered.filter(isInProgress) },
-    { label: 'Debriefed', items: filtered.filter((t) => !isInProgress(t)) },
+    { label: 'Reflected', items: filtered.filter((t) => !isInProgress(t)) },
   ]
 
   return (

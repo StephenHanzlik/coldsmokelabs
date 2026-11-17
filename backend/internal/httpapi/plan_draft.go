@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 // The Plan draft: the browser's Plan form, saved with the trip so it follows

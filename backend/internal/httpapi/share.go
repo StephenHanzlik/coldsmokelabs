@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 // Sharing a trip to the Community tab. The owner turns it on from Debrief
@@ -134,7 +134,7 @@ func (s *Server) putShare(w http.ResponseWriter, r *http.Request) {
 	}
 	trip := currentTrip(r)
 	if trip.Status != db.TripStatusDebriefed {
-		writeError(w, http.StatusConflict, "submit the debrief before sharing this trip")
+		writeError(w, http.StatusConflict, "submit the reflection before sharing this trip")
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)

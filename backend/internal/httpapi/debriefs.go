@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 type upsertDebriefRequest struct {
@@ -21,7 +21,7 @@ func (s *Server) getDebrief(w http.ResponseWriter, r *http.Request) {
 	}
 	debrief, err := s.q.GetDebriefByTrip(r.Context(), tripID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "debrief not found")
+		writeError(w, http.StatusNotFound, "reflection not found")
 		return
 	}
 	writeJSON(w, http.StatusOK, debrief)
@@ -46,7 +46,7 @@ func (s *Server) upsertDebrief(w http.ResponseWriter, r *http.Request) {
 		LessonsLearned:      req.LessonsLearned,
 	})
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to save debrief")
+		writeError(w, http.StatusInternalServerError, "failed to save reflection")
 		return
 	}
 	writeJSON(w, http.StatusOK, debrief)
@@ -60,7 +60,7 @@ func (s *Server) submitDebrief(w http.ResponseWriter, r *http.Request) {
 	}
 	debrief, err := s.q.SubmitDebrief(r.Context(), tripID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to submit debrief")
+		writeError(w, http.StatusInternalServerError, "failed to submit reflection")
 		return
 	}
 	writeJSON(w, http.StatusOK, debrief)

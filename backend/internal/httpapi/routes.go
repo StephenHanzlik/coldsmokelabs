@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"companion/internal/db"
-	"companion/internal/terrain"
+	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/terrain"
 )
 
 // A trip's route maps: the planned route (Plan) and the recorded track

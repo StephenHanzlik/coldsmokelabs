@@ -4,7 +4,7 @@
 // in blue-grey and contour lines generated in the browser (maplibre-contour)
 // both come from the same AWS elevation tiles the slope shading reads.
 //
-// Every layer here carries a `companion:group` in its metadata, which the map
+// Every layer here carries a `coldsmokelabs:group` in its metadata, which the map
 // uses to show or hide the groups: the base itself, hillshade, contours, and
 // labels. Fills sit under the slope shading; lines and labels sit over it.
 
@@ -37,7 +37,7 @@ const C = {
   halo: '#f5f8fa',
 }
 
-const meta = (group: WinterGroup) => ({ 'companion:group': group })
+const meta = (group: WinterGroup) => ({ 'coldsmokelabs:group': group })
 const REGULAR = ['Noto Sans Regular']
 const BOLD = ['Noto Sans Bold']
 const ITALIC = ['Noto Sans Italic']

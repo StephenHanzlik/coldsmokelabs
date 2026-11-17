@@ -67,11 +67,11 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
           <span>Work through your group, the hazard, terrain, and emergency plan at your desk.</span>
         </li>
         <li>
-          <strong>Ride</strong>
+          <strong>Tour</strong>
           <span>Take the essentials in your field book. Write up the day when you get home.</span>
         </li>
         <li>
-          <strong>Debrief</strong>
+          <strong>Reflect</strong>
           <span>Reflect on the decision points and capture what you’d change.</span>
         </li>
       </ol>

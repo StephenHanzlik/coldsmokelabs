@@ -81,7 +81,11 @@ export default function AuthPage({ onDone, reason }: { onDone: () => void; reaso
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-        <p className="auth-switch">Companion is invite-only for now.</p>
+        <p className="auth-switch">
+          ColdSmoke Labs is currently in development. Reach out at{' '}
+          <a href="mailto:info@coldmountainsoftware.com">info@coldmountainsoftware.com</a>
+          for early access.
+        </p>
       </section>
     </div>
   )

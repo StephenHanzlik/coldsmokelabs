@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 func setupTestDB(t *testing.T) *db.Queries {
@@ -26,9 +26,9 @@ func setupTestDB(t *testing.T) *db.Queries {
 	ctx := context.Background()
 
 	container, err := tcpostgres.Run(ctx, "postgres:16-alpine",
-		tcpostgres.WithDatabase("companion_test"),
-		tcpostgres.WithUsername("companion"),
-		tcpostgres.WithPassword("companion"),
+		tcpostgres.WithDatabase("coldsmokelabs_test"),
+		tcpostgres.WithUsername("coldsmokelabs"),
+		tcpostgres.WithPassword("coldsmokelabs"),
 		tcpostgres.BasicWaitStrategies(),
 	)
 	if err != nil {

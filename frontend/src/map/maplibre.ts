@@ -94,7 +94,7 @@ function groupVisible(group: string | undefined, lab: MapLab): boolean {
 }
 
 const groupOf = (layer: { metadata?: unknown }) =>
-  (layer.metadata as Record<string, string> | undefined)?.['companion:group']
+  (layer.metadata as Record<string, string> | undefined)?.['coldsmokelabs:group']
 
 /** Shows the base map and layers a lab asks for, and the slope shading's strength. */
 export function applyLab(map: maplibregl.Map, lab: MapLab) {
@@ -162,7 +162,7 @@ export function topoStyle(slopeOn: boolean, lab: MapLab = DEFAULT_LAB): StyleSpe
     },
     layers: [
       ...withVisibility([
-        { id: 'topo', type: 'raster', source: 'topo', metadata: { 'companion:group': 'topo' } },
+        { id: 'topo', type: 'raster', source: 'topo', metadata: { 'coldsmokelabs:group': 'topo' } },
         ...winterUnderLayers(),
       ]),
       {

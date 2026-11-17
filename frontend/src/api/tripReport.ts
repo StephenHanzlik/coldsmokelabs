@@ -63,7 +63,7 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
     note: lessons
       ? { label: 'Lesson learned', text: lessons }
       : summary
-        ? { label: 'Debrief summary', text: summary }
+        ? { label: 'Reflection summary', text: summary }
         : form.route.trim()
           ? { label: 'Planned route', text: form.route.trim() }
           : null,

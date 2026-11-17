@@ -12,8 +12,8 @@ const FLOW = [
   { where: 'At your desk', field: false, title: 'Plan the trip', body: 'Group, hazard, terrain, and emergency plan, worked through in full.' },
   { where: 'Field book', field: true, title: 'Copy the essentials', body: 'Route, turnaround, problems, and concerns go on paper before you leave.' },
   { where: 'On the tour', field: true, title: 'Note what you see', body: 'Observations, tests, and plan changes, jotted by hand.' },
-  { where: 'At your desk', field: false, title: 'Write up the day', body: 'Turn your notes into timestamped, located entries in Ride.' },
-  { where: 'At your desk', field: false, title: 'Debrief', body: 'Reflect on decision points and capture what you’d change.' },
+  { where: 'At your desk', field: false, title: 'Write up the day', body: 'Turn your notes into timestamped, located entries in Tour.' },
+  { where: 'At your desk', field: false, title: 'Reflect', body: 'Reflect on decision points and capture what you’d change.' },
 ]
 
 // Example content for the hero card and the Ride / Debrief panels. Marked as
@@ -76,8 +76,8 @@ export default function Landing({ onStartTrip }: Props) {
           <div className="lp-hero-copy">
             <h1>Do the thinking before the skin track.</h1>
             <p>
-              Companion is the desktop side of your field book. Work through Plan, Ride, and Debrief in depth, carry the essentials uphill on
-              paper, and come home to one connected record of the tour.
+              ColdSmoke Labs is the desktop companion to your field book. Work through your plan at home, carry the essentials uphill on paper,
+              and come home to one connected record of the tour.
             </p>
             <div className="lp-ctas">
               <button className="btn btn-accent btn-lg" onClick={onStartTrip}>
@@ -140,7 +140,7 @@ export default function Landing({ onStartTrip }: Props) {
         <div className="lp-intro">
           <h2>Your field book stays in your pack. The depth lives here.</h2>
           <p>
-            The framework taught in avalanche education fits on a few pages of a field book. Companion gives each prompt room to be worked
+            The framework taught in avalanche education fits on a few pages of a field book. ColdSmoke Labs gives each prompt room to be worked
             through properly, with your group, before and after the tour.
           </p>
         </div>
@@ -175,7 +175,7 @@ export default function Landing({ onStartTrip }: Props) {
         </Phase>
 
         <Phase
-          name="Ride"
+          name="Tour"
           heading="Write up the day while it’s fresh."
           lede="Your hand notes become entries with a time, a place, and a reason they matter."
           points={['Field observations and red flags', 'Snow profiles, layer by layer, and stability tests', 'Plan changes and tactics used to reduce risk']}
@@ -275,7 +275,7 @@ export default function Landing({ onStartTrip }: Props) {
         </Phase>
 
         <Phase
-          name="Debrief"
+          name="Reflect"
           heading="Close the loop."
           lede="Reflections link back to the observations behind them, so next season you can see why you decided what you did."
           points={['Summarize the trip', 'Reflect on each decision point', 'Capture lessons for next time']}
@@ -325,7 +325,7 @@ export default function Landing({ onStartTrip }: Props) {
           <div>
             <h2>Your next tour starts at home.</h2>
             <p>
-              Companion structures and records your group’s thinking. It doesn’t rate hazard or make go/no-go calls, and it’s no substitute
+              ColdSmoke Labs structures and records your group’s thinking. It doesn’t rate hazard or make go/no-go calls, and it’s no substitute
               for avalanche education and experience.
             </p>
           </div>
@@ -333,8 +333,11 @@ export default function Landing({ onStartTrip }: Props) {
             Start a trip
           </button>
           <div className="lp-fine">
-            <span>An independent project. Not affiliated with or endorsed by any avalanche education organization.</span>
-            <span>Cold Mountain Software</span>
+            <span>ColdSmoke Labs · © 2026 Cold Mountain Software LLC</span>
+            <span>
+              Independent planning tool — not affiliated with any avalanche education organization or forecasting center. Always check
+              official avalanche bulletins.
+            </span>
           </div>
         </div>
       </footer>

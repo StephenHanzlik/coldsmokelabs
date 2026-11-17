@@ -35,7 +35,7 @@ function SharedTrips({ username }: { username: string }) {
   } else if (loading) {
     body = <p className="card-body help">Loading shared trips…</p>
   } else if (items.length === 0) {
-    body = <p className="card-body help">No shared trips yet. A trip shows here once it’s debriefed and shared.</p>
+    body = <p className="card-body help">No shared trips yet. A trip shows here once it’s reflected on and shared.</p>
   } else {
     body = <CommunityTable f={f} open={open} showAuthor={false} />
   }

@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 var validSnowTestTypes = map[string]bool{

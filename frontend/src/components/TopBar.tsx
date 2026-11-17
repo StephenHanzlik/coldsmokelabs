@@ -35,10 +35,10 @@ function Account({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: Vi
 export default function TopBar({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: View) => void }) {
   return (
     <header className="topbar">
-      <button className="wordmark" onClick={() => onNavigate('home')} aria-label="Companion home">
+      <button className="wordmark" onClick={() => onNavigate('home')} aria-label="ColdSmoke Labs home">
         <Icon name="mark" size={20} />
         <span>
-          Companion<span className="wordmark-dot">.</span>
+          ColdSmoke Labs<span className="wordmark-dot">.</span>
         </span>
       </button>
 

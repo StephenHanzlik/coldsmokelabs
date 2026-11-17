@@ -7,8 +7,8 @@ export type Phase = 'plan' | 'ride' | 'debrief'
 
 export const PHASES: { id: Phase; label: string; status: TripStatus; statusLabel: string }[] = [
   { id: 'plan', label: 'Plan', status: 'planning', statusLabel: 'Planning' },
-  { id: 'ride', label: 'Ride', status: 'active', statusLabel: 'Ride' },
-  { id: 'debrief', label: 'Debrief', status: 'debriefed', statusLabel: 'Debriefed' },
+  { id: 'ride', label: 'Tour', status: 'active', statusLabel: 'Tour' },
+  { id: 'debrief', label: 'Reflect', status: 'debriefed', statusLabel: 'Reflected' },
 ]
 
 export const phaseOf = (status: TripStatus | string | null | undefined): Phase =>

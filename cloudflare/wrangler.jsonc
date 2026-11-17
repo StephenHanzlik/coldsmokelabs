@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "companion",
+  "name": "coldsmokelabs",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-08",
   "compatibility_flags": ["nodejs_compat"],
@@ -42,11 +42,7 @@
   // deploy (DNS record included).
   "routes": [
     {
-      "pattern": "avycompanion.coldmountainsoftware.com",
-      "custom_domain": true
-    },
-    {
-      "pattern": "companion.coldmountainsoftware.com",
+      "pattern": "coldsmokelabs.io",
       "custom_domain": true
     }
   ],

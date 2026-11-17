@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"companion/internal/db"
+	"coldsmokelabs/internal/db"
 )
 
 // Community: trips people have shared, and the public side of their

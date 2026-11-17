@@ -197,7 +197,7 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
 
   const aside = (
     <OverviewCard
-      label="Ride overview"
+      label="Tour overview"
       title={trip.title}
       meta={<><span className="mono">Sheet {sheet}</span> · {stateName(trip.state) ?? 'No state'} · {trip.start_date ? formatDate(trip.start_date) : 'No date'}</>}
     >
@@ -436,7 +436,7 @@ export default function RideTab({ trip, sheet, header, onGoTo }: PhaseProps) {
             <div className="card-foot">
               <span className="help">Finished writing up the day?</span>
               <button type="button" className="btn btn-quiet" onClick={() => onGoTo('debrief')}>
-                Go to Debrief
+                Go to Reflect
                 <Icon name="arrow-right" size={14} />
               </button>
             </div>
