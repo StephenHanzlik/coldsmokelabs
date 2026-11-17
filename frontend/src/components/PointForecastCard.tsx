@@ -4,7 +4,7 @@ import { compassPoint, feet, freezingLineAfter, localHour, precip, precipWords }
 import Icon from './Icon'
 import WeatherIcon, { AmountGlyph, SKY_LABELS, WindArrow } from './WeatherIcon'
 
-// The forecast for a clicked point, in a popup on the Weather map: the point
+// The forecast for a clicked point, in a popup on the Conditions map: the point
 // itself up top (its elevation, the sky, the temperature now, and the wind),
 // then the bands from ridge to valley around it over the next 24 and 72
 // hours, with the freezing level drawn where it falls among them. All from

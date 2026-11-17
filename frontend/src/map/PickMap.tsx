@@ -3,9 +3,9 @@ import type { MapMouseEvent, Map as MapLibreMap, Marker } from 'maplibre-gl'
 import { maplibregl } from './maplibre'
 
 // Picking a point on a map: click it, and a graphite pin marks the spot. Used
-// by the trip map under Ride's Where fields and by the Weather page's map.
+// by the trip map under Ride's Where fields and by the Conditions page's map.
 
-// Roughly Berthoud Pass, CO: solid NWS coverage, backcountry-relevant.
+// Roughly Berthoud Pass, CO: backcountry-relevant.
 export const DEFAULT_CENTER: [number, number] = [-105.7756, 39.7975] // [lon, lat]
 // How close a trip map with nothing on it opens: a few miles across, close
 // enough to read the contours and start drawing. The trip's state and region

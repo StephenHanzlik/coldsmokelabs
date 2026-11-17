@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from './client'
 import { PHASES } from './records'
-import { US_STATES, stateName } from './states'
+import { US_STATES } from './states'
+import { placeText } from './avalancheCenters'
 import { TripReport, isSharedReport, loadTripReport } from './tripReport'
 import type { CommunityTrip, Trip, TripStatus } from './types'
 
@@ -146,7 +147,7 @@ export function useYourList(trips: Trip[], sheets: Map<string, string>) {
           (phase === 'all' || t.status === phase) &&
           (!q ||
             t.title.toLowerCase().includes(q) ||
-            (stateName(t.state) ?? '').toLowerCase().includes(q) ||
+            placeText(t.state, t.avalanche_center).toLowerCase().includes(q) ||
             (sheets.get(t.id) ?? '').includes(q)),
       )
       .sort((a, b) => compare[sort.key](a, b) * (sort.dir === 'asc' ? 1 : -1) || byDate(b, a))
@@ -185,7 +186,11 @@ export function useCommunityList(items: CommunityTrip[]) {
     return items
       .filter(
         (t) =>
-          (!q || t.title.toLowerCase().includes(q) || t.zone.toLowerCase().includes(q) || t.author.username.toLowerCase().includes(q)) &&
+          (!q ||
+            t.title.toLowerCase().includes(q) ||
+            t.zone.toLowerCase().includes(q) ||
+            placeText(t.state, t.avalanche_center).toLowerCase().includes(q) ||
+            t.author.username.toLowerCase().includes(q)) &&
           (!state || t.state === state) &&
           (!problem || t.problems.some((p) => p.type === problem)),
       )

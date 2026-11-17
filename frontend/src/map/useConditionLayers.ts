@@ -6,7 +6,7 @@ import type { BBox } from '../api/types'
 import { maplibregl } from './maplibre'
 import type { StationProps } from './conditionLayers'
 
-// Fetching and drawing the Weather map's station layers: SNOTEL and state
+// Fetching and drawing the Conditions map's station layers: SNOTEL and state
 // DOT road weather. Each follows the map's view, fetching again (debounced)
 // when it settles, and keeps showing what it has while the next view loads.
 

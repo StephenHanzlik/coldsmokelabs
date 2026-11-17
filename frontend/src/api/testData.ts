@@ -3,6 +3,7 @@ import type { PlanningForm } from './planForm'
 import { FIELD_NOTE_KINDS, FieldEntry, OBSERVATION_TYPES, SNOW_TEST_TYPES } from './records'
 import { RECORDS, SAMPLES, Sample } from './sampleCommunity'
 import { sampleRoutes, sampleTrackPoint } from './sampleRoutes'
+import { defaultCenter } from './avalancheCenters'
 
 // TEST DATA. Four test accounts and the trips they've shared, plus one
 // personal test account with a trip in each phase (api/personalTestData.ts),
@@ -51,6 +52,7 @@ export interface TestTrip {
   owner_id: string
   title: string
   state: string
+  avalanche_center: string | null
   status: TripStatus
   start_date: string
   end_date: string
@@ -163,6 +165,7 @@ export function testTrips(): TestTrip[] {
       owner_id: owner.id,
       title: s.title,
       state: s.state,
+      avalanche_center: defaultCenter(s.state),
       status: s.status,
       start_date: s.start_date,
       end_date: s.end_date,
@@ -195,6 +198,7 @@ export function testCommunityRows(): CommunityTripRow[] {
         author: { id: u.id, username: u.username, avatar_url: null, is_test: true },
         title: t.title,
         state: t.state,
+        avalanche_center: t.avalanche_center,
         status: t.status,
         start_date: t.start_date,
         end_date: t.end_date,

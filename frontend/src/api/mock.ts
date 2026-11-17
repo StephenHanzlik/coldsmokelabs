@@ -1,10 +1,11 @@
 import type { Api } from './client'
-import type { CommunityTripRow, Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, WeatherSummary } from './types'
+import type { CommunityTripRow, Debrief, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
 import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
+import { defaultCenter } from './avalancheCenters'
 import { samplePointForecast, sampleRoadWeather, sampleSnotel } from './sampleConditions'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
@@ -27,6 +28,8 @@ interface Db {
   sampleRoutesAdded?: boolean
   // Set once the sample Ride trip's entries have been given points.
   sampleEntriesPlaced?: boolean
+  // Set once trips saved before avalanche centers have their state's first.
+  centersAdded?: boolean
 }
 
 // Where each sample trip is, for its generated planned route and recorded
@@ -56,6 +59,16 @@ function addSampleRoutes(db: Db): Db {
     }
   }
   return { ...db, routes: [...db.routes, ...added], sampleRoutesAdded: true }
+}
+
+// Gives trips stored before avalanche centers existed their state's first
+// center, as a new trip there would start on.
+function addCenters(db: Db): Db {
+  return {
+    ...db,
+    trips: db.trips.map((t) => (t.avalanche_center === undefined && t.state ? { ...t, avalanche_center: defaultCenter(t.state) } : t)),
+    centersAdded: true,
+  }
 }
 
 // The sample Ride trip's entries, by when they happened, and how far along
@@ -112,6 +125,7 @@ function trip(id: string, title: string, state: string, date: string, status: Tr
     owner_id: USER,
     title,
     state,
+    avalanche_center: defaultCenter(state),
     status,
     start_date: date,
     end_date: date,
@@ -299,6 +313,7 @@ function load(): Db {
   const before = db
   if (!db.sampleRoutesAdded) db = addSampleRoutes(db)
   if (!db.sampleEntriesPlaced) db = placeSampleEntries(db)
+  if (!db.centersAdded) db = addCenters(db)
   if (db !== before) persist(db)
   return db
 }
@@ -343,6 +358,7 @@ function ownCommunityRows(): CommunityTripRow[] {
         author: { id: me.id, username: me.username, avatar_url: me.avatar_url, is_test: false },
         title: t.title,
         state: t.state,
+        avalanche_center: t.avalanche_center ?? null,
         status: t.status,
         start_date: t.start_date,
         end_date: t.end_date,
@@ -371,7 +387,13 @@ const sampleProfile = (): Profile => ({
   state: 'CO',
   avatar_url: null,
   created_at: '2026-01-04T17:00:00Z',
+  can_see_conditions: false,
 })
+// Who sees the Conditions page, as the backend's CONDITIONS_USERS default.
+// Worked out from the username each time, like the backend, so a rename in
+// the profile form moves access with it.
+const MOCK_CONDITIONS_USERS = ['gnarls_von_powderborne']
+const withAccess = (p: Profile): Profile => ({ ...p, can_see_conditions: MOCK_CONDITIONS_USERS.includes(p.username) })
 function loadAuth(): MockAuth {
   try {
     const raw = localStorage.getItem(AUTH_KEY)
@@ -388,7 +410,7 @@ function saveAuth(next: MockAuth): Profile {
     // Storage unavailable: lasts this page load.
   }
   auth = next
-  return next.profile
+  return withAccess(next.profile)
 }
 let auth: MockAuth | null = null
 const getAuth = () => (auth ??= loadAuth())
@@ -402,7 +424,7 @@ const readAsDataUrl = (blob: Blob) =>
   })
 
 export const mockApi: Api = {
-  me: () => delay(getAuth().signedIn ? getAuth().profile : null),
+  me: () => delay(getAuth().signedIn ? withAccess(getAuth().profile) : null),
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
   logout: () => {
     saveAuth({ ...getAuth(), signedIn: false })
@@ -440,6 +462,7 @@ export const mockApi: Api = {
       owner_id: USER,
       title: input.title,
       state: input.state,
+      avalanche_center: input.avalanche_center,
       status: 'planning',
       start_date: input.start_date ?? null,
       end_date: input.end_date ?? null,
@@ -614,10 +637,10 @@ export const mockApi: Api = {
     return delay(undefined)
   },
 
-  getWeather: (): Promise<WeatherSummary> =>
-    Promise.reject(new Error('Weather lookups need the backend; the mock API does not fake NWS data.')),
+  getAvalancheZones: (): Promise<ForecastZones> =>
+    Promise.reject(new Error('The avalanche forecast needs the backend; the mock API does not fake it.')),
 
-  // Open-Meteo and the Weather map's layers, from made-up sample data (sampleConditions.ts).
+  // The point forecast and the map's station layers, from made-up sample data (sampleConditions.ts).
   getPointForecast: (lat, lon, elevationM) => delay(samplePointForecast(lat, lon, elevationM)),
   getSnotel: (bbox) => delay(sampleSnotel(bbox), 200),
   getRoadWeather: (bbox) => delay(sampleRoadWeather(bbox), 200),

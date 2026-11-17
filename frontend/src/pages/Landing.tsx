@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import Icon from '../components/Icon'
 import { OvList, OverviewCard, Progress } from '../components/Overview'
 import Rose, { problemColor } from '../components/Rose'
+import { CenterLink } from '../components/TripPlace'
 import SnowProfilePlot, { PlotLayer } from '../components/SnowProfilePlot'
 
 type Props = {
@@ -92,19 +93,25 @@ export default function Landing({ onStartTrip }: Props) {
             <OverviewCard
               label="Example trip overview"
               title="Snodgrass Mountain"
-              meta={<><span className="mono">Sheet 014</span> · Crested Butte, CO · Jan 10, 2026</>}
+              meta={<><span className="mono">Sheet 014</span> · Colorado · Jan 10, 2026</>}
             >
               <Progress steps={['done', 'done', 'done', 'done', 'done']} label="Plan" value="24 of 24" />
-              <div className="ov-rose-grid">
-                {EXAMPLE_PROBLEMS.map((p, i) => (
-                  <figure key={p.name} className="ov-rose">
-                    <Rose cells={p.cells} color={problemColor(i)} />
-                    <figcaption>
-                      <i style={{ background: problemColor(i) }} aria-hidden="true" />
-                      {p.name}
-                    </figcaption>
-                  </figure>
-                ))}
+              <div className="ov-roses">
+                <p className="ov-rose-source">
+                  <span>Avalanche center</span>
+                  <CenterLink id="cbac" />
+                </p>
+                <div className="ov-rose-grid">
+                  {EXAMPLE_PROBLEMS.map((p, i) => (
+                    <figure key={p.name} className="ov-rose">
+                      <Rose cells={p.cells} color={problemColor(i)} />
+                      <figcaption>
+                        <i style={{ background: problemColor(i) }} aria-hidden="true" />
+                        {p.name}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
               </div>
               <OvList
                 rows={[

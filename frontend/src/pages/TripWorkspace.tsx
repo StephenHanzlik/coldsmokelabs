@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { syncPlanDraft } from '../api/planStore'
 import type { Trip, TripStatus } from '../api/types'
-import { stateName } from '../api/states'
+import { TripPlace } from '../components/TripPlace'
 import { formatDateRange } from '../api/format'
 import { PHASES, Phase, phaseOf } from '../api/records'
 import Icon from '../components/Icon'
@@ -70,7 +70,9 @@ export default function TripWorkspace({
         <p className="trip-meta">
           <span className="mono">Sheet {sheet}</span>
           <span aria-hidden="true">·</span>
-          <span>{stateName(trip.state) ?? 'No state'}</span>
+          <span>
+            <TripPlace state={trip.state} center={trip.avalanche_center} />
+          </span>
           <span aria-hidden="true">·</span>
           <span>{formatDateRange(trip.start_date, trip.end_date)}</span>
           <span aria-hidden="true">·</span>

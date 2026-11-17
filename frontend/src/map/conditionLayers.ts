@@ -1,7 +1,7 @@
 import type { FeatureCollection, Point } from 'geojson'
 import type { RoadStation, SnotelStation } from '../api/types'
 
-// The Weather map's station layers, as data: what each station says on the
+// The Conditions map's station layers, as data: what each station says on the
 // map, when its reading counts as old, and the GeoJSON the map draws. The
 // hooks that fetch and draw them are in useConditionLayers.ts.
 

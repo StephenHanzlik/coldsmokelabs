@@ -1,6 +1,6 @@
 import type { BBox, ForecastBand, PointForecast, RoadStation, RoadWeatherResult, SnotelResult, SnotelStation } from './types'
 
-// Made-up Weather page data for mock mode, so it can be worked on with no
+// Made-up Conditions page data for mock mode, so it can be worked on with no
 // backend. Values are invented: a point forecast that cools with elevation,
 // and a few stations near the mock trips (Front Range and Crested Butte)
 // with plausible readings. Every attribution says it's sample data.

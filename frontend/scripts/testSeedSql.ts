@@ -60,8 +60,8 @@ export function testSeedSql(): string {
     ),
     insert(
       'trips',
-      ['id', 'owner_id', 'title', 'state', 'status', 'start_date', 'end_date', 'created_at', 'updated_at'],
-      trips.map((t) => [t.id, t.owner_id, t.title, t.state, t.status, t.start_date, t.end_date, t.created_at, t.share?.shared_at ?? t.created_at]),
+      ['id', 'owner_id', 'title', 'state', 'avalanche_center', 'status', 'start_date', 'end_date', 'created_at', 'updated_at'],
+      trips.map((t) => [t.id, t.owner_id, t.title, t.state, t.avalanche_center, t.status, t.start_date, t.end_date, t.created_at, t.share?.shared_at ?? t.created_at]),
     ),
     insert(
       'trip_routes',

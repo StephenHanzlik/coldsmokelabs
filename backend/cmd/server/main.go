@@ -17,13 +17,16 @@ import (
 	"coldsmokelabs/internal/roadweather"
 	"coldsmokelabs/internal/snotel"
 	"coldsmokelabs/internal/terrain"
-	"coldsmokelabs/internal/weather"
 )
+
+// upstreamUserAgent identifies the backend to the public data sources the
+// Conditions page reads (Open-Meteo, NRCS AWDB, and state DOT feeds).
+const upstreamUserAgent = "coldsmokelabs (personal backcountry trip planner)"
 
 func main() {
 	cfg := config.Load()
-	log.Printf("startup: port=%q database_url_len=%d weather_user_agent_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v",
-		cfg.Port, len(cfg.DatabaseURL), len(cfg.WeatherUserAgent), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled)
+	log.Printf("startup: port=%q database_url_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v conditions_users=%q",
+		cfg.Port, len(cfg.DatabaseURL), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled, cfg.ConditionsUsers)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -40,21 +43,23 @@ func main() {
 	log.Println("startup: database ping ok")
 
 	queries := db.New(pool)
-	weatherClient := weather.NewClient(cfg.WeatherUserAgent)
+	// The Conditions page's forecast and station layers. None of their
+	// upstreams needs a key; they're told who's asking.
 	layers := httpapi.Layers{
-		Forecast: openmeteo.NewClient(cfg.WeatherUserAgent),
-		Snotel:   snotel.NewClient(cfg.WeatherUserAgent),
-		Road:     roadweather.NewService(roadweather.NewCaltrans(cfg.WeatherUserAgent)),
+		Forecast: openmeteo.NewClient(upstreamUserAgent),
+		Snotel:   snotel.NewClient(upstreamUserAgent),
+		Road:     roadweather.NewService(roadweather.NewCaltrans(upstreamUserAgent)),
 	}
-	router := httpapi.NewRouter(queries, weatherClient, terrain.NewHTTPSource(), layers, httpapi.Options{
-		CookieSecure:   cfg.CookieSecure,
-		AllowedOrigins: cfg.AllowedOrigins,
-		AllowSignup:    cfg.SignupEnabled,
+	router := httpapi.NewRouter(queries, terrain.NewHTTPSource(), layers, httpapi.Options{
+		CookieSecure:    cfg.CookieSecure,
+		AllowedOrigins:  cfg.AllowedOrigins,
+		AllowSignup:     cfg.SignupEnabled,
+		ConditionsUsers: cfg.ConditionsUsers,
 	})
 
 	// Timeouts so slow or stalled clients can't hold connections open
-	// indefinitely. WriteTimeout is generous for weather lookups, which wait
-	// on NWS and USGS.
+	// indefinitely. WriteTimeout is generous for the Conditions forecast, which
+	// waits on Avalanche.org.
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           router,

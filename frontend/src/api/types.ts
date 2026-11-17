@@ -1,3 +1,4 @@
+import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import type { FieldEntry } from './records'
 
 // The signed-in user's own profile (GET /api/me).
@@ -10,6 +11,8 @@ export interface Profile {
   // Relative to the API; null shows the default avatar.
   avatar_url: string | null
   created_at: string
+  // Shows the Conditions link and page; the backend allows it per username.
+  can_see_conditions: boolean
 }
 
 export type TripStatus = 'planning' | 'active' | 'debriefed'
@@ -19,6 +22,9 @@ export interface Trip {
   owner_id: string
   title: string
   state: string | null
+  // The avalanche center the trip plans against (api/avalancheCenters.ts);
+  // null for none. Trips saved before it existed may not have the field.
+  avalanche_center?: string | null
   status: TripStatus
   start_date: string | null
   end_date: string | null
@@ -169,33 +175,26 @@ export interface Debrief {
   updated_at: string
 }
 
-export interface ForecastPeriod {
+// One forecast zone from Avalanche.org's map layer (GET /api/conditions/avalanche-zones).
+// Each zone carries one danger rating for the day; color and stroke come from it.
+export interface ForecastZoneProperties {
   name: string
-  temperature: number
-  temperature_unit: string
-  wind_speed: string
-  wind_direction: string
-  short_forecast: string
+  center: string
+  center_id: string
+  danger: string
+  danger_level: number
+  color: string
+  stroke: string
+  fillOpacity?: number
+  link?: string
+  timezone: string
+  start_date: string | null
+  end_date: string | null
 }
 
-export interface WeatherSummary {
-  city: string
-  state: string
-  elevation_m: number | null
-  elevation_ft: number | null
-  elevation_source: string
-  station_id: string
-  station_distance_mi: number | null
-  observed_at: string
-  conditions: string
-  temp_c: number | null
-  temp_f: number | null
-  wind_kph: number | null
-  relative_humidity_pct: number | null
-  forecast: ForecastPeriod[]
-}
+export type ForecastZones = FeatureCollection<Polygon | MultiPolygon, ForecastZoneProperties>
 
-// The Weather page's extra sources: Open-Meteo's forecast for a clicked
+// The Conditions page's extra sources: Open-Meteo's forecast for a clicked
 // point, and the map's station layers. Each is proxied and cached by the
 // backend; nothing is stored. A map view's bounds go up as [west, south,
 // east, north].
@@ -318,6 +317,7 @@ export interface CommunityTripRow {
   author: CommunityAuthor
   title: string
   state: string | null
+  avalanche_center: string | null
   status: TripStatus
   start_date: string | null
   end_date: string | null

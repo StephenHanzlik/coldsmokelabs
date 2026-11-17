@@ -1,7 +1,7 @@
 import type { RoadWeatherResult, SnotelResult } from '../api/types'
 import { LayerData, STATION_COLOURS } from '../map/useConditionLayers'
 
-// The Weather map's key for its station layers, under the map's toggles (so
+// The Conditions map's key for its station layers, under the map's toggles (so
 // it goes into full screen with them): a line for each saying what it
 // shows, or why it shows nothing.
 

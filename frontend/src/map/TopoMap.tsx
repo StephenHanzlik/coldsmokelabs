@@ -9,7 +9,7 @@ import { setSlopeShading, useSlopeShading } from './slopePref'
 // (raises the terrain and tilts the map), and Full screen. Pages draw their
 // own things (a route, a picked point) on the map handed to `onReady`; lines
 // and markers follow the ground in 3D. A page can add toggles of its own to
-// the row (Debrief's Plan, the Weather page's data layers) and a key under
+// the row (Debrief's Plan, the Conditions page's data layers) and a key under
 // it, so they're there in full screen too.
 
 /** Tilt when 3D turns on: steep enough to read the relief, low enough to keep the route in view. */
@@ -122,17 +122,17 @@ export default function TopoMap({
   label: string
   className?: string
   style?: CSSProperties
-  /** Base map and layers (the Weather page's map lab); other pages get the defaults. */
+  /** Base map and layers (the Conditions page's map lab); other pages get the defaults. */
   lab?: Partial<MapLab>
   /**
-   * When the slope key shows, with shading on: 'always' (the Weather page), or
+   * When the slope key shows, with shading on: 'always' (the Conditions page), or
    * only in full screen (embedded maps, where it would crowd a small box).
    */
   slopeKey?: 'always' | 'full-screen'
   /** How a map opened on bounds fits them, then and when its box resizes. */
   fit?: FitOptions
   toggles?: MapToggle[]
-  /** A page's own key or panel, under the toggles and slope key (the Weather page's layers key). */
+  /** A page's own key or panel, under the toggles and slope key (the Conditions page's layers key). */
   overlay?: ReactNode
 }) {
   const lab: MapLab = { ...DEFAULT_LAB, ...labProp }

@@ -1,6 +1,7 @@
 import { Fragment, ReactNode } from 'react'
 import type { Trip } from '../api/types'
 import { stateName } from '../api/states'
+import { CenterAbbr } from './TripPlace'
 import { formatDateRange } from '../api/format'
 import { TripReport, communityReport, isEmptyReport } from '../api/tripReport'
 import {
@@ -157,7 +158,16 @@ export function YoursTable({
                       {t.title}
                     </button>
                   </td>
-                  {wide && <td>{stateName(t.state) ?? dash}</td>}
+                  {wide && (
+                    <td>
+                      {stateName(t.state) ?? dash}
+                      {t.avalanche_center && (
+                        <span className="row-sub">
+                          <CenterAbbr id={t.avalanche_center} />
+                        </span>
+                      )}
+                    </td>
+                  )}
                   <td className="cell-detail">
                     {formatDateRange(t.start_date, t.end_date)}
                   </td>
@@ -235,6 +245,12 @@ export function CommunityTable({ f, open, showAuthor = true }: { f: CommunityLis
                     <span className="row-title">{t.title}</span>
                     <span className="row-sub">
                       {[t.zone, stateName(t.state)].filter(Boolean).join(', ')}
+                      {t.avalanche_center && (
+                        <>
+                          {' · '}
+                          <CenterAbbr id={t.avalanche_center} />
+                        </>
+                      )}
                     </span>
                     {!wide && (showAuthor || t.party) ? (
                       <span className="row-sub">

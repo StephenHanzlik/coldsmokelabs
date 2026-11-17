@@ -7,9 +7,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"coldsmokelabs/internal/avalanche"
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/terrain"
-	"coldsmokelabs/internal/weather"
 )
 
 // Options are the deployment-specific security settings.
@@ -24,22 +24,26 @@ type Options struct {
 	// AllowSignup opens POST /api/auth/signup. Off by default: accounts are
 	// the seeded ones (db/seed/test_data.sql), and new ones are added there.
 	AllowSignup bool
+	// ConditionsUsers are the usernames that may open the Conditions page
+	// (GET /api/conditions/...). Everyone else gets a 404 there.
+	ConditionsUsers []string
 }
 
 type Server struct {
-	q       *db.Queries
-	weather *weather.Client
+	q *db.Queries
+	// avalanche caches the Avalanche.org forecast zones for the Conditions map.
+	avalanche *avalanche.Client
 	// Elevation tiles for filling in routes saved without elevations; nil
 	// stores such routes without them.
 	terrain terrain.TileSource
-	// The Weather map's data layers; any of them can be nil.
+	// The Conditions page's point forecast and station layers; any of them can be nil.
 	layers Layers
 	opts   Options
 	limits authLimits
 }
 
-func NewRouter(q *db.Queries, weatherClient *weather.Client, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
-	return (&Server{q: q, weather: weatherClient, terrain: tiles, layers: layers, opts: opts}).routes()
+func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
+	return (&Server{q: q, avalanche: avalanche.NewClient(), terrain: tiles, layers: layers, opts: opts}).routes()
 }
 
 // routes builds the handler for s; tests use it to swap in fakes.
@@ -69,7 +73,6 @@ func (s *Server) routes() http.Handler {
 	r.Use(securityHeaders)
 
 	r.Get("/healthz", s.healthz)
-	r.Get("/api/weather", s.getWeather)
 
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Post("/signup", s.signupIfOpen)
@@ -90,11 +93,17 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/avatar", s.deleteAvatar)
 		})
 
-		// The Weather page's extra sources. Signed in only, like the page:
-		// each read spends a free upstream's daily allowance.
-		r.Get("/api/weather/forecast", s.getPointForecast)
-		r.Get("/api/weather/snotel", s.getSnotelStations)
-		r.Get("/api/weather/road", s.getRoadWeather)
+		// The Conditions page's data: Avalanche.org's forecast zones, the
+		// forecast for a clicked point, and the map's station layers. Open to
+		// the Conditions users only, like the page, and each read spends a
+		// free upstream's daily allowance.
+		r.Group(func(r chi.Router) {
+			r.Use(s.requireConditionsAccess)
+			r.Get("/api/conditions/avalanche-zones", s.getAvalancheZones)
+			r.Get("/api/conditions/forecast", s.getPointForecast)
+			r.Get("/api/conditions/snotel", s.getSnotelStations)
+			r.Get("/api/conditions/road", s.getRoadWeather)
+		})
 
 		r.Get("/api/community/trips", s.listCommunityTrips)
 		r.Get("/api/users/{username}", s.getPublicProfile)

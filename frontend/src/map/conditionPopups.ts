@@ -2,7 +2,7 @@ import type { RoadStation, SnotelStation } from '../api/types'
 import { iconElement } from '../components/Icon'
 import { ageText, compassPoint, isStale } from './conditionLayers'
 
-// The popups a station opens on the Weather map, built as DOM (MapLibre
+// The popups a station opens on the Conditions map, built as DOM (MapLibre
 // popups live outside React). Every string from a feed goes in as text,
 // never markup.
 

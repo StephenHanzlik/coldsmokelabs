@@ -1,111 +1,43 @@
 package httpapi
 
 import (
-	"log"
 	"net/http"
-	"strconv"
-
-	"coldsmokelabs/internal/geo"
-	"coldsmokelabs/internal/openmeteo"
-	"coldsmokelabs/internal/roadweather"
-	"coldsmokelabs/internal/snotel"
+	"slices"
 )
 
-// Layers are the Weather page's extra sources, each proxied from a free
-// upstream and cached here: Open-Meteo's forecast for a clicked point (at
-// its elevation), and the map's NRCS SNOTEL and state DOT road weather
-// stations. Like /api/weather, nothing they fetch is stored. A nil one
-// answers 503.
-type Layers struct {
-	Forecast *openmeteo.Client
-	Snotel   *snotel.Client
-	Road     *roadweather.Service
+// canSeeConditions reports whether username may open the Conditions page.
+// It's an early, exploratory page, so it's open only to the usernames in
+// Options.ConditionsUsers.
+func (s *Server) canSeeConditions(username string) bool {
+	return slices.Contains(s.opts.ConditionsUsers, username)
 }
 
-func bboxParam(w http.ResponseWriter, r *http.Request) (geo.BBox, bool) {
-	b, err := geo.ParseBBox(r.URL.Query().Get("bbox"))
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return geo.BBox{}, false
-	}
-	return b, true
-}
-
-func latLonParams(w http.ResponseWriter, r *http.Request) (float64, float64, bool) {
-	lat, err := strconv.ParseFloat(r.URL.Query().Get("lat"), 64)
-	if err != nil || lat < -90 || lat > 90 {
-		writeError(w, http.StatusBadRequest, "invalid or missing lat")
-		return 0, 0, false
-	}
-	lon, err := strconv.ParseFloat(r.URL.Query().Get("lon"), 64)
-	if err != nil || lon < -180 || lon > 180 {
-		writeError(w, http.StatusBadRequest, "invalid or missing lon")
-		return 0, 0, false
-	}
-	return lat, lon, true
-}
-
-func (s *Server) getPointForecast(w http.ResponseWriter, r *http.Request) {
-	if s.layers.Forecast == nil {
-		writeError(w, http.StatusServiceUnavailable, "the model forecast isn't set up on this server")
-		return
-	}
-	lat, lon, ok := latLonParams(w, r)
-	if !ok {
-		return
-	}
-	// The ground elevation at the point, in metres, when the browser has it
-	// (from the maps' terrain tiles); without it Open-Meteo uses its own.
-	var elevation *float64
-	if v := r.URL.Query().Get("elevation_m"); v != "" {
-		e, err := strconv.ParseFloat(v, 64)
-		if err != nil || e < openmeteo.MinElevationM || e > openmeteo.MaxElevationM {
-			writeError(w, http.StatusBadRequest, openmeteo.ErrBadElevation.Error())
+// requireConditionsAccess answers 404 to anyone signed in but not on the
+// Conditions list, as if the page didn't exist. It runs after requireUser.
+func (s *Server) requireConditionsAccess(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p, err := s.q.GetProfile(r.Context(), currentUserID(r))
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to load profile")
 			return
 		}
-		elevation = &e
-	}
-	f, err := s.layers.Forecast.Point(r.Context(), lat, lon, elevation)
-	if err != nil {
-		log.Printf("point forecast: %v", err)
-		writeError(w, http.StatusBadGateway, "Open-Meteo didn't answer; try again shortly")
-		return
-	}
-	writeJSON(w, http.StatusOK, f)
+		if !s.canSeeConditions(p.Username) {
+			writeError(w, http.StatusNotFound, "not found")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
-func (s *Server) getSnotelStations(w http.ResponseWriter, r *http.Request) {
-	if s.layers.Snotel == nil {
-		writeError(w, http.StatusServiceUnavailable, "SNOTEL isn't set up on this server")
-		return
-	}
-	b, ok := bboxParam(w, r)
-	if !ok {
-		return
-	}
-	res, err := s.layers.Snotel.Stations(r.Context(), b)
+// getAvalancheZones serves the Avalanche.org forecast zone polygons for the
+// Conditions map, as the upstream GeoJSON. Clients may cache it for ten minutes.
+func (s *Server) getAvalancheZones(w http.ResponseWriter, r *http.Request) {
+	body, err := s.avalanche.Layer(r.Context())
 	if err != nil {
-		log.Printf("snotel: %v", err)
-		writeError(w, http.StatusBadGateway, "NRCS's SNOTEL service didn't answer; try again later")
+		writeError(w, http.StatusBadGateway, "failed to fetch avalanche.org forecast zones")
 		return
 	}
-	writeJSON(w, http.StatusOK, res)
-}
-
-func (s *Server) getRoadWeather(w http.ResponseWriter, r *http.Request) {
-	if s.layers.Road == nil {
-		writeError(w, http.StatusServiceUnavailable, "road weather isn't set up on this server")
-		return
-	}
-	b, ok := bboxParam(w, r)
-	if !ok {
-		return
-	}
-	res, err := s.layers.Road.Stations(r.Context(), b)
-	if err != nil {
-		log.Printf("road weather: %v", err)
-		writeError(w, http.StatusBadGateway, "the state DOT road weather feeds didn't answer; try again later")
-		return
-	}
-	writeJSON(w, http.StatusOK, res)
+	w.Header().Set("Content-Type", "application/geo+json")
+	w.Header().Set("Cache-Control", "private, max-age=600")
+	_, _ = w.Write(body)
 }

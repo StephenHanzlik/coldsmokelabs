@@ -969,7 +969,7 @@ legend {
   margin-bottom: 12px;
 }
 
-/* Weather POC keeps its plain markup; give it the shared surface. */
+/* The Conditions page keeps its plain markup; give it the shared surface. */
 .page .card {
   padding: 16px 20px;
   margin-bottom: 12px;
@@ -1913,6 +1913,12 @@ legend {
   color: var(--ink-2);
 }
 
+/* An avalanche center's abbreviation (CAIC), its full name on hover. */
+.center-abbr {
+  text-decoration: none;
+  cursor: help;
+}
+
 .source-link {
   display: inline-flex;
   align-items: center;
@@ -2311,7 +2317,7 @@ legend {
   font: 600 11px/1.5 var(--font);
 }
 
-/* The Weather map's station layers: chips in the toggle row, a key under it,
+/* The Conditions map's station layers: chips in the toggle row, a key under it,
    and station popups. Snow stations are a deep snow blue, road stations a
    slate square; neither is a record pin (white with a graphite ring). */
 .cx-toggle-dot,
@@ -2444,7 +2450,7 @@ legend {
   font-size: 12px;
 }
 
-/* The forecast for a clicked point, in a popup on the Weather map: the point
+/* The forecast for a clicked point, in a popup on the Conditions map: the point
    up top, then elevation bands from ridge to valley with the freezing level
    drawn between them. A white card with a graphite edge, no lift, like the
    station popups. */
@@ -3907,6 +3913,30 @@ button.link-pick:hover {
   border-top: 1px solid var(--ov-line);
 }
 
+/* The trip's avalanche center, above the roses. Plain text, never a link. */
+.ov-rose-source {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--ov-2);
+}
+
+.ov-rose-source .source-link {
+  color: var(--ov-ink);
+  text-decoration-color: var(--ov-2);
+}
+
+.ov-rose-source .source-link svg {
+  color: var(--ov-2);
+}
+
+.ov-rose-source .source-link:hover {
+  text-decoration-color: var(--ov-ink);
+}
+
 .ov-rose-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5295,7 +5325,7 @@ button.link-pick:hover {
   font-weight: 700;
 }
 
-.report-side span {
+.report-side > span {
   display: block;
   font-size: 12px;
   font-weight: 400;
@@ -5564,7 +5594,7 @@ button.link-pick:hover {
   }
 }
 
-/* Weather: the map lab. A band of controls over a tall map, then the loaded
+/* Conditions: the map lab. A band of controls over a tall map, then the loaded
    route's profile and figures. */
 .map-lab {
   margin-bottom: 16px;

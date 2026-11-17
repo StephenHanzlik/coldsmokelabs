@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { clearPlanDraft } from '../api/planStore'
 import { clearProfileDraft } from '../api/snowProfile'
 import type { Trip, TripStatus } from '../api/types'
-import { US_STATES } from '../api/states'
+import { CENTER_STATES, centersIn, defaultCenter } from '../api/avalancheCenters'
 import { phaseOf, sheetNumbers } from '../api/records'
 import type { TripsRoute } from '../api/route'
 import { Card, Field } from '../components/Form'
@@ -13,10 +13,15 @@ import TripRail from '../components/TripRail'
 import TripWorkspace, { PhaseFrame } from './TripWorkspace'
 import TripsHome from './TripsHome'
 
+const NONE = 'none'
+
 function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; onCreated: (t: Trip) => void; onCancel: () => void }) {
   const id = useId()
   const [title, setTitle] = useState('')
   const [state, setState] = useState('')
+  // A center id, or NONE once the planner picks N/A. Choosing a state fills
+  // in its first center; the planner can change it or pick N/A after.
+  const [center, setCenter] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [saving, setSaving] = useState(false)
@@ -34,6 +39,7 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
       const t = await api.createTrip({
         title: title.trim(),
         state,
+        avalanche_center: center && center !== NONE ? center : null,
         start_date: startDate || undefined,
         end_date: endDate || undefined,
       })
@@ -92,16 +98,38 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
               autoFocus
             />
           </Field>
-          <Field label="State" htmlFor={`${id}-state`}>
-            <select id={`${id}-state`} className="input" value={state} onChange={(e) => setState(e.target.value)} required>
-              <option value="">Choose a state</option>
-              {US_STATES.map(([code, name]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <div className="grid-2">
+            <Field label="State" help="— with an avalanche center" htmlFor={`${id}-state`}>
+              <select
+                id={`${id}-state`}
+                className="input"
+                value={state}
+                onChange={(e) => {
+                  setState(e.target.value)
+                  setCenter(defaultCenter(e.target.value) ?? NONE)
+                }}
+                required
+              >
+                <option value="">Choose a state</option>
+                {CENTER_STATES.map(([code, name]) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Avalanche center" help="— filled in from the state" htmlFor={`${id}-center`}>
+              <select id={`${id}-center`} className="input" value={center} onChange={(e) => setCenter(e.target.value)} disabled={!state}>
+                {!state && <option value="">Choose a state first</option>}
+                {centersIn(state).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.abbr} — {c.name}
+                  </option>
+                ))}
+                {state && <option value={NONE}>N/A: no avalanche center</option>}
+              </select>
+            </Field>
+          </div>
           <div className="grid-2">
             <Field label="Start date" htmlFor={`${id}-start`}>
               <input id={`${id}-start`} className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />

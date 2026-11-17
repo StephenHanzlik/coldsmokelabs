@@ -13,7 +13,7 @@
 // TypeScript copy is frontend/src/map/terrainElevation.ts; keep them in step.
 //
 //   - Tiles are read at z13 only. Deeper tiles are upsampled from the ~10 m
-//     source data and stair-stepped (CLAUDE.md, gotcha 7).
+//     source data and stair-stepped (CLAUDE.md, gotcha 5).
 //   - Each pixel is Terrarium-encoded: elevation_m = R*256 + G + B/256 - 32768.
 //     A point's elevation is interpolated bilinearly between the four pixel
 //     centers around it, in Web Mercator pixel coordinates at z13.

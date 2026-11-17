@@ -13,6 +13,8 @@ export interface TripReport {
   problems: { type: string; cells: string[] }[]
   planned: RouteGeoJSON | null
   recorded: RouteGeoJSON | null
+  // The trip's avalanche center, named beside the roses; null for none.
+  center: string | null
   // One fact beside the roses, such as the forecast danger.
   side: { label: string; value: string } | null
   party: number | null
@@ -48,6 +50,7 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
     problems: describedProblems(form).map((p) => ({ type: p.problem_type.trim(), cells: p.cells })),
     planned: planned?.geojson ?? null,
     recorded: recorded?.geojson ?? null,
+    center: trip.avalanche_center ?? null,
     side: mindset
       ? { label: 'Terrain mindset', value: mindset }
       : form.turnaround_time
@@ -79,6 +82,7 @@ export function communityReport(t: CommunityTrip): TripReport {
     problems: t.problems,
     planned: t.planned_route,
     recorded: t.recorded_route,
+    center: t.avalanche_center,
     side: t.danger ? { label: 'Forecast', value: t.danger } : null,
     party: t.party,
     records: t.records,
