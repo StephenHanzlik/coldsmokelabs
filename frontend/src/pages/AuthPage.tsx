@@ -83,7 +83,7 @@ export default function AuthPage({ onDone, reason }: { onDone: () => void; reaso
         </form>
         <p className="auth-switch">
           ColdSmoke Labs is currently in development. Reach out at{' '}
-          <a href="mailto:info@coldmountainsoftware.com">info@coldmountainsoftware.com</a>
+          <a href="mailto:info@coldmountainsoftware.com">info@coldmountainsoftware.com</a>{' '}
           for early access.
         </p>
       </section>
