@@ -7,209 +7,282 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
-
-	"coldsmokelabs/internal/geo"
+	"time"
 )
 
-// fakeOpenMeteo answers every location with the same series: 72 hours at
-// -5 °C now, 1 cm of snow an hour for the first 24 hours and none after,
-// gusts rising to 40 mph at hour 10, and a 2,000 m freezing level. One
-// location comes back as an object, several as an array, as Open-Meteo does.
-func fakeOpenMeteo(t *testing.T, calls *atomic.Int32, locations *atomic.Int32) *httptest.Server {
-	t.Helper()
-	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls.Add(1)
-		lats := strings.Split(r.URL.Query().Get("latitude"), ",")
-		lons := strings.Split(r.URL.Query().Get("longitude"), ",")
-		if len(lats) != len(lons) {
-			http.Error(w, `{"error":true,"reason":"mismatched"}`, http.StatusBadRequest)
-			return
-		}
-		locations.Add(int32(len(lats)))
-		var locs []map[string]any
-		for i := range lats {
-			times := make([]string, 72)
-			temp := make([]any, 72)
-			snow := make([]any, 72)
-			gust := make([]any, 72)
-			fl := make([]any, 72)
-			for h := range times {
-				times[h] = fmt.Sprintf("2026-11-17T%02d:00", h%24)
-				temp[h] = -5.0
-				snow[h] = 0.0
-				if h < 24 {
-					snow[h] = 1.0
-				}
-				gust[h] = 10.0
-				fl[h] = 2000.0
+// fakeOpenMeteo answers /forecast for any number of bands at one point, and
+// /elevation with 3,000 m. Each band is 10 °C at sea level, cooling 6.5 °C
+// per km, with 1 mm of precipitation an hour for the first 24 hours: snow
+// (1 cm) where it's below freezing, rain where it isn't. Wind blows from the
+// west, gusting to 40 mph at hour 10.
+type fakeOpenMeteo struct {
+	srv       *httptest.Server
+	forecasts atomic.Int32
+	lookups   atomic.Int32
+	// Hang this many forecast requests before answering, as Open-Meteo sometimes does.
+	hang atomic.Int32
+	last atomic.Value
+}
+
+func newFake(t *testing.T) *fakeOpenMeteo {
+	f := &fakeOpenMeteo{}
+	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/elevation":
+			f.lookups.Add(1)
+			_, _ = w.Write([]byte(`{"elevation":[3000.0]}`))
+		case "/forecast":
+			if f.hang.Load() > 0 {
+				f.hang.Add(-1)
+				time.Sleep(300 * time.Millisecond)
+				return
 			}
-			gust[10] = 40.0
-			temp[0] = nil // a missing first hour falls through to the next
-			temp[1] = -5.0
-			locs = append(locs, map[string]any{
-				"latitude": json.Number(lats[i]), "longitude": json.Number(lons[i]), "elevation": 3000.0, "timezone": "GMT",
-				"hourly": map[string]any{
-					"time": times, "temperature_2m": temp, "snowfall": snow,
-					"wind_gusts_10m": gust, "freezing_level_height": fl,
-				},
-				"daily": map[string]any{
-					"time": []string{"2026-11-17", "2026-11-18"}, "temperature_2m_max": []any{0.0, nil},
-					"temperature_2m_min": []any{-10.0, -12.0}, "snowfall_sum": []any{25.4, 0.0},
-					"precipitation_sum": []any{25.4, 0.0}, "wind_gusts_10m_max": []any{40.2, 12.0},
-					"wind_direction_10m_dominant": []any{270.0, 180.0},
-				},
-			})
+			f.forecasts.Add(1)
+			f.last.Store(r.URL.Query())
+			var locs []map[string]any
+			for _, s := range strings.Split(r.URL.Query().Get("elevation"), ",") {
+				ele, _ := strconv.ParseFloat(s, 64)
+				locs = append(locs, band(ele))
+			}
+			if len(locs) == 1 {
+				_ = json.NewEncoder(w).Encode(locs[0])
+				return
+			}
+			_ = json.NewEncoder(w).Encode(locs)
+		default:
+			http.NotFound(w, r)
 		}
-		if len(locs) == 1 {
-			_ = json.NewEncoder(w).Encode(locs[0])
-			return
-		}
-		_ = json.NewEncoder(w).Encode(locs)
 	}))
+	t.Cleanup(f.srv.Close)
+	return f
 }
 
-func TestLatticePicksTheFinestSpacingThatFits(t *testing.T) {
-	// About 0.2° square: fits at the finest spacing.
-	small := geo.BBox{West: -105.9, South: 39.7, East: -105.7, North: 39.9}
-	step, lonStep, points, err := lattice(small)
-	if err != nil || step != 0.03 {
-		t.Fatalf("small view: step %v, err %v", step, err)
+func band(ele float64) map[string]any {
+	temp := 10 - 6.5*ele/1000
+	series := func(v func(h int) any) []any {
+		out := make([]any, hours)
+		for h := range out {
+			out[h] = v(h)
+		}
+		return out
 	}
-	if lonStep != 0.03*lonStepRatio || len(points) == 0 || len(points) > MaxCells {
-		t.Fatalf("small view: lon step %v, %d points", lonStep, len(points))
+	frozen := temp < 0
+	return map[string]any{
+		"elevation": ele, "timezone": "America/Denver",
+		"hourly": map[string]any{
+			"time":           series(func(h int) any { return fmt.Sprintf("2026-11-17T%02d:00", h%24) }),
+			"temperature_2m": series(func(h int) any { return temp + float64(h%24)/10 }),
+			"snowfall": series(func(h int) any {
+				if h < 24 && frozen {
+					return 1.0
+				}
+				return 0.0
+			}),
+			"rain": series(func(h int) any {
+				if h < 24 && !frozen {
+					return 1.0
+				}
+				return 0.0
+			}),
+			"showers": series(func(int) any { return 0.0 }),
+			"weather_code": series(func(h int) any {
+				if h >= 24 {
+					return 0
+				}
+				if frozen {
+					return 73
+				}
+				return 61
+			}),
+			"cloud_cover":    series(func(int) any { return 90.0 }),
+			"wind_speed_10m": series(func(int) any { return 20.0 }),
+			"wind_gusts_10m": series(func(h int) any {
+				if h == 10 {
+					return 40.0
+				}
+				return 25.0
+			}),
+			"wind_direction_10m":    series(func(int) any { return 270.0 }),
+			"freezing_level_height": series(func(int) any { return 1538.0 }),
+		},
 	}
-	// Points sit on fixed multiples, so the same point keeps its key in another view.
-	shifted := geo.BBox{West: -105.85, South: 39.75, East: -105.65, North: 39.95}
-	_, _, other, _ := lattice(shifted)
-	keys := map[string]bool{}
-	for _, p := range points {
-		keys[p.key] = true
+}
+
+func newTest(t *testing.T) (*Client, *fakeOpenMeteo) {
+	f := newFake(t)
+	c := NewClient("test")
+	c.BaseURL = f.srv.URL
+	return c, f
+}
+
+func TestBandsAroundThePoint(t *testing.T) {
+	c, f := newTest(t)
+	ele := 3250.0 // 10,663 ft
+	p, err := c.Point(context.Background(), 39.8, -105.78, &ele)
+	if err != nil {
+		t.Fatal(err)
 	}
-	shared := 0
-	for _, p := range other {
-		if keys[p.key] {
-			shared++
+	q := f.last.Load().(url.Values)
+	if q.Get("latitude") != "39.8000,39.8000,39.8000,39.8000,39.8000" || q.Has("precipitation_unit") || q.Get("models") != Model {
+		t.Fatalf("query %v", q)
+	}
+	var feet []float64
+	for _, b := range p.Bands {
+		feet = append(feet, b.ElevationFt)
+	}
+	// Round numbers 1,500 and 3,000 ft either side, highest first, and the point itself.
+	if fmt.Sprint(feet) != "[13500 12000 10663 9000 7500]" {
+		t.Fatalf("bands %v", feet)
+	}
+	if !p.Bands[2].IsPoint || p.Bands[0].IsPoint || p.ElevationFt != 10663 || p.ElevationSource != "point" {
+		t.Fatalf("point band: %+v, %v ft from %q", p.Bands[2], p.ElevationFt, p.ElevationSource)
+	}
+
+	// Colder higher up: snow above freezing (5,046 ft here), rain below.
+	top, pt, bottom := p.Bands[0], p.Bands[2], p.Bands[4]
+	if *top.High24hF >= *bottom.High24hF || *top.TempNowF >= *pt.TempNowF {
+		t.Fatalf("temperatures don't fall with height: %+v / %+v / %+v", top, pt, bottom)
+	}
+	if top.Sky != SkySnow || top.Snow24hIn != 9.4 || top.Snow72hIn != 9.4 || top.Rain24hIn != 0 {
+		t.Fatalf("top band: %+v", top)
+	}
+	if *pt.GustMax24hMph != 40 || *pt.Low24hF != *pt.TempNowF {
+		t.Fatalf("point band: %+v", pt)
+	}
+	if *p.Wind.FromDeg != 270 || *p.Wind.GustMax24hMph != 40 || *p.Wind.NowMph != 20 || *p.FreezingLevelFt != 5046 {
+		t.Fatalf("wind %+v, freezing level %v", p.Wind, *p.FreezingLevelFt)
+	}
+	if p.ValidFrom != "2026-11-17T00:00" || p.Timezone != "America/Denver" {
+		t.Fatalf("valid from %q in %q", p.ValidFrom, p.Timezone)
+	}
+
+	// Cached for the same point within ten metres.
+	near := 3253.0
+	if _, err := c.Point(context.Background(), 39.8, -105.78, &near); err != nil {
+		t.Fatal(err)
+	}
+	if f.forecasts.Load() != 1 {
+		t.Fatalf("%d forecast requests; the second should be cached", f.forecasts.Load())
+	}
+}
+
+func TestRainBelowTheFreezingLevel(t *testing.T) {
+	c, _ := newTest(t)
+	ele := 600.0 // a valley floor: every band but the top is above freezing
+	p, err := c.Point(context.Background(), 39.8, -105.78, &ele)
+	if err != nil {
+		t.Fatal(err)
+	}
+	low := p.Bands[len(p.Bands)-1]
+	if low.Sky != SkyRain || low.Rain24hIn != 0.94 || low.Snow24hIn != 0 {
+		t.Fatalf("valley band: %+v", low)
+	}
+	// Nothing below sea level: 1,968 ft less 3,000 is dropped.
+	for _, b := range p.Bands {
+		if b.ElevationFt < 0 {
+			t.Fatalf("band below sea level: %v", b.ElevationFt)
 		}
 	}
-	if shared == 0 {
-		t.Fatal("overlapping views share no grid points")
-	}
-
-	// A whole state needs a coarser spacing.
-	state := geo.BBox{West: -109, South: 37, East: -102, North: 41}
-	step, _, points, err = lattice(state)
-	if err != nil || step <= 0.12 || len(points) > MaxCells {
-		t.Fatalf("state view: step %v, %d points, err %v", step, len(points), err)
-	}
-
-	// The whole West is too much.
-	if _, _, _, err := lattice(geo.BBox{West: -125, South: 31, East: -100, North: 49}); !errors.Is(err, ErrTooLarge) {
-		t.Fatalf("west: want ErrTooLarge, got %v", err)
-	}
 }
 
-func TestGridSummarisesAndCaches(t *testing.T) {
-	var calls, locations atomic.Int32
-	srv := fakeOpenMeteo(t, &calls, &locations)
-	defer srv.Close()
-	c := NewClient("test")
-	c.BaseURL = srv.URL
-
-	b := geo.BBox{West: -105.9, South: 39.7, East: -105.7, North: 39.9}
-	grid, err := c.Grid(context.Background(), b)
+func TestElevationLookupWithoutOne(t *testing.T) {
+	c, f := newTest(t)
+	p, err := c.Point(context.Background(), 39.8, -105.78, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(grid.Cells) == 0 || grid.LatStep != 0.03 || grid.Model != Model {
-		t.Fatalf("grid: %+v", grid)
+	if f.lookups.Load() != 1 || p.ElevationFt != 9843 || p.ElevationSource != "model" {
+		t.Fatalf("%d lookups, %v ft from %q", f.lookups.Load(), p.ElevationFt, p.ElevationSource)
 	}
-	cell := grid.Cells[0]
-	want := map[string]float64{
-		"temp_f":            23,  // -5 °C, from the first hour with a value
-		"snow_24h_in":       9.4, // 24 cm
-		"snow_72h_in":       9.4, // nothing after the first day
-		"gust_max_24h_mph":  40,
-		"freezing_level_ft": 6562, // 2,000 m
-		"elevation_ft":      9843, // 3,000 m
+}
+
+func TestRetriesAHangingRequest(t *testing.T) {
+	c, f := newTest(t)
+	c.httpClient.Timeout = 100 * time.Millisecond
+	f.hang.Store(1)
+	ele := 3245.0
+	if _, err := c.Point(context.Background(), 39.8, -105.78, &ele); err != nil {
+		t.Fatalf("one hang should be retried: %v", err)
 	}
-	got := map[string]*float64{
-		"temp_f": cell.TempF, "snow_24h_in": cell.Snow24hIn, "snow_72h_in": cell.Snow72hIn,
-		"gust_max_24h_mph": cell.GustMax24hMph, "freezing_level_ft": cell.FreezingLevelFt, "elevation_ft": cell.ElevationFt,
+	f.hang.Store(2)
+	other := 2000.0
+	if _, err := c.Point(context.Background(), 39.8, -105.78, &other); !errors.Is(err, ErrUpstream) {
+		t.Fatalf("two hangs should fail: %v", err)
 	}
-	for k, v := range want {
-		if got[k] == nil || *got[k] != v {
-			t.Errorf("%s: got %v, want %v", k, got[k], v)
+}
+
+func TestRefusesUnlikelyElevations(t *testing.T) {
+	c, f := newTest(t)
+	for _, bad := range []float64{-1000, 11300} { // 11,300 is feet passed as metres
+		if _, err := c.Point(context.Background(), 39.8, -105.78, &bad); !errors.Is(err, ErrBadElevation) {
+			t.Errorf("%v m: got %v", bad, err)
 		}
 	}
-	if cell.ValidFrom != "2026-11-17T00:00Z" {
-		t.Errorf("valid_from %q", cell.ValidFrom)
-	}
-
-	before := calls.Load()
-	if _, err := c.Grid(context.Background(), b); err != nil {
-		t.Fatal(err)
-	}
-	if calls.Load() != before {
-		t.Fatal("a repeat view asked Open-Meteo again")
+	if f.forecasts.Load() != 0 {
+		t.Fatal("a refused elevation reached Open-Meteo")
 	}
 }
 
-func TestGridBatchesLargeViews(t *testing.T) {
-	var calls, locations atomic.Int32
-	srv := fakeOpenMeteo(t, &calls, &locations)
-	defer srv.Close()
-	c := NewClient("test")
-	c.BaseURL = srv.URL
-
-	// A view that needs well over one batch of points.
-	grid, err := c.Grid(context.Background(), geo.BBox{West: -106.0, South: 39.6, East: -105.5, North: 39.9})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if int(locations.Load()) != len(grid.Cells) || len(grid.Cells) <= batchSize || calls.Load() < 2 {
-		t.Fatalf("%d cells, %d locations asked in %d calls", len(grid.Cells), locations.Load(), calls.Load())
-	}
-}
-
-func TestPointForecast(t *testing.T) {
-	var calls, locations atomic.Int32
-	srv := fakeOpenMeteo(t, &calls, &locations)
-	defer srv.Close()
-	c := NewClient("test")
-	c.BaseURL = srv.URL
-
-	f, err := c.Point(context.Background(), 39.8, -105.78)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(f.Daily) != 2 || len(f.Hourly) != 72 {
-		t.Fatalf("%d days, %d hours", len(f.Daily), len(f.Hourly))
-	}
-	d := f.Daily[0]
-	if *d.HighF != 32 || *d.LowF != 14 || *d.SnowIn != 10 || *d.PrecipIn != 1 || *d.GustMaxMph != 40 || *d.WindDirDeg != 270 {
-		t.Fatalf("day 1: %+v", d)
-	}
-	if f.Daily[1].HighF != nil {
-		t.Fatal("a missing high should stay null")
-	}
-	if *f.ElevationFt != 9843 {
-		t.Fatalf("elevation %v", *f.ElevationFt)
-	}
-}
-
-func TestUpstreamErrors(t *testing.T) {
+func TestUpstreamErrorsAreNotRetried(t *testing.T) {
+	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
 		w.WriteHeader(http.StatusTooManyRequests)
 		_, _ = w.Write([]byte(`{"error":true,"reason":"Daily API request limit exceeded"}`))
 	}))
 	defer srv.Close()
 	c := NewClient("test")
 	c.BaseURL = srv.URL
-	_, err := c.Point(context.Background(), 39.8, -105.78)
-	if !errors.Is(err, ErrUpstream) || !strings.Contains(err.Error(), "limit exceeded") {
-		t.Fatalf("got %v", err)
+	ele := 3000.0
+	_, err := c.Point(context.Background(), 39.8, -105.78, &ele)
+	if !errors.Is(err, ErrUpstream) || !strings.Contains(err.Error(), "limit exceeded") || calls.Load() != 1 {
+		t.Fatalf("got %v after %d calls", err, calls.Load())
+	}
+}
+
+func TestSky(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	codes := func(c ...float64) []*float64 {
+		out := []*float64{}
+		for _, v := range c {
+			out = append(out, f(v))
+		}
+		return out
+	}
+	cloud := func(pct float64) []*float64 { return []*float64{f(pct), f(pct)} }
+	cases := []struct {
+		name       string
+		codes      []*float64
+		cloud      []*float64
+		snow, rain float64
+		want       Sky
+	}{
+		{"thunder wins", codes(3, 95), cloud(90), 2, 0.5, SkyThunder},
+		{"snow and rain", codes(73), cloud(90), 0.4, 0.1, SkyMixed},
+		{"snow", codes(73), cloud(90), 0.4, 0, SkySnow},
+		{"a trace of snow doesn't count", codes(3), cloud(90), 0.05, 0, SkyCloudy},
+		{"rain", codes(61), cloud(90), 0, 0.2, SkyRain},
+		{"lingering fog", codes(45, 45, 45, 48, 48, 45, 3), cloud(90), 0, 0, SkyFog},
+		{"clear", codes(0), cloud(10), 0, 0, SkyClear},
+		{"partly", codes(2), cloud(40), 0, 0, SkyPartly},
+	}
+	for _, c := range cases {
+		if got := skyOf(c.codes, c.cloud, c.snow, c.rain); got != c.want {
+			t.Errorf("%s: got %s, want %s", c.name, got, c.want)
+		}
+	}
+}
+
+func TestMeanDirectionAcrossNorth(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	// 350° and 10° at equal strength average to north, not south.
+	d := meanDirection([]*float64{f(350), f(10)}, []*float64{f(10), f(10)}, 24)
+	if d == nil || (*d != 0 && *d != 360) {
+		t.Fatalf("got %v", d)
 	}
 }

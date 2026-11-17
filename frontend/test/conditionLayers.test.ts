@@ -1,91 +1,49 @@
 import { describe, expect, it } from 'vitest'
-import type { ForecastGrid, RoadStation, SnotelStation } from '../src/api/types'
-import {
-  GRID_VARIABLES,
-  ageText,
-  compassPoint,
-  fillColor,
-  gridFeatures,
-  isGridVariable,
-  isStale,
-  roadLabel,
-  snotelLabel,
-  stationFeatures,
-} from '../src/map/conditionLayers'
-import { MAX_CELLS, lattice, sampleGrid, sampleRoadWeather, sampleSnotel } from '../src/api/sampleConditions'
+import type { ForecastBand, RoadStation, SnotelStation } from '../src/api/types'
+import { ageText, compassPoint, isStale, roadLabel, snotelLabel, stationFeatures } from '../src/map/conditionLayers'
+import { pointElevation } from '../src/map/terrainElevation'
+import { freezingLineAfter, localHour, precip, precipWords } from '../src/map/pointForecast'
+import { samplePointForecast, sampleRoadWeather, sampleSnotel } from '../src/api/sampleConditions'
 
-const cell = (over: Partial<ForecastGrid['cells'][number]> = {}): ForecastGrid['cells'][number] => ({
-  lat: 39.795,
-  lon: -105.768,
-  elevation_ft: 11300,
-  temp_f: 23,
-  snow_24h_in: 4.2,
-  snow_72h_in: 9.4,
-  gust_max_24h_mph: 40,
-  freezing_level_ft: 6562,
-  valid_from: '2026-11-17T03:00Z',
-  ...over,
-})
+// A flat tile of one elevation, the shape the terrain reader hands back.
+const flat = (m: number) => async () => new Float64Array(256 * 256).fill(m)
 
-describe('forecast grid', () => {
-  it('draws each point as a square filling its cell', () => {
-    const grid: ForecastGrid = { model: 'best_match', attribution: '', lat_step: 0.03, lon_step: 0.039, cells: [cell()] }
-    const fc = gridFeatures(grid, 'snow_72h_in')
-    expect(fc.features).toHaveLength(1)
-    const ring = fc.features[0].geometry.coordinates[0]
-    expect(ring).toHaveLength(5)
-    expect(ring[0][0]).toBeCloseTo(-105.768 - 0.0195)
-    expect(ring[2][1]).toBeCloseTo(39.795 + 0.015)
-    expect(fc.features[0].properties).toEqual({ value: 9.4, label: '9.4″' })
+describe('point forecast', () => {
+  it('reads the clicked point’s ground elevation from the terrain tiles', async () => {
+    expect(await pointElevation(-105.7756, 39.7975, flat(3451.2))).toBe(3451.2)
+    expect(await pointElevation(-105.7756, 39.7975, async () => null)).toBeNull()
   })
 
-  it('leaves out points with no value for the variable', () => {
-    const grid: ForecastGrid = { model: '', attribution: '', lat_step: 0.03, lon_step: 0.039, cells: [cell(), cell({ temp_f: null })] }
-    expect(gridFeatures(grid, 'temp_f').features).toHaveLength(1)
-    expect(gridFeatures(grid, 'snow_24h_in').features).toHaveLength(2)
+  it('samples bands around the point, as the backend builds them', () => {
+    const f = samplePointForecast(38.8763, -107.0379, 3250)
+    expect(f.elevation_source).toBe('point')
+    expect(f.bands.map((b) => b.elevation_ft)).toEqual([13500, 12000, 10663, 9000, 7500])
+    expect(f.bands.filter((b) => b.is_point).map((b) => b.elevation_ft)).toEqual([10663])
+    // Colder higher up: snow on top, rain at the bottom.
+    expect(f.bands[0].high_24h_f!).toBeLessThan(f.bands[4].high_24h_f!)
+    expect(f.bands[0].sky).toBe('snow')
+    expect(f.bands[4].sky).toBe('rain')
+    expect(samplePointForecast(38.8763, -107.0379).elevation_source).toBe('model')
   })
 
-  it('leaves dry cells unlabelled on the snow maps only', () => {
-    const grid: ForecastGrid = { model: '', attribution: '', lat_step: 0.03, lon_step: 0.039, cells: [cell({ snow_72h_in: 0, temp_f: 0 })] }
-    expect(gridFeatures(grid, 'snow_72h_in').features[0].properties.label).toBe('')
-    expect(gridFeatures(grid, 'temp_f').features[0].properties.label).toBe('0°')
+  it('draws the freezing level between the bands it falls between', () => {
+    const bands = [13500, 12000, 10663, 9000, 7500].map((elevation_ft) => ({ elevation_ft }) as ForecastBand)
+    expect(freezingLineAfter(bands, 10039)).toBe(2) // under 10,663 ft
+    expect(freezingLineAfter(bands, 14200)).toBe(-1) // above them all
+    expect(freezingLineAfter(bands, 6000)).toBe(4) // below them all
+    expect(freezingLineAfter(bands, null)).toBeNull()
   })
 
-  it('labels each variable in its own unit', () => {
-    const labels = Object.fromEntries(GRID_VARIABLES.map((v) => [v.key, v.format(cell()[v.key] as number)]))
-    expect(labels).toEqual({
-      snow_72h_in: '9.4″',
-      snow_24h_in: '4.2″',
-      temp_f: '23°',
-      gust_max_24h_mph: '40',
-      freezing_level_ft: '6.6k',
-    })
-    expect(GRID_VARIABLES[0].format(0.01)).toBe('0')
-    expect(GRID_VARIABLES[0].format(14.6)).toBe('15″')
-  })
-
-  it('colours by ascending stops', () => {
-    for (const v of GRID_VARIABLES) {
-      const values = v.stops.map(([x]) => x)
-      expect([...values].sort((a, b) => a - b)).toEqual(values)
-      expect(fillColor(v).slice(0, 3)).toEqual(['interpolate', ['linear'], ['get', 'value']])
-    }
-    expect(isGridVariable('temp_f')).toBe(true)
-    expect(isGridVariable('dew_point')).toBe(false)
-  })
-})
-
-// The mock's lattice must match the backend's (internal/openmeteo), so mock
-// mode behaves like the real thing as the map zooms.
-describe('sample lattice', () => {
-  it('picks the finest spacing that fits, as the backend does', () => {
-    const small = lattice([-105.9, 39.7, -105.7, 39.9])!
-    expect(small.latStep).toBe(0.03)
-    expect(small.points.length).toBeLessThanOrEqual(MAX_CELLS)
-    const state = lattice([-109, 37, -102, 41])!
-    expect(state.latStep).toBeGreaterThan(0.12)
-    expect(lattice([-125, 31, -100, 49])).toBeNull()
-    expect(() => sampleGrid([-125, 31, -100, 49])).toThrow()
+  it('reads snow, rain, both, or a trace', () => {
+    expect(precip(0.5, 0)).toEqual({ kind: 'snow', snow: '0.5″', rain: null })
+    expect(precip(0, 0.09)).toEqual({ kind: 'rain', snow: null, rain: '0.09″' })
+    expect(precip(1.2, 0.05)).toEqual({ kind: 'mixed', snow: '1.2″', rain: '0.05″' })
+    expect(precip(14.4, 0).snow).toBe('14″')
+    expect(precip(0.05, 0.01).kind).toBe('none')
+    expect(precipWords(1.7, 0.08)).toBe('1.7″ snow, 0.08″ rain')
+    expect(precipWords(0, 0)).toBeNull()
+    expect(localHour('2026-11-16T21:00')).toBe('9 PM')
+    expect(localHour('2026-11-17T00:00')).toBe('12 AM')
   })
 
   it('serves sample stations only in view', () => {

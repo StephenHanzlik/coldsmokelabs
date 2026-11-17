@@ -132,7 +132,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
    module URL**, which Vite's dependency pre-bundling moves. `src/map/maplibre.ts`
    imports the worker with `?worker&url` and calls `setWorkerUrl` before any
    map exists; import MapLibre from there, not from `maplibre-gl` directly.
-9. **The Weather layers' upstreams have quirks the clients already handle.**
+9. **The Weather page's upstreams have quirks the clients already handle.**
    AWDB's hourly dates are in each station's own standard time
    (`dataTimeZone`, hours from UTC, no daylight saving); its JSON keys were
    confirmed from the CRAN `awdb` package's parser while AWDB itself was
@@ -143,7 +143,9 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
    (two sensor entries in one object, repaired before decoding), and some
    stations report months-old readings while marked in service (dropped
    after a week; the map fades anything over three hours). Open-Meteo
-   answers one location as an object and several as an array.
+   answers one location as an object and several as an array, and asking
+   it for inches also turns freezing level into feet, so the client asks
+   for metric and converts.
 10. **`npx tsc -p .` in `frontend/` type-checks nothing.** The root
    `tsconfig.json` only holds references. Use
    `npx tsc -p tsconfig.app.json --noEmit` (or `tsc -b`, as `npm run build`
@@ -226,26 +228,35 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   layers on). The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
-- **The Weather map has three data layers**, toggled as chips in its own
-  control row (Forecast, SNOTEL, and Road weather) with a key under them
-  (`frontend/src/components/ConditionsKey.tsx`), all remembered in the
-  browser. Each is proxied and cached in memory by the backend, behind
-  sign-in since each read spends a free upstream's allowance, and nothing
-  is stored. `GET /api/weather/grid?bbox=w,s,e,n` is Open-Meteo's model
-  blend (`internal/openmeteo`) on a lattice of fixed multiples of 0.03° to
-  0.5° (longitude 1.3x wider), at most 160 points, so pans reuse cached
-  points; the browser draws each point as a coloured cell for one variable
-  (`frontend/src/map/conditionLayers.ts`). `GET /api/weather/forecast` is
-  Open-Meteo's week at a clicked point, shown under the NWS forecast.
-  `GET /api/weather/snotel` reads SNOTEL straight from NRCS AWDB
+- **The Weather page adds Open-Meteo at a clicked point and two station
+  layers.** A click opens a popup on the map
+  (`frontend/src/components/PointForecastCard.tsx`, rendered into a MapLibre
+  popup through a portal) with the forecast in elevation bands from ridge to
+  valley: the ground elevation at the point, read from the maps' z13 terrain
+  tiles (`pointElevation` in `frontend/src/map/terrainElevation.ts`), and
+  round numbers 1,500 and 3,000 ft either side. `GET
+  /api/weather/forecast?lat&lon&elevation_m` (`internal/openmeteo`) asks
+  Open-Meteo for every band in one request and sums each over 24 and 72
+  hours, with an icon (`sky`, from the weather codes, snow and rain, and
+  cloud cover), the point's wind, and the freezing level, which the card
+  draws between the bands it falls between. Without an elevation the backend
+  uses Open-Meteo's elevation lookup. The adjustment is for temperature, and
+  so rain or snow; precipitation totals stay the model cell's. Open-Meteo
+  sometimes leaves a request hanging, so the client times out at 8 s and
+  retries once. There was a coloured forecast grid overlay and then a 7-day
+  table; both were removed in favour of the popup. The map's SNOTEL and Road weather chips sit
+  in its control row with a key under them
+  (`frontend/src/components/ConditionsKey.tsx`), remembered in the browser.
+  Everything is proxied and cached in memory by the backend, behind sign-in
+  since each read spends a free upstream's allowance, and nothing is
+  stored. `GET /api/weather/snotel` reads SNOTEL straight from NRCS AWDB
   (`internal/snotel`): the station list (cached a day, served stale while
   AWDB is down) and two days of hourly SWE, depth, and temperature for the
   stations in view. `GET /api/weather/road` is state DOT road weather
   (`internal/roadweather`): a `Provider` per state, and only Caltrans's
   keyless CWWP2 so far. CDOT, UDOT, WSDOT, and ITD need free registration
   keys and would be Providers configured from the environment. Mock mode
-  serves made-up layers (`frontend/src/api/sampleConditions.ts`, with the
-  same lattice).
+  serves made-up data (`frontend/src/api/sampleConditions.ts`).
 - **Community reads from the database; owners share from Reflect.** The
   Trips page has Your trips and Community tabs (`#/trips`,
   `#/trips/community`), each one sortable, filterable table whose rows open

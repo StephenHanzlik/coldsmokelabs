@@ -1,4 +1,4 @@
-import type { BBox, ForecastGrid, PointForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, WeatherSummary } from './types'
+import type { BBox, PointForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Debrief, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, WeatherSummary } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -154,12 +154,14 @@ const httpApi = {
   getWeather: (lat: number, lon: number) =>
     request<WeatherSummary>(`/api/weather?lat=${lat}&lon=${lon}`),
 
-  // The Weather map's layers. An aborted read (the map moved on) rejects
-  // with the browser's AbortError.
-  getForecastGrid: (bbox: BBox, signal?: AbortSignal) =>
-    request<ForecastGrid>(`/api/weather/grid?bbox=${bbox.join(',')}`, { signal }),
-  getPointForecast: (lat: number, lon: number) =>
-    request<PointForecast>(`/api/weather/forecast?lat=${lat}&lon=${lon}`),
+  // Open-Meteo at a point, for the ground elevation there (metres) when the
+  // browser has it; without one, Open-Meteo uses its own terrain.
+  getPointForecast: (lat: number, lon: number, elevationM?: number | null) =>
+    request<PointForecast>(
+      `/api/weather/forecast?lat=${lat}&lon=${lon}${elevationM != null ? `&elevation_m=${Math.round(elevationM)}` : ''}`,
+    ),
+  // The Weather map's station layers. An aborted read (the map moved on)
+  // rejects with the browser's AbortError.
   getSnotel: (bbox: BBox, signal?: AbortSignal) =>
     request<SnotelResult>(`/api/weather/snotel?bbox=${bbox.join(',')}`, { signal }),
   getRoadWeather: (bbox: BBox, signal?: AbortSignal) =>

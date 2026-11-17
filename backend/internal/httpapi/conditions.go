@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -12,10 +11,11 @@ import (
 	"coldsmokelabs/internal/snotel"
 )
 
-// Layers are the Weather map's data layers, each proxied from a free
-// upstream and cached here: Open-Meteo's gridded model forecast, NRCS
-// SNOTEL stations, and state DOT road weather stations. Like /api/weather,
-// nothing they fetch is stored. A nil one answers 503.
+// Layers are the Weather page's extra sources, each proxied from a free
+// upstream and cached here: Open-Meteo's forecast for a clicked point (at
+// its elevation), and the map's NRCS SNOTEL and state DOT road weather
+// stations. Like /api/weather, nothing they fetch is stored. A nil one
+// answers 503.
 type Layers struct {
 	Forecast *openmeteo.Client
 	Snotel   *snotel.Client
@@ -45,28 +45,6 @@ func latLonParams(w http.ResponseWriter, r *http.Request) (float64, float64, boo
 	return lat, lon, true
 }
 
-func (s *Server) getForecastGrid(w http.ResponseWriter, r *http.Request) {
-	if s.layers.Forecast == nil {
-		writeError(w, http.StatusServiceUnavailable, "the forecast grid isn't set up on this server")
-		return
-	}
-	b, ok := bboxParam(w, r)
-	if !ok {
-		return
-	}
-	grid, err := s.layers.Forecast.Grid(r.Context(), b)
-	if errors.Is(err, openmeteo.ErrTooLarge) {
-		writeError(w, http.StatusUnprocessableEntity, "zoom in to see the forecast grid")
-		return
-	}
-	if err != nil {
-		log.Printf("forecast grid: %v", err)
-		writeError(w, http.StatusBadGateway, "Open-Meteo didn't answer; try again shortly")
-		return
-	}
-	writeJSON(w, http.StatusOK, grid)
-}
-
 func (s *Server) getPointForecast(w http.ResponseWriter, r *http.Request) {
 	if s.layers.Forecast == nil {
 		writeError(w, http.StatusServiceUnavailable, "the model forecast isn't set up on this server")
@@ -76,7 +54,18 @@ func (s *Server) getPointForecast(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	f, err := s.layers.Forecast.Point(r.Context(), lat, lon)
+	// The ground elevation at the point, in metres, when the browser has it
+	// (from the maps' terrain tiles); without it Open-Meteo uses its own.
+	var elevation *float64
+	if v := r.URL.Query().Get("elevation_m"); v != "" {
+		e, err := strconv.ParseFloat(v, 64)
+		if err != nil || e < openmeteo.MinElevationM || e > openmeteo.MaxElevationM {
+			writeError(w, http.StatusBadRequest, openmeteo.ErrBadElevation.Error())
+			return
+		}
+		elevation = &e
+	}
+	f, err := s.layers.Forecast.Point(r.Context(), lat, lon, elevation)
 	if err != nil {
 		log.Printf("point forecast: %v", err)
 		writeError(w, http.StatusBadGateway, "Open-Meteo didn't answer; try again shortly")

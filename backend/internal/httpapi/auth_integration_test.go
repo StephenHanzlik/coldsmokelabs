@@ -207,7 +207,7 @@ func TestLogoutInvalidatesToken(t *testing.T) {
 func TestEverythingNeedsSignIn(t *testing.T) {
 	q := setupTestDB(t)
 	anon := &client{t: t, h: newRouter(q)}
-	for _, path := range []string{"/api/me", "/api/trips", "/api/trips/" + uuid.NewString() + "/plan", "/api/weather/grid?bbox=-106,39,-105,40", "/api/weather/snotel?bbox=-106,39,-105,40", "/api/weather/road?bbox=-106,39,-105,40", "/api/weather/forecast?lat=39.8&lon=-105.8"} {
+	for _, path := range []string{"/api/me", "/api/trips", "/api/trips/" + uuid.NewString() + "/plan", "/api/weather/snotel?bbox=-106,39,-105,40", "/api/weather/road?bbox=-106,39,-105,40", "/api/weather/forecast?lat=39.8&lon=-105.8"} {
 		if rec := anon.do(http.MethodGet, path, ""); rec.Code != http.StatusUnauthorized {
 			t.Errorf("GET %s signed out: got %d, want 401", path, rec.Code)
 		}

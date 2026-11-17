@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FeatureCollection, Point, Polygon } from 'geojson'
+import type { FeatureCollection, Point } from 'geojson'
 import type { GeoJSONSource, LayerSpecification, MapLayerMouseEvent, Map as MapLibreMap, Popup } from 'maplibre-gl'
 import { ApiError } from '../api/client'
-import type { BBox, ForecastGrid } from '../api/types'
+import type { BBox } from '../api/types'
 import { maplibregl } from './maplibre'
-import { CellProps, GridVariable, StationProps, fillColor, gridFeatures, gridVariable } from './conditionLayers'
+import type { StationProps } from './conditionLayers'
 
-// Fetching and drawing the Weather map's data layers: the Open-Meteo
-// forecast grid, SNOTEL stations, and state DOT road weather stations. Each
-// follows the map's view, fetching again (debounced) when it settles, and
-// keeps showing what it has while the next view loads.
+// Fetching and drawing the Weather map's station layers: SNOTEL and state
+// DOT road weather. Each follows the map's view, fetching again (debounced)
+// when it settles, and keeps showing what it has while the next view loads.
 
 const INK = '#1c1f22'
 const MUTED = '#5c6267'
@@ -108,51 +107,12 @@ export function useLayerData<T>(
   return state
 }
 
-const empty = <G extends Polygon | Point, P>(): FeatureCollection<G, P> => ({ type: 'FeatureCollection', features: [] })
+const empty = (): FeatureCollection<Point, StationProps> => ({ type: 'FeatureCollection', features: [] })
 
 const setVisible = (map: MapLibreMap, ids: string[], on: boolean) => {
   for (const id of ids) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
   }
-}
-
-// Above the slope shading and the base's fills, under its contours and
-// labels, so the terrain still reads through the grid.
-const GRID_BEFORE = 'w-contour'
-const GRID_LABEL_BEFORE = 'w-peak-dot'
-const GRID_LAYERS = ['cx-grid-fill', 'cx-grid-label']
-
-/** Draws the forecast grid, coloured by one variable; null clears it. */
-export function useGridLayer(map: MapLibreMap | null, grid: ForecastGrid | null, variable: GridVariable) {
-  useEffect(() => {
-    if (!map) return
-    if (!map.getSource('cx-grid')) {
-      map.addSource('cx-grid', { type: 'geojson', data: empty<Polygon, CellProps>() })
-      map.addLayer(
-        {
-          id: 'cx-grid-fill',
-          type: 'fill',
-          source: 'cx-grid',
-          paint: { 'fill-opacity': 0.55, 'fill-outline-color': 'rgba(255,255,255,0.6)' },
-        },
-        map.getLayer(GRID_BEFORE) ? GRID_BEFORE : undefined,
-      )
-      map.addLayer(
-        {
-          id: 'cx-grid-label',
-          type: 'symbol',
-          source: 'cx-grid',
-          minzoom: 9,
-          layout: { 'text-field': ['get', 'label'], 'text-font': BOLD, 'text-size': 10.5 },
-          paint: { 'text-color': INK, 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1.2 },
-        },
-        map.getLayer(GRID_LABEL_BEFORE) ? GRID_LABEL_BEFORE : undefined,
-      )
-    }
-    map.setPaintProperty('cx-grid-fill', 'fill-color', fillColor(gridVariable(variable)) as never)
-    ;(map.getSource('cx-grid') as GeoJSONSource).setData(grid ? gridFeatures(grid, variable) : empty())
-    setVisible(map, GRID_LAYERS, !!grid)
-  }, [map, grid, variable])
 }
 
 /** A station marker drawn as an image: a rounded square, for road weather. */
@@ -187,7 +147,7 @@ function addStationLayers(map: MapLibreMap, kind: StationKind) {
   const source = `cx-${kind}`
   const [markId, labelId] = stationLayerIds(kind)
   const faded = ['case', ['get', 'stale'], 0.45, 1]
-  map.addSource(source, { type: 'geojson', data: empty<Point, StationProps>() })
+  map.addSource(source, { type: 'geojson', data: empty() })
   let mark: LayerSpecification
   if (kind === 'snotel') {
     mark = {

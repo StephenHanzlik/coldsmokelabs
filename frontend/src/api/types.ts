@@ -195,61 +195,48 @@ export interface WeatherSummary {
   forecast: ForecastPeriod[]
 }
 
-// The Weather map's data layers. Each is proxied and cached by the backend;
-// nothing is stored. A map view's bounds go up as [west, south, east, north].
+// The Weather page's extra sources: Open-Meteo's forecast for a clicked
+// point, and the map's station layers. Each is proxied and cached by the
+// backend; nothing is stored. A map view's bounds go up as [west, south,
+// east, north].
 export type BBox = [number, number, number, number]
 
-/** One point of the Open-Meteo forecast grid, at the centre of its cell. */
-export interface ForecastCell {
-  lat: number
-  lon: number
-  /** The terrain elevation the model was downscaled to here. */
-  elevation_ft: number | null
-  temp_f: number | null
-  snow_24h_in: number | null
-  snow_72h_in: number | null
+/** A band's weather over the next 24 hours, for its icon. */
+export type Sky = 'clear' | 'partly' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'mixed' | 'thunder'
+
+/** One elevation's next 24 and 72 hours. */
+export interface ForecastBand {
+  elevation_ft: number
+  /** The clicked point's own elevation, rather than one around it. */
+  is_point: boolean
+  sky: Sky
+  temp_now_f: number | null
+  high_24h_f: number | null
+  low_24h_f: number | null
+  snow_24h_in: number
+  snow_72h_in: number
+  rain_24h_in: number
+  rain_72h_in: number
   gust_max_24h_mph: number | null
-  freezing_level_ft: number | null
-  /** First hour the values cover, UTC. */
-  valid_from: string
 }
 
-export interface ForecastGrid {
-  model: string
-  attribution: string
-  lat_step: number
-  lon_step: number
-  cells: ForecastCell[]
-}
-
-export interface DailyModelForecast {
-  date: string
-  high_f: number | null
-  low_f: number | null
-  snow_in: number | null
-  precip_in: number | null
-  gust_max_mph: number | null
-  wind_dir_deg: number | null
-}
-
-export interface HourlyModelForecast {
-  time: string
-  temp_f: number | null
-  snow_in: number | null
-  gust_mph: number | null
-  freezing_level_ft: number | null
-}
-
-/** Open-Meteo's week at one point. */
+/** Open-Meteo at a clicked point, as bands from ridge to valley around it. */
 export interface PointForecast {
   model: string
   attribution: string
   latitude: number
   longitude: number
-  elevation_ft: number | null
   timezone: string
-  daily: DailyModelForecast[]
-  hourly: HourlyModelForecast[]
+  /** First hour the bands cover, local time. */
+  valid_from: string
+  /** The point's elevation. */
+  elevation_ft: number
+  /** 'point': the ground at the click, from the map's terrain tiles. 'model': Open-Meteo's own lookup. */
+  elevation_source: 'point' | 'model'
+  freezing_level_ft: number | null
+  wind: { now_mph: number | null; gust_max_24h_mph: number | null; from_deg: number | null }
+  /** Highest first. */
+  bands: ForecastBand[]
 }
 
 /** A SNOTEL station (NRCS AWDB) and its latest hourly reading. */

@@ -1,91 +1,50 @@
-import type { BBox, ForecastCell, ForecastGrid, PointForecast, RoadStation, RoadWeatherResult, SnotelResult, SnotelStation } from './types'
+import type { BBox, ForecastBand, PointForecast, RoadStation, RoadWeatherResult, SnotelResult, SnotelStation } from './types'
 
-// Made-up Weather map layers for mock mode, so the layers can be worked on
-// with no backend. Values are invented: smooth fields for the forecast grid,
+// Made-up Weather page data for mock mode, so it can be worked on with no
+// backend. Values are invented: a point forecast that cools with elevation,
 // and a few stations near the mock trips (Front Range and Crested Butte)
 // with plausible readings. Every attribution says it's sample data.
 
 const SAMPLE = 'Sample data (mock mode), not a forecast'
 
-// The backend's lattice (internal/openmeteo): fixed multiples of a step, the
-// finest that fits the view in MAX_CELLS points, longitude steps 1.3x wide.
-const LAT_STEPS = [0.03, 0.06, 0.12, 0.25, 0.5]
-const LON_RATIO = 1.3
-export const MAX_CELLS = 160
-
-export function lattice([w, s, e, n]: BBox): { latStep: number; lonStep: number; points: [number, number][] } | null {
-  for (const step of LAT_STEPS) {
-    const ls = step * LON_RATIO
-    const i0 = Math.floor(s / step), i1 = Math.floor(n / step)
-    const j0 = Math.floor(w / ls), j1 = Math.floor(e / ls)
-    if ((i1 - i0 + 1) * (j1 - j0 + 1) > MAX_CELLS) continue
-    const points: [number, number][] = []
-    for (let i = i0; i <= i1; i++) {
-      for (let j = j0; j <= j1; j++) points.push([round4((i + 0.5) * step), round4((j + 0.5) * ls)])
-    }
-    return { latStep: step, lonStep: ls, points }
-  }
-  return null
-}
-
-const round4 = (v: number) => Math.round(v * 1e4) / 1e4
 const round1 = (v: number) => Math.round(v * 10) / 10
 
 // A smooth, repeatable stand-in for terrain: higher toward the Divide.
 const fakeElevationFt = (lat: number, lon: number) =>
   Math.round(9000 + 2200 * Math.sin(lat * 9) * Math.cos(lon * 7) + 900 * Math.sin(lon * 23))
 
-function sampleCell(lat: number, lon: number, validFrom: string): ForecastCell {
-  const ele = fakeElevationFt(lat, lon)
-  const snow72 = Math.max(0, round1(4 + (ele - 9000) / 300 + 3 * Math.sin(lat * 13 + lon * 3)))
-  return {
-    lat,
-    lon,
-    elevation_ft: ele,
-    temp_f: round1(34 - (ele - 7000) / 330),
-    snow_24h_in: round1(snow72 * 0.45),
-    snow_72h_in: snow72,
-    gust_max_24h_mph: Math.round(25 + (ele - 9000) / 120),
-    freezing_level_ft: Math.round(9800 + 400 * Math.sin(lon * 5)),
-    valid_from: validFrom,
-  }
-}
-
-const thisHour = () => {
-  const d = new Date()
-  d.setUTCMinutes(0, 0, 0)
-  return d.toISOString().replace(':00.000Z', 'Z')
-}
-
-export class ViewTooLargeError extends Error {}
-
-export function sampleGrid(bbox: BBox): ForecastGrid {
-  const l = lattice(bbox)
-  if (!l) throw new ViewTooLargeError('zoom in to see the forecast grid')
-  const validFrom = thisHour()
-  return {
-    model: 'sample',
-    attribution: SAMPLE,
-    lat_step: l.latStep,
-    lon_step: l.lonStep,
-    cells: l.points.map(([lat, lon]) => sampleCell(lat, lon, validFrom)),
-  }
-}
-
-export function samplePointForecast(lat: number, lon: number): PointForecast {
-  const ele = fakeElevationFt(lat, lon)
-  const start = new Date()
-  const daily = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(start.getTime() + i * 86_400_000)
-    const snow = Math.max(0, round1(3 * Math.sin(i * 1.7 + lat) + 1.5))
+/**
+ * Bands around a point, as the backend builds them (internal/openmeteo):
+ * the point's elevation (metres, or a made-up one without it) and round
+ * numbers 1,500 and 3,000 ft either side, highest first. Colder higher up,
+ * about 4.5 °F per 1,000 ft, so the made-up storm is rain low and snow high.
+ */
+export function samplePointForecast(lat: number, lon: number, elevationM?: number | null): PointForecast {
+  const pointFt = elevationM != null ? Math.round(elevationM * 3.28084) : fakeElevationFt(lat, lon)
+  const elevations = [
+    pointFt,
+    ...[3000, 1500, -1500, -3000]
+      .map((off) => Math.round((pointFt + off) / 500) * 500)
+      .filter((ft) => ft >= 0 && Math.abs(ft - pointFt) >= 300),
+  ].sort((a, b) => b - a)
+  const tempAt = (ft: number) => 52 - 4.5 * (ft / 1000 - 5)
+  const bands = elevations.map((ft): ForecastBand => {
+    const t = tempAt(ft)
+    const frozen = t + 6 < 32
+    const slushy = !frozen && t - 2 < 32
+    const precip = 0.35 + (ft - 7000) / 40000
     return {
-      date: d.toISOString().slice(0, 10),
-      high_f: round1(30 - (ele - 9000) / 400 + 4 * Math.sin(i)),
-      low_f: round1(12 - (ele - 9000) / 400 + 3 * Math.cos(i)),
-      snow_in: snow,
-      precip_in: Math.round((snow / 12) * 100) / 100,
-      gust_max_mph: Math.round(30 + 12 * Math.sin(i * 2.3)),
-      wind_dir_deg: Math.round((260 + 40 * Math.sin(i)) % 360),
+      elevation_ft: ft,
+      is_point: ft === pointFt,
+      sky: frozen ? 'snow' : slushy ? 'mixed' : 'rain',
+      temp_now_f: Math.round(t),
+      high_24h_f: Math.round(t + 6),
+      low_24h_f: Math.round(t - 7),
+      snow_24h_in: frozen ? round1(precip * 10) : slushy ? round1(precip * 4) : 0,
+      snow_72h_in: frozen ? round1(precip * 18) : slushy ? round1(precip * 7) : 0,
+      rain_24h_in: frozen ? 0 : Math.round(precip * (slushy ? 20 : 50)) / 100,
+      rain_72h_in: frozen ? 0 : Math.round(precip * (slushy ? 35 : 90)) / 100,
+      gust_max_24h_mph: Math.round(25 + (ft - 7000) / 250),
     }
   })
   return {
@@ -93,10 +52,14 @@ export function samplePointForecast(lat: number, lon: number): PointForecast {
     attribution: SAMPLE,
     latitude: lat,
     longitude: lon,
-    elevation_ft: ele,
     timezone: 'America/Denver',
-    daily,
-    hourly: [],
+    valid_from: new Date().toISOString().slice(0, 13) + ':00',
+    elevation_ft: pointFt,
+    elevation_source: elevationM != null ? 'point' : 'model',
+    // Where tempAt crosses 32 °F.
+    freezing_level_ft: Math.round(5000 + ((52 - 32) / 4.5) * 1000),
+    wind: { now_mph: 14, gust_max_24h_mph: Math.round(25 + (pointFt - 7000) / 250), from_deg: 255 },
+    bands,
   }
 }
 

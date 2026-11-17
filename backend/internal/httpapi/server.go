@@ -90,9 +90,8 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/avatar", s.deleteAvatar)
 		})
 
-		// The Weather map's layers. Signed in only, like the page: each read
-		// spends a free upstream's daily allowance.
-		r.Get("/api/weather/grid", s.getForecastGrid)
+		// The Weather page's extra sources. Signed in only, like the page:
+		// each read spends a free upstream's daily allowance.
 		r.Get("/api/weather/forecast", s.getPointForecast)
 		r.Get("/api/weather/snotel", s.getSnotelStations)
 		r.Get("/api/weather/road", s.getRoadWeather)

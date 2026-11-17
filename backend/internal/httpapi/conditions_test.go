@@ -28,12 +28,11 @@ func TestLayerHandlers(t *testing.T) {
 		query   string
 		want    int
 	}{
-		{"grid without bbox", configured, func(s *Server) http.HandlerFunc { return s.getForecastGrid }, "", http.StatusBadRequest},
-		{"grid with a backwards bbox", configured, func(s *Server) http.HandlerFunc { return s.getForecastGrid }, "bbox=-105,39,-106,40", http.StatusBadRequest},
-		{"grid over the whole West", configured, func(s *Server) http.HandlerFunc { return s.getForecastGrid }, "bbox=-125,31,-100,49", http.StatusUnprocessableEntity},
-		{"grid not set up", none, func(s *Server) http.HandlerFunc { return s.getForecastGrid }, "bbox=-106,39,-105,40", http.StatusServiceUnavailable},
 		{"forecast without lon", configured, func(s *Server) http.HandlerFunc { return s.getPointForecast }, "lat=39.8", http.StatusBadRequest},
 		{"forecast off the globe", configured, func(s *Server) http.HandlerFunc { return s.getPointForecast }, "lat=95&lon=-105", http.StatusBadRequest},
+		{"forecast with feet for metres", configured, func(s *Server) http.HandlerFunc { return s.getPointForecast }, "lat=39.8&lon=-105.8&elevation_m=11300", http.StatusBadRequest},
+		{"forecast with a bad elevation", configured, func(s *Server) http.HandlerFunc { return s.getPointForecast }, "lat=39.8&lon=-105.8&elevation_m=high", http.StatusBadRequest},
+		{"forecast not set up", none, func(s *Server) http.HandlerFunc { return s.getPointForecast }, "lat=39.8&lon=-105.8", http.StatusServiceUnavailable},
 		{"snotel without bbox", configured, func(s *Server) http.HandlerFunc { return s.getSnotelStations }, "", http.StatusBadRequest},
 		{"snotel not set up", none, func(s *Server) http.HandlerFunc { return s.getSnotelStations }, "bbox=-106,39,-105,40", http.StatusServiceUnavailable},
 		{"road without bbox", configured, func(s *Server) http.HandlerFunc { return s.getRoadWeather }, "bbox=x", http.StatusBadRequest},
