@@ -969,7 +969,7 @@ legend {
   margin-bottom: 12px;
 }
 
-/* Weather POC keeps its plain markup; give it the shared surface. */
+/* The Conditions page keeps its plain markup; give it the shared surface. */
 .page .card {
   padding: 16px 20px;
   margin-bottom: 12px;
@@ -5231,7 +5231,7 @@ button.link-pick:hover {
   }
 }
 
-/* Weather: the map lab. A band of controls over a tall map, then the loaded
+/* Conditions: the map lab. A band of controls over a tall map, then the loaded
    route's profile and figures. */
 .map-lab {
   margin-bottom: 16px;

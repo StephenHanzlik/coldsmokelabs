@@ -35,7 +35,7 @@ export const TERRAIN_SOURCE = 'dem'
 /** Highest zoom the map allows; the topo tiles stop at 17 and are overzoomed one step. */
 export const MAX_ZOOM = 18
 
-/** What a map shows. Every map is Winter with all its layers unless a page (the Weather lab) asks otherwise. */
+/** What a map shows. Every map is Winter with all its layers unless a page (the Conditions page's lab) asks otherwise. */
 export interface MapLab {
   basemap: 'topo' | 'winter'
   /** Winter only: blue-grey hillshade from the elevation tiles. */
@@ -109,7 +109,7 @@ export function applyLab(map: maplibregl.Map, lab: MapLab) {
 
 // Two bases in one style, so switching is a visibility change that keeps
 // whatever a page has drawn. Winter is every map's base (see winterStyle.ts);
-// the Weather page's map lab can switch to Topo: OpenTopoMap, an outdoor topographic map
+// the Conditions page's map lab can switch to Topo: OpenTopoMap, an outdoor topographic map
 // (contours, hillshade, trails, huts, and peaks) from OpenStreetMap and SRTM
 // data. Neither needs an API key, and a hidden
 // base loads no tiles. Slope shading sits above the bases' fills, hidden

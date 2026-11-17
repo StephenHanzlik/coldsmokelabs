@@ -20,6 +20,9 @@ type Config struct {
 	// SignupEnabled (SIGNUP_ENABLED=true) opens sign-up. Off by default:
 	// accounts come from the seed.
 	SignupEnabled bool
+	// ConditionsUsers (comma-separated CONDITIONS_USERS) are the usernames
+	// that may open the Conditions page. "none" closes it to everyone.
+	ConditionsUsers []string
 }
 
 func Load() Config {
@@ -32,6 +35,7 @@ func Load() Config {
 		CookieSecure:     getEnv("COOKIE_SECURE", "true") != "false",
 		AllowedOrigins:   splitList(getEnv("ALLOWED_ORIGINS", "http://localhost:5173")),
 		SignupEnabled:    getEnv("SIGNUP_ENABLED", "false") == "true",
+		ConditionsUsers:  splitList(getEnv("CONDITIONS_USERS", "gnarls_von_powderborne")),
 	}
 }
 

@@ -2,7 +2,7 @@ import { useAuth } from '../api/auth'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
-export type View = 'home' | 'trips' | 'weather' | 'signin' | 'profile'
+export type View = 'home' | 'trips' | 'conditions' | 'signin' | 'profile'
 
 // The signed-in user's avatar and name, opening their profile; or a sign-in
 // link. Nothing while the session is still being checked, so it doesn't
@@ -33,6 +33,9 @@ function Account({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: Vi
 
 // view is the current page; a public profile (user) highlights nothing.
 export default function TopBar({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: View) => void }) {
+  // Conditions shows only once signed in, and only to the users it's open to.
+  const { state } = useAuth()
+  const conditions = state.status === 'signed-in' && state.user.can_see_conditions
   return (
     <header className="topbar">
       <button className="wordmark" onClick={() => onNavigate('home')} aria-label="ColdSmoke Labs home">
@@ -47,9 +50,11 @@ export default function TopBar({ view, onNavigate }: { view: View | 'user'; onNa
           <a href="#how-it-works" className="topbar-link hide-narrow">
             How it works
           </a>
-          <button className="topbar-link hide-narrow" onClick={() => onNavigate('weather')}>
-            Weather
-          </button>
+          {conditions && (
+            <button className="topbar-link hide-narrow" onClick={() => onNavigate('conditions')}>
+              Conditions
+            </button>
+          )}
           <Account view={view} onNavigate={onNavigate} />
           <button className="btn btn-accent btn-sm" onClick={() => onNavigate('trips')}>
             Open trips
@@ -61,9 +66,11 @@ export default function TopBar({ view, onNavigate }: { view: View | 'user'; onNa
             <button className="topbar-link" aria-current={view === 'trips' ? 'page' : undefined} onClick={() => onNavigate('trips')}>
               Trips
             </button>
-            <button className="topbar-link" aria-current={view === 'weather' ? 'page' : undefined} onClick={() => onNavigate('weather')}>
-              Weather
-            </button>
+            {conditions && (
+              <button className="topbar-link" aria-current={view === 'conditions' ? 'page' : undefined} onClick={() => onNavigate('conditions')}>
+                Conditions
+              </button>
+            )}
           </nav>
           <div className="topbar-nav topbar-nav-end">
             <Account view={view} onNavigate={onNavigate} />

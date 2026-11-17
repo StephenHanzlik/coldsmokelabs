@@ -24,6 +24,9 @@ type Options struct {
 	// AllowSignup opens POST /api/auth/signup. Off by default: accounts are
 	// the seeded ones (db/seed/test_data.sql), and new ones are added there.
 	AllowSignup bool
+	// ConditionsUsers are the usernames that may open the Conditions page
+	// (GET /api/conditions). Everyone else gets a 404 there.
+	ConditionsUsers []string
 }
 
 type Server struct {
@@ -67,7 +70,6 @@ func (s *Server) routes() http.Handler {
 	r.Use(securityHeaders)
 
 	r.Get("/healthz", s.healthz)
-	r.Get("/api/weather", s.getWeather)
 
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Post("/signup", s.signupIfOpen)
@@ -87,6 +89,8 @@ func (s *Server) routes() http.Handler {
 			r.Put("/avatar", s.putAvatar)
 			r.Delete("/avatar", s.deleteAvatar)
 		})
+
+		r.With(s.requireConditionsAccess).Get("/api/conditions", s.getConditions)
 
 		r.Get("/api/community/trips", s.listCommunityTrips)
 		r.Get("/api/users/{username}", s.getPublicProfile)

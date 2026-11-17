@@ -10,6 +10,8 @@ export interface Profile {
   // Relative to the API; null shows the default avatar.
   avatar_url: string | null
   created_at: string
+  // Shows the Conditions link and page; the backend allows it per username.
+  can_see_conditions: boolean
 }
 
 export type TripStatus = 'planning' | 'active' | 'debriefed'
@@ -178,7 +180,7 @@ export interface ForecastPeriod {
   short_forecast: string
 }
 
-export interface WeatherSummary {
+export interface ConditionsSummary {
   city: string
   state: string
   elevation_m: number | null

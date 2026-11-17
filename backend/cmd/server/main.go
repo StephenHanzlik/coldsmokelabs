@@ -19,8 +19,8 @@ import (
 
 func main() {
 	cfg := config.Load()
-	log.Printf("startup: port=%q database_url_len=%d weather_user_agent_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v",
-		cfg.Port, len(cfg.DatabaseURL), len(cfg.WeatherUserAgent), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled)
+	log.Printf("startup: port=%q database_url_len=%d weather_user_agent_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v conditions_users=%q",
+		cfg.Port, len(cfg.DatabaseURL), len(cfg.WeatherUserAgent), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled, cfg.ConditionsUsers)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -39,13 +39,14 @@ func main() {
 	queries := db.New(pool)
 	weatherClient := weather.NewClient(cfg.WeatherUserAgent)
 	router := httpapi.NewRouter(queries, weatherClient, terrain.NewHTTPSource(), httpapi.Options{
-		CookieSecure:   cfg.CookieSecure,
-		AllowedOrigins: cfg.AllowedOrigins,
-		AllowSignup:    cfg.SignupEnabled,
+		CookieSecure:    cfg.CookieSecure,
+		AllowedOrigins:  cfg.AllowedOrigins,
+		AllowSignup:     cfg.SignupEnabled,
+		ConditionsUsers: cfg.ConditionsUsers,
 	})
 
 	// Timeouts so slow or stalled clients can't hold connections open
-	// indefinitely. WriteTimeout is generous for weather lookups, which wait
+	// indefinitely. WriteTimeout is generous for Conditions lookups, which wait
 	// on NWS and USGS.
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

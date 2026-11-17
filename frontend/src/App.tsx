@@ -8,7 +8,7 @@ import Landing from './pages/Landing'
 import ProfilePage from './pages/ProfilePage'
 import PublicProfilePage from './pages/PublicProfilePage'
 import TripsPage from './pages/TripsPage'
-import WeatherPoc from './pages/WeatherPoc'
+import ConditionsPage from './pages/ConditionsPage'
 import TopBar, { View } from './components/TopBar'
 
 // `?capture` hides the mock banner, for product screenshots taken in mock mode.
@@ -16,7 +16,7 @@ const SHOW_MOCK_BANNER = USING_MOCK_API && !new URLSearchParams(window.location.
 
 // Pages that need an account. Signed out, they show the sign-in form in
 // their place and open once you're in.
-const needsAccount = (r: Route) => r.view === 'trips' || r.view === 'profile' || r.view === 'user' || r.view === 'weather'
+const needsAccount = (r: Route) => r.view === 'trips' || r.view === 'profile' || r.view === 'user' || r.view === 'conditions'
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
@@ -113,11 +113,15 @@ export default function App() {
     page = <ProfilePage />
   } else if (route.view === 'user') {
     page = <PublicProfilePage key={route.username} username={route.username} />
+  } else if (authState.status !== 'signed-in' || !authState.user.can_see_conditions) {
+    // Conditions is open only to the users the backend allows; anyone else
+    // signed in lands on their trips, as if it weren't there.
+    page = <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
   } else {
     page = (
       <div className="page">
-        <h1 className="page-title">Weather</h1>
-        <WeatherPoc />
+        <h1 className="page-title">Conditions</h1>
+        <ConditionsPage />
       </div>
     )
   }

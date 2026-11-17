@@ -120,10 +120,10 @@ export default function TopoMap({
   label: string
   className?: string
   style?: CSSProperties
-  /** Base map and layers (the Weather page's map lab); other pages get the defaults. */
+  /** Base map and layers (the Conditions page's map lab); other pages get the defaults. */
   lab?: Partial<MapLab>
   /**
-   * When the slope key shows, with shading on: 'always' (the Weather page), or
+   * When the slope key shows, with shading on: 'always' (the Conditions page), or
    * only in full screen (embedded maps, where it would crowd a small box).
    */
   slopeKey?: 'always' | 'full-screen'
