@@ -13,10 +13,10 @@ this):
 
 - **Plan**: prepare a trip before leaving — objectives, route, avalanche/weather
   forecast, identified hazards, go/no-go checklist, sign-off.
-- **Ride**: during the trip — timestamped field observations (weather, terrain,
+- **Tour**: during the trip — timestamped field observations (weather, terrain,
   avalanche signs, red flags) and snow profile tests (compression test,
   extended column test, propagation saw test, pit profile).
-- **Debrief**: after the trip — summary, decision-point reflections, lessons
+- **Reflect**: after the trip — summary, decision-point reflections, lessons
   learned, and eventually submission to an external observation feed.
 
 Explicitly a hobby project, not a commercial product — but the data model and
@@ -54,8 +54,8 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 - **Frontend**: React + Vite + TypeScript, plain `fetch`, no router library
   (state-based view switching is enough at this scale) and no query-caching
   library yet.
-- **Mapping**: MapLibre GL JS, used by every map (Weather, Ride's "Where"
-  points, Plan's planned route, Debrief's recorded track, and the Trips
+- **Mapping**: MapLibre GL JS, used by every map (Weather, Tour's "Where"
+  points, Plan's planned route, Reflect's recorded track, and the Trips
   reports) through `frontend/src/map/TopoMap.tsx`, all on the Winter base
   (`frontend/src/map/winterStyle.ts`: OpenFreeMap vector tiles, blue-grey
   hillshade, and maplibre-contour contours in feet). Zero API keys. Each map
@@ -91,7 +91,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
    explicitly coalesce (`if x == nil { x = []db.T{} }`) before `writeJSON`,
    or the frontend crashes calling `.map()`/`.length` on `null`. This is why
    `listTrips`, `listObservations`, and `listSnowProfileTests` all have that
-   check — it's not defensive paranoia, it's a real bug that broke the Ride
+   check — it's not defensive paranoia, it's a real bug that broke the Tour
    tab on any trip with zero entries.
 3. **Colima's Docker socket is not at `/var/run/docker.sock`.** It's at
    `~/.colima/default/docker.sock`. `DOCKER_HOST` must point there, and
@@ -176,8 +176,8 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   reports its areas back as it loads. Mock mode keeps drafts in the browser
   only. The exception is the route maps: the planned route
   under Plan 3.0's "Route, with check-in stops" and the recorded track under
-  Debrief's summary. Both use `RouteMapField` (with `useTripRoutes`, which
-  Ride uses too) and are saved through
+  Reflect's summary. Both use `RouteMapField` (with `useTripRoutes`, which
+  Tour uses too) and are saved through
   `GET/PUT/DELETE /api/trips/{id}/routes/{planned|recorded}` into
   `trip_routes` as soon as a file is picked. The browser parses GPX/KML/GeoJSON
   (`frontend/src/api/routeFile.ts`); the backend checks the GeoJSON shape and
@@ -214,16 +214,16 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   layers on). The natural next step, if picked
   up, is pulling a subset of it into `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns already exist for this).
-- **Community reads from the database; owners share from Debrief.** The
+- **Community reads from the database; owners share from Reflect.** The
   Trips page has Your trips and Community tabs (`#/trips`,
   `#/trips/community`), each one sortable, filterable table whose rows open
   into a trip report. `GET /api/community/trips`
   (`internal/httpapi/community.go`) lists trips with a `trip_shares` row that
-  are debriefed (plans and trips still in Ride stay private even with one),
+  are debriefed (plans and trips still in Tour stay private even with one),
   with their routes and raw field record, and the browser builds the field
-  record (`frontend/src/api/community.ts`). Debrief ends with a "Share to
+  record (`frontend/src/api/community.ts`). Reflect ends with a "Share to
   Community" card: a Private / Shared switch. The switch is part of the
-  form: it saves nothing itself, and Debrief's "Save trip" button saves the
+  form: it saves nothing itself, and Reflect's "Save trip" button saves the
   debrief and then applies it through `PUT`/`DELETE /api/trips/{id}/share`
   (`internal/httpapi/share.go`). Only
   the owner can change it (a member gets 403), sharing needs the trip
@@ -277,7 +277,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   points stored on the entries themselves (`observations.latitude/longitude`,
   `snow_profile_tests.latitude/longitude`). Nothing is written into the route
   GeoJSON, so replacing a route keeps every pin, and each phase adds its own
-  layer. On Ride, the map under the entry form's Where field
+  layer. On Tour, the map under the entry form's Where field
   (`frontend/src/components/TripMap.tsx`) is the trip map. It's open when
   there's something to draw, and folded behind "Place this entry on a map"
   when there isn't (no arbitrary empty map by default), with each route
@@ -285,7 +285,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   shows the planned route, any recorded track, and every placed entry, and a
   click places the entry being written, so the record accumulates on that one
   map. There's deliberately no separate trip map card, and no "use my
-  location". Debrief's Summary always shows the full map (track over plan,
+  location". Reflect's Summary always shows the full map (track over plan,
   with the pins); the trip reports show the same pins.
 - **Plan draws on the trip map too.** Section 3.0 leads with the Route field,
   where the planned route goes in and the trip map sits. Once the map has
@@ -293,10 +293,10 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   turnaround fields jump up to it to draw slopes to avoid (red areas, coded
   AREA-01, AREA-02, ... and named in a list under that field) and to place
   the turnaround (a solid TURN pin labelled with the point and time). Both are stored in the Plan draft (`avoid_map_areas`,
-  `turnaround_at`), so they share its browser-only caveat. Debrief's map
+  `turnaround_at`), so they share its browser-only caveat. Reflect's map
   shows them too, read-only, under a Plan toggle in the map's control row
   that hides everything planned (route, slopes to avoid, and turnaround) and
-  leaves the recorded track and the field record. Ride's map doesn't show
+  leaves the recorded track and the field record. Tour's map doesn't show
   them yet. Areas are drawn with Terra Draw
   through `frontend/src/map/useDrawAreas.ts`, which the caller feeds and
   which reports changes back; the map lab uses the same hook with its own
@@ -320,12 +320,12 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   trip's state and region are meant to choose the spot later.
 - **One route prompt, one rule.** `RoutePrompt` (the boxed invite above the
   map) asks for the routes a phase expects that the trip lacks: Plan expects
-  the planned route; Ride (inside the Where field, above its map) and Debrief
-  expect both, so normally Ride asks only
-  for the GPS track and Debrief asks for nothing. With neither in, Ride and
-  Debrief ask for both. Once a route is in, its file sits in a small row
-  under the map (Replace, Remove). Debrief's decision points are the intended
-  next layer. Mock mode places the Loveland Ride trip's entries
+  the planned route; Tour (inside the Where field, above its map) and Reflect
+  expect both, so normally Tour asks only
+  for the GPS track and Reflect asks for nothing. With neither in, Tour and
+  Reflect ask for both. Once a route is in, its file sits in a small row
+  under the map (Replace, Remove). Reflect's decision points are the intended
+  next layer. Mock mode places the Loveland Tour trip's entries
   on its track (`sampleTrackPoint`); other sample trips still bake their
   field record into the track as waypoints.
 - No offline-first sync for field capture. Worth revisiting if this ever
@@ -338,6 +338,6 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   (`make up`) and the native inner-loop path (Postgres in Docker via Colima,
   Go/Node run natively via `make dev-*` for fast iteration).
 - `backend/db/schema.sql` — the whole data model in one place; table order
-  and comments explain the Plan/Observation/SnowProfileTest/Debrief
+  and comments explain the Plan/Observation/SnowProfileTest/Reflect
   relationships.
 - `backend/internal/httpapi/server.go` — the full route table.

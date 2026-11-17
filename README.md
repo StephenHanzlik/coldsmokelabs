@@ -1,7 +1,7 @@
 # ColdSmoke Labs
 
-A backcountry trip companion: **Plan** (prepare), **Ride** (record observations and
-snow profile tests in the field), **Debrief** (summarize, reflect, submit). Personal
+A backcountry trip companion: **Plan** (prepare), **Tour** (record observations and
+snow profile tests in the field), **Reflect** (summarize, reflect, submit). Personal
 project, not affiliated with or endorsed by any avalanche education organization.
 
 ![ColdSmoke Labs landing page: "Do the thinking before the skin track." over a snowy mountain photo, with an example trip overview card showing aspect roses](docs/landing.jpg)

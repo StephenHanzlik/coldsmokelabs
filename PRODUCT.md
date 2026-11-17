@@ -18,7 +18,7 @@ training, not only course graduates. They use ColdSmoke Labs in three situations
   saw in the field (observations, snow profile tests, plan changes,
   risk-reduction tactics), working from the notes they jotted by hand on the
   tour.
-- **After a tour**, to debrief: summarize the day, reflect on the decision
+- **After a tour**, to reflect: summarize the day, reflect on the decision
   points and capture lessons learned.
 
 ## Product Purpose
@@ -32,7 +32,7 @@ not just keep a log.
 
 Success means a tourer finishes a trip with a complete, connected record:
 a plan that was actually thought through, observations tied to that trip, and
-a debrief that refers back to specific observations. That record should go
+a reflection that refers back to specific observations. That record should go
 well beyond what the brief prompts in a paper field book have room for.
 
 ## Positioning
@@ -41,7 +41,7 @@ It's the in-depth desk companion to a paper field book, not a replacement for
 it, and not a forecast app or a route planner. The field book's concepts are
 all here, but with much more room to work through each one. The paper book
 still goes on the tour. The three phases are linked records in one trip. A
-debrief refers to the specific observations it reflects on. Field reminders, such as
+reflection refers to the specific observations it reflects on. Field reminders, such as
 the departure check and the "Stay aware" loop, sit next to the data, so the
 framework's prompts and the tourer's own record are in the same place. It's
 an independent hobby project and isn't affiliated with or endorsed by any
@@ -57,8 +57,8 @@ book carries the plan into the field and carries the observations back:
    leaving.
 3. **In the field**, write observations by hand in the notebook.
 4. **Back home**, enter those notes at the desktop and write them up in
-   full in Ride.
-5. **Debrief** afterward, also at the desk.
+   full in Tour.
+5. **Reflect** afterward, also at the desk.
 
 Live entry on a phone in the field is **not** the current assumption. There
 is no offline sync, and building one would be a deliberate future decision.
@@ -74,16 +74,16 @@ is no offline sync, and building one would be a deliberate future decision.
 - **Plan**: assemble the group, anticipate the hazard (avalanche problems),
   choose and manage avalanche terrain, plan the emergency, go/no-go checklist,
   sign-off. Parts of the Plan form are still mocked on the frontend.
-- **Ride**: a departure check (gear, time plan, communication plan, beacon
+- **Tour**: a departure check (gear, time plan, communication plan, beacon
   function check). The "Stay aware" loop, repeated at each juncture. Timestamped
   observations (weather, terrain, avalanche, red flag, general). Snow profile
   tests (compression test, extended column test, propagation saw test, pit
   profile). Field notes on plan changes and risk-reduction tactics. Each entry
   can have a location and a note on why it matters.
-- **Debrief**: summary, decision-point reflections, lessons learned.
+- **Reflect**: summary, decision-point reflections, lessons learned.
   Submission to an external observation feed is planned but not built.
 - No authentication yet. A single seeded demo user owns everything.
-- Terminology: **Plan, Ride, Debrief** are the phase names. A **trip** is the
+- Terminology: **Plan, Tour, and Reflect** are the phase names. A **trip** is the
   unit, and the field terms (avalanche problem, ECT, PST, red flag) are
   standard avalanche-education vocabulary.
 - **Possible direction:** more weather features in the Plan phase. Today
@@ -128,7 +128,7 @@ is no offline sync, and building one would be a deliberate future decision.
    so field terms need plain-language context where they appear. Nothing
    should imply that using the app stands in for avalanche education or
    experience.
-3. **The record connects.** Plan, observations, and debrief belong to one trip
+3. **The record connects.** Plan, observations, and reflection belong to one trip
    and refer to each other. Features should strengthen those links, not add
    isolated logs.
 4. **Be honest about where data comes from.** Show the source and how

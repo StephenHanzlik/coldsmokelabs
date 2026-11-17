@@ -202,7 +202,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     try {
       if (trip.status === 'planning') await onStatusChange('active')
     } catch (e) {
-      setSignError(`The plan is signed off, but the trip could not be moved to Ride: ${String(e)}`)
+      setSignError(`The plan is signed off, but the trip could not be moved to Tour: ${String(e)}`)
     } finally {
       setSigning(false)
     }
@@ -706,7 +706,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 <div className="btn-row">
                   {draft.signedOffAt ? (
                     <button type="button" className="btn btn-primary" onClick={() => onGoTo('ride')}>
-                      Go to Ride
+                      Go to Tour
                       <Icon name="arrow-right" size={14} />
                     </button>
                   ) : (
@@ -734,7 +734,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
               </p>
             ) : (
               <p className="help">
-                Signing off moves the trip to Ride. You can keep editing the plan afterwards.
+                Signing off moves the trip to Tour. You can keep editing the plan afterwards.
                 {total.done < total.total && ` ${total.total - total.done} items are still open.`}
               </p>
             )}

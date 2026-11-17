@@ -148,7 +148,7 @@ function DeleteTripConfirm({ title, onDelete, onCancel }: { title: string; onDel
       onKeyDown={(e) => e.key === 'Escape' && !deleting && onCancel()}
     >
       <p>
-        <strong>Delete “{title}”?</strong> Its plan, field record, routes, and debrief go with it, and it comes off
+        <strong>Delete “{title}”?</strong> Its plan, field record, routes, and reflection go with it, and it comes off
         Community if it’s shared. This can’t be undone.
       </p>
       {error && <p className="trip-delete-error">{error}</p>}

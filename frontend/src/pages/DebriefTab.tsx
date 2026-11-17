@@ -141,7 +141,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       setDebrief(saved)
       setDirty(false)
     } catch (e) {
-      setError(`Couldn’t save the debrief: ${errorText(e)}`)
+      setError(`Couldn’t save the reflection: ${errorText(e)}`)
       setSaving(false)
       return null
     }
@@ -173,7 +173,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
       setDebrief(done)
       if (trip.status !== 'debriefed') await onStatusChange('debriefed')
     } catch (e) {
-      setError(`Couldn’t submit the debrief: ${String(e)}`)
+      setError(`Couldn’t submit the reflection: ${String(e)}`)
     } finally {
       setSubmitting(false)
     }
@@ -185,13 +185,13 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
 
   const aside = (
     <OverviewCard
-      label="Debrief overview"
+      label="Reflect overview"
       title={trip.title}
       meta={<><span className="mono">Sheet {sheet}</span> · {stateName(trip.state) ?? 'No state'} · {trip.start_date ? formatDate(trip.start_date) : 'No date'}</>}
     >
       <Progress
         steps={steps.map((s, i) => (s ? 'done' : i === steps.findIndex((x) => !x) ? 'current' : 'ahead'))}
-        label="Debrief"
+        label="Reflect"
         value={debrief?.submitted_at ? 'Submitted' : unsaved ? 'Unsaved changes' : debrief ? 'Saved' : 'Not started'}
       />
       <OvList rows={[{ label: 'Recorded', value: recordedSummary?.text ?? 'Not yet', empty: !recordedSummary }]} />
@@ -231,7 +231,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   if (loading) {
     return (
       <PhaseFrame header={header} aside={aside}>
-        <div className="skeleton-list" aria-label="Loading debrief">
+        <div className="skeleton-list" aria-label="Loading reflection">
           <span />
           <span />
           <span />
@@ -243,7 +243,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
   return (
     <PhaseFrame header={header} aside={aside}>
       <div className="stack">
-        {loadError && <p className="callout callout-error">Couldn’t load the debrief. {loadError}</p>}
+        {loadError && <p className="callout callout-error">Couldn’t load the reflection. {loadError}</p>}
 
         <Card title="Summary">
           <div className="card-body">
@@ -297,7 +297,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
                       <p className="help">
                         No field record yet.{' '}
                         <button type="button" className="link-btn" onClick={() => onGoTo('ride')}>
-                          Write up the day in Ride
+                          Write up the day in Tour
                         </button>{' '}
                         to link entries here.
                       </p>
@@ -388,7 +388,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
                 {shareChanged ? (
                   wantShared ? 'Save the trip to share it.' : 'Save the trip to make it private.'
                 ) : share && !canShare ? (
-                  'Shared, but hidden from Community until the trip is debriefed again.'
+                  'Shared, but hidden from Community until the trip is reflected on again.'
                 ) : share ? (
                   <>
                     <Icon name="check" size={14} />
@@ -400,7 +400,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
                 ) : canShare ? (
                   'Only you can see this trip.'
                 ) : (
-                  'Submit the debrief first, then you can share the trip.'
+                  'Submit the reflection first, then you can share the trip.'
                 )}
               </span>
             </div>
@@ -438,7 +438,7 @@ export default function DebriefTab({ trip, sheet, header, onStatusChange, onGoTo
             </button>
             {!debrief?.submitted_at && (
               <button type="button" className="btn btn-accent" onClick={submit} disabled={submitting || saving}>
-                {submitting ? 'Submitting…' : 'Submit debrief'}
+                {submitting ? 'Submitting…' : 'Submit reflection'}
               </button>
             )}
           </div>

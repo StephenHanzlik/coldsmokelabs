@@ -549,7 +549,7 @@ export const mockApi: Api = {
 
   getDebrief: (tripId) => {
     const d = getDb().debriefs.find((x) => x.trip_id === tripId)
-    return d ? delay(d) : notFound('debrief')
+    return d ? delay(d) : notFound('reflection')
   },
   upsertDebrief: (tripId, input) => {
     const list = getDb().debriefs
@@ -576,7 +576,7 @@ export const mockApi: Api = {
   },
   submitDebrief: (tripId) => {
     const d = getDb().debriefs.find((x) => x.trip_id === tripId)
-    if (!d) return notFound('debrief')
+    if (!d) return notFound('reflection')
     d.submitted_at = nowIso()
     persist(getDb())
     return delay(d)
@@ -591,7 +591,7 @@ export const mockApi: Api = {
   shareTrip: (tripId, summary) => {
     const t = tripOr404(tripId)
     if (!t) return notFound('trip')
-    if (t.status !== 'debriefed') return Promise.reject(new Error('submit the debrief before sharing this trip'))
+    if (t.status !== 'debriefed') return Promise.reject(new Error('submit the reflection before sharing this trip'))
     const d = getDb()
     const shares = (d.shares ??= [])
     let s = shares.find((x) => x.trip_id === tripId)

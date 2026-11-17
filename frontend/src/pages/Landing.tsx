@@ -12,8 +12,8 @@ const FLOW = [
   { where: 'At your desk', field: false, title: 'Plan the trip', body: 'Group, hazard, terrain, and emergency plan, worked through in full.' },
   { where: 'Field book', field: true, title: 'Copy the essentials', body: 'Route, turnaround, problems, and concerns go on paper before you leave.' },
   { where: 'On the tour', field: true, title: 'Note what you see', body: 'Observations, tests, and plan changes, jotted by hand.' },
-  { where: 'At your desk', field: false, title: 'Write up the day', body: 'Turn your notes into timestamped, located entries in Ride.' },
-  { where: 'At your desk', field: false, title: 'Debrief', body: 'Reflect on decision points and capture what you’d change.' },
+  { where: 'At your desk', field: false, title: 'Write up the day', body: 'Turn your notes into timestamped, located entries in Tour.' },
+  { where: 'At your desk', field: false, title: 'Reflect', body: 'Reflect on decision points and capture what you’d change.' },
 ]
 
 // Example content for the hero card and the Ride / Debrief panels. Marked as
@@ -76,8 +76,8 @@ export default function Landing({ onStartTrip }: Props) {
           <div className="lp-hero-copy">
             <h1>Do the thinking before the skin track.</h1>
             <p>
-              ColdSmoke Labs is the desktop side of your field book. Work through Prep, Tour, and Reflect in depth, carry the essentials uphill on
-              paper, and come home to one connected record of the tour.
+              ColdSmoke Labs is the desktop companion to your field book. Work through your plan at home, carry the essentials uphill on paper,
+              and come home to one connected record of the tour.
             </p>
             <div className="lp-ctas">
               <button className="btn btn-accent btn-lg" onClick={onStartTrip}>
@@ -94,7 +94,7 @@ export default function Landing({ onStartTrip }: Props) {
               title="Snodgrass Mountain"
               meta={<><span className="mono">Sheet 014</span> · Crested Butte, CO · Jan 10, 2026</>}
             >
-              <Progress steps={['done', 'done', 'done', 'done', 'done']} label="Prep" value="24 of 24" />
+              <Progress steps={['done', 'done', 'done', 'done', 'done']} label="Plan" value="24 of 24" />
               <div className="ov-rose-grid">
                 {EXAMPLE_PROBLEMS.map((p, i) => (
                   <figure key={p.name} className="ov-rose">
@@ -175,7 +175,7 @@ export default function Landing({ onStartTrip }: Props) {
         </Phase>
 
         <Phase
-          name="Ride"
+          name="Tour"
           heading="Write up the day while it’s fresh."
           lede="Your hand notes become entries with a time, a place, and a reason they matter."
           points={['Field observations and red flags', 'Snow profiles, layer by layer, and stability tests', 'Plan changes and tactics used to reduce risk']}
@@ -275,7 +275,7 @@ export default function Landing({ onStartTrip }: Props) {
         </Phase>
 
         <Phase
-          name="Debrief"
+          name="Reflect"
           heading="Close the loop."
           lede="Reflections link back to the observations behind them, so next season you can see why you decided what you did."
           points={['Summarize the trip', 'Reflect on each decision point', 'Capture lessons for next time']}
@@ -333,8 +333,11 @@ export default function Landing({ onStartTrip }: Props) {
             Start a trip
           </button>
           <div className="lp-fine">
-            <span>Not affiliated with or endorsed by any avalanche education organization.</span>
-            <span>ColdSmoke Labs is built by Cold Mountain Software LLC · © 2026</span>
+            <span>ColdSmoke Labs · © 2026 Cold Mountain Software LLC</span>
+            <span>
+              Independent planning tool — not affiliated with any avalanche education organization or forecasting center. Always check
+              official avalanche bulletins.
+            </span>
           </div>
         </div>
       </footer>
