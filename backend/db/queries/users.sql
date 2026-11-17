@@ -41,3 +41,6 @@ SELECT * FROM user_avatars WHERE user_id = $1;
 
 -- name: DeleteAvatar :exec
 DELETE FROM user_avatars WHERE user_id = $1;
+
+-- name: UsernameTaken :one
+SELECT EXISTS (SELECT 1 FROM users WHERE username = $1);

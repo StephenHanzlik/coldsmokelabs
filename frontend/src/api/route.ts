@@ -8,7 +8,8 @@ import type { Phase } from './records'
 //   #/trips/<id>[/<phase>]  a trip, optionally on a phase tab
 //   #/conditions            Conditions (only for the users the backend allows;
 //                           an old #/weather link lands here too)
-//   #/signin                sign in (an old #/signup link lands here too)
+//   #/signin                sign in (or reset a forgotten password)
+//   #/signup                create an account (sign-in when sign-up is closed)
 //   #/profile               your profile
 //   #/u/<username>          someone's public profile
 
@@ -18,6 +19,7 @@ export type Route =
   | { view: 'home' }
   | { view: 'conditions' }
   | { view: 'signin' }
+  | { view: 'signup' }
   | { view: 'profile' }
   | { view: 'user'; username: string }
   | { view: 'trips'; sub: TripsRoute }
@@ -26,9 +28,8 @@ const PHASE_IDS: Phase[] = ['plan', 'tour', 'reflect']
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
-  if (parts[0] === 'conditions' || parts[0] === 'signin' || parts[0] === 'profile') return { view: parts[0] }
+  if (parts[0] === 'conditions' || parts[0] === 'signin' || parts[0] === 'signup' || parts[0] === 'profile') return { view: parts[0] }
   if (parts[0] === 'weather') return { view: 'conditions' }
-  if (parts[0] === 'signup') return { view: 'signin' }
   if (parts[0] === 'u' && parts[1]) return { view: 'user', username: parts[1] }
   if (parts[0] !== 'trips') return { view: 'home' }
   if (!parts[1]) return { view: 'trips', sub: { kind: 'home' } }

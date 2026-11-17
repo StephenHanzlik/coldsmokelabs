@@ -148,11 +148,32 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   `requireTripAccess` (owner or `trip_members`, else 404). `owner_id` and
   `created_by` always come from the session; request bodies can't set them.
   Cross-site writes are refused by Go's `http.CrossOriginProtection`, so a GET
-  handler must never change anything. **Sign-up is closed**: accounts come
-  from the seed (`backend/db/seed/test_data.sql`), `POST /api/auth/signup`
-  answers 403 unless the backend runs with `SIGNUP_ENABLED=true` (the Go
-  tests open it for themselves), and the app has no sign-up form or
-  `#/signup` page (an old link lands on sign-in). Sign-in and sign-up are rate-limited in
+  handler must never change anything. **Sign-up and password reset prove
+  the address with an emailed six-digit code** (`internal/httpapi/email_codes.go`,
+  `email_codes` table, migration 0013). `POST /api/auth/signup` checks
+  that the email and username are free, holds the account (password already
+  hashed) in `email_codes`, and emails the code; `POST /signup/verify` with
+  the code creates the user and signs in. `POST /password-reset` answers
+  202 for any address and does the lookup and send after responding, so
+  neither its answer nor its timing tells anyone whether an account exists;
+  only accounts with a password get a code. `POST /password-reset/confirm`
+  sets the password, deletes every session, and signs in, with one error
+  message for every failure. Codes are stored only as SHA-256 (tied to
+  purpose and address), last 15 minutes, allow 5 tries (counted before
+  comparing, so concurrent guesses can't exceed it), and are resent at most
+  once a minute and 5 times an hour per address. Email goes through
+  Cloudflare Email Service's REST API from Go (`internal/mailer`), not the
+  Worker's `send_email` binding, which the container can't reach. It needs
+  `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_EMAIL_TOKEN` (Worker secrets) and
+  `EMAIL_FROM` on a domain onboarded to Email Sending. Local dev sets
+  `EMAIL_LOG=true`, which writes each email, code included, to the backend
+  log; never set it in production. Without a mailer, sign-up and reset
+  answer 503, and `GET /api/auth/options` tells the sign-in page to hide
+  them. Sign-up also still needs `SIGNUP_ENABLED=true` (set in
+  `wrangler.jsonc`, docker-compose, and `make dev-backend`); the Go tests
+  open it for themselves and read codes from a fake inbox. Mock mode
+  accepts the code 000000. Changing the email on the profile doesn't send a
+  code yet. Sign-in, sign-up, and the code endpoints are rate-limited in
   memory, which assumes the single backend instance the Worker runs. The
   profile is a username, email, city/state, and an avatar stored in
   `user_avatars` (cropped, resized, and re-encoded server-side, which drops
@@ -162,7 +183,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   (`00000000-0000-0000-0000-000000000001`) has no password and owns the
   pre-account trips; `make dev-claim-demo-trips EMAIL=...` (or
   `backend/db/claim_demo_trips.sql`) moves them to a real account. Not built
-  yet: email verification and password reset by email.
+  yet: confirming a changed email address by code.
 - **Trip status: four values, three tabs.** `trips.status` is `plan`,
   `tour`, `reflect`, or `submitted` (`STATUSES` in
   `frontend/src/api/records.ts`; `PHASES` is the three tabs, whose ids match

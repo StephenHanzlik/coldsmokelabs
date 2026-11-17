@@ -13,6 +13,7 @@ import (
 	"coldsmokelabs/internal/config"
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/httpapi"
+	"coldsmokelabs/internal/mailer"
 	"coldsmokelabs/internal/openmeteo"
 	"coldsmokelabs/internal/roadweather"
 	"coldsmokelabs/internal/snotel"
@@ -42,6 +43,21 @@ func main() {
 	}
 	log.Println("startup: database ping ok")
 
+	// The sign-up and password reset codes.
+	var mail mailer.Sender
+	switch {
+	case cfg.CloudflareEmailToken != "" && cfg.CloudflareAccountID != "":
+		mail = mailer.NewCloudflare(cfg.CloudflareAccountID, cfg.CloudflareEmailToken, cfg.EmailFrom, cfg.EmailFromName)
+		log.Printf("startup: email via Cloudflare from %s", cfg.EmailFrom)
+	case cfg.CloudflareEmailToken != "":
+		log.Println("startup: CLOUDFLARE_EMAIL_TOKEN is set without CLOUDFLARE_ACCOUNT_ID; email is off")
+	case cfg.EmailLog:
+		mail = mailer.Log{}
+		log.Println("startup: email is logged, not sent (EMAIL_LOG=true)")
+	default:
+		log.Println("startup: no email configured; sign-up and password reset are off")
+	}
+
 	queries := db.New(pool)
 	// The Conditions page's forecast and station layers. None of their
 	// upstreams needs a key; they're told who's asking.
@@ -54,6 +70,7 @@ func main() {
 		CookieSecure:    cfg.CookieSecure,
 		AllowedOrigins:  cfg.AllowedOrigins,
 		AllowSignup:     cfg.SignupEnabled,
+		Mailer:          mail,
 		ConditionsUsers: cfg.ConditionsUsers,
 	})
 

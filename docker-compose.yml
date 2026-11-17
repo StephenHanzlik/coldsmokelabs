@@ -51,6 +51,10 @@ services:
       # the Vite server on :5173 is another origin that calls the API.
       COOKIE_SECURE: "false"
       ALLOWED_ORIGINS: http://localhost:5173
+      # Sign-up and password reset work locally: each code is written to
+      # this container's log (docker compose logs backend) instead of emailed.
+      SIGNUP_ENABLED: "true"
+      EMAIL_LOG: "true"
     ports:
       - "8080:8080"
     depends_on:

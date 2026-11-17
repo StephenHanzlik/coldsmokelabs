@@ -424,9 +424,19 @@ const readAsDataUrl = (blob: Blob) =>
     r.readAsDataURL(blob)
   })
 
+export const MOCK_CODE = '000000'
+const checkMockCode = (code: string) =>
+  code.replace(/[\s-]/g, '') === MOCK_CODE ? delay(undefined) : Promise.reject(new Error('incorrect code'))
+
 export const mockApi: Api = {
   me: () => delay(getAuth().signedIn ? withAccess(getAuth().profile) : null),
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
+  // No email in mock mode: every code is MOCK_CODE, and the form says so.
+  authOptions: () => delay({ signup: true, password_reset: true }),
+  signup: (input) => delay({ email: input.email.trim().toLowerCase() }),
+  verifySignup: (input) => checkMockCode(input.code).then(() => saveAuth({ ...getAuth(), signedIn: true })),
+  requestPasswordReset: (input) => delay({ email: input.email.trim().toLowerCase() }),
+  resetPassword: (input) => checkMockCode(input.code).then(() => saveAuth({ ...getAuth(), signedIn: true })),
   logout: () => {
     saveAuth({ ...getAuth(), signedIn: false })
     return delay(undefined)

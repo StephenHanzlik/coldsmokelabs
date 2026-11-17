@@ -51,6 +51,15 @@
     }
   ],
 
+  // Open sign-up, and the address the sign-up and password reset codes come
+  // from (its domain must be onboarded to Email Sending). The backend also
+  // needs the secrets CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_EMAIL_TOKEN; until
+  // they're set, it offers neither sign-up nor reset.
+  "vars": {
+    "SIGNUP_ENABLED": "true",
+    "EMAIL_FROM": "no-reply@coldsmokelabs.io"
+  },
+
   "observability": {
     "enabled": true
   }

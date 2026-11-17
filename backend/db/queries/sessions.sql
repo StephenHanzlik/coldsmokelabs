@@ -18,3 +18,7 @@ DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2;
 
 -- name: DeleteExpiredSessions :exec
 DELETE FROM sessions WHERE expires_at <= now();
+
+-- Signs a user out everywhere (after a password reset).
+-- name: DeleteUserSessions :exec
+DELETE FROM sessions WHERE user_id = $1;

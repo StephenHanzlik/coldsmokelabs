@@ -27,6 +27,13 @@ interface Env {
   BACKEND: DurableObjectNamespace<BackendContainer>
   ASSETS: Fetcher
   DATABASE_URL: string
+  // Email for the sign-up and password reset codes (Cloudflare Email
+  // Service's REST API, called by the backend). The token and account ID
+  // are secrets; without them the backend turns sign-up and reset off.
+  CLOUDFLARE_ACCOUNT_ID?: string
+  CLOUDFLARE_EMAIL_TOKEN?: string
+  EMAIL_FROM?: string
+  SIGNUP_ENABLED?: string
 }
 
 export default {
@@ -42,6 +49,10 @@ export default {
       // the API share this origin.
       COOKIE_SECURE: 'true',
       ALLOWED_ORIGINS: 'none',
+      SIGNUP_ENABLED: env.SIGNUP_ENABLED ?? 'false',
+      CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID ?? '',
+      CLOUDFLARE_EMAIL_TOKEN: env.CLOUDFLARE_EMAIL_TOKEN ?? '',
+      EMAIL_FROM: env.EMAIL_FROM ?? '',
     })
 
     return container.fetch(request)
