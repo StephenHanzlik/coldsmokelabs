@@ -121,7 +121,8 @@ export default function App() {
     page = (
       <div className="page">
         <h1 className="page-title">Conditions</h1>
-        <ConditionsPage />
+        {/* Keyed by trip, so opening another trip's link starts fresh. */}
+        <ConditionsPage key={route.tripId ?? 'lab'} tripId={route.tripId} />
       </div>
     )
   }

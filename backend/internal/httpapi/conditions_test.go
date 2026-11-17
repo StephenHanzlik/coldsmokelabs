@@ -33,6 +33,7 @@ func TestLayerHandlers(t *testing.T) {
 		{"forecast with feet for metres", configured, func(s *Server) http.HandlerFunc { return s.getPointForecast }, "lat=39.8&lon=-105.8&elevation_m=11300", http.StatusBadRequest},
 		{"forecast with a bad elevation", configured, func(s *Server) http.HandlerFunc { return s.getPointForecast }, "lat=39.8&lon=-105.8&elevation_m=high", http.StatusBadRequest},
 		{"forecast not set up", none, func(s *Server) http.HandlerFunc { return s.getPointForecast }, "lat=39.8&lon=-105.8", http.StatusServiceUnavailable},
+		{"route forecast not set up", none, func(s *Server) http.HandlerFunc { return s.getRouteForecast }, "", http.StatusServiceUnavailable},
 		{"snotel without bbox", configured, func(s *Server) http.HandlerFunc { return s.getSnotelStations }, "", http.StatusBadRequest},
 		{"snotel not set up", none, func(s *Server) http.HandlerFunc { return s.getSnotelStations }, "bbox=-106,39,-105,40", http.StatusServiceUnavailable},
 		{"road without bbox", configured, func(s *Server) http.HandlerFunc { return s.getRoadWeather }, "bbox=x", http.StatusBadRequest},

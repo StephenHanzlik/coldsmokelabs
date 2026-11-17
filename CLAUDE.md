@@ -228,9 +228,32 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   at stops in the track) or files you open (timestamps mean recorded). Both bases live
   in one style and switch by layer visibility (`MapLab` / `applyLab` in
   `frontend/src/map/maplibre.ts`); other maps get `DEFAULT_LAB` (Winter, all
-  layers on). The natural next step, if picked
-  up, is pulling a subset of it into `Plan.avalanche_forecast` /
-  `Plan.weather_forecast` (JSONB columns already exist for this).
+  layers on). `#/conditions/<tripId>` opens the page on a trip instead of
+  the sample (its planned route and any track, or its center's forecast
+  zones when it has no route yet), with the trip named above the lab; Plan
+  2.0 links there in a new window, above Weather factors, for the
+  `can_see_conditions` accounts. `Plan.avalanche_forecast` /
+  `Plan.weather_forecast` (JSONB columns) are still unused: saving the route
+  forecast into the plan at sign-off is the natural next step.
+- **Plan's route forecast sits under the graphite overview card**
+  (`frontend/src/components/RouteForecastCard.tsx`). Once the trip has a
+  planned route, `GET /api/trips/{id}/routes/planned/forecast`
+  (`internal/httpapi/route_forecast.go`, `internal/openmeteo/day.go`) picks
+  three points from the stored route's elevations (the trailhead, the first
+  point at the route's median elevation, and the high point) and asks
+  Open-Meteo for the trip's day (`trips.start_date`, or today) at all three
+  in one request: the day's high and low, snow and rain on the day and in
+  the 72 hours before, and the wind and freezing level through touring hours
+  (06:00 to 18:00). The card draws the profile from the route itself, with
+  the freezing level across it and the points marked, so the backend's
+  distances must match `routeProfile`'s (same haversine radius; the Go and
+  Vitest tests pick points from the same route). It needs trip access only,
+  not `CONDITIONS_USERS`. Past 16 days out it answers `too_far` with the
+  date the day comes into range, without calling Open-Meteo. Mock mode picks
+  the points with `api/routeForecast.ts` and makes up the weather. The
+  overview column scrolls on its own when the card runs past the window.
+- **No trips rail.** The lists and a trip each take the full width; a
+  trip's header links back to the table (All trips).
 - **The Conditions page adds Open-Meteo at a clicked point and two station
   layers.** A click opens a popup on the map
   (`frontend/src/components/PointForecastCard.tsx`, rendered into a MapLibre

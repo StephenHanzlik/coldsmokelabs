@@ -17,7 +17,7 @@ function niceStep(span: number, target: number, steps: number[]): number {
   return steps.find((s) => span / s <= target) ?? steps[steps.length - 1]
 }
 
-function useWidth<T extends HTMLElement>() {
+export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {

@@ -41,6 +41,9 @@ import AreaList from '../components/AreaList'
 import type { MapTool, TripMapEdit } from '../components/TripMap'
 import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
 import { useTripRoutes } from '../api/useTripRoutes'
+import { useAuth } from '../api/auth'
+import { formatRoute } from '../api/route'
+import RouteForecastCard from '../components/RouteForecastCard'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const toggle = (list: string[], value: string) =>
@@ -106,6 +109,8 @@ function MapLink({
 export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const [draft, setDraft] = useState<PlanDraft>(() => loadPlanDraft(trip.id))
   const routes = useTripRoutes(trip.id)
+  const { state: authState } = useAuth()
+  const canSeeConditions = authState.status === 'signed-in' && authState.user.can_see_conditions
   const [open, setOpen] = useState<PlanSectionId | null>(() => firstOpenSection(loadPlanDraft(trip.id).form))
   const [saveFailed, setSaveFailed] = useState(false)
   const [signing, setSigning] = useState(false)
@@ -252,6 +257,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const centerSource: SourceLink[] = center ? [{ label: center.abbr, href: center.url, region: stateName(trip.state) ?? center.name }] : []
 
   const aside = (
+    <>
     <OverviewCard
       label="Plan overview"
       title={trip.title}
@@ -316,6 +322,8 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       />
       <OvNote>From your plan entries. Not a hazard rating.</OvNote>
     </OverviewCard>
+    <RouteForecastCard tripId={trip.id} route={routes.planned} />
+    </>
   )
 
   const section = (id: PlanSectionId) => PLAN_SECTIONS.find((s) => s.id === id)!
@@ -416,10 +424,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
         {/* 2.0 Hazard */}
         <div id={`${ids}-hazard`} className="anchor">
           <SectionCard {...cardProps('hazard')}>
-            <Field label="Weather factors" help="— snowfall, wind, drifting snow, warming" htmlFor={`${ids}-wx`}>
-              <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
-            </Field>
-
             <div className="field-label-row">
               <h3 className="field-label">Avalanche problems</h3>
               <Guide title="What the fields mean">
@@ -536,6 +540,28 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             <Field label="Advisory key message" help="— recent avalanches and travel advice" htmlFor={`${ids}-km`} className="field-gap">
               <textarea id={`${ids}-km`} className="input" rows={3} value={form.advisory_key_message} onChange={(e) => update('advisory_key_message', e.target.value)} />
             </Field>
+
+            {/* The center covers the problems and key message above; the
+                weather is ours, on the Conditions map, opened on this trip. */}
+            <div className="field-gap">
+              {canSeeConditions && (
+                <p className="source-invite">
+                  <Icon name="phase-plan" size={15} />
+                  <span>
+                    Explore current weather forecasts and SNOTEL stations on the{' '}
+                    <a className="source-link" href={formatRoute({ view: 'conditions', tripId: trip.id })} target="_blank" rel="noopener noreferrer">
+                      conditions map
+                      <Icon name="external" size={11} />
+                      <span className="sr-only"> (opens in a new window)</span>
+                    </a>
+                    .
+                  </span>
+                </p>
+              )}
+              <Field label="Weather factors" help="— snowfall, wind, drifting snow, warming" htmlFor={`${ids}-wx`}>
+                <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
+              </Field>
+            </div>
           </SectionCard>
         </div>
 
