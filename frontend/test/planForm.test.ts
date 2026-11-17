@@ -33,11 +33,16 @@ describe('Plan drafts', () => {
 
   it('drops the old checklists but keeps their notes', () => {
     const form = normalizePlanningForm(legacyDraft)
-    expect(Object.keys(form).sort()).toEqual(Object.keys(emptyPlanningForm()).sort())
+    for (const dropped of ['group_checks', 'step_c_checks', 'gear']) expect(form).not.toHaveProperty(dropped)
     expect(form.group_notes).toBe('Goals: Ridge if it’s good\nHealth: Sam’s knee')
     expect(form.gear_notes).toBe('First aid kit: Sam')
     expect(form.route).toBe(legacyDraft.route)
     expect(form.itinerary_shared_with).toBe(legacyDraft.itinerary_shared_with)
+  })
+
+  it('carries over fields it doesn’t know, so a field added elsewhere survives', () => {
+    const form = normalizePlanningForm({ ...legacyDraft, forecast_danger: 3 }) as unknown as Record<string, unknown>
+    expect(form.forecast_danger).toBe(3)
   })
 
   it('keeps notes already written in the new fields', () => {

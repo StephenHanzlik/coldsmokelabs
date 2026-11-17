@@ -185,7 +185,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   older push). PlanTab autosaves only on a real change, since the map
   reports its areas back as it loads. The form is deliberately light: the
   group is names only (never phone numbers or emergency contacts; migration
-  0010 removed the ones older drafts saved), and the group's talk and group
+  0012 removed the ones older drafts saved), and the group's talk and group
   gear are optional notes with the topics folded under them as guidance,
   not checklists. Optional notes don't count toward a section's progress.
   `normalizePlanningForm` keeps only the current fields, so a dropped field

@@ -256,39 +256,29 @@ export function planProgress(form: PlanningForm): { done: number; total: number 
 export const mindsetShort = (value: string) => TERRAIN_MINDSETS.find((m) => m.value === value)?.short ?? ''
 
 // Bring a stored draft up to the current shape, so older drafts keep loading
-// as fields are added or dropped. Only the current fields are kept: a draft
-// from before the form was simplified loses its members' phone numbers and
-// emergency contacts here, and its checklists' notes move into the new notes
-// fields.
+// as fields are added or dropped. Fields are carried over as stored, so a
+// field added elsewhere survives here; the ones the form has dropped are
+// removed by name. A draft from before the form was simplified loses its
+// members' phone numbers and emergency contacts, and its checklists' notes
+// move into the new notes fields.
 export function normalizePlanningForm(raw: unknown): PlanningForm {
   const base = emptyPlanningForm()
   if (!raw || typeof raw !== 'object') return base
-  const r = raw as Partial<Record<keyof PlanningForm, unknown>> & LegacyPlanFields
-  const text = (k: keyof PlanningForm) => (typeof r[k] === 'string' ? (r[k] as string) : (base[k] as string))
+  const { group_checks, step_c_checks: _stepC, gear, ...r } = raw as Partial<PlanningForm> & LegacyPlanFields
   const group = Array.isArray(r.group)
     ? r.group.map((m) => ({ name: m && typeof m === 'object' && typeof m.name === 'string' ? m.name : '' }))
     : []
   return {
-    date: text('date'),
+    ...base,
+    ...r,
     group: group.length > 0 ? group : base.group,
-    group_notes: text('group_notes') || legacyGroupNotes(r.group_checks),
-    weather_factors: text('weather_factors'),
+    group_notes: r.group_notes || legacyGroupNotes(group_checks),
+    gear_notes: r.gear_notes || legacyGearNotes(gear),
     avalanche_problems: Array.isArray(r.avalanche_problems)
       ? r.avalanche_problems.map(normalizeProblem)
       : base.avalanche_problems,
-    advisory_key_message: text('advisory_key_message'),
-    terrain_mindset: text('terrain_mindset'),
-    avoid_areas: text('avoid_areas'),
-    avoid_map_areas: Array.isArray(r.avoid_map_areas) ? (r.avoid_map_areas as MapArea[]) : [],
-    route: text('route'),
-    alternative_route: text('alternative_route'),
-    turnaround_point: text('turnaround_point'),
-    turnaround_time: text('turnaround_time'),
-    turnaround_at:
-      Array.isArray(r.turnaround_at) && r.turnaround_at.length === 2 ? (r.turnaround_at as [number, number]) : null,
-    itinerary_shared_with: text('itinerary_shared_with'),
-    gear_notes: text('gear_notes') || legacyGearNotes(r.gear),
-    confidence_statement: text('confidence_statement'),
+    avoid_map_areas: Array.isArray(r.avoid_map_areas) ? r.avoid_map_areas : [],
+    turnaround_at: Array.isArray(r.turnaround_at) && r.turnaround_at.length === 2 ? r.turnaround_at : null,
   }
 }
 
@@ -296,7 +286,7 @@ export function normalizePlanningForm(raw: unknown): PlanningForm {
 // per topic), group gear (a box and who carried it), and section 3's
 // "Choose your terrain" boxes, which the fields themselves now stand for.
 interface LegacyPlanFields {
-  group?: { name?: unknown }[]
+  step_c_checks?: unknown
   group_checks?: Record<string, { notes?: unknown } | undefined>
   gear?: Record<string, { carried_by?: unknown } | undefined>
 }
