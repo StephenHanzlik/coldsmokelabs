@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ColdSmoke Labs map flyer</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+  /* The photo and its fades are baked into one flat image (map-flyer-background.html), so the
+     PDF holds no shadows or see-through gradients for a viewer to box in. */
+  .bg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .hero { position: absolute; left: 0; right: 0; top: 0; height: 6.1in; }
+  .hero-in { position: relative; z-index: 2; padding: 0.5in 0.6in 0; }
+  .hero h1 {
+    margin-top: 0.36in; max-width: 15ch;
+    color: #fff; font-size: 54px; line-height: 1.0; letter-spacing: -0.035em; font-weight: 800;
+  }
+  .shot {
+    position: absolute; z-index: 2; left: 0.85in; right: 0.85in; top: 3.05in; margin: 0;
+  }
+  .tripmap.lg .tripmap-head { padding: 9px 14px; font-size: 13px; }
+  .tripmap.lg .tripmap-head span { font-size: 11px; }
+  .tripmap.lg .tripmap-key { padding: 8px 14px; font-size: 10px; }
+  .tripmap.lg .tripmap-lesson { padding: 9px 14px 11px; font-size: 11px; }
+  .tripmap.lg .tripmap-lesson span { font-size: 9.5px; }
+  .bottom {
+    position: absolute; left: 0.6in; right: 0.6in; bottom: 0.42in;
+    display: grid; grid-template-columns: 1fr auto; gap: 0.3in; align-items: end;
+  }
+  .bottom h2 { font-size: 34px; line-height: 1.04; letter-spacing: -0.03em; font-weight: 800; }
+  .bottom h2 span { display: block; }
+  .bottom > div > p { margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+  .url { margin-top: 14px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  .url::after { content: ''; display: block; width: 48px; height: 7px; margin-top: 6px; background: var(--accent); border: 1px solid var(--ink); }
+  .qr { display: grid; justify-items: center; gap: 6px; }
+  .qr .qr-box { width: 1.45in; height: 1.45in; padding: 0; background: none; }
+  .qr span { font-size: 9.5px; font-weight: 600; color: var(--ink-2); }
+  .bottom .fine { grid-column: 1 / -1; margin-top: 0.1in; padding-top: 9px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <img class="bg" src="map-flyer-background.jpg" alt="" />
+  <section class="hero">
+    <div class="hero-in">
+      <div class="wordmark on-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1c1f22"/><g transform="translate(3.6 2.6) scale(0.7)"><path d="M1.5 20.5L9 7.5l4 6 3-4 6.5 11z" fill="none" stroke="#d6f25c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>ColdSmoke Labs<span class="wordmark-dot">.</span></span></div>
+      <h1>Do the thinking before the skin track.</h1>
+    </div>
+  </section>
+
+  <figure class="shot tripmap lg">
+    <div class="tripmap-head"><strong>Trip map · Red Lady Bowl</strong><span>Example</span></div>
+    <div class="crop" style="--w:2100; --h:1095; --x:0; --y:250; --iw:2240">
+      <img src="../../web/source/reflect-map.jpg" alt="Trip map of Red Lady Bowl on Mount Emmons: the planned route dashed, the recorded track in black, a slope to avoid shaded red, and observations pinned along the track" />
+    </div>
+    <div class="tripmap-key">
+      <span><i class="k-plan"></i>Planned route</span><span><i class="k-track"></i>Recorded track</span><span><i class="k-area"></i>Slope to avoid</span><span><i class="k-pin"></i>Field record</span>
+    </div>
+    <div class="tripmap-lesson"><span>Decision point · AREA-01</span><strong>Skirted the slope we planned to avoid.</strong> The wind-loaded ridge at OBS-02 and the shooting cracks at OBS-03 reaffirmed our plan to avoid AREA-01.</div>
+  </figure>
+
+  <div class="bottom">
+    <div>
+      <h2><span>Plan. Tour.</span><span>Reflect.</span></h2>
+      <p>The desktop companion to your field book.</p>
+      <div class="url">coldsmokelabs.io</div>
+    </div>
+    <div class="qr">
+      <div class="qr-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h25v25H0z"/><path stroke="#1c1f22" d="M0 0.5h7m3 0h1m1 0h2m2 0h1m1 0h7M0 1.5h1m5 0h1m3 0h3m1 0h3m1 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h2m5 0h2m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h4m1 0h3m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m2 0h2m3 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h1m2 0h1m3 0h2m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h2m4 0h1M0 8.5h1m1 0h5m2 0h6m3 0h5M0 9.5h1m2 0h1m3 0h2m3 0h1m3 0h1m2 0h1m3 0h1M0 10.5h1m4 0h2m2 0h3m1 0h1m1 0h3m1 0h3m1 0h2M0 11.5h1m3 0h1m3 0h2m1 0h2m3 0h2m6 0h1M2 12.5h2m1 0h4m1 0h1m1 0h3m2 0h2m1 0h1m1 0h3M0 13.5h2m3 0h1m3 0h2m3 0h1m1 0h1m2 0h1m1 0h1m1 0h1M0 14.5h1m1 0h1m2 0h2m4 0h3m1 0h3m1 0h3m1 0h2M0 15.5h1m2 0h1m4 0h1m1 0h2m2 0h3m1 0h3m3 0h1M0 16.5h1m1 0h1m1 0h1m1 0h2m1 0h5m2 0h5m1 0h1M8 17.5h2m2 0h2m1 0h2m3 0h2M0 18.5h7m6 0h2m1 0h1m1 0h1m1 0h1m1 0h3M0 19.5h1m5 0h1m1 0h1m2 0h1m4 0h1m3 0h2m1 0h2M0 20.5h1m1 0h3m1 0h1m1 0h13m1 0h1M0 21.5h1m1 0h3m1 0h1m1 0h1m1 0h4m2 0h3m1 0h5M0 22.5h1m1 0h3m1 0h1m1 0h3m4 0h1m5 0h2m1 0h1M0 23.5h1m5 0h1m2 0h3m2 0h1m1 0h6m2 0h1M0 24.5h7m1 0h7m3 0h7"/></svg>
+</div>
+      <span>Scan to start a trip</span>
+    </div>
+    <p class="fine">© 2026 Cold Mountain Software LLC, d/b/a ColdSmoke Labs · Maps © OpenFreeMap, © OpenStreetMap contributors · Photo by Doug Duffee on Unsplash · Independent planning tool, not affiliated with any avalanche education organization or avalanche center. Not a forecast: always read the official avalanche forecast.</p>
+  </div>
+</div>
+</body>
+</html>

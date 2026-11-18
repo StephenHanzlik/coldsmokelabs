@@ -1,0 +1,70 @@
+/* Shared by every flyer: the site's tokens, the sheet, and common parts. */
+@page { size: 8.5in 11in; margin: 0; }
+:root {
+  --bg: #f1f2f1; --surface: #ffffff; --well: #f6f7f6;
+  --ink: #1c1f22; --ink-2: #454b50; --ink-3: #5c6267;
+  --line: #d9dcdb; --line-soft: #e8eae9;
+  --accent: #d6f25c;
+  --ov-ink: #f4f4f1; --ov-2: #a9afb3; --ov-line: #363a3e;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #8a8f92; }
+body {
+  font-family: var(--font); color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+h1, h2, h3, p { margin: 0; }
+.sheet {
+  position: relative; width: 8.5in; height: 11in; margin: 24px auto;
+  overflow: hidden; background: var(--bg);
+}
+@media print {
+  html, body { background: var(--bg); }
+  .sheet { margin: 0; }
+}
+
+.wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.wordmark.on-dark { color: #fff; }
+.wordmark svg { width: 22px; height: 22px; }
+.wordmark-dot { color: #9bb81f; }
+.on-dark .wordmark-dot, .wordmark.on-dark .wordmark-dot { color: var(--accent); }
+
+.tag {
+  display: inline-block; padding: 2px 8px; border-radius: 3px;
+  background: var(--ink); color: var(--accent); font-size: 11px; font-weight: 800;
+}
+
+
+/* QR block */
+.qr-box { padding: 7px; background: #fff; border-radius: 5px; }
+.qr-box svg { display: block; width: 100%; height: 100%; }
+
+.fine { font-size: 7.5px; line-height: 1.4; color: var(--ink-3); }
+.on-dark .fine, .fine.on-dark { color: var(--ov-2); }
+
+/* Crop a screenshot: --w/--h the crop's size, --x/--y its offset, --iw the image's width, in the image's pixels */
+.crop { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
+.crop img {
+  display: block; width: calc(var(--iw) / var(--w) * 100%); max-width: none; height: auto;
+  margin-left: calc(var(--x) / var(--w) * -100%); margin-top: calc(var(--y) / var(--w) * -100%);
+}
+
+/* The landing page's Trip map card, rebuilt at print scale */
+.tripmap { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.tripmap-head { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line-soft); font-size: 11px; }
+.tripmap-head span { color: var(--ink-3); font-size: 9.5px; }
+.tripmap-key { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 12px; border-top: 1px solid var(--line-soft); font-size: 8.5px; color: var(--ink-2); }
+.tripmap-key span { display: inline-flex; align-items: center; gap: 5px; }
+.tripmap-key i { display: inline-block; flex: none; }
+.k-plan, .k-track { width: 16px; }
+.k-plan { border-top: 2px dashed #8c9295; }
+.k-track { border-top: 2.5px solid var(--ink); }
+.k-area { width: 11px; height: 8px; background: rgba(200,16,46,.35); border: 1px dashed rgba(200,16,46,.6); }
+.k-pin { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.tripmap-lesson { padding: 7px 12px 8px; border-top: 1px solid var(--line-soft); font-size: 9.5px; line-height: 1.4; color: var(--ink-2); }
+.tripmap-lesson span { display: block; margin-bottom: 1px; font-size: 8.5px; font-weight: 700; color: var(--ink-3); }
+.tripmap-lesson strong { color: var(--ink); }
