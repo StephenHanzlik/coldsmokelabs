@@ -1,1 +1,0 @@
-ALTER TABLE plans DROP COLUMN IF EXISTS draft_saved_at, DROP COLUMN IF EXISTS draft;

@@ -1,10 +1,4 @@
-DROP TABLE IF EXISTS reflections;
-DROP TABLE IF EXISTS snow_profile_tests;
-DROP TABLE IF EXISTS observations;
-DROP TABLE IF EXISTS plans;
-DROP TABLE IF EXISTS trip_members;
-DROP TABLE IF EXISTS trips;
-DROP TABLE IF EXISTS users;
-DROP TYPE IF EXISTS snow_test_type;
-DROP TYPE IF EXISTS observation_type;
-DROP TYPE IF EXISTS trip_status;
+DROP TABLE IF EXISTS
+    trip_shares, reflections, snow_profile_tests, observations, trip_routes,
+    plans, trip_members, trips, user_avatars, email_codes, sessions, users;
+DROP TYPE IF EXISTS route_kind, snow_test_type, observation_type, trip_status;

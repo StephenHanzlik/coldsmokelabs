@@ -1,7 +1,8 @@
 package httpapi
 
-// usStates are the valid two-letter codes for a trip's state. Kept in sync
-// with the CHECK constraint on trips.state in db/migrate/0002_trip_state.up.sql.
+// usStates are the valid two-letter codes for a trip's or profile's state.
+// Kept in sync with the CHECK constraints on trips.state and users.state in
+// db/migrate/0001_init.up.sql.
 var usStates = map[string]bool{
 	"AL": true, "AK": true, "AZ": true, "AR": true, "CA": true, "CO": true, "CT": true, "DE": true, "FL": true, "GA": true,
 	"HI": true, "ID": true, "IL": true, "IN": true, "IA": true, "KS": true, "KY": true, "LA": true, "ME": true, "MD": true,

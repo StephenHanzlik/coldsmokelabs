@@ -1,5 +1,5 @@
 import type { Api } from './client'
-import type { CommunityTripRow, Reflection, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
+import type { CommunityTripRow, Reflection, Observation, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
@@ -11,10 +11,12 @@ import { sampleHome, samplePointForecast, sampleRoadWeather, sampleRouteForecast
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
-// persists in localStorage until "coldsmokelabs.mock.v2" is cleared.
+// persists in localStorage until "coldsmokelabs.mock.v3" is cleared. A store
+// in an older shape is simply left behind: bump the version when the shape
+// changes, rather than upgrading old stores.
 
 const USER = '00000000-0000-0000-0000-000000000001'
-const STORE_KEY = 'coldsmokelabs.mock.v2'
+const STORE_KEY = 'coldsmokelabs.mock.v3'
 
 interface Db {
   trips: Trip[]
@@ -23,14 +25,7 @@ interface Db {
   reflections: Reflection[]
   routes: TripRoute[]
   // Your trips shared to the Community tab, numbered after the test data's.
-  shares?: (TripShare & { trip_id: string; number: number })[]
-  // Set once the sample trips' routes have been added, so a route you
-  // remove stays removed.
-  sampleRoutesAdded?: boolean
-  // Set once the sample Tour trip's entries have been given points.
-  sampleEntriesPlaced?: boolean
-  // Set once trips saved before avalanche centers have their state's first.
-  centersAdded?: boolean
+  shares: (TripShare & { trip_id: string; number: number })[]
 }
 
 // Where each sample trip is, for its generated planned route and recorded
@@ -43,33 +38,20 @@ const SAMPLE_SITES: (SampleSite & { file: string })[] = [
   { id: 'mock-trip-berthoud', lat: 39.8, lng: -105.78, max_elevation_ft: 11900, status: 'plan', file: 'current-creek' },
 ]
 
-// Adds the sample routes to trips that don't have one of that kind yet.
-function addSampleRoutes(db: Db): Db {
+// The sample trips' generated planned routes and recorded tracks.
+function sampleTripRoutes(): TripRoute[] {
   const now = nowIso()
-  const has = (tripId: string, kind: string) => db.routes.some((r) => r.trip_id === tripId && (r.kind ?? 'planned') === kind)
-  const added: TripRoute[] = []
-  for (const site of SAMPLE_SITES) {
-    if (!db.trips.some((t) => t.id === site.id)) continue
+  return SAMPLE_SITES.flatMap((site) => {
     const routes = sampleRoutes(site)
-    if (!routes) continue
-    if (!has(site.id, 'planned')) {
-      added.push({ id: uid(), trip_id: site.id, kind: 'planned', file_name: `${site.file}-plan.gpx`, geojson: routes.planned, elevation_lookup: null, created_at: now, updated_at: now })
+    if (!routes) return []
+    const out: TripRoute[] = [
+      { id: uid(), trip_id: site.id, kind: 'planned', file_name: `${site.file}-plan.gpx`, geojson: routes.planned, elevation_lookup: null, created_at: now, updated_at: now },
+    ]
+    if (routes.recorded) {
+      out.push({ id: uid(), trip_id: site.id, kind: 'recorded', file_name: `${site.file}-track.gpx`, geojson: routes.recorded, elevation_lookup: null, created_at: now, updated_at: now })
     }
-    if (routes.recorded && !has(site.id, 'recorded')) {
-      added.push({ id: uid(), trip_id: site.id, kind: 'recorded', file_name: `${site.file}-track.gpx`, geojson: routes.recorded, elevation_lookup: null, created_at: now, updated_at: now })
-    }
-  }
-  return { ...db, routes: [...db.routes, ...added], sampleRoutesAdded: true }
-}
-
-// Gives trips stored before avalanche centers existed their state's first
-// center, as a new trip there would start on.
-function addCenters(db: Db): Db {
-  return {
-    ...db,
-    trips: db.trips.map((t) => (t.avalanche_center === undefined && t.state ? { ...t, avalanche_center: defaultCenter(t.state) } : t)),
-    centersAdded: true,
-  }
+    return out
+  })
 }
 
 // The sample Tour trip's entries, by when they happened, and how far along
@@ -81,12 +63,11 @@ const LOVELAND_PLACES: Record<string, number> = {
   '2026-11-08T18:05:00Z': 0.36, // PIT-01
   '2026-11-08T18:20:00Z': 0.44, // TEST-01, ECTP 14
 }
-// Field record waypoints that earlier mock stores baked into its track.
+// Field record waypoints the generated tracks carry (api/sampleRoutes.ts).
 const BAKED_ENTRY = /^(OBS|PIT|TEST)-\d/
 
 // Puts the sample Tour trip's entries on its map: each gets a point on the
 // recorded track, and the track loses the waypoints that stood in for them.
-// Entries you've added, or already placed, are left alone.
 function placeSampleEntries(db: Db): Db {
   const site = SAMPLE_SITES.find((s) => s.id === LOVELAND)!
   const place = <T extends { trip_id: string; latitude: number | null; longitude: number | null }>(row: T, at: string): T => {
@@ -109,7 +90,6 @@ function placeSampleEntries(db: Db): Db {
           }
         : r,
     ),
-    sampleEntriesPlaced: true,
   }
 }
 
@@ -127,9 +107,10 @@ function trip(id: string, title: string, state: string, date: string, status: Tr
     title,
     state,
     avalanche_center: defaultCenter(state),
+    state_other: null,
     status,
     start_date: date,
-    end_date: null,
+    start_time: null,
     created_at: created,
     updated_at: created,
   }
@@ -280,25 +261,18 @@ function seed(): Db {
     savePlanDraft(t4, { form, savedAt: '2026-11-07T03:00:00Z', signedOffAt: '2026-11-07T03:05:00Z' })
   }
 
-  return { trips, observations, tests, reflections, routes: [] }
+  return placeSampleEntries({ trips, observations, tests, reflections, routes: sampleTripRoutes(), shares: [] })
 }
 
 function load(): Db {
-  let db: Db | null = null
   try {
     const raw = localStorage.getItem(STORE_KEY)
-    // Stores saved before routes existed load with an empty route list.
-    if (raw) db = { routes: [], ...(JSON.parse(raw) as Partial<Db>) } as Db
+    if (raw) return JSON.parse(raw) as Db
   } catch {
     // fall through to a fresh seed
   }
-  db ??= seed()
-  // Bring older stores (and a fresh seed) up to date, once each.
-  const before = db
-  if (!db.sampleRoutesAdded) db = addSampleRoutes(db)
-  if (!db.sampleEntriesPlaced) db = placeSampleEntries(db)
-  if (!db.centersAdded) db = addCenters(db)
-  if (db !== before) persist(db)
+  const db = seed()
+  persist(db)
   return db
 }
 
@@ -354,10 +328,10 @@ const testCommunity = () => (community ??= testCommunityRows())
 function ownCommunityRows(): CommunityTripRow[] {
   const d = getDb()
   const me = getAuth().profile
-  return (d.shares ?? []).flatMap((s): CommunityTripRow[] => {
+  return d.shares.flatMap((s): CommunityTripRow[] => {
     const t = d.trips.find((x) => x.id === s.trip_id)
     if (!t || t.status !== 'submitted') return []
-    const route = (kind: string) => d.routes.find((r) => r.trip_id === t.id && (r.kind ?? 'planned') === kind)?.geojson ?? null
+    const route = (kind: string) => d.routes.find((r) => r.trip_id === t.id && r.kind === kind)?.geojson ?? null
     const { trip_id: _trip, number: _number, ...share } = s
     return [
       {
@@ -366,11 +340,10 @@ function ownCommunityRows(): CommunityTripRow[] {
         author: { id: me.id, username: me.username, avatar_url: me.avatar_url, is_test: false },
         title: t.title,
         state: t.state,
-        avalanche_center: t.avalanche_center ?? null,
-        state_other: t.state_other ?? null,
+        avalanche_center: t.avalanche_center,
+        state_other: t.state_other,
         status: t.status,
         start_date: t.start_date,
-        end_date: t.end_date,
         planned_route: route('planned'),
         recorded_route: route('recorded'),
         observations: d.observations.filter((o) => o.trip_id === t.id),
@@ -492,7 +465,6 @@ export const mockApi: Api = {
       state_other: input.state_other,
       status: 'plan',
       start_date: input.start_date ?? null,
-      end_date: null,
       start_time: input.start_time ?? null,
       created_at: nowIso(),
       updated_at: nowIso(),
@@ -514,7 +486,7 @@ export const mockApi: Api = {
     d.tests = d.tests.filter(other)
     d.reflections = d.reflections.filter(other)
     d.routes = d.routes.filter(other)
-    d.shares = d.shares?.filter(other)
+    d.shares = d.shares.filter(other)
     persist(d)
     return delay(undefined)
   },
@@ -525,10 +497,10 @@ export const mockApi: Api = {
     const d = {
       title: t.title,
       state: t.state,
-      state_other: t.state_other ?? null,
-      avalanche_center: t.avalanche_center ?? null,
+      state_other: t.state_other,
+      avalanche_center: t.avalanche_center,
       start_date: t.start_date,
-      start_time: t.start_time ?? null,
+      start_time: t.start_time,
       ...input,
     }
     const title = d.title.trim()
@@ -559,26 +531,22 @@ export const mockApi: Api = {
     persist(getDb())
     return delay(t)
   },
-  getPlan: () => notFound('plan') as Promise<Plan>,
   // Mock mode keeps Plan drafts in the browser only.
   getPlanDraft: () => delay(null),
   putPlanDraft: () => delay(null),
-  upsertPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
-  signOffPlan: () => Promise.reject(new Error('Plan persistence is not wired in the mock API')),
 
-  // Routes saved before kinds existed count as planned.
   getRoute: (tripId, kind) =>
-    delay(getDb().routes.find((r) => r.trip_id === tripId && (r.kind ?? 'planned') === kind) ?? null),
+    delay(getDb().routes.find((r) => r.trip_id === tripId && r.kind === kind) ?? null),
   getRouteForecast: (tripId) => {
     const t = tripOr404(tripId)
     if (!t) return notFound('trip')
-    const route = getDb().routes.find((r) => r.trip_id === tripId && (r.kind ?? 'planned') === 'planned')
+    const route = getDb().routes.find((r) => r.trip_id === tripId && r.kind === 'planned')
     return delay(route ? sampleRouteForecast(route.geojson, t.start_date) : null)
   },
   saveRoute: (tripId, kind, input) => {
     if (!tripOr404(tripId)) return notFound('trip')
     const routes = getDb().routes
-    const same = (r: TripRoute) => r.trip_id === tripId && (r.kind ?? 'planned') === kind
+    const same = (r: TripRoute) => r.trip_id === tripId && r.kind === kind
     const existing = routes.find(same)
     const now = nowIso()
     const route: TripRoute = existing
@@ -589,7 +557,7 @@ export const mockApi: Api = {
     return delay(route)
   },
   deleteRoute: (tripId, kind) => {
-    getDb().routes = getDb().routes.filter((r) => !(r.trip_id === tripId && (r.kind ?? 'planned') === kind))
+    getDb().routes = getDb().routes.filter((r) => !(r.trip_id === tripId && r.kind === kind))
     persist(getDb())
     return delay(undefined)
   },
@@ -689,7 +657,7 @@ export const mockApi: Api = {
   },
 
   getShare: (tripId) => {
-    const s = getDb().shares?.find((x) => x.trip_id === tripId)
+    const s = getDb().shares.find((x) => x.trip_id === tripId)
     if (!s) return delay(null)
     const { trip_id: _trip, number: _number, ...share } = s
     return delay(share)
@@ -699,7 +667,7 @@ export const mockApi: Api = {
     if (!t) return notFound('trip')
     if (t.status !== 'submitted') return Promise.reject(new Error('submit the reflection before sharing this trip'))
     const d = getDb()
-    const shares = (d.shares ??= [])
+    const shares = d.shares
     let s = shares.find((x) => x.trip_id === tripId)
     if (s) {
       Object.assign(s, summary)
@@ -714,7 +682,7 @@ export const mockApi: Api = {
   },
   unshareTrip: (tripId) => {
     const d = getDb()
-    d.shares = (d.shares ?? []).filter((x) => x.trip_id !== tripId)
+    d.shares = d.shares.filter((x) => x.trip_id !== tripId)
     persist(d)
     return delay(undefined)
   },

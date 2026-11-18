@@ -235,11 +235,11 @@ func TestSignupLoginLogout(t *testing.T) {
 		t.Fatal("a failed login set a cookie")
 	}
 
-	// The seeded demo user has no password and can't sign in.
-	if _, err := q.CreateUser(context.Background(), db.CreateUserParams{Email: "demo@coldsmokelabs.local", Username: "demo"}); err != nil {
+	// A passwordless account (a seeded community test account) can't sign in.
+	if _, err := q.CreateUser(context.Background(), db.CreateUserParams{Email: "nopassword@example.com", Username: "nopassword"}); err != nil {
 		t.Fatal(err)
 	}
-	if rec := anon.do(http.MethodPost, "/api/auth/login", `{"email":"demo@coldsmokelabs.local","password":""}`); rec.Code != http.StatusUnauthorized {
+	if rec := anon.do(http.MethodPost, "/api/auth/login", `{"email":"nopassword@example.com","password":""}`); rec.Code != http.StatusUnauthorized {
 		t.Errorf("passwordless user signed in: %d", rec.Code)
 	}
 
@@ -275,7 +275,7 @@ func TestLogoutInvalidatesToken(t *testing.T) {
 func TestEverythingNeedsSignIn(t *testing.T) {
 	q := setupTestDB(t)
 	anon := &client{t: t, h: newRouter(q)}
-	for _, path := range []string{"/api/me", "/api/trips", "/api/trips/" + uuid.NewString() + "/plan"} {
+	for _, path := range []string{"/api/me", "/api/trips", "/api/trips/" + uuid.NewString() + "/plan/draft"} {
 		if rec := anon.do(http.MethodGet, path, ""); rec.Code != http.StatusUnauthorized {
 			t.Errorf("GET %s signed out: got %d, want 401", path, rec.Code)
 		}
@@ -313,7 +313,7 @@ func TestTripsAreScopedToTheirOwner(t *testing.T) {
 	for _, c := range []struct{ method, path, body string }{
 		{http.MethodGet, base, ""},
 		{http.MethodPatch, base + "/status", `{"status":"tour"}`},
-		{http.MethodGet, base + "/plan", ""},
+		{http.MethodGet, base + "/plan/draft", ""},
 		{http.MethodPut, base + "/reflection", `{"summary":"mine now"}`},
 		{http.MethodPost, base + "/observations", `{"observation_type":"weather"}`},
 		{http.MethodGet, base + "/routes/planned", ""},

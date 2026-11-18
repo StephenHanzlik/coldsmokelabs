@@ -14,7 +14,7 @@
 -- (exactly what remove_test_data.sql does), then adds them back. Real
 -- accounts and their trips are never touched. Run it with:
 --   make test-data                                  (local Docker database)
---   make test-data-remote TEST_DATA_DATABASE_URL=…  (staging or production)
+--   make db-seed DB_URL=…                           (staging or production)
 
 BEGIN;
 
@@ -120,12 +120,12 @@ INSERT INTO plans (trip_id, draft, draft_saved_at, signed_off_at) VALUES
 
 -- Shares go in the order they were made, so their codes (C-0001, ...)
 -- count up the same way.
-INSERT INTO trip_shares (trip_id, shared_at, danger, party, problems, excerpt) VALUES
-  ('7e570002-0000-4000-8000-000000000008', '2026-11-03T18:00:00Z', 'Moderate', 3, '[{"type":"Wind slab","cells":["N:ALP","NE:ALP","E:ALP","SE:ALP"]},{"type":"Persistent slab","cells":["NW:ALP","NW:NTL","N:ALP","N:NTL","NE:ALP","NE:NTL"]},{"type":"Cornice","cells":["NE:ALP","E:ALP"]}]'::jsonb, 'The early-season snowpack was thinner than the forecast suggested near rocks. We probed before every transition.'),
-  ('7e570002-0000-4000-8000-000000000005', '2026-11-04T18:00:00Z', 'Moderate', 2, '[{"type":"Persistent slab","cells":["N:ALP","N:NTL","NE:ALP","NE:NTL","E:ALP","E:NTL"]}]'::jsonb, 'Two stable tests made it easy to stop asking questions. The reflection is a reminder to keep the loop going all day.'),
-  ('7e570002-0000-4000-8000-000000000004', '2026-11-08T18:00:00Z', 'Moderate', 3, '[{"type":"Storm slab","cells":["W:ALP","NW:ALP","N:ALP"]},{"type":"Wet loose","cells":["SE:BTL","SE:NTL","S:BTL","S:NTL","SW:BTL","SW:NTL"]}]'::jsonb, 'Sun hit the south faces by eleven. We should have set the turnaround by the clock, not by the summit.'),
-  ('7e570002-0000-4000-8000-000000000003', '2026-11-09T18:00:00Z', 'Considerable', 4, '[{"type":"Storm slab","cells":["N:ALP","N:NTL","NE:ALP","NE:NTL","E:ALP","E:NTL","SE:ALP","SE:NTL","S:ALP","S:NTL","SW:ALP","SW:NTL","W:ALP","W:NTL","NW:ALP","NW:NTL"]},{"type":"Persistent slab","cells":["NW:NTL","N:NTL","NE:NTL"]}]'::jsonb, 'Four of us made it hard to keep spacing on the skin track. Next time, agree on regroup spots before the first slope.'),
-  ('7e570002-0000-4000-8000-000000000002', '2026-11-10T18:00:00Z', 'Moderate', 2, '[{"type":"Wind slab","cells":["N:ALP","NE:ALP","E:ALP"]}]'::jsonb, 'Shooting cracks on the ridge were the only sign all day. Worth logging even when nothing else shows up.'),
-  ('7e570002-0000-4000-8000-000000000001', '2026-11-12T18:00:00Z', 'Considerable', 3, '[{"type":"Persistent slab","cells":["NW:ALP","NW:NTL","N:ALP","N:NTL","NE:ALP","NE:NTL","E:ALP","E:NTL"]},{"type":"Wind slab","cells":["NE:ALP","E:ALP","SE:ALP"]}]'::jsonb, 'ECTP 12 on a northeast slope near treeline. The plan hadn’t allowed for that, so we turned around at the bench.');
+INSERT INTO trip_shares (trip_id, shared_at, danger_level, party, problems, excerpt) VALUES
+  ('7e570002-0000-4000-8000-000000000008', '2026-11-03T18:00:00Z', 2, 3, '[{"type":"Wind slab","cells":["N:ALP","NE:ALP","E:ALP","SE:ALP"]},{"type":"Persistent slab","cells":["NW:ALP","NW:NTL","N:ALP","N:NTL","NE:ALP","NE:NTL"]},{"type":"Cornice","cells":["NE:ALP","E:ALP"]}]'::jsonb, 'The early-season snowpack was thinner than the forecast suggested near rocks. We probed before every transition.'),
+  ('7e570002-0000-4000-8000-000000000005', '2026-11-04T18:00:00Z', 2, 2, '[{"type":"Persistent slab","cells":["N:ALP","N:NTL","NE:ALP","NE:NTL","E:ALP","E:NTL"]}]'::jsonb, 'Two stable tests made it easy to stop asking questions. The reflection is a reminder to keep the loop going all day.'),
+  ('7e570002-0000-4000-8000-000000000004', '2026-11-08T18:00:00Z', 2, 3, '[{"type":"Storm slab","cells":["W:ALP","NW:ALP","N:ALP"]},{"type":"Wet loose","cells":["SE:BTL","SE:NTL","S:BTL","S:NTL","SW:BTL","SW:NTL"]}]'::jsonb, 'Sun hit the south faces by eleven. We should have set the turnaround by the clock, not by the summit.'),
+  ('7e570002-0000-4000-8000-000000000003', '2026-11-09T18:00:00Z', 3, 4, '[{"type":"Storm slab","cells":["N:ALP","N:NTL","NE:ALP","NE:NTL","E:ALP","E:NTL","SE:ALP","SE:NTL","S:ALP","S:NTL","SW:ALP","SW:NTL","W:ALP","W:NTL","NW:ALP","NW:NTL"]},{"type":"Persistent slab","cells":["NW:NTL","N:NTL","NE:NTL"]}]'::jsonb, 'Four of us made it hard to keep spacing on the skin track. Next time, agree on regroup spots before the first slope.'),
+  ('7e570002-0000-4000-8000-000000000002', '2026-11-10T18:00:00Z', 2, 2, '[{"type":"Wind slab","cells":["N:ALP","NE:ALP","E:ALP"]}]'::jsonb, 'Shooting cracks on the ridge were the only sign all day. Worth logging even when nothing else shows up.'),
+  ('7e570002-0000-4000-8000-000000000001', '2026-11-12T18:00:00Z', 3, 3, '[{"type":"Persistent slab","cells":["NW:ALP","NW:NTL","N:ALP","N:NTL","NE:ALP","NE:NTL","E:ALP","E:NTL"]},{"type":"Wind slab","cells":["NE:ALP","E:ALP","SE:ALP"]}]'::jsonb, 'ECTP 12 on a northeast slope near treeline. The plan hadn’t allowed for that, so we turned around at the bench.');
 
 COMMIT;

@@ -23,7 +23,7 @@ describe('avalanche centers', () => {
   it('have unique, id-shaped ids and real states', () => {
     const ids = AVALANCHE_CENTERS.map((c) => c.id)
     expect(new Set(ids).size).toBe(ids.length)
-    // Matches the trips_avalanche_center_format constraint (migration 0008).
+    // Matches the trips_avalanche_center_format constraint.
     for (const id of ids) expect(id).toMatch(/^[a-z]{2,12}$/)
     const codes = new Set(US_STATES.map(([code]) => code))
     for (const c of AVALANCHE_CENTERS) for (const s of c.states) expect(codes).toContain(s)

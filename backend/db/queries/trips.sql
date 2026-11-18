@@ -40,6 +40,6 @@ WHERE id = $1
 RETURNING *;
 
 -- Removing a trip takes its plan, members, field record, routes, and reflection
--- with it (ON DELETE CASCADE throughout schema.sql).
+-- with it (ON DELETE CASCADE throughout the schema).
 -- name: DeleteTrip :execrows
 DELETE FROM trips WHERE id = $1;

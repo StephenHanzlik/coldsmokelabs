@@ -46,7 +46,7 @@ make up      # builds and starts postgres, migrate, seed, backend, frontend, fro
 ```sh
 make down    # stop and remove containers + the postgres volume
 make test    # run backend integration tests in a container (spins up its own Postgres)
-make sqlc    # regenerate internal/db/ from db/queries/*.sql + db/schema.sql, via Docker
+make sqlc    # regenerate internal/db/ from db/queries/*.sql + db/migrate/*.up.sql, via Docker
 make mock    # (re)start just the mock frontend on :5174; make mock-logs to follow it
 ```
 
@@ -61,6 +61,7 @@ backend/frontend run directly on the host):
 
 ```sh
 make dev-db        # postgres + migrate + seed only, detached
+make dev-db-reset  # rebuild the local database from the migrations, with fresh test data
 make dev-sqlc       # regenerate internal/db/ locally (needs `sqlc` installed)
 make dev-backend    # go run ./cmd/server against localhost:5432, with live recompiles
 make dev-frontend   # npm run dev — Vite HMR
@@ -83,14 +84,6 @@ is emailed; the code is written to the backend's log
 mode (`:5174`) starts signed in, with no backend, and accepts the code
 000000.
 
-Trips made before accounts existed belong to the seeded demo user
-(`00000000-0000-0000-0000-000000000001`), which has no password. To move them
-to an account:
-
-```bash
-make dev-claim-demo-trips EMAIL=you@example.com
-```
-
 ### Test data
 
 Four test accounts (`test_kowalski`, `test_whitfield`, `test_okafor`, and
@@ -103,12 +96,43 @@ field records. Its password isn't in the repo (only its hash is).
 ```bash
 make test-data            # add (or refresh) them in the local Docker database
 make test-data-remove     # take them out again
-make test-data-remote TEST_DATA_DATABASE_URL=postgres://...         # staging or production
-make test-data-remote-remove TEST_DATA_DATABASE_URL=postgres://...
 ```
 
-The SQL is generated from `frontend/src/api/testData.ts`, the same data mock
+A fresh local database gets them automatically (Docker Compose's `seed`
+service). The SQL is generated from `frontend/src/api/testData.ts`, the same data mock
 mode shows; run `npm run seed:sql` in `frontend/` after changing it.
+
+### Staging and production databases
+
+Both are migrated and seeded by hand from this machine, with psql and
+golang-migrate (`brew install libpq golang-migrate`). Each target takes the
+database's URL in `DB_URL`: production's is in `NEON_DATABASE_URL`, and
+staging's goes in `STAGING_DATABASE_URL`.
+
+```bash
+make db-version DB_URL="$STAGING_DATABASE_URL"   # current migration
+make db-migrate DB_URL="$STAGING_DATABASE_URL"   # apply new migrations
+make db-seed    DB_URL="$STAGING_DATABASE_URL"   # add or refresh the test data
+make db-unseed  DB_URL="$STAGING_DATABASE_URL"   # remove it
+# Wipe and rebuild from the migrations, with test data. Refuses until
+# CONFIRM repeats the database's host, which the first run prints.
+make db-reset   DB_URL="$STAGING_DATABASE_URL" SEED=1 CONFIRM=<host>
+```
+
+Restart the backend after migrating or resetting (redeploy the Worker): its
+pooled connections keep statements prepared against the old tables.
+
+Staging (staging.coldsmokelabs.io) is configured but not deployed yet:
+`env.staging` in `cloudflare/wrangler.jsonc` is its own Worker, container,
+and database, with sign-up closed so it runs on the test accounts. To bring
+it up: create its database (a Neon branch or project), then
+
+```bash
+make db-reset DB_URL="$STAGING_DATABASE_URL" SEED=1 CONFIRM=<host>
+cd frontend && npm run build && cd ../cloudflare
+npx wrangler secret put DATABASE_URL --env staging
+npx wrangler deploy --env staging
+```
 
 The backend reads these access settings from the environment:
 
@@ -128,17 +152,19 @@ User (email, username, Argon2id password hash, city, state)
  ├── Session (1:many)      — signed-in browsers; only a SHA-256 of each cookie token is stored
  └── UserAvatar (0..1)     — profile photo, cropped and re-encoded by the backend
 Trip (owner, party, state, status: plan → tour → reflect → submitted)
- ├── Plan (1:1)            — objectives, route, forecasts, hazards, checklist, sign-off
+ ├── Plan (0..1)           — the Plan form as one JSON draft, its save time, and the sign-off
  ├── TripRoute (0..2)      — planned route (Plan) and recorded track (Reflect), from GPX/KML/GeoJSON files
  ├── Observation (1:many)  — timestamped field notes: weather/terrain/avalanche/red flag
  ├── SnowProfileTest (1:many) — CT/ECT/PST/pit profile; structured core + JSONB results
- └── Reflection (1:1)      — summary, decision reflections, lessons learned, submission
+ ├── Reflection (0..1)     — summary, decision reflections, lessons learned, submission
+ └── TripShare (0..1)      — a submitted trip shared to Community: danger, party size, problems, lesson
 ```
 
-Full schema: `backend/db/schema.sql` (used by sqlc for codegen) and
-`backend/db/migrate/0001_init.{up,down}.sql` (applied to real databases via
-`golang-migrate`, run automatically by the `migrate` service in `docker-compose.yml`).
-Keep these in sync as the schema evolves — see the comment at the top of `schema.sql`.
+Full schema: `backend/db/migrate/`, starting from `0001_init.up.sql`. The
+migrations are the only copy: golang-migrate applies them to real databases
+(the `migrate` service in `docker-compose.yml` does it locally), sqlc reads
+them for its types, and the Go integration tests apply them to each test
+database. Add a schema change as the next numbered migration.
 
 ## Layout
 
@@ -149,11 +175,10 @@ backend/
   internal/auth/        password hashing, session tokens, rate limits
   internal/httpapi/     chi router + handlers
   internal/db/          sqlc-generated (gitignored, regenerated by Docker build / `make sqlc`)
-  db/schema.sql          current schema snapshot, sqlc's input
-  db/migrate/            golang-migrate up/down files, source of truth for real DBs
+  db/migrate/             golang-migrate up/down files: the schema, and sqlc's input
   db/queries/             hand-written SQL, sqlc's input
-  db/seed/                demo user seed
-  db/claim_demo_trips.sql moves the demo user's trips to an account
+  db/seed/                test accounts and trips (generated), and their removal
+  db/reset.sh             wipes a database and rebuilds it (make db-reset)
 frontend/
   src/api/                fetch client + TS types mirroring the API
   src/pages/              Landing, TripsPage (lists and a trip, full width), TripWorkspace (Plan/Tour/Reflect tabs)

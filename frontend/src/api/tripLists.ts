@@ -4,7 +4,6 @@ import { STATUSES } from './records'
 import { US_STATES } from './states'
 import { placeText } from './avalancheCenters'
 import { TripReport, isSharedReport, loadTripReport } from './tripReport'
-import { dangerRank } from './planForm'
 import type { CommunityTrip, Trip, TripStatus } from './types'
 
 // Data, filters, and sorting behind the Trips list pages: Your trips and
@@ -175,7 +174,7 @@ export function useYourList(trips: Trip[], sheets: Map<string, string>) {
 export type CommunitySortKey = 'title' | 'date' | 'danger'
 
 // Sorted by the scale's order; a blank sorts last.
-const dangerOrder = (t: CommunityTrip) => dangerRank(t.danger)
+const dangerOrder = (t: CommunityTrip) => t.danger_level ?? 0
 
 export function useCommunityList(items: CommunityTrip[]) {
   const [query, setQuery] = useState('')

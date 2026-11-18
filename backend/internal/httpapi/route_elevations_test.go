@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -133,16 +132,12 @@ func newTestQueries(t *testing.T) *db.Queries {
 	if err != nil {
 		t.Fatalf("get connection string: %v", err)
 	}
-	schema, err := os.ReadFile("../../db/schema.sql")
-	if err != nil {
-		t.Fatalf("read schema.sql: %v", err)
-	}
 	pool, err := pgxpool.New(ctx, connStr)
 	if err != nil {
 		t.Fatalf("connect to test database: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if _, err := pool.Exec(ctx, string(schema)); err != nil {
+	if _, err := pool.Exec(ctx, SchemaSQL(t)); err != nil {
 		t.Fatalf("apply schema: %v", err)
 	}
 	return db.New(pool)

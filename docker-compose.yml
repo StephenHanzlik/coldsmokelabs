@@ -31,12 +31,22 @@ services:
       postgres:
         condition: service_healthy
 
+  # The test accounts and their trips (db/seed/test_data.sql), loaded only
+  # into a database that has none yet, so a restart keeps your local edits.
+  # `make test-data` replaces them on purpose.
   seed:
     image: postgres:16-alpine
     volumes:
       - ./backend/db/seed:/seed
+    environment:
+      DATABASE_URL: postgres://coldsmokelabs:coldsmokelabs@postgres:5432/coldsmokelabs?sslmode=disable
     entrypoint:
-      ["sh", "-c", "psql postgres://coldsmokelabs:coldsmokelabs@postgres:5432/coldsmokelabs?sslmode=disable -f /seed/seed.sql"]
+      - sh
+      - -c
+      - >-
+        if [ "$$(psql "$$DATABASE_URL" -XAtc 'SELECT count(*) FROM users WHERE is_test')" = 0 ];
+        then psql "$$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f /seed/test_data.sql;
+        else echo 'Test data already loaded.'; fi
     depends_on:
       migrate:
         condition: service_completed_successfully

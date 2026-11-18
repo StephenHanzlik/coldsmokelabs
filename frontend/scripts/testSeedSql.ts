@@ -43,7 +43,7 @@ export function testSeedSql(): string {
 -- (exactly what remove_test_data.sql does), then adds them back. Real
 -- accounts and their trips are never touched. Run it with:
 --   make test-data                                  (local Docker database)
---   make test-data-remote TEST_DATA_DATABASE_URL=…  (staging or production)
+--   make db-seed DB_URL=…                           (staging or production)
 `,
     'BEGIN;',
     '',
@@ -121,8 +121,8 @@ export function testSeedSql(): string {
     '-- count up the same way.',
     insert(
       'trip_shares',
-      ['trip_id', 'shared_at', 'danger', 'party', 'problems', 'excerpt'],
-      shared.map((t) => [t.id, t.share!.shared_at, t.share!.danger, t.share!.party, { json: t.share!.problems }, t.share!.excerpt]),
+      ['trip_id', 'shared_at', 'danger_level', 'party', 'problems', 'excerpt'],
+      shared.map((t) => [t.id, t.share!.shared_at, t.share!.danger_level, t.share!.party, { json: t.share!.problems }, t.share!.excerpt]),
     ),
     'COMMIT;',
     '',

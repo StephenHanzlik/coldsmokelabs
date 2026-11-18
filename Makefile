@@ -1,4 +1,4 @@
-.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-claim-demo-trips test-data test-data-remove test-data-remote test-data-remote-remove
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test test-data test-data-remove db-version db-migrate db-seed db-unseed db-reset
 
 DEV_DATABASE_URL := postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable
 
@@ -53,6 +53,16 @@ dev-db:
 dev-db-down:
 	docker compose down -v
 
+# Rebuilds the local database from db/migrate with fresh test data, leaving
+# the containers running. Needed once after the migrations were folded into
+# 0001 (a database at version 13 has no file to match). Other branches still
+# on the old migrations won't start against it until they merge main.
+dev-db-reset:
+	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+	docker compose run --rm migrate
+	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 -f - < backend/db/seed/test_data.sql
+	docker compose restart backend
+
 dev-sqlc:
 	cd backend && sqlc generate
 
@@ -71,15 +81,6 @@ dev-mock:
 dev-test:
 	cd backend && go test ./...
 
-# Trips made before accounts existed belong to the passwordless demo user.
-# This moves them (and their entries) to the account with that email:
-#   make dev-claim-demo-trips EMAIL=you@example.com
-DEMO_USER_ID := 00000000-0000-0000-0000-000000000001
-dev-claim-demo-trips:
-	@test -n "$(EMAIL)" || (echo "usage: make dev-claim-demo-trips EMAIL=you@example.com" && exit 1)
-	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 \
-		-v email="$(EMAIL)" -v demo="$(DEMO_USER_ID)" -f - < backend/db/claim_demo_trips.sql
-
 ## --- Test data: four test accounts and their shared trips ------------------
 ## backend/db/seed/test_data.sql, generated from frontend/src/api/testData.ts
 ## (`npm run seed:sql` in frontend/). Accounts are marked users.is_test, use
@@ -92,13 +93,37 @@ test-data:
 test-data-remove:
 	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 -f - < backend/db/seed/remove_test_data.sql
 
-# Staging or production: needs psql locally and the database's URL, e.g.
-#   make test-data-remote TEST_DATA_DATABASE_URL="$$NEON_DATABASE_URL"
-# The database must have migration 0006 (users.is_test, trip_shares) first.
-test-data-remote:
-	@test -n "$(TEST_DATA_DATABASE_URL)" || (echo "usage: make test-data-remote TEST_DATA_DATABASE_URL=postgres://..." && exit 1)
-	psql "$(TEST_DATA_DATABASE_URL)" -v ON_ERROR_STOP=1 -f backend/db/seed/test_data.sql
+## --- Remote databases: staging or production -----------------------------
+## Each takes the database's URL in DB_URL and needs psql and golang-migrate
+## locally (brew install libpq golang-migrate). Production's URL is in
+## NEON_DATABASE_URL; staging's goes in STAGING_DATABASE_URL. For example:
+##   make db-version DB_URL="$$STAGING_DATABASE_URL"
+## Migrate before deploying a backend that needs the change, or restart the
+## backend after: its pooled connections keep statements prepared against
+## the old tables.
 
-test-data-remote-remove:
-	@test -n "$(TEST_DATA_DATABASE_URL)" || (echo "usage: make test-data-remote-remove TEST_DATA_DATABASE_URL=postgres://..." && exit 1)
-	psql "$(TEST_DATA_DATABASE_URL)" -v ON_ERROR_STOP=1 -f backend/db/seed/remove_test_data.sql
+db-version:
+	@test -n "$(DB_URL)" || (echo "usage: make db-version DB_URL=postgres://..." && exit 1)
+	migrate -path backend/db/migrate -database "$(DB_URL)" version
+
+db-migrate:
+	@test -n "$(DB_URL)" || (echo "usage: make db-migrate DB_URL=postgres://..." && exit 1)
+	migrate -path backend/db/migrate -database "$(DB_URL)" up
+
+# Adds (or replaces) the test accounts and their trips. Real accounts are
+# never touched.
+db-seed:
+	@test -n "$(DB_URL)" || (echo "usage: make db-seed DB_URL=postgres://..." && exit 1)
+	psql "$(DB_URL)" -X -v ON_ERROR_STOP=1 -f backend/db/seed/test_data.sql
+
+db-unseed:
+	@test -n "$(DB_URL)" || (echo "usage: make db-unseed DB_URL=postgres://..." && exit 1)
+	psql "$(DB_URL)" -X -v ON_ERROR_STOP=1 -f backend/db/seed/remove_test_data.sql
+
+# Wipes the database and rebuilds it from db/migrate; SEED=1 adds the test
+# data. Refuses unless CONFIRM repeats the database's host, which it prints:
+#   make db-reset DB_URL="$$STAGING_DATABASE_URL" SEED=1
+#   make db-reset DB_URL="$$STAGING_DATABASE_URL" SEED=1 CONFIRM=ep-....neon.tech
+db-reset:
+	@test -n "$(DB_URL)" || (echo "usage: make db-reset DB_URL=postgres://... [SEED=1] CONFIRM=<host>" && exit 1)
+	@DB_URL="$(DB_URL)" CONFIRM="$(CONFIRM)" SEED="$(SEED)" backend/db/reset.sh

@@ -398,8 +398,7 @@ export function loadProfileDraft(tripId: string): ProfileDraft {
     const layers = (Array.isArray(d.layers) ? d.layers : []).filter(
       (l) => l && typeof l.bottom === 'number' && isHardness(l.hardness),
     )
-    // Only the current fields: older drafts also carry a place name and a
-    // "why it matters", which the form no longer has.
+    // Only the form's own fields, each of the right type.
     const str = (v: unknown) => (typeof v === 'string' ? v : '')
     const num = (v: unknown) => (typeof v === 'number' ? v : null)
     return {

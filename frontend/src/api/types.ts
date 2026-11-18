@@ -28,31 +28,16 @@ export interface Trip {
   title: string
   state: string | null
   // The avalanche center the trip plans against (api/avalancheCenters.ts);
-  // null for none. Trips saved before it existed may not have the field.
-  avalanche_center?: string | null
+  // null for none.
+  avalanche_center: string | null
   // Set instead of state when the planner chose Other: free text, such as
   // "Vermont" or "British Columbia". Such a trip has no avalanche center.
-  state_other?: string | null
+  state_other: string | null
   status: TripStatus
+  // Each trip is one day.
   start_date: string | null
-  // Kept in the database, but no longer set or shown: each trip is one day.
-  end_date: string | null
   // When the day starts, local clock time ("06:30"); optional.
-  start_time?: string | null
-  created_at: string
-  updated_at: string
-}
-
-export interface Plan {
-  id: string
-  trip_id: string
-  objectives: string | null
-  route: string | null
-  avalanche_forecast: unknown
-  weather_forecast: unknown
-  hazards: unknown
-  checklist: unknown
-  signed_off_at: string | null
+  start_time: string | null
   created_at: string
   updated_at: string
 }
@@ -411,9 +396,9 @@ export interface CommunityTripRow {
   state_other?: string | null
   status: TripStatus
   start_date: string | null
-  end_date: string | null
   shared_at: string
-  danger: string
+  // The day's forecast danger from Plan 2.0, 1 (Low) to 5 (Extreme); null for none.
+  danger_level: number | null
   party: number | null
   problems: CommunityProblem[]
   excerpt: string
@@ -429,7 +414,7 @@ export interface CommunityTripRow {
 export interface TripShare {
   code: string
   shared_at: string
-  danger: string
+  danger_level: number | null
   party: number | null
   problems: CommunityProblem[]
   excerpt: string

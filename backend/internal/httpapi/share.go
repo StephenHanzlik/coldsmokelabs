@@ -18,32 +18,30 @@ import (
 // once the reflection is submitted, and can turn it off again at any time. The
 // route, field record, and reflection are read live from their own tables; the
 // share row holds the summary the browser assembled from the plan (see
-// trip_shares in db/schema.sql).
+// trip_shares in db/migrate/0001_init.up.sql).
 
 type tripShare struct {
-	Code     string          `json:"code"`
-	SharedAt string          `json:"shared_at"`
-	Danger   string          `json:"danger"`
-	Party    *int32          `json:"party"`
-	Problems json.RawMessage `json:"problems"`
-	Excerpt  string          `json:"excerpt"`
+	Code     string `json:"code"`
+	SharedAt string `json:"shared_at"`
+	// 1 (Low) to 5 (Extreme), or null.
+	DangerLevel *int16          `json:"danger_level"`
+	Party       *int32          `json:"party"`
+	Problems    json.RawMessage `json:"problems"`
+	Excerpt     string          `json:"excerpt"`
 }
 
-func shareCode(number *int32) string {
-	if number == nil {
-		return ""
-	}
-	return fmt.Sprintf("C-%04d", *number)
+func shareCode(number int32) string {
+	return fmt.Sprintf("C-%04d", number)
 }
 
 func toTripShare(s db.TripShare) tripShare {
 	return tripShare{
-		Code:     shareCode(s.Number),
-		SharedAt: s.SharedAt.Time.UTC().Format(time.RFC3339),
-		Danger:   s.Danger,
-		Party:    s.Party,
-		Problems: defaultJSON(s.Problems, "[]"),
-		Excerpt:  s.Excerpt,
+		Code:        shareCode(s.Number),
+		SharedAt:    s.SharedAt.Time.UTC().Format(time.RFC3339),
+		DangerLevel: s.DangerLevel,
+		Party:       s.Party,
+		Problems:    defaultJSON(s.Problems, "[]"),
+		Excerpt:     s.Excerpt,
 	}
 }
 
@@ -53,20 +51,19 @@ type shareProblem struct {
 }
 
 type putShareRequest struct {
-	Danger   string         `json:"danger"`
-	Party    *int32         `json:"party"`
-	Problems []shareProblem `json:"problems"`
-	Excerpt  string         `json:"excerpt"`
+	DangerLevel *int16         `json:"danger_level"`
+	Party       *int32         `json:"party"`
+	Problems    []shareProblem `json:"problems"`
+	Excerpt     string         `json:"excerpt"`
 }
 
 // The limits match trip_shares' CHECK constraints, counted in characters as
 // Postgres's char_length does.
 func (req *putShareRequest) validate() error {
-	req.Danger = strings.TrimSpace(req.Danger)
 	req.Excerpt = strings.TrimSpace(req.Excerpt)
 	switch {
-	case utf8.RuneCountInString(req.Danger) > 60:
-		return errors.New("danger must be at most 60 characters")
+	case req.DangerLevel != nil && (*req.DangerLevel < 1 || *req.DangerLevel > 5):
+		return errors.New("danger_level must be between 1 and 5")
 	case utf8.RuneCountInString(req.Excerpt) > 2000:
 		return errors.New("excerpt must be at most 2000 characters")
 	case req.Party != nil && (*req.Party < 1 || *req.Party > 50):
@@ -150,11 +147,11 @@ func (s *Server) putShare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	share, err := s.q.UpsertTripShare(r.Context(), db.UpsertTripShareParams{
-		TripID:   trip.ID,
-		Danger:   req.Danger,
-		Party:    req.Party,
-		Problems: problems,
-		Excerpt:  req.Excerpt,
+		TripID:      trip.ID,
+		DangerLevel: req.DangerLevel,
+		Party:       req.Party,
+		Problems:    problems,
+		Excerpt:     req.Excerpt,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to share trip")
