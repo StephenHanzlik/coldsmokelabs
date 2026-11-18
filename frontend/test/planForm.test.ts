@@ -51,6 +51,16 @@ describe('Plan drafts', () => {
     expect(form.gear_notes).toBe('Sam: first aid')
   })
 
+  it('moves an older draft’s terrain mindset to the reworded exposure levels', () => {
+    const levels = { keep_it_simple: 'avoid', limit_exposure: 'limited', step_it_out_cautiously: 'committing' }
+    for (const [old, now] of Object.entries(levels)) {
+      const form = normalizePlanningForm({ ...legacyDraft, terrain_mindset: old })
+      expect(form.terrain_exposure).toBe(now)
+      expect(form).not.toHaveProperty('terrain_mindset')
+    }
+    expect(normalizePlanningForm({ ...legacyDraft, terrain_mindset: 'something_else' }).terrain_exposure).toBe('')
+  })
+
   it('loads a current draft unchanged', () => {
     for (const trip of personalTestTrips()) {
       expect(normalizePlanningForm(trip.plan!.form)).toEqual(trip.plan!.form)
