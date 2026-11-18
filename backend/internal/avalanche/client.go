@@ -19,6 +19,8 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"coldsmokelabs/internal/upstream"
 )
 
 // DefaultURL is the all-centers map layer (Avalanche.org Public API docs).
@@ -45,7 +47,7 @@ type Client struct {
 
 func NewClient() *Client {
 	return &Client{
-		httpClient: &http.Client{Timeout: 10 * time.Second},
+		httpClient: upstream.Client("avalanche.org", 10*time.Second),
 		url:        DefaultURL,
 		extraURLs:  ExtraURLs,
 		userAgent:  "coldsmokelabs",

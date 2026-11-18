@@ -29,6 +29,7 @@ import (
 
 	"coldsmokelabs/internal/cache"
 	"coldsmokelabs/internal/geo"
+	"coldsmokelabs/internal/upstream"
 )
 
 const (
@@ -70,7 +71,7 @@ func NewClient(userAgent string) *Client {
 		GeocodeURL: DefaultGeocodeURL,
 		// Short, with one retry: Open-Meteo sometimes leaves a connection
 		// hanging, and the next attempt answers at once.
-		httpClient: &http.Client{Timeout: 8 * time.Second},
+		httpClient: upstream.Client("open-meteo", 8*time.Second),
 		userAgent:  userAgent,
 		points:     cache.NewTTL[string, *PointForecast](30*time.Minute, 2_000),
 		days:       cache.NewTTL[string, *DayForecast](30*time.Minute, 1_000),

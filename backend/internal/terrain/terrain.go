@@ -37,6 +37,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"coldsmokelabs/internal/upstream"
 )
 
 const (
@@ -95,7 +97,9 @@ type HTTPSource struct {
 
 // NewHTTPSource returns a source for the AWS Terrain Tiles.
 func NewHTTPSource() *HTTPSource {
-	return &HTTPSource{Client: &http.Client{Timeout: 15 * time.Second}, URL: URLTemplate}
+	// One endpoint for every tile, rather than one per tile address.
+	client := upstream.Client("aws-terrain", 15*time.Second, upstream.FixedEndpoint("/terrarium/{z}/{x}/{y}.png"))
+	return &HTTPSource{Client: client, URL: URLTemplate}
 }
 
 func (s *HTTPSource) Tile(ctx context.Context, z, x, y int) ([]float64, error) {

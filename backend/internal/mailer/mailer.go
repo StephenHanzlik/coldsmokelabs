@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"coldsmokelabs/internal/upstream"
 )
 
 type Message struct {
@@ -47,7 +49,8 @@ func NewCloudflare(accountID, token, from, fromName string) *Cloudflare {
 		From:      from,
 		FromName:  fromName,
 		BaseURL:   "https://api.cloudflare.com/client/v4",
-		Client:    &http.Client{Timeout: 15 * time.Second},
+		// The path holds the account ID, so it isn't logged.
+		Client: upstream.Client("cloudflare-email", 15*time.Second, upstream.FixedEndpoint("/accounts/{account}/email/sending/send")),
 	}
 }
 
