@@ -125,7 +125,7 @@ export default function Landing({ onStartTrip }: Props) {
               <OvList
                 rows={[
                   { label: 'Party', value: '4 members' },
-                  { label: 'Terrain', value: 'Limited exposure' },
+                  { label: 'Terrain', value: 'Some avalanche terrain' },
                   { label: 'Turnaround', value: '13:00 · second bench' },
                 ]}
               />

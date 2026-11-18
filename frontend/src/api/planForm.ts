@@ -111,22 +111,22 @@ export const cellsFrom = (aspects: string[], bands: string[]) => aspects.flatMap
 export const TERRAIN_EXPOSURES = [
   {
     value: 'avoid',
-    label: 'Stay out of avalanche terrain',
-    short: 'Avoid avalanche terrain',
+    label: 'None',
+    short: 'No avalanche terrain',
     description:
-      'Low-angle slopes and dense trees, with nothing steep above or below the route. If a runout has to be crossed, cross it quickly and one at a time.',
+      'Low-angle slopes with nothing steep above the route. The plan for days when the snow, the place, or the group leaves you unsure.',
   },
   {
     value: 'limited',
-    label: 'Some exposure, chosen slope by slope',
-    short: 'Limited exposure',
+    label: 'Some, chosen slope by slope',
+    short: 'Some avalanche terrain',
     description:
-      'Avalanche terrain, but only where it’s been chosen. Stay off the big paths, the steepest pitches, and the start zones, and watch for terrain traps, cornices overhead, and small slopes that are easy to overlook. Takes experience and careful route finding.',
+      'A few avalanche slopes, each chosen before you leave, with the rest of the route kept clear of them. Stay off the big paths and the start zones, and watch for terrain traps, cornices overhead, and small slopes that are easy to overlook. Takes experience and careful route finding.',
   },
   {
     value: 'committing',
-    label: 'Committing terrain',
-    short: 'Committing terrain',
+    label: 'A lot',
+    short: 'Committing avalanche terrain',
     description:
       'Steep, open, or complex terrain with few ways around the exposure. Only for days when avalanches are unlikely, and even then, pick slopes where a mistake costs less.',
   },
