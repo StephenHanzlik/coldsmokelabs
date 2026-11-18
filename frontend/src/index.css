@@ -581,13 +581,14 @@ legend {
 .danger-swatch {
   width: 10px;
   height: 10px;
-  margin-right: 7px;
+  margin-right: 8px;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
 }
 
+/* On the graphite pressed chip, a light edge keeps Extreme's near-black visible. */
 .chip-radio input:checked + span .danger-swatch {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
 }
 
 /* Compass and elevation pickers */
@@ -1852,21 +1853,14 @@ legend {
   border-top: 1px solid var(--line);
 }
 
+/* The problem's colour, level with its Type input; it keys the row to its rose. */
 .problem-key {
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: 6px;
-  padding-top: 30px;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-
-.problem-key i {
   display: block;
-  width: 11px;
-  height: 11px;
-  box-shadow: 0 0 0 1px var(--ink);
+  width: 12px;
+  height: 12px;
+  margin-top: 37px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
 }
 
 .problem-fields {
@@ -3633,24 +3627,25 @@ button.link-pick:hover {
 }
 
 /* The Conditions map's invite, above Weather factors: the voice of the
-   center's line in the section's rule, one step quieter. */
+   center's line in the section's rule (well fill, 13px, the same bold link),
+   framed solid and led by the snow glyph so it reads as a place to go. */
 .source-invite {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 12px;
-  padding: 8px 10px;
-  border: 1px dashed var(--line);
+  padding: 9px 12px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--well);
   font-size: 13px;
-  color: var(--ink-2);
+  line-height: 1.45;
+  color: var(--ink);
 }
 
-.source-invite > svg {
+.source-invite-glyph {
+  display: grid;
   flex: none;
-  align-self: center;
-  color: var(--ink-3);
 }
 
 .overview-hole {
@@ -3837,7 +3832,7 @@ button.link-pick:hover {
   width: 10px;
   height: 10px;
   flex: none;
-  border: 1px solid var(--ov-ink);
+  border-radius: 2px;
 }
 
 .ov-empty {
@@ -4006,42 +4001,15 @@ button.link-pick:hover {
   stroke-width: 1.5px;
 }
 
-.band-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
+.rose-clear {
+  display: block;
   margin-top: 8px;
+  font-size: 13px;
 }
 
-.chip.band-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 8px;
-}
-
-.band-chip i {
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--ink);
-}
-
-.band-chip .band-0 {
-  background: #fff;
-}
-
-.band-chip .band-1 {
-  background: #eceeee;
-}
-
-.band-chip .band-2 {
-  background: #d7dbdc;
-}
-
-.band-chip[aria-pressed='true'] i {
-  border-color: #fff;
+.rose-clear:disabled {
+  opacity: 0.4;
+  text-decoration: none;
 }
 
 .band-clear {
@@ -4052,14 +4020,6 @@ button.link-pick:hover {
 .band-clear:disabled {
   opacity: 0.4;
   text-decoration: none;
-}
-
-.rose-summary {
-  max-width: 212px;
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-3);
 }
 
 /* --- Landing ------------------------------------------------------------- */
@@ -4618,11 +4578,7 @@ button.link-pick:hover {
   }
 
   .problem-key {
-    padding-top: 0;
-    grid-auto-flow: column;
-    justify-content: start;
-    align-items: center;
-    gap: 8px;
+    margin-top: 0;
   }
 
   .problem-where {
@@ -5178,7 +5134,8 @@ button.link-pick:hover {
   height: 10px;
   flex: none;
   margin-top: 2px;
-  box-shadow: inset 0 0 0 1px var(--ink);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
 }
 
 .report-none {

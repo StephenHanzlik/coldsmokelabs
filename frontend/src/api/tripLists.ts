@@ -4,6 +4,7 @@ import { STATUSES } from './records'
 import { US_STATES } from './states'
 import { placeText } from './avalancheCenters'
 import { TripReport, isSharedReport, loadTripReport } from './tripReport'
+import { dangerRank } from './planForm'
 import type { CommunityTrip, Trip, TripStatus } from './types'
 
 // Data, filters, and sorting behind the Trips list pages: Your trips and
@@ -173,8 +174,8 @@ export function useYourList(trips: Trip[], sheets: Map<string, string>) {
 
 export type CommunitySortKey = 'title' | 'date' | 'danger'
 
-// "3 · Considerable" sorts by its number; "Not yet issued" sorts last.
-const dangerRank = (t: CommunityTrip) => parseInt(t.danger, 10) || 0
+// Sorted by the scale's order; a blank sorts last.
+const dangerOrder = (t: CommunityTrip) => dangerRank(t.danger)
 
 export function useCommunityList(items: CommunityTrip[]) {
   const [query, setQuery] = useState('')
@@ -188,7 +189,7 @@ export function useCommunityList(items: CommunityTrip[]) {
     const compare: Record<CommunitySortKey, (a: CommunityTrip, b: CommunityTrip) => number> = {
       title: (a, b) => a.title.localeCompare(b.title),
       date: byDate,
-      danger: (a, b) => dangerRank(a) - dangerRank(b),
+      danger: (a, b) => dangerOrder(a) - dangerOrder(b),
     }
     return items
       .filter(

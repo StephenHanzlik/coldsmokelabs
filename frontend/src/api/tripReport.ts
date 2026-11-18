@@ -1,5 +1,5 @@
 import { api } from './client'
-import { dangerLabel, describedProblems, exposureShort, namedMembers } from './planForm'
+import { dangerLabel, dangerName, describedProblems, exposureShort, namedMembers } from './planForm'
 import { loadPlanDraft, syncPlanDraft } from './planStore'
 import { FieldEntry, buildFieldRecord } from './records'
 import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
@@ -86,7 +86,7 @@ export function communityReport(t: CommunityTrip): TripReport {
     planned: t.planned_route,
     recorded: t.recorded_route,
     center: t.avalanche_center,
-    side: t.danger ? { label: 'Forecast danger', value: t.danger } : null,
+    side: t.danger ? { label: 'Forecast danger', value: dangerName(t.danger) } : null,
     party: t.party,
     records: t.records,
     record: t.field_record,

@@ -401,7 +401,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   danger, described problems, party size (never names), and the lesson
   learned. The forecast danger is one 1 to 5 rating for the day, picked in
   Plan 2.0 (`forecast_danger` in the draft, `DANGER_LEVELS` in
-  `api/planForm.ts`) and shared as text ("3 · Considerable"); a plan without
+  `api/planForm.ts`) and shared as its name ("Considerable"; the app shows no danger numbers, and older shares' "3 · Considerable" is read as the name); a plan without
   one shares a blank, which the table shows as a dash. Per-band ratings are
   a possible next step. A shared trip's place is its state and center, as on
   Your trips; the free-text zone the share once held was dropped (migration

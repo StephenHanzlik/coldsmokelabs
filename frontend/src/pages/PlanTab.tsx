@@ -1,6 +1,5 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import {
-  ASPECTS,
   AvalancheProblem,
   DANGER_LEVELS,
   ELEVATION_BANDS,
@@ -29,9 +28,10 @@ import { placeName, stateName } from '../api/states'
 import { formatDate, formatTripDay } from '../api/format'
 import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
 import Icon from '../components/Icon'
+import WeatherIcon from '../components/WeatherIcon'
 import { SignOffDialog } from '../components/FieldReminders'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
-import Rose, { problemColor, roseLabel } from '../components/Rose'
+import Rose, { problemColor } from '../components/Rose'
 import RouteMapField from '../components/RouteMapField'
 import AreaList from '../components/AreaList'
 import type { MapTool, TripMapEdit } from '../components/TripMap'
@@ -150,7 +150,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   // Problems
   const setProblem = (i: number, patch: Partial<AvalancheProblem>) =>
     update('avalanche_problems', form.avalanche_problems.map((p, idx) => (idx === i ? { ...p, ...patch } : p)))
-  // Rose picking: single cells, a whole aspect wedge, or a whole band ring.
+  // Rose picking: single cells or a whole aspect wedge.
   const setCells = (i: number, cells: string[]) => setProblem(i, { cells })
   const toggleCells = (i: number, keys: string[]) => {
     const current = form.avalanche_problems[i].cells
@@ -158,7 +158,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     setCells(i, allOn ? current.filter((c) => !keys.includes(c)) : [...current, ...keys.filter((k) => !current.includes(k))])
   }
   const aspectCells = (aspect: string) => ELEVATION_BANDS.map((b) => cellKey(aspect, b.key))
-  const bandCells = (band: string) => ASPECTS.map((a) => cellKey(a, band))
   const removeProblem = (i: number) =>
     update('avalanche_problems', form.avalanche_problems.filter((_, idx) => idx !== i))
 
@@ -424,7 +423,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                     />
                     <span>
                       <i className="danger-swatch" style={{ background: d.color }} aria-hidden="true" />
-                      {d.level} · {d.name}
+                      {d.name}
                     </span>
                   </label>
                 ))}
@@ -437,9 +436,8 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 <ul>
                   <li>
                     <strong>The rose:</strong> each wedge is an aspect, the direction a slope faces. The rings are
-                    elevation bands: the center is above treeline (ALP), the middle near treeline (NTL), and the outside
-                    below treeline (BTL). Click every cell the advisory names; a letter selects its whole wedge, and the
-                    ALP, NTL, and BTL buttons select a whole ring.
+                    elevation bands: the center is above treeline, the middle near treeline, and the outside below
+                    treeline. Click every cell the advisory names; a letter selects its whole wedge.
                   </li>
                   <li>
                     <strong>Size:</strong> destructive size, from D1 (relatively harmless to people) to D5 (largest known).
@@ -456,10 +454,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             <div className="problems">
               {form.avalanche_problems.map((p, i) => (
                 <div key={i} className="problem">
-                  <div className="problem-key">
-                    <span className="mono">{i + 1}</span>
-                    <i style={{ background: problemColor(i) }} aria-hidden="true" />
-                  </div>
+                  <i className="problem-key" style={{ background: problemColor(i) }} aria-hidden="true" />
                   <div className="problem-fields">
                     <Field label="Type" htmlFor={`${ids}-pt-${i}`}>
                       <input
@@ -505,27 +500,9 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                       onToggle={(cell) => setCells(i, toggle(p.cells, cell))}
                       onToggleAspect={(a) => toggleCells(i, aspectCells(a))}
                     />
-                    <div className="band-toggles" role="group" aria-label="Whole elevation bands">
-                      {ELEVATION_BANDS.map((b, bi) => (
-                        <button
-                          key={b.key}
-                          type="button"
-                          className="chip band-chip"
-                          aria-pressed={bandCells(b.key).every((c) => p.cells.includes(c))}
-                          title={`Every aspect ${b.label.toLowerCase()}`}
-                          onClick={() => toggleCells(i, bandCells(b.key))}
-                        >
-                          <i className={`band-${bi}`} aria-hidden="true" />
-                          {b.key}
-                        </button>
-                      ))}
-                      <button type="button" className="link-btn band-clear" disabled={p.cells.length === 0} onClick={() => setCells(i, [])}>
-                        Clear
-                      </button>
-                    </div>
-                    <p className="rose-summary" aria-live="polite">
-                      {p.cells.length ? roseLabel(p.cells) : 'Nothing selected yet.'}
-                    </p>
+                    <button type="button" className="link-btn rose-clear" disabled={p.cells.length === 0} onClick={() => setCells(i, [])}>
+                      Clear
+                    </button>
                   </div>
                   {form.avalanche_problems.length > 1 && (
                     <button type="button" className="icon-btn problem-remove" aria-label={`Remove problem ${i + 1}`} onClick={() => removeProblem(i)}>
@@ -553,7 +530,9 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 trip's center's zones. */}
             <div className="field-gap">
               <p className="source-invite">
-                <Icon name="phase-plan" size={15} />
+                <span className="source-invite-glyph" aria-hidden="true">
+                  <WeatherIcon sky="snow" size={20} />
+                </span>
                 <span>
                   Explore current weather forecasts and SNOTEL stations on the{' '}
                   <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">

@@ -57,10 +57,18 @@ export type DangerLevel = (typeof DANGER_LEVELS)[number]['level']
 
 const isDangerLevel = (n: unknown): n is DangerLevel => DANGER_LEVELS.some((d) => d.level === n)
 
-// "3 · Considerable", as a shared trip carries it; '' for none.
-export const dangerLabel = (level: DangerLevel | null) => {
-  const d = DANGER_LEVELS.find((x) => x.level === level)
-  return d ? `${d.level} · ${d.name}` : ''
+// The rating's name, "Considerable", as the app shows it and a shared trip
+// carries it; '' for none. The colour, not a number, marks the level.
+export const dangerLabel = (level: DangerLevel | null) => DANGER_LEVELS.find((x) => x.level === level)?.name ?? ''
+
+// A shared trip's stored danger text as the app shows it. Shares saved
+// before the number was dropped read "3 · Considerable".
+export const dangerName = (text: string) => text.replace(/^\s*\d\s*·\s*/, '').trim()
+
+// 1 to 5 from a shared trip's danger text, either form; 0 for none.
+export const dangerRank = (text: string) => {
+  const name = dangerName(text).toLowerCase()
+  return DANGER_LEVELS.find((d) => d.name.toLowerCase() === name)?.level ?? (parseInt(text, 10) || 0)
 }
 
 export const PROBLEM_TYPES = [

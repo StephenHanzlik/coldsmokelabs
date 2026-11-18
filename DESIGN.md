@@ -149,15 +149,6 @@ components:
   picker-chip-pressed:
     backgroundColor: "{colors.graphite}"
     textColor: "{colors.paper-white}"
-  band-chip:
-    backgroundColor: "{colors.paper-white}"
-    textColor: "{colors.graphite}"
-    rounded: "{rounded.hair}"
-    padding: "0 8px"
-    height: "28px"
-  band-chip-pressed:
-    backgroundColor: "{colors.graphite}"
-    textColor: "{colors.paper-white}"
   source-link:
     textColor: "{colors.graphite}"
     typography: "{typography.label}"
@@ -282,7 +273,7 @@ Flat by default. Depth comes from tone (stone ground, white cards, graphite chro
 
 Small, square-ish corners throughout: 2px for picker chips, badges, and tags; 3px for buttons, inputs, callouts, and the segmented control; 4px for cards; 6px for the overview card, the dialog, and the landing flow strip; 8px for landing figures. The overview card carries a small punched hole (an 11px stone-coloured circle at its top right), like a sheet ready for a ring binder.
 
-A trip's phase is shown as **phase steps**: three 20px circles for Plan, Tour, and Reflect, each with its icon (a folded map, a slope with a skin track, and a field notebook), joined by 5px hairlines. Done steps are Step Done with an olive icon and no ring; the current step is white with a 1.25px graphite ring and a graphite icon; steps ahead are only a faint Step Ahead icon. A reflected trip has all three done. The trip rail, where three steps crowd the title, shows a **phase badge** instead: only the current phase's icon in a 22px disc with a 1px graphite ring, white for Plan and Tour and Signal Lime once reflected, with the icon in graphite either way. The phase name sits beside it in 13px ink-secondary where there's room, and screen readers get the name alone. Problem keys are 11px squares with an ink ring; band swatches are 10px squares with an ink border. Rows inside a card are divided by hairlines under a 1px graphite rule, never boxed.
+A trip's phase is shown as **phase steps**: three 20px circles for Plan, Tour, and Reflect, each with its icon (a folded map, a slope with a skin track, and a field notebook), joined by 5px hairlines. Done steps are Step Done with an olive icon and no ring; the current step is white with a 1.25px graphite ring and a graphite icon; steps ahead are only a faint Step Ahead icon. A reflected trip has all three done. The trip rail, where three steps crowd the title, shows a **phase badge** instead: only the current phase's icon in a 22px disc with a 1px graphite ring, white for Plan and Tour and Signal Lime once reflected, with the icon in graphite either way. The phase name sits beside it in 13px ink-secondary where there's room, and screen readers get the name alone. Colour keys (a problem's colour beside its row, rose, or caption, and the danger scale's colour on its chip) are plain squares, 10px (12px beside a Plan problem row) with a 2px radius and a faint 16% black inset edge (a 40% white one on a pressed graphite chip, and none on the graphite card). They never carry a number: the colour and the name do the work. Rows inside a card are divided by hairlines under a 1px graphite rule, never boxed.
 
 ## Components
 
@@ -321,7 +312,7 @@ The graphite summary that sits beside the work and is never editable: white titl
 ### Aspect-elevation rose and pickers (signature)
 The rose draws eight aspects around and three elevation bands from the centre outward (above treeline in the middle, below treeline outside), cells stroked in graphite, unselected cells tinted by band, selected cells filled with that problem's colour; cell fills transition over 180ms. A problem's location is a set of individual cells (`NE:ALP`, `NE:NTL`), never an aspect list crossed with a band list, so a problem can sit on N and NE above treeline but only NE near treeline.
 
-In Plan the rose is the picker, drawn 212px wide with graphite 13px aspect letters. Every cell is a focusable checkbox (click, Enter, or Space toggles it, hover darkens it, focus thickens its stroke), the eight aspect letters toggle a whole wedge (hover or focus shades the letter's hit area rail-stone), and a row of 28px ALP / NTL / BTL band chips with band-tint swatches toggles a whole ring (pressed chips go graphite and the swatch border turns white), followed by a Clear link (disabled at 40% when empty) and a 12px muted plain-text summary announced politely ("Above treeline: N, NE. Near treeline: NE."). The overview card shows the same rose read-only with N, E, S, W only. Snow tests in Tour still pick a single aspect from a 3x3 compass of 36x30 chips laid out as on a map, with a graphite hub dot at the centre. Chips are white with a field-stroke border and turn graphite with white text when pressed.
+In Plan the rose is the picker, drawn 212px wide with graphite 13px aspect letters. Every cell is a focusable checkbox (click, Enter, or Space toggles it, hover darkens it, focus thickens its stroke), the eight aspect letters toggle a whole wedge (hover or focus shades the letter's hit area rail-stone), and a Clear link sits under it (disabled at 40% when empty). There are no band chips and no text summary under the rose: the rose itself is the record of the selection, and each cell names its aspect and band to screen readers. The overview card shows the same rose read-only with N, E, S, W only. Snow tests in Tour still pick a single aspect from a 3x3 compass of 36x30 chips laid out as on a map, with a graphite hub dot at the centre. Chips are white with a field-stroke border and turn graphite with white text when pressed.
 
 ### Navigation
 - **Top bar:** graphite, 56px, mountain mark plus "ColdSmoke Labs." wordmark with a lime dot; links muted grey turning white on hover, the current page white with a 3px lime underline.

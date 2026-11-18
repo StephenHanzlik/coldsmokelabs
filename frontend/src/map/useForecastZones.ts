@@ -21,11 +21,10 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 const DANGER_NAMES = ['Low', 'Moderate', 'Considerable', 'High', 'Extreme']
 
-/** The card's heading: "1 - Low", or "No rating" for a zone the center hasn't rated. */
+/** The card's heading: "Low", or "No rating" for a zone the center hasn't rated. */
 function dangerHeading(p: ForecastZoneProperties): string {
   if (p.danger_level < 1) return 'No rating'
-  const name = DANGER_NAMES[p.danger_level - 1] ?? p.danger
-  return `${p.danger_level} - ${name}`
+  return DANGER_NAMES[p.danger_level - 1] ?? p.danger
 }
 
 /** A forecast timestamp as the feed gives it (the center's local time, no offset), e.g. "11/16 4:30 PM". */

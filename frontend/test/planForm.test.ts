@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyPlanningForm, normalizePlanningForm, planProgress } from '../src/api/planForm'
+import { dangerLabel, dangerName, dangerRank, emptyPlanningForm, normalizePlanningForm, planProgress } from '../src/api/planForm'
 import { personalTestTrips } from '../src/api/personalTestData'
 
 // A draft saved before the form was simplified: members with phone numbers
@@ -71,5 +71,23 @@ describe('Plan drafts', () => {
     expect(planProgress(emptyPlanningForm())).toEqual({ done: 0, total: 12 })
     const done = personalTestTrips().find((t) => t.status === 'plan')!.plan!.form
     expect(planProgress(done)).toEqual({ done: 12, total: 12 })
+  })
+})
+
+describe('forecast danger text', () => {
+  it('names the rating without its number', () => {
+    expect(dangerLabel(3)).toBe('Considerable')
+    expect(dangerLabel(null)).toBe('')
+  })
+
+  it('reads shares saved with the number the same as new ones', () => {
+    expect(dangerName('3 · Considerable')).toBe('Considerable')
+    expect(dangerName('Considerable')).toBe('Considerable')
+    expect(dangerName('')).toBe('')
+    expect(dangerRank('3 · Considerable')).toBe(3)
+    expect(dangerRank('Considerable')).toBe(3)
+    expect(dangerRank('Extreme')).toBe(5)
+    expect(dangerRank('Not yet issued')).toBe(0)
+    expect(dangerRank('')).toBe(0)
   })
 })
