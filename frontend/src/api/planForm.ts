@@ -124,9 +124,6 @@ export const TERRAIN_EXPOSURES = [
   },
 ] as const
 
-export const TERRAIN_EXPOSURE_FOOTNOTE =
-  'The three levels line up roughly with the simple, challenging, and complex classes of the Avalanche Terrain Exposure Scale, which most avalanche education programs teach.'
-
 // Drafts saved before the levels were reworded used other names.
 const LEGACY_TERRAIN_EXPOSURE: Record<string, string> = {
   keep_it_simple: 'avoid',

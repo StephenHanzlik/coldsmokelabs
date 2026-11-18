@@ -13,7 +13,6 @@ import {
   PlanSectionId,
   PlanningForm,
   SourceLink,
-  TERRAIN_EXPOSURE_FOOTNOTE,
   TERRAIN_EXPOSURES,
   describedProblems,
   emptyMember,
@@ -607,7 +606,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                   </label>
                 ))}
               </div>
-              <p className="footnote">{TERRAIN_EXPOSURE_FOOTNOTE}</p>
             </fieldset>
 
             <Field label="Route, with check-in stops" help="— note important precautions" htmlFor={`${ids}-route`}>
