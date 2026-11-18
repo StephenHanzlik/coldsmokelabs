@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every screen is a hash route, so the landing page is the only URL to list. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://coldsmokelabs.io/</loc>
+  </url>
+</urlset>
