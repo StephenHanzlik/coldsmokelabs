@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"testing"
 
 	"coldsmokelabs/internal/openmeteo"
@@ -44,91 +45,81 @@ func TestRouteEnds(t *testing.T) {
 	}
 }
 
-func TestFreezingPoint(t *testing.T) {
+func TestMidPoint(t *testing.T) {
 	samples := routeSamples(climb)
-	th, _ := routeEnds(samples)
+	th, top := routeEnds(samples)
 
-	// 3,250 m is first reached halfway from 3,000 m to 3,500 m, on the way up.
-	p, on := freezingPoint(samples, 3250*3.28084)
-	if !on || p.Role != roleFreezingLevel || p.Latitude < 38.8849 || p.Latitude > 38.8851 || p.ElevationFt != 10663 {
-		t.Fatalf("on the route: %+v, %v", p, on)
+	// Halfway from 9,186 ft to 12,369 ft is 10,778 ft (3,285 m), first
+	// reached 57% of the way from 3,000 m to 3,500 m, on the way up.
+	p := midPoint(samples, th, top)
+	if p.Role != roleMidRoute || p.ElevationFt != 10778 || p.Latitude < 38.8856 || p.Latitude > 38.8858 {
+		t.Fatalf("mid-route %+v", p)
 	}
-	if d := *p.DistanceM - *th.DistanceM; d < 2774 || d > 2786 {
-		t.Fatalf("freezing level %v m past the trailhead", d)
+	if d := *p.DistanceM - *th.DistanceM; d < 2850 || d > 2866 {
+		t.Fatalf("mid-route %v m past the trailhead", d)
 	}
 
-	// Above the summit: no distance, placed at the summit.
-	if p, on := freezingPoint(samples, 4000*3.28084); on || p.DistanceM != nil || p.Latitude != 38.90 {
-		t.Fatalf("above: %+v, %v", p, on)
-	}
-	// Below the lowest point: placed there.
-	if p, on := freezingPoint(samples, 2500*3.28084); on || p.DistanceM != nil || p.Latitude != 38.86 {
-		t.Fatalf("below: %+v, %v", p, on)
-	}
-	// Between the low point and the trailhead, on a route that drops first:
-	// on the way down, not at the trailhead.
+	// A route that drops before it climbs: on the climb, not the drop.
 	dip := []routeSample{{-107, 38.86, 3000, 0}, {-107, 38.87, 2600, 1000}, {-107, 38.88, 3400, 2000}}
-	if p, on := freezingPoint(dip, 2800*3.28084); !on || *p.DistanceM != 500 {
-		t.Fatalf("a route that drops first: %+v, %v", p, on)
+	dth, dtop := routeEnds(dip)
+	if p := midPoint(dip, dth, dtop); p.ElevationFt != 10499 || *p.DistanceM != 1750 {
+		t.Fatalf("a route that drops first: %+v", p)
 	}
-}
 
-func fl(ft float64) openmeteo.DaySummary {
-	return openmeteo.DaySummary{Sky: "snow", FreezingLevelFt: &ft}
+	// A flat route: the trailhead itself.
+	flat := []routeSample{{-107, 38.86, 3000, 0}, {-107, 38.87, 3000, 1000}}
+	fth, ftop := routeEnds(flat)
+	if p := midPoint(flat, fth, ftop); *p.DistanceM != 0 {
+		t.Fatalf("a flat route: %+v", p)
+	}
 }
 
 func TestBuildRouteForecast(t *testing.T) {
 	samples := routeSamples(climb)
 	var asked [][]openmeteo.Spot
-	day := func(fls ...float64) dayFunc {
-		return func(_ context.Context, spots []openmeteo.Spot, date string) (*openmeteo.DayForecast, error) {
-			asked = append(asked, spots)
-			f := &openmeteo.DayForecast{Status: openmeteo.DayReady, Date: "2026-11-21"}
-			for range spots {
-				f.Spots = append(f.Spots, fl(fls[len(asked)-1]))
-			}
-			return f, nil
+	fls := []float64{9000, 11000, 10000}
+	day := func(_ context.Context, spots []openmeteo.Spot, date string) (*openmeteo.DayForecast, error) {
+		asked = append(asked, spots)
+		f := &openmeteo.DayForecast{Status: openmeteo.DayReady, Date: "2026-11-21"}
+		for i := range spots {
+			ft := fls[i]
+			f.Spots = append(f.Spots, openmeteo.DaySummary{Sky: "snow", FreezingLevelFt: &ft})
 		}
+		return f, nil
 	}
 
-	// The higher of the two freezing levels, on the route: asked for there, at its elevation.
-	asked = nil
-	out, err := buildRouteForecast(context.Background(), samples, "2026-11-21", day(3250*3.28084, 3250*3.28084))
+	// One request for all three, at their own elevations; the highest freezing level.
+	out, err := buildRouteForecast(context.Background(), samples, "2026-11-21", day)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(out.Points) != 3 || out.Points[1].Role != roleFreezingLevel || out.Points[1].Forecast == nil || len(asked) != 2 {
-		t.Fatalf("on the route: %+v after %d requests", out.Points, len(asked))
-	}
-	if e := asked[1][0].ElevationM; e < 3249.9 || e > 3250.1 {
-		t.Fatalf("freezing level asked at %v m", e)
-	}
-
-	// Above the summit: its band with no weather, and no second request.
-	asked = nil
-	out, err = buildRouteForecast(context.Background(), samples, "2026-11-21", day(4000*3.28084))
-	if err != nil || len(out.Points) != 3 || out.Points[1].Forecast != nil || out.Points[1].DistanceM != nil || len(asked) != 1 {
-		t.Fatalf("above: %+v, %v after %d requests", out.Points, err, len(asked))
-	}
-
-	// The second request failing leaves the band without weather.
-	calls := 0
-	failing := func(_ context.Context, spots []openmeteo.Spot, _ string) (*openmeteo.DayForecast, error) {
-		calls++
-		if calls > 1 {
-			return nil, errors.New("timeout")
+	roles := []string{}
+	for _, p := range out.Points {
+		roles = append(roles, p.Role)
+		if p.Forecast == nil {
+			t.Fatalf("%s has no forecast", p.Role)
 		}
-		return &openmeteo.DayForecast{Status: openmeteo.DayReady, Spots: []openmeteo.DaySummary{fl(10663), fl(10663)}}, nil
 	}
-	if out, err := buildRouteForecast(context.Background(), samples, "", failing); err != nil || out.Status != openmeteo.DayReady || out.Points[1].Forecast != nil {
-		t.Fatalf("second request failing: %+v, %v", out, err)
+	if len(asked) != 1 || len(asked[0]) != 3 || fmt.Sprint(roles) != "[trailhead mid_route high_point]" || *out.FreezingLevelFt != 11000 {
+		t.Fatalf("got %v, freezing %v after %d requests", roles, *out.FreezingLevelFt, len(asked))
+	}
+	if e := asked[0][1].ElevationM; e < 3285 || e > 3285.2 {
+		t.Fatalf("mid-route asked at %v m", e)
 	}
 
-	// Not ready: the two ends alone.
+	// Not ready: the three points, placed, with no weather.
 	tooFar := func(context.Context, []openmeteo.Spot, string) (*openmeteo.DayForecast, error) {
 		return &openmeteo.DayForecast{Status: openmeteo.DayTooFar, AvailableFrom: "2026-12-01"}, nil
 	}
-	if out, _ := buildRouteForecast(context.Background(), samples, "2026-12-16", tooFar); len(out.Points) != 2 || out.Points[0].Forecast != nil {
+	if out, _ := buildRouteForecast(context.Background(), samples, "2026-12-16", tooFar); len(out.Points) != 3 || out.Points[0].Forecast != nil {
 		t.Fatalf("too far: %+v", out)
+	}
+
+	// Open-Meteo failing fails the answer.
+	failing := func(context.Context, []openmeteo.Spot, string) (*openmeteo.DayForecast, error) {
+		return nil, errors.New("timeout")
+	}
+	if _, err := buildRouteForecast(context.Background(), samples, "", failing); err == nil {
+		t.Fatal("no error from a failed request")
 	}
 }

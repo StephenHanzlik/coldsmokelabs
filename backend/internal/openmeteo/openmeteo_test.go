@@ -130,14 +130,14 @@ func TestPastAndNextAtThePoint(t *testing.T) {
 		t.Fatal(err)
 	}
 	q := f.last.Load().(url.Values)
-	if q.Get("latitude") != "39.8000" || q.Get("elevation") != "3250" || q.Get("past_hours") != "48" ||
+	if q.Get("latitude") != "39.8000" || q.Get("elevation") != "3250" || q.Get("past_hours") != "72" ||
 		q.Get("forecast_hours") != "72" || q.Has("precipitation_unit") || q.Get("models") != Model {
 		t.Fatalf("query %v", q)
 	}
 	if p.ElevationFt != 10663 || p.ElevationSource != "point" {
 		t.Fatalf("%v ft from %q", p.ElevationFt, p.ElevationSource)
 	}
-	// Five 24-hour periods split at now: snow the 24 hours before it and the
+	// Six 24-hour periods split at now: snow the 24 hours before it and the
 	// 12 after, the gusts in the periods they fall in.
 	var spans, snow, gusts, skies []string
 	for _, pd := range p.Periods {
@@ -146,18 +146,18 @@ func TestPastAndNextAtThePoint(t *testing.T) {
 		gusts = append(gusts, fmt.Sprint(*pd.GustMaxMph))
 		skies = append(skies, string(pd.Sky))
 	}
-	if strings.Join(spans, " ") != "-48..-24 -24..0 0..24 24..48 48..72" {
+	if strings.Join(spans, " ") != "-72..-48 -48..-24 -24..0 0..24 24..48 48..72" {
 		t.Fatalf("periods %v", spans)
 	}
-	if strings.Join(snow, " ") != "0 9.4 4.7 0 0" || strings.Join(skies, " ") != "cloudy snow snow cloudy cloudy" {
+	if strings.Join(snow, " ") != "0 0 9.4 4.7 0 0" || strings.Join(skies, " ") != "cloudy cloudy snow snow cloudy cloudy" {
 		t.Fatalf("snow %v, skies %v", snow, skies)
 	}
-	if strings.Join(gusts, " ") != "25 50 40 25 25" {
+	if strings.Join(gusts, " ") != "25 25 50 40 25 25" {
 		t.Fatalf("gusts %v", gusts)
 	}
 	// Now is midnight in the fake: the coldest hour of the 24 ahead.
-	if *p.TempNowF != *p.Periods[2].LowF {
-		t.Fatalf("now %v, next 24 h low %v", *p.TempNowF, *p.Periods[2].LowF)
+	if *p.TempNowF != *p.Periods[3].LowF {
+		t.Fatalf("now %v, next 24 h low %v", *p.TempNowF, *p.Periods[3].LowF)
 	}
 	// The fake warms 0.1 °C an hour through each day, so each 24 hours runs 2.3 °C (4 °F) from low to high.
 	for _, pd := range p.Periods {
@@ -165,9 +165,17 @@ func TestPastAndNextAtThePoint(t *testing.T) {
 			t.Fatalf("period %+v", pd)
 		}
 	}
-	// Now is 48 hours into the series.
-	if p.ValidFrom != "2026-11-17T00:00" || p.Timezone != "America/Denver" {
+	// Now is 72 hours into the series.
+	if p.ValidFrom != "2026-11-18T00:00" || p.Timezone != "America/Denver" {
 		t.Fatalf("valid from %q in %q", p.ValidFrom, p.Timezone)
+	}
+	// The same 144 hours one by one: 1 cm of snow is 0.39 in, gusts where they fall.
+	hr := p.Hourly
+	if len(hr.Time) != 144 || len(hr.SnowIn) != 144 || len(hr.GustMph) != 144 || hr.Time[0] != "2026-11-15T00:00" || hr.Time[72] != p.ValidFrom {
+		t.Fatalf("hourly: %d hours from %q", len(hr.Time), hr.Time[0])
+	}
+	if hr.SnowIn[71] != 0.39 || hr.SnowIn[84] != 0 || *hr.GustMph[82] != 40 || *hr.GustMph[67] != 50 || *hr.WindFromDeg[0] != 270 || *hr.TempF[72] != *p.TempNowF {
+		t.Fatalf("hourly values: snow %v %v, gusts %v %v", hr.SnowIn[71], hr.SnowIn[84], *hr.GustMph[82], *hr.GustMph[67])
 	}
 
 	// Cached for the same point within ten metres.
@@ -187,7 +195,7 @@ func TestRainBelowTheFreezingLevel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Periods[2].Sky != SkyRain || p.Periods[1].RainIn != 0.94 || p.Periods[2].RainIn != 0.47 || p.Periods[1].SnowIn != 0 {
+	if p.Periods[3].Sky != SkyRain || p.Periods[2].RainIn != 0.94 || p.Periods[3].RainIn != 0.47 || p.Periods[2].SnowIn != 0 || p.Hourly.RainIn[71] != 0.039 {
 		t.Fatalf("valley: periods %+v", p.Periods)
 	}
 }

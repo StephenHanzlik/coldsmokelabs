@@ -63,9 +63,10 @@ func TestRouteForecast(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 	// The sample route's two positions: 3,164 m (10,381 ft) up to 3,420.5 m
-	// (11,222 ft). With no forecast yet there's no freezing level band.
-	if len(got.Points) != 2 || got.Points[0].Role != "trailhead" || got.Points[0].ElevationFt != 10381 ||
-		got.Points[1].Role != "high_point" || got.Points[1].ElevationFt != 11222 || string(got.Points[0].Forecast) != "null" {
+	// (11,222 ft), with mid-route halfway between. No forecast yet.
+	if len(got.Points) != 3 || got.Points[0].Role != "trailhead" || got.Points[0].ElevationFt != 10381 ||
+		got.Points[1].Role != "mid_route" || got.Points[1].ElevationFt != 10802 ||
+		got.Points[2].Role != "high_point" || got.Points[2].ElevationFt != 11222 || string(got.Points[0].Forecast) != "null" {
 		t.Fatalf("points %+v", got.Points)
 	}
 

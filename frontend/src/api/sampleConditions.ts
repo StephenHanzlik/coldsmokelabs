@@ -1,5 +1,5 @@
-import { freezingPoint, routeEnds, routeSamples } from './routeForecast'
-import type { BBox, Place, PointForecast, RouteDayForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, Sky, SnotelResult, SnotelStation } from './types'
+import { midPoint, routeEnds, routeSamples } from './routeForecast'
+import type { BBox, Hourly, Place, PointForecast, RouteDayForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, Sky, SnotelResult, SnotelStation } from './types'
 
 // Made-up Conditions page data for mock mode, so it can be worked on with no
 // backend. Values are invented: a point forecast that cools with elevation,
@@ -9,73 +9,149 @@ import type { BBox, Place, PointForecast, RouteDayForecast, RouteForecast, Route
 const SAMPLE = 'Sample data (mock mode), not a forecast'
 
 const round1 = (v: number) => Math.round(v * 10) / 10
+const round2 = (v: number) => Math.round(v * 100) / 100
 
 // A smooth, repeatable stand-in for terrain: higher toward the Divide.
 const fakeElevationFt = (lat: number, lon: number) =>
   Math.round(9000 + 2200 * Math.sin(lat * 9) * Math.cos(lon * 7) + 900 * Math.sin(lon * 23))
 
-// The made-up weather at an elevation: colder higher up, about 4.5 °F per
-// 1,000 ft, so the made-up storm is rain low and snow high. Shared by the
-// point forecast and Plan's route forecast.
-function sampleAt(ft: number) {
-  const t = 52 - 4.5 * (ft / 1000 - 5)
-  const frozen = t + 6 < 32
-  const slushy = !frozen && t - 2 < 32
-  const wet = 0.35 + (ft - 7000) / 40000
+// --- A made-up storm, hour by hour -------------------------------------------
+
+/**
+ * When the made-up weather happens, in hours from the anchor (now, or the
+ * trip day's midnight): a storm, a smaller one after it, and how warm it is
+ * at 9,000 ft.
+ */
+interface Storm {
+  stormAt: number
+  secondAt: number
+  warmF: number
+}
+
+const bump = (t: number, c: number, s: number) => Math.exp(-((t - c) ** 2) / (2 * s * s))
+const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+/** "2026-11-21T06:00" as wall-clock milliseconds, and back. */
+const wallMs = (local: string) => Date.parse(`${local}:00Z`)
+const wallTime = (ms: number) => new Date(ms).toISOString().slice(0, 16)
+
+interface SampleHours {
+  hourly: Hourly
+  freezingFt: number[]
+  cloud: number[]
+}
+
+/**
+ * Hours from `from` to `to` around a local anchor at an elevation: about
+ * 3.6 °F colder per 1,000 ft, so the storm is rain low and snow high, a
+ * daily swing, more snow and wind higher up, and the wind backing west after
+ * the front.
+ */
+function sampleHours(anchor: string, ft: number, storm: Storm, from = -72, to = 72): SampleHours {
+  const a = wallMs(anchor)
+  const anchorHour = new Date(a).getUTCHours()
+  const dk = (ft - 9000) / 1000
+  const out: SampleHours = {
+    hourly: { time: [], snow_in: [], rain_in: [], temp_f: [], wind_mph: [], gust_mph: [], wind_from_deg: [] },
+    freezingFt: [],
+    cloud: [],
+  }
+  for (let t = from; t < to; t++) {
+    const hod = (((anchorHour + t) % 24) + 24) % 24
+    const water = 0.028 * bump(t, storm.stormAt, 9) + 0.012 * bump(t, storm.secondAt, 5)
+    const tRef =
+      storm.warmF +
+      7 * Math.sin((2 * Math.PI * (hod - 9)) / 24) -
+      7 * bump(t, storm.stormAt + 16, 16) +
+      9 * sigmoid((t - (storm.secondAt - 22)) / 8)
+    const temp = tRef - 3.6 * dk
+    const w = water * (1 + 0.22 * dk)
+    let snow = 0
+    let rain = 0
+    if (temp <= 32) snow = w * clamp(13 + (32 - temp) * 0.3, 10, 18)
+    else if (temp <= 35) {
+      snow = (w * 8 * (35 - temp)) / 3
+      rain = (w * (temp - 32)) / 3
+    } else rain = w
+    const wind = (9 + 15 * bump(t, storm.stormAt, 12) + 13 * bump(t, storm.stormAt + 30, 12) + 8 * bump(t, storm.secondAt, 8)) * (1 + 0.32 * dk)
+    const h = out.hourly
+    h.time.push(wallTime(a + t * 3_600_000))
+    h.snow_in.push(round2(snow))
+    h.rain_in.push(Math.round(rain * 1000) / 1000)
+    h.temp_f.push(Math.round(temp))
+    h.wind_mph.push(Math.round(wind))
+    h.gust_mph.push(Math.round(wind * 1.55 + 3))
+    h.wind_from_deg.push(t < storm.stormAt + 8 ? 225 : t < storm.secondAt - 12 ? 280 : 245)
+    out.freezingFt.push(Math.round((9000 + ((tRef - 32) / 3.6) * 1000) / 10) * 10)
+    out.cloud.push(clamp(0.2 + 0.9 * bump(t, storm.stormAt, 16) + 0.6 * bump(t, storm.secondAt, 10), 0, 1))
+  }
+  return out
+}
+
+/** Hours i to j of a sample, summed up as the backend sums a period. */
+function summarise(s: SampleHours, i: number, j: number) {
+  const h = s.hourly
+  const nums = (vs: (number | null)[]) => vs.slice(i, j).filter((v): v is number => v != null)
+  const snow = round1(h.snow_in.slice(i, j).reduce((a, v) => a + v, 0))
+  const rain = round2(h.rain_in.slice(i, j).reduce((a, v) => a + v, 0))
+  const cloud = s.cloud.slice(i, j).reduce((a, v) => a + v, 0) / Math.max(1, j - i)
+  const gusts = nums(h.gust_mph)
+  const top = i + h.gust_mph.slice(i, j).indexOf(Math.max(...gusts))
+  const sky: Sky =
+    snow >= 0.1 && rain >= 0.02 ? 'mixed' : snow >= 0.1 ? 'snow' : rain >= 0.02 ? 'rain' : cloud > 0.65 ? 'cloudy' : cloud > 0.33 ? 'partly' : 'clear'
   return {
-    sky: (frozen ? 'snow' : slushy ? 'mixed' : 'rain') as Sky,
-    high_24h_f: Math.round(t + 6),
-    low_24h_f: Math.round(t - 7),
-    snow_24h_in: frozen ? round1(wet * 10) : slushy ? round1(wet * 4) : 0,
-    snow_72h_in: frozen ? round1(wet * 18) : slushy ? round1(wet * 7) : 0,
-    rain_24h_in: frozen ? 0 : Math.round(wet * (slushy ? 20 : 50)) / 100,
-    rain_72h_in: frozen ? 0 : Math.round(wet * (slushy ? 35 : 90)) / 100,
-    gust_mph: Math.round(25 + (ft - 7000) / 250),
+    snow,
+    rain,
+    high: Math.max(...nums(h.temp_f)),
+    low: Math.min(...nums(h.temp_f)),
+    wind: Math.max(...nums(h.wind_mph)),
+    gust: Math.max(...gusts),
+    dir: h.wind_from_deg[top],
+    freezing: Math.max(...s.freezingFt.slice(i, j)),
+    sky,
   }
 }
 
-// Where the made-up temperature crosses 32 °F.
-const SAMPLE_FREEZING_FT = Math.round(5000 + ((52 - 32) / 4.5) * 1000)
+const localHour = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:00`
 
 /**
  * The forecast at a point, as the backend answers it (internal/openmeteo):
- * at the point's elevation (metres, or a made-up one without it), each 24
- * hours from 48 hours ago to 72 ahead.
+ * at the point's elevation (metres, or a made-up one without it), every
+ * hour from 72 hours ago to 72 ahead, and each 24 hours of that summed up.
+ * A storm that peaked overnight, and a smaller one coming.
  */
 export function samplePointForecast(lat: number, lon: number, elevationM?: number | null): PointForecast {
   const pointFt = elevationM != null ? Math.round(elevationM * 3.28084) : fakeElevationFt(lat, lon)
-  const w = sampleAt(pointFt)
+  const now = localHour(new Date())
+  const s = sampleHours(now, pointFt, { stormAt: -16, secondAt: 44, warmF: 31 })
   return {
     model: 'sample',
     attribution: SAMPLE,
     latitude: lat,
     longitude: lon,
     timezone: 'America/Denver',
-    valid_from: new Date().toISOString().slice(0, 13) + ':00',
+    valid_from: now,
     elevation_ft: pointFt,
     elevation_source: elevationM != null ? 'point' : 'model',
-    temp_now_f: Math.round(52 - 4.5 * (pointFt / 1000 - 5)),
-    // A storm building from yesterday, heaviest in the next 24 hours, then clearing and colder.
-    periods: (
-      [
-        [-48, 0, 4, -10, 'partly'],
-        [-24, 0.4, 2, -6, null],
-        [0, 1, 0, 0, null],
-        [24, 0.5, -3, -2, null],
-        [48, 0, -6, -12, 'clear'],
-      ] as const
-    ).map(([from, share, warmer, calmer, dry]) => ({
-      from_hour: from,
-      to_hour: from + 24,
-      snow_in: round1(w.snow_24h_in * share),
-      rain_in: Math.round(w.rain_24h_in * share * 100) / 100,
-      high_f: w.high_24h_f + warmer,
-      low_f: w.low_24h_f + warmer,
-      sky: dry ?? w.sky,
-      gust_max_mph: w.gust_mph + calmer,
-      wind_from_deg: 255 + calmer,
-      freezing_level_ft: Math.round((SAMPLE_FREEZING_FT + warmer * 220) / 100) * 100,
-    })),
+    temp_now_f: s.hourly.temp_f[72],
+    periods: [0, 1, 2, 3, 4, 5].map((k) => {
+      const p = summarise(s, k * 24, k * 24 + 24)
+      return {
+        from_hour: k * 24 - 72,
+        to_hour: k * 24 - 48,
+        snow_in: p.snow,
+        rain_in: p.rain,
+        high_f: p.high,
+        low_f: p.low,
+        sky: p.sky,
+        gust_max_mph: p.gust,
+        wind_from_deg: p.dir,
+        freezing_level_ft: p.freezing,
+      }
+    }),
+    hourly: s.hourly,
   }
 }
 
@@ -83,48 +159,51 @@ const localDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /**
- * A planned route's forecast on the trip's day, as the backend answers it,
- * with the same made-up storm as the point forecast (sampleAt): colder higher
- * up, snow high and a mix low. The trailhead and summit first, then the
- * freezing level where the route crosses it. Beyond 16 days out it's too
- * far; before today, past.
+ * A planned route's forecast around the trip's day, as the backend answers
+ * it: the trailhead, mid-route, and summit, each with every hour from 72
+ * before the day's midnight to 72 after, and the day summed up. A storm
+ * two days before, clearing and windy on the day, and a smaller one after.
+ * Beyond 16 days out it's too far; before today, past.
  */
 export function sampleRouteForecast(geojson: RouteGeoJSON, date: string | null): RouteForecast {
   const samples = routeSamples(geojson)
   if (samples.length === 0) return { status: 'no_elevations', freezing_level_ft: null, points: [] }
-  const ends = routeEnds(samples)
+  const [th, top] = routeEnds(samples)
+  const placed = [th, midPoint(samples, th, top), top]
   const today = localDate(new Date())
   const day = date ?? today
   const base = { date: day, timezone: 'America/Denver', model: 'sample', attribution: SAMPLE }
-  const freezing = SAMPLE_FREEZING_FT
   const last = new Date()
   last.setDate(last.getDate() + 15)
   if (day > localDate(last)) {
     const [y, m, d] = day.split('-').map(Number)
     const from = new Date(y, m - 1, d - 15)
-    return { ...base, status: 'too_far', available_from: localDate(from), freezing_level_ft: null, points: ends.map((p) => ({ ...p, forecast: null })) }
+    return { ...base, status: 'too_far', available_from: localDate(from), freezing_level_ft: null, points: placed.map((p) => ({ ...p, forecast: null })) }
   }
-  if (day < today) return { ...base, status: 'past', freezing_level_ft: null, points: ends.map((p) => ({ ...p, forecast: null })) }
+  if (day < today) return { ...base, status: 'past', freezing_level_ft: null, points: placed.map((p) => ({ ...p, forecast: null })) }
   const at = (ft: number): RouteDayForecast => {
-    const band = sampleAt(Math.round(ft))
+    const s = sampleHours(`${day}T00:00`, ft, { stormAt: -40, secondAt: 58, warmF: 29 })
+    const d = summarise(s, 72, 96)
+    const before = summarise(s, 0, 72)
+    const tour = summarise(s, 78, 90)
     return {
-      sky: band.sky,
-      high_f: band.high_24h_f,
-      low_f: band.low_24h_f,
-      snow_in: band.snow_24h_in,
-      rain_in: band.rain_24h_in,
-      snow_before_72h_in: band.snow_72h_in,
-      rain_before_72h_in: band.rain_72h_in,
-      wind_mph: Math.round(12 + (ft - 9000) / 300),
-      gust_mph: band.gust_mph,
-      wind_from_deg: 265,
-      freezing_level_ft: freezing,
+      sky: d.sky,
+      high_f: d.high,
+      low_f: d.low,
+      snow_in: d.snow,
+      rain_in: d.rain,
+      snow_before_72h_in: before.snow,
+      rain_before_72h_in: before.rain,
+      wind_mph: tour.wind,
+      gust_mph: tour.gust,
+      wind_from_deg: tour.dir,
+      freezing_level_ft: tour.freezing,
+      hourly: s.hourly,
     }
   }
-  const [th, top] = ends.map((p) => ({ ...p, forecast: at(p.elevation_ft) }))
-  const fl = freezingPoint(samples, freezing)
-  const flBand = { ...fl.point, forecast: fl.onRoute ? at(freezing) : null }
-  return { ...base, status: 'ready', freezing_level_ft: freezing, points: [th, flBand, top] }
+  const points = placed.map((p) => ({ ...p, forecast: at(p.elevation_ft) }))
+  const freezing = Math.max(...points.map((p) => p.forecast.freezing_level_ft ?? -Infinity))
+  return { ...base, status: 'ready', freezing_level_ft: Number.isFinite(freezing) ? freezing : null, points }
 }
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()

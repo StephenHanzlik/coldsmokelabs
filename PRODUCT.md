@@ -131,7 +131,8 @@ is no offline sync, and building one would be a deliberate future decision.
    and refer to each other. Features should strengthen those links, not add
    isolated logs.
 4. **Be honest about where data comes from.** Show the source and how
-   representative a reading is, such as station distance or elevation source.
+   representative a reading is, such as the forecast's elevation and that its
+   totals are forecasts, not measurements, in as few words as that takes.
    Never present a valley reading as conditions on the slope.
 5. **Depth at the desk, brevity in the field.** ColdSmoke Labs is where the
    field book's brief prompts get worked through thoroughly. It's denser than

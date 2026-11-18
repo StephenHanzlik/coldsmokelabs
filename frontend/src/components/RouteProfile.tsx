@@ -6,7 +6,9 @@ import { FT_PER_M, ProfilePoint } from '../api/routeFile'
 // overlay profile (the planned route under a recorded track, in Reflect) is
 // drawn dashed behind it on the same scales. Plan's weather on the route adds
 // the freezing level (a dashed line, with the ground above it tinted snow
-// blue) and marks for its bands; a freezing level off the chart isn't drawn.
+// blue) and marks for its forecast points (summit filled, mid-route half,
+// trailhead open; the one the chart shows larger); a freezing level off the
+// chart isn't drawn.
 
 const HEIGHT = 156
 const PAD = { left: 52, right: 12, top: 10, bottom: 24 }
@@ -178,9 +180,18 @@ export default function RouteProfile({
             </g>
           )}
           <rect x={PAD.left} y={PAD.top} width={innerW} height={innerH} className="rp-frame" />
-          {marks.map((m) => (
-            <circle key={m.key} cx={x(m.distM / MI)} cy={y(m.ft)} r={4.5} className={`rp-mark ${m.className}`} />
-          ))}
+          {marks.map((m) => {
+            const cx = x(m.distM / MI)
+            const cy = y(m.ft)
+            const r = m.className.includes('is-picked') ? 6 : 4.5
+            return (
+              <g key={m.key} className={`rp-mark ${m.className}`}>
+                <circle cx={cx} cy={cy} r={r} />
+                {/* Mid-route: the left half filled, like its chip. */}
+                {m.className.includes('is-mid') && <path className="rp-mark-half" d={`M${cx} ${cy - r}A${r} ${r} 0 0 0 ${cx} ${cy + r}Z`} />}
+              </g>
+            )
+          })}
           {hp && (
             <g pointerEvents="none">
               <line x1={hx} x2={hx} y1={PAD.top} y2={PAD.top + innerH} className="rp-cursor" />

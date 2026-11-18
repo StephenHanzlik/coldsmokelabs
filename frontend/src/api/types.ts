@@ -239,6 +239,22 @@ export interface ForecastPeriod {
   freezing_level_ft: number | null
 }
 
+/**
+ * A run of hours at one spot, oldest first, for the forecast chart. Each
+ * array has one value per time; null where the model has none.
+ */
+export interface Hourly {
+  /** Local time at the spot, "2026-11-21T06:00". */
+  time: string[]
+  snow_in: number[]
+  /** Rain and showers together. */
+  rain_in: number[]
+  temp_f: (number | null)[]
+  wind_mph: (number | null)[]
+  gust_mph: (number | null)[]
+  wind_from_deg: (number | null)[]
+}
+
 /** Open-Meteo at a clicked point, at the ground's elevation there. */
 export interface PointForecast {
   model: string
@@ -253,8 +269,10 @@ export interface PointForecast {
   /** 'point': the ground at the click, from the map's terrain tiles. 'model': Open-Meteo's own lookup. */
   elevation_source: 'point' | 'model'
   temp_now_f: number | null
-  /** Every 24 hours from 48 hours ago to 72 ahead, oldest first. The past is the model's own run, not measurements. */
+  /** Every 24 hours from 72 hours ago to 72 ahead, oldest first. The past is the model's own run, not measurements. */
   periods: ForecastPeriod[]
+  /** The same 144 hours one by one. */
+  hourly: Hourly
 }
 
 /** One point's forecast for the trip's day (internal/openmeteo/day.go). */
@@ -273,28 +291,30 @@ export interface RouteDayForecast {
   gust_mph: number | null
   wind_from_deg: number | null
   freezing_level_ft: number | null
+  /** From 72 hours before the day's midnight to 72 after, as far as the forecast reaches. */
+  hourly: Hourly
 }
 
-export type RouteForecastRole = 'trailhead' | 'freezing_level' | 'high_point'
+export type RouteForecastRole = 'trailhead' | 'mid_route' | 'high_point'
 
 export interface RouteForecastPoint {
   role: RouteForecastRole
   latitude: number
   longitude: number
   elevation_ft: number
-  /** Along the route's lines, as routeProfile measures it. Null for a freezing level off the route. */
+  /** Along the route's lines, as routeProfile measures it. */
   distance_m: number | null
-  /** Null unless the forecast is ready, and for a freezing level off the route. */
+  /** Null unless the forecast is ready. */
   forecast: RouteDayForecast | null
 }
 
 /**
- * The weather on the planned route on the trip's day, in bands: its
- * trailhead, its summit (high point), and, once the forecast is ready, the
- * freezing level, placed where the route first crosses it (with no
- * distance or weather when the whole route is above or below it).
- * 'too_far' is beyond the 16-day forecast (available_from is when it
- * comes in); 'no_elevations' is a route still waiting on its elevations.
+ * The weather on the planned route around the trip's day, at three points
+ * placed from the route's own elevations: its trailhead, its summit (high
+ * point), and mid-route (halfway between them in elevation, where the route
+ * first reaches it). 'too_far' is beyond the 16-day forecast (available_from
+ * is when it comes in); 'no_elevations' is a route still waiting on its
+ * elevations.
  */
 export interface RouteForecast {
   status: 'ready' | 'too_far' | 'past' | 'no_elevations'
@@ -303,7 +323,7 @@ export interface RouteForecast {
   timezone?: string
   model?: string
   attribution?: string
-  /** The higher of the trailhead's and summit's touring-hours freezing levels. */
+  /** The highest of the points' touring-hours freezing levels. */
   freezing_level_ft: number | null
   points: RouteForecastPoint[]
 }

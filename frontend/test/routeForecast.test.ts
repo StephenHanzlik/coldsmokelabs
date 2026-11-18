@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { formatRoute, parseRoute } from '../src/api/route'
-import { freezingPoint, routeEnds, routeSamples } from '../src/api/routeForecast'
+import { midPoint, routeEnds, routeSamples } from '../src/api/routeForecast'
 import { sampleRouteForecast } from '../src/api/sampleConditions'
 import type { RouteGeoJSON } from '../src/api/types'
 
-// The same route and cases as the backend's TestRouteEnds and
-// TestFreezingPoint (internal/httpapi/route_forecast_test.go), so the two
-// copies place the bands alike: a flat 2D line, a waypoint, then a climb
+// The same route and cases as the backend's TestRouteEnds and TestMidPoint
+// (internal/httpapi/route_forecast_test.go), so the two copies place the
+// points alike: a flat 2D line, a waypoint, then a climb
 // from 2,800 m to 3,770 m and back down to 2,850 m.
 const ROUTE: RouteGeoJSON = {
   type: 'FeatureCollection',
@@ -45,44 +45,45 @@ describe('route forecast bands', () => {
     expect(top.distance_m! - th.distance_m!).toBeLessThan(4456)
   })
 
-  it('places the freezing level where the route first crosses it', () => {
-    const [th] = routeEnds(samples)
-    const on = freezingPoint(samples, 3250 * FT)
-    expect(on.onRoute).toBe(true)
-    expect(on.point.latitude).toBeCloseTo(38.885, 3)
-    expect(on.point.elevation_ft).toBe(10663)
-    expect(on.point.distance_m! - th.distance_m!).toBeGreaterThan(2774)
-    expect(on.point.distance_m! - th.distance_m!).toBeLessThan(2786)
+  it('places mid-route halfway up, where the route first reaches it', () => {
+    const [th, top] = routeEnds(samples)
+    const mid = midPoint(samples, th, top)
+    expect([mid.role, mid.elevation_ft]).toEqual(['mid_route', 10778])
+    expect(mid.latitude).toBeGreaterThan(38.8856)
+    expect(mid.latitude).toBeLessThan(38.8858)
+    expect(mid.distance_m! - th.distance_m!).toBeGreaterThan(2850)
+    expect(mid.distance_m! - th.distance_m!).toBeLessThan(2866)
   })
 
-  it('places a freezing level off the route at its top or bottom, with no distance', () => {
-    const above = freezingPoint(samples, 4000 * FT)
-    expect([above.onRoute, above.point.distance_m, above.point.latitude]).toEqual([false, null, 38.9])
-    const below = freezingPoint(samples, 2500 * FT)
-    expect([below.onRoute, below.point.distance_m, below.point.latitude]).toEqual([false, null, 38.86])
-  })
-
-  it('finds the crossing on the way down on a route that drops first', () => {
+  it('finds mid-route on the climb of a route that drops first, and at the trailhead of a flat one', () => {
     const dip = [
       { lon: -107, lat: 38.86, eleM: 3000, distM: 0 },
       { lon: -107, lat: 38.87, eleM: 2600, distM: 1000 },
       { lon: -107, lat: 38.88, eleM: 3400, distM: 2000 },
     ]
-    const p = freezingPoint(dip, 2800 * FT)
-    expect([p.onRoute, p.point.distance_m]).toEqual([true, 500])
+    const [dth, dtop] = routeEnds(dip)
+    const p = midPoint(dip, dth, dtop)
+    expect([p.elevation_ft, p.distance_m]).toEqual([10499, 1750])
+    const flat = [
+      { lon: -107, lat: 38.86, eleM: 3000, distM: 0 },
+      { lon: -107, lat: 38.87, eleM: 3000, distM: 1000 },
+    ]
+    const [fth, ftop] = routeEnds(flat)
+    expect(midPoint(flat, fth, ftop).distance_m).toBe(0)
   })
 
   it('has nothing to place on a route with no elevations', () => {
     expect(routeSamples({ type: 'FeatureCollection', features: [ROUTE.features[0]] })).toEqual([])
   })
 
-  it('mocks a forecast only within 16 days, with a freezing level band once ready', () => {
+  it('mocks a forecast only within 16 days, with 144 hours at each point once ready', () => {
     const ready = sampleRouteForecast(ROUTE, null)
     expect(ready.status).toBe('ready')
-    expect(ready.points.map((p) => p.role)).toEqual(['trailhead', 'freezing_level', 'high_point'])
+    expect(ready.points.map((p) => p.role)).toEqual(['trailhead', 'mid_route', 'high_point'])
+    expect(ready.points.map((p) => p.forecast?.hourly.time.length)).toEqual([144, 144, 144])
     expect(sampleRouteForecast(ROUTE, '2000-01-01').status).toBe('past')
     const far = sampleRouteForecast(ROUTE, '2999-01-20')
-    expect([far.status, far.available_from, far.points.length]).toEqual(['too_far', '2999-01-05', 2])
+    expect([far.status, far.available_from, far.points.length]).toEqual(['too_far', '2999-01-05', 3])
   })
 })
 

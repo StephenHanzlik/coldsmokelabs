@@ -8,8 +8,9 @@
 //
 // Point answers a clicked point at its own elevation (the caller's, from
 // the same terrain tiles the maps use, or Open-Meteo's elevation lookup):
-// the temperature now, and each 24 hours from 48 hours ago to 72 hours
-// ahead summarised, from one request. The past hours are the model's own run, not measurements.
+// the temperature now, each 24 hours from 72 hours ago to 72 hours ahead
+// summarised, and the same 144 hours one by one for the forecast chart, from
+// one request. The past hours are the model's own run, not measurements.
 // Answers are cached, since the free tier counts requests against a daily
 // limit. Plan's route forecast (day.go) asks for a trip's day instead.
 package openmeteo
@@ -38,7 +39,7 @@ const (
 	// The model choice: Open-Meteo's own blend of the best models for each place.
 	Model = "best_match"
 	// The hours a point forecast looks back over and ahead to.
-	pastHours = 48
+	pastHours = 72
 	nextHours = 72
 )
 
@@ -125,6 +126,58 @@ type PointForecast struct {
 	TempNowF        *float64 `json:"temp_now_f"`
 	// Every 24 hours from pastHours ago to nextHours ahead, oldest first.
 	Periods []Period `json:"periods"`
+	// The same hours one by one.
+	Hourly Hourly `json:"hourly"`
+}
+
+// Hourly is a run of hours at one spot, oldest first, for the forecast
+// chart: what falls each hour, the temperature, and the wind. Each slice
+// has one value per time; null where the model has none.
+type Hourly struct {
+	// Local time, "2026-11-21T06:00", in the spot's own time zone.
+	Time        []string   `json:"time"`
+	SnowIn      []float64  `json:"snow_in"`
+	RainIn      []float64  `json:"rain_in"`
+	TempF       []*float64 `json:"temp_f"`
+	WindMph     []*float64 `json:"wind_mph"`
+	GustMph     []*float64 `json:"gust_mph"`
+	WindFromDeg []*float64 `json:"wind_from_deg"`
+}
+
+// hourlyOf cuts hours from to to (exclusive) out of a spot's series, as far
+// as it has them, converted: snow to inches (two places), rain and showers
+// together to inches (three places), °F and mph to whole numbers.
+func hourlyOf(loc location, from, to int) Hourly {
+	h := loc.Hourly
+	from = max(from, 0)
+	to = min(to, len(h.Time))
+	out := Hourly{Time: []string{}, SnowIn: []float64{}, RainIn: []float64{}, TempF: []*float64{}, WindMph: []*float64{}, GustMph: []*float64{}, WindFromDeg: []*float64{}}
+	at := func(vs []*float64, i int) *float64 {
+		if i < len(vs) {
+			return vs[i]
+		}
+		return nil
+	}
+	val := func(v *float64) float64 {
+		if v == nil {
+			return 0
+		}
+		return *v
+	}
+	for i := from; i < to; i++ {
+		out.Time = append(out.Time, h.Time[i])
+		out.SnowIn = append(out.SnowIn, math.Round(val(at(h.Snowfall, i))/2.54*100)/100)
+		out.RainIn = append(out.RainIn, math.Round((val(at(h.Rain, i))+val(at(h.Showers, i)))/25.4*1000)/1000)
+		var temp *float64
+		if v := at(h.Temperature2m, i); v != nil {
+			temp = ptr(math.Round(geo.CToF(*v)))
+		}
+		out.TempF = append(out.TempF, temp)
+		out.WindMph = append(out.WindMph, roundPtr(at(h.WindSpeed10m, i)))
+		out.GustMph = append(out.GustMph, roundPtr(at(h.WindGusts10m, i)))
+		out.WindFromDeg = append(out.WindFromDeg, roundPtr(at(h.WindDirection10m, i)))
+	}
+	return out
 }
 
 // Point returns the forecast at a point. elevationM, when given, is the
@@ -223,6 +276,7 @@ func summarisePoint(loc location) *PointForecast {
 	f := &PointForecast{
 		Timezone: loc.Timezone,
 		TempNowF: toF(firstOf(span(h.Temperature2m, 0, nextHours))),
+		Hourly:   hourlyOf(loc, now-pastHours, now+nextHours),
 	}
 	for a := -pastHours; a < nextHours; a += 24 {
 		f.Periods = append(f.Periods, period(a, a+24))

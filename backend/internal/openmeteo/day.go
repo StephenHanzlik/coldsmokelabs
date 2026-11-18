@@ -12,9 +12,10 @@ import (
 )
 
 // Day answers the forecast for one day at a few spots, such as a planned
-// route's trailhead and summit: the day's high and low, its snow
-// and rain, the snow and rain in the 72 hours before it, and the wind and
-// freezing level through the touring hours. One request asks for every spot,
+// route's trailhead, mid-route, and summit: the day's high and low, its snow
+// and rain, the snow and rain in the 72 hours before it, the wind and
+// freezing level through the touring hours, and every hour from 72 before
+// the day starts to 72 after, for the forecast chart. One request asks for every spot,
 // each adjusted to its own elevation, and answers are cached like Point's.
 
 const (
@@ -58,6 +59,9 @@ type DaySummary struct {
 	// The highest freezing level in the touring hours. The model's own
 	// figure, the same at any elevation of one place.
 	FreezingLevelFt *float64 `json:"freezing_level_ft"`
+	// From 72 hours before the day's midnight to 72 hours after it, as far
+	// as the forecast reaches.
+	Hourly Hourly `json:"hourly"`
 }
 
 type DayForecast struct {
@@ -196,6 +200,7 @@ func summariseDay(locs []location, date string, now time.Time) *DayForecast {
 	f.Status = DayReady
 	for _, loc := range locs {
 		h := loc.Hourly
+		hourly := hourlyOf(loc, start-72, start+72)
 		day := func(vs []*float64) []*float64 { return window(vs, start, end) }
 		tour := func(vs []*float64) []*float64 { return window(vs, tourStart, tourEnd) }
 		prior := func(vs []*float64) []*float64 { return window(vs, before, start) }
@@ -215,6 +220,7 @@ func summariseDay(locs []location, date string, now time.Time) *DayForecast {
 			WindMph:         roundPtr(maxOf(tour(h.WindSpeed10m), 24)),
 			GustMph:         roundPtr(maxOf(tour(h.WindGusts10m), 24)),
 			WindFromDeg:     meanDirection(tour(h.WindDirection10m), tour(h.WindSpeed10m), 24),
+			Hourly:          hourly,
 		}
 		if v := maxOf(tour(h.FreezingLevelHeight), 24); v != nil {
 			s.FreezingLevelFt = ptr(math.Round(*v * geo.FeetPerMeter))
