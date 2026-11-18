@@ -1,5 +1,5 @@
-import { routeForecastPoints } from './routeForecast'
-import type { BBox, PointForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, Sky, SnotelResult, SnotelStation } from './types'
+import { freezingPoint, routeEnds, routeSamples } from './routeForecast'
+import type { BBox, PointForecast, RouteDayForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, Sky, SnotelResult, SnotelStation } from './types'
 
 // Made-up Conditions page data for mock mode, so it can be worked on with no
 // backend. Values are invented: a point forecast that cools with elevation,
@@ -84,12 +84,15 @@ const localDate = (d: Date) =>
 
 /**
  * A planned route's forecast on the trip's day, as the backend answers it,
- * with the same made-up storm as the point forecast (sampleAt): colder higher up, snow
- * high and a mix low. Beyond 16 days out it's too far; before today, past.
+ * with the same made-up storm as the point forecast (sampleAt): colder higher
+ * up, snow high and a mix low. The trailhead and summit first, then the
+ * freezing level where the route crosses it. Beyond 16 days out it's too
+ * far; before today, past.
  */
 export function sampleRouteForecast(geojson: RouteGeoJSON, date: string | null): RouteForecast {
-  const located = routeForecastPoints(geojson)
-  if (!located) return { status: 'no_elevations', freezing_level_ft: null, points: [] }
+  const samples = routeSamples(geojson)
+  if (samples.length === 0) return { status: 'no_elevations', freezing_level_ft: null, points: [] }
+  const ends = routeEnds(samples)
   const today = localDate(new Date())
   const day = date ?? today
   const base = { date: day, timezone: 'America/Denver', model: 'sample', attribution: SAMPLE }
@@ -99,29 +102,29 @@ export function sampleRouteForecast(geojson: RouteGeoJSON, date: string | null):
   if (day > localDate(last)) {
     const [y, m, d] = day.split('-').map(Number)
     const from = new Date(y, m - 1, d - 15)
-    return { ...base, status: 'too_far', available_from: localDate(from), freezing_level_ft: null, points: located.map((p) => ({ ...p, forecast: null })) }
+    return { ...base, status: 'too_far', available_from: localDate(from), freezing_level_ft: null, points: ends.map((p) => ({ ...p, forecast: null })) }
   }
-  if (day < today) return { ...base, status: 'past', freezing_level_ft: null, points: located.map((p) => ({ ...p, forecast: null })) }
-  const points = located.map((p) => {
-    const band = sampleAt(Math.round(p.elevation_ft))
+  if (day < today) return { ...base, status: 'past', freezing_level_ft: null, points: ends.map((p) => ({ ...p, forecast: null })) }
+  const at = (ft: number): RouteDayForecast => {
+    const band = sampleAt(Math.round(ft))
     return {
-      ...p,
-      forecast: {
-        sky: band.sky,
-        high_f: band.high_24h_f,
-        low_f: band.low_24h_f,
-        snow_in: band.snow_24h_in,
-        rain_in: band.rain_24h_in,
-        snow_before_72h_in: band.snow_72h_in,
-        rain_before_72h_in: band.rain_72h_in,
-        wind_mph: Math.round(12 + (p.elevation_ft - 9000) / 300),
-        gust_mph: band.gust_mph,
-        wind_from_deg: 265,
-        freezing_level_ft: freezing,
-      },
+      sky: band.sky,
+      high_f: band.high_24h_f,
+      low_f: band.low_24h_f,
+      snow_in: band.snow_24h_in,
+      rain_in: band.rain_24h_in,
+      snow_before_72h_in: band.snow_72h_in,
+      rain_before_72h_in: band.rain_72h_in,
+      wind_mph: Math.round(12 + (ft - 9000) / 300),
+      gust_mph: band.gust_mph,
+      wind_from_deg: 265,
+      freezing_level_ft: freezing,
     }
-  })
-  return { ...base, status: 'ready', freezing_level_ft: freezing, points }
+  }
+  const [th, top] = ends.map((p) => ({ ...p, forecast: at(p.elevation_ft) }))
+  const fl = freezingPoint(samples, freezing)
+  const flBand = { ...fl.point, forecast: fl.onRoute ? at(freezing) : null }
+  return { ...base, status: 'ready', freezing_level_ft: freezing, points: [th, flBand, top] }
 }
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()

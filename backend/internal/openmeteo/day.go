@@ -12,7 +12,7 @@ import (
 )
 
 // Day answers the forecast for one day at a few spots, such as a planned
-// route's trailhead, middle, and high point: the day's high and low, its snow
+// route's trailhead and summit: the day's high and low, its snow
 // and rain, the snow and rain in the 72 hours before it, and the wind and
 // freezing level through the touring hours. One request asks for every spot,
 // each adjusted to its own elevation, and answers are cached like Point's.
