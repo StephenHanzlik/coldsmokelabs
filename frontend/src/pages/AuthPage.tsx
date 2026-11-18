@@ -268,25 +268,39 @@ export default function AuthPage({
             {submitLabel}
           </button>
           {step === 'code' && (
-            <p className="auth-code-actions">
-              <button type="button" className="link-btn" onClick={resend} disabled={busy || resendIn > 0}>
-                Send a new code
-              </button>
-              {resendIn > 0 && <span className="help"> in {resendIn}s</span>}
-              <span aria-hidden="true"> · </span>
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => {
-                  setStep('form')
-                  setCode('')
-                  setError(null)
-                  setNotice(null)
-                }}
-              >
-                Use a different email
-              </button>
-            </p>
+            // A new sending domain's first emails can be slow or land in
+            // spam, so the hint comes before the resend, which unlocks once
+            // the backend will send another (one a minute).
+            <div className="auth-code-actions">
+              <p>
+                Didn’t get it? Check your spam folder, or{' '}
+                {resendIn > 0 ? (
+                  `request a new code in ${resendIn}s.`
+                ) : (
+                  <>
+                    <button type="button" className="link-btn" onClick={resend} disabled={busy}>
+                      send a new code
+                    </button>
+                    .
+                  </>
+                )}
+              </p>
+              <p>
+                Wrong email?{' '}
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => {
+                    setStep('form')
+                    setCode('')
+                    setError(null)
+                    setNotice(null)
+                  }}
+                >
+                  Change it
+                </button>
+              </p>
+            </div>
           )}
         </form>
         <p className="auth-switch">

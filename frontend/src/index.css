@@ -1094,16 +1094,16 @@ legend {
 }
 
 .auth-code-actions {
-  margin: 14px 0 0;
+  display: grid;
+  gap: 6px;
+  margin: 16px 0 0;
   color: var(--ink-3);
   font-size: 13px;
-  text-align: center;
+  line-height: 1.45;
 }
 
-.auth-code-actions .link-btn:disabled {
-  color: var(--ink-3);
-  text-decoration: none;
-  cursor: default;
+.auth-code-actions p {
+  margin: 0;
 }
 
 .code-input {
