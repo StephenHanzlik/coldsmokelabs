@@ -18,23 +18,14 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"sync"
 	"time"
+
+	"coldsmokelabs/internal/telemetry"
 )
 
 // Event is the msg of every line, the field to filter on in Workers Logs.
 const Event = "upstream"
-
-var defaultLogger = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-	// Workers Logs stamps each line itself.
-	ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
-		if len(groups) == 0 && a.Key == slog.TimeKey {
-			return slog.Attr{}
-		}
-		return a
-	},
-}))
 
 // Transport logs each request it carries, then hands it to Base.
 type Transport struct {
@@ -44,7 +35,7 @@ type Transport struct {
 	Base http.RoundTripper
 	// Endpoint names the request in the logs; nil is the URL's path.
 	Endpoint func(*http.Request) string
-	// Logger receives the lines; nil is JSON on stdout.
+	// Logger receives the lines; nil is telemetry.Logger (JSON on stdout).
 	Logger *slog.Logger
 }
 
@@ -94,7 +85,7 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 func (t *Transport) log(req *http.Request, status int, headers time.Duration, n int64, err error) {
 	logger := t.Logger
 	if logger == nil {
-		logger = defaultLogger
+		logger = telemetry.Logger
 	}
 	endpoint := req.URL.Path
 	if t.Endpoint != nil {

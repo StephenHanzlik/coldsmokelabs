@@ -609,15 +609,17 @@ messages. The Oxford comma rule above still applies to STE text.
   next layer. Mock mode places the Loveland Tour trip's entries
   on its track (`sampleTrackPoint`); other sample trips still bake their
   field record into the track as waypoints.
-- **Every third-party call is logged.** Each upstream client is built with
-  `upstream.Client(name, timeout)` (`backend/internal/upstream`), whose
-  transport writes one JSON line per request (`msg: "upstream"`, the
-  upstream's name, endpoint, status, `duration_ms`, bytes, and `ok`) to
-  stdout, which Workers Logs collects from the container. It never logs a
-  query string, headers, or body; a path holding an ID gets a
-  `FixedEndpoint`. A new upstream client should use it too.
-  `docs/upstream-telemetry.md` has the Query Builder queries and when to
-  add caching or a scheduled job.
+- **Telemetry is JSON lines on stdout**, which Workers Logs collects from
+  the container (`backend/internal/telemetry`; `msg` names the event). Each
+  upstream client is built with `upstream.Client(name, timeout)`
+  (`backend/internal/upstream`), whose transport writes one `upstream` line
+  per request (the upstream's name, endpoint, status, `duration_ms`, bytes,
+  and `ok`). It never logs a query string, headers, or body; a path holding
+  an ID gets a `FixedEndpoint`. A new upstream client should use it too.
+  Sign-up writes a `signup` line at `code_sent` and `created`. No event
+  carries an email, a username, or a user ID. `docs/telemetry.md` has the
+  Query Builder queries, the SQL for sign-ups past Workers Logs' seven days,
+  and when to add caching or a scheduled job.
 - No offline-first sync for field capture. Worth revisiting if this ever
   leaves cell coverage with real users — that's a client-side sync-layer
   problem, not a backend one.
