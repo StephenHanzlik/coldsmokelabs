@@ -114,21 +114,21 @@ export const TERRAIN_EXPOSURES = [
     label: 'None',
     short: 'No avalanche terrain',
     description:
-      'Low angles and trees all day, and nothing steep overhead. The plan for days when the snow, the place, or the group leaves you unsure.',
+      'Low-angle slopes with nothing steep above the route. The plan for days when the snow, the place, or the group leaves you unsure.',
   },
   {
     value: 'limited',
-    label: 'Some, picked one slope at a time',
+    label: 'Some, chosen slope by slope',
     short: 'Some avalanche terrain',
     description:
-      'A few avalanche slopes, each chosen before you leave, with the rest of the route kept clear of them. You need to read what’s above and below each one, and to find your way around the rest.',
+      'A few avalanche slopes, each chosen before you leave, with the rest of the route kept clear of them. Stay off the big paths and the start zones, and watch for terrain traps, cornices overhead, and small slopes that are easy to overlook. Takes experience and careful route finding.',
   },
   {
     value: 'committing',
     label: 'A lot',
-    short: 'A lot of avalanche terrain',
+    short: 'Committing avalanche terrain',
     description:
-      'Big, open lines where there’s often no way around the slope. Save it for a snowpack you understand and trust, and still favor the slopes where a mistake costs least.',
+      'Steep, open, or complex terrain with few ways around the exposure. Only for days when avalanches are unlikely, and even then, pick slopes where a mistake costs less.',
   },
 ] as const
 
