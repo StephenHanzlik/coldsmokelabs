@@ -114,6 +114,8 @@ The backend reads these access settings from the environment:
 | `COOKIE_SECURE`   | `true`                  | HTTPS-only session cookie. Local dev (`make up`, `make dev-backend`) sets `false`. |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | Origins that may call the API with the cookie, comma-separated. `none` in production, where the app and API share one origin. |
 | `SIGNUP_ENABLED`  | `false`                 | `true` opens sign-up (`POST /api/auth/signup`). Off, accounts come only from the seed. |
+| `SNOTEL_SYNC_ENABLED` | `false` | `true` turns on the SNOTEL sync: every active station's hourly values saved from NRCS AWDB into `snotel_stations` and `snotel_readings` (migration 0014), and the Conditions page's SNOTEL layer served from them instead of proxied. In production it's the Worker's `vars` entry in `cloudflare/wrangler.jsonc`. |
+| `SNOTEL_SYNC_INTERVAL` | `1h` | How often the sync runs, as a Go duration; at least `15m`. |
 | `CONDITIONS_USERS` | `gnarls_von_powderborne` | Usernames that see the Conditions page (its `GET /api/conditions/avalanche-zones`), comma-separated. Everyone else gets a 404 there and no link. `none` closes it to everyone. |
 
 ## Data model

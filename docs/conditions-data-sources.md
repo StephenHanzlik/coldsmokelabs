@@ -12,7 +12,7 @@ them.
 | Layer | Source | Key | Notes |
 |---|---|---|---|
 | Point forecast (elevation bands) | Open-Meteo `/v1/forecast`, `/v1/elevation` | None (free for non-commercial use, 10,000 calls/day; each band counts as a call) | Sometimes leaves a request hanging; the client times out at 8 s and retries once. |
-| SNOTEL | NRCS AWDB REST API (`wcc.sc.egov.usda.gov/awdbRestApi/services/v1`) | None | Was down (502 on every NRCS host) on 2026-11-16 and back on 2026-11-17. |
+| SNOTEL | NRCS AWDB REST API (`wcc.sc.egov.usda.gov/awdbRestApi/services/v1`) | None | Was down (502 on every NRCS host) on 2026-11-16 and back on 2026-11-17. With `SNOTEL_SYNC_ENABLED` on, the backend syncs it hourly into its own tables and serves the layer from them, so an outage only stops new hours arriving. |
 | Road weather | Caltrans CWWP2 (`cwwp2.dot.ca.gov/data/d{N}/rwis/rwisStatusD{NN}.json`) | None | California only. Districts 1, 2, 3, 6, 8, 9, and 10 have RWIS. |
 
 ## Deferred: road weather beyond California

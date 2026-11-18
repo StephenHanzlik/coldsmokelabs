@@ -14,13 +14,15 @@ import (
 // Layers are the Conditions page's other sources, each proxied from a free
 // upstream and cached here: Open-Meteo's forecast for a clicked point (in
 // elevation bands around it), and the map's NRCS SNOTEL and state DOT road
-// weather stations. Nothing they fetch is stored. A nil one answers 503.
+// weather stations. Nothing they fetch is stored, except SNOTEL when
+// SNOTEL_SYNC_ENABLED is on: then Snotel reads the backend's own copy
+// (snotel.Stored), which a sync job keeps. A nil one answers 503.
 // Their routes sit behind requireConditionsAccess (conditions.go), except
 // the planned route's forecast (route_forecast.go), which a trip's own
 // people can read.
 type Layers struct {
 	Forecast *openmeteo.Client
-	Snotel   *snotel.Client
+	Snotel   snotel.Source
 	Road     *roadweather.Service
 }
 

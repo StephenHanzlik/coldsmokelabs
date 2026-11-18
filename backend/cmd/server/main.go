@@ -25,8 +25,8 @@ const upstreamUserAgent = "coldsmokelabs (personal backcountry trip planner)"
 
 func main() {
 	cfg := config.Load()
-	log.Printf("startup: port=%q database_url_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v conditions_users=%q",
-		cfg.Port, len(cfg.DatabaseURL), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled, cfg.ConditionsUsers)
+	log.Printf("startup: port=%q database_url_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v conditions_users=%q snotel_sync_enabled=%v snotel_sync_interval=%s",
+		cfg.Port, len(cfg.DatabaseURL), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled, cfg.ConditionsUsers, cfg.SnotelSyncEnabled, cfg.SnotelSyncInterval)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -43,11 +43,21 @@ func main() {
 	log.Println("startup: database ping ok")
 
 	queries := db.New(pool)
+
+	// SNOTEL is proxied from NRCS AWDB, unless the sync flag is on: then the
+	// backend keeps its own copy and serves the layer from that.
+	snotelClient := snotel.NewClient(upstreamUserAgent)
+	var snotelSource snotel.Source = snotelClient
+	if cfg.SnotelSyncEnabled {
+		snotelSource = snotel.NewStored(queries, snotelClient)
+		go snotel.NewSyncer(snotelClient, queries, cfg.SnotelSyncInterval).Run(ctx)
+	}
+
 	// The Conditions page's forecast and station layers. None of their
 	// upstreams needs a key; they're told who's asking.
 	layers := httpapi.Layers{
 		Forecast: openmeteo.NewClient(upstreamUserAgent),
-		Snotel:   snotel.NewClient(upstreamUserAgent),
+		Snotel:   snotelSource,
 		Road:     roadweather.NewService(roadweather.NewCaltrans(upstreamUserAgent)),
 	}
 	router := httpapi.NewRouter(queries, terrain.NewHTTPSource(), layers, httpapi.Options{

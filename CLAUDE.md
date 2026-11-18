@@ -281,11 +281,27 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   a key under them (`frontend/src/components/ConditionsKey.tsx`), remembered
   in the browser. Everything is proxied and cached in memory by the backend
   (`internal/httpapi/conditions_layers.go`), behind the same
-  `CONDITIONS_USERS` gate as the page, and nothing is stored.
-  `GET /api/conditions/snotel` reads SNOTEL straight from NRCS AWDB
-  (`internal/snotel`): the station list (cached a day, served stale while
-  AWDB is down) and two days of hourly SWE, depth, and temperature for the
-  stations in view. `GET /api/conditions/road` is state DOT road weather
+  `CONDITIONS_USERS` gate as the page, and nothing is stored (SNOTEL aside,
+  once its flag is on). `GET /api/conditions/snotel` reads SNOTEL straight
+  from NRCS AWDB (`internal/snotel`): the station list (cached a day, served
+  stale while AWDB is down) and two days of hourly SWE, depth, and
+  temperature for the stations in view.
+- **SNOTEL can be our own copy instead, behind `SNOTEL_SYNC_ENABLED`
+  (off).** With it on, a sync job in the backend (`internal/snotel/sync.go`)
+  saves every active station's hourly SWE, depth, temperature, and
+  precipitation into `snotel_stations` and `snotel_readings` (migration
+  0014, kept 30 days), and the SNOTEL layer reads from there
+  (`snotel.Stored`, `store.go`), falling back to the live proxy only until
+  the first sync has saved stations. It runs hourly
+  (`SNOTEL_SYNC_INTERVAL`, at least 15m): SNOTEL reports hourly, so more
+  often finds nothing new. When a run is due comes from `snotel_sync_runs`,
+  not the process, because production's container sleeps after 10 idle
+  minutes and a sleeping one runs no timers; the Worker's hourly cron
+  (`cloudflare/src/index.ts`, `scheduled`) wakes it, and does nothing while
+  the Worker's `SNOTEL_SYNC_ENABLED` var is off. A partial unique index
+  keeps to one run at a time; a run left `running` 30 minutes is marked
+  abandoned. Each run rereads from a day before the last good one, and a
+  missing value never blanks a stored one. `GET /api/conditions/road` is state DOT road weather
   (`internal/roadweather`): a `Provider` per state, and only Caltrans's
   keyless CWWP2 so far. Other states are deferred until their keys exist;
   `docs/conditions-data-sources.md` has what was found about each, the plan

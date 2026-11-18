@@ -51,6 +51,21 @@
     }
   ],
 
+  // Feature flag for the backend's own copy of SNOTEL (backend
+  // internal/snotel/sync.go). "true" syncs every station from NRCS AWDB
+  // hourly and serves the Conditions page's SNOTEL layer from the database;
+  // anything else keeps proxying AWDB. Takes effect on the next deploy.
+  "vars": {
+    "SNOTEL_SYNC_ENABLED": "false"
+  },
+
+  // Hourly, to wake the backend container for the SNOTEL sync: it sleeps
+  // after 10 idle minutes, and a sleeping one runs no timers. Does nothing
+  // while SNOTEL_SYNC_ENABLED is off.
+  "triggers": {
+    "crons": ["20 * * * *"]
+  },
+
   "observability": {
     "enabled": true
   }

@@ -4,8 +4,11 @@
 // the western mountains, reporting snow water equivalent, snow depth, and
 // air temperature every hour.
 //
-// The station list changes rarely and is cached for a day; readings for the
-// stations in a map's view are fetched in batches and cached for 20 minutes.
+// Two ways to serve the Conditions page's SNOTEL layer, both a Source:
+// Client proxies AWDB live (the station list cached for a day, readings for
+// the stations in a map's view fetched in batches and cached for 20
+// minutes), and Stored reads our own copy, which Syncer keeps from AWDB on
+// an interval (sync.go, store.go). SNOTEL_SYNC_ENABLED picks Stored.
 //
 // Field names follow the AWDB v1 JSON: stations are objects with
 // stationTriplet ("335:CO:SNTL"), stationId, stateCode, networkCode, name,
@@ -46,12 +49,25 @@ const (
 
 var ErrUpstream = errors.New("nrcs awdb request failed")
 
-// Elements read: snow water equivalent (in), snow depth (in), and observed
-// air temperature (°F).
+// Source answers the SNOTEL stations in a map's view, with their latest
+// readings.
+type Source interface {
+	Stations(ctx context.Context, b geo.BBox) (*Result, error)
+}
+
+// Elements read: snow water equivalent (in), snow depth (in), observed air
+// temperature (°F), and precipitation accumulated over the water year (in).
+// The live proxy asks for the first three; the sync stores all four.
 const (
-	elemSWE   = "WTEQ"
-	elemDepth = "SNWD"
-	elemTemp  = "TOBS"
+	elemSWE    = "WTEQ"
+	elemDepth  = "SNWD"
+	elemTemp   = "TOBS"
+	elemPrecip = "PREC"
+)
+
+var (
+	proxyElements = []string{elemSWE, elemDepth, elemTemp}
+	syncElements  = []string{elemSWE, elemDepth, elemTemp, elemPrecip}
 )
 
 type Client struct {
@@ -162,14 +178,8 @@ func (c *Client) allStations(ctx context.Context) ([]stationMeta, error) {
 	if s, ok := c.stations.Get(key); ok {
 		return s, nil
 	}
-	q := url.Values{}
-	q.Set("stationTriplets", "*:*:SNTL")
-	q.Set("activeOnly", "true")
-	q.Set("returnForecastPointMetadata", "false")
-	q.Set("returnReservoirMetadata", "false")
-	q.Set("returnStationElements", "false")
-	var stations []stationMeta
-	if err := c.get(ctx, "/stations", q, &stations); err != nil {
+	stations, err := c.fetchStations(ctx)
+	if err != nil {
 		if s, ok := c.stations.Stale(key); ok {
 			return s, nil
 		}
@@ -179,12 +189,24 @@ func (c *Client) allStations(ctx context.Context) ([]stationMeta, error) {
 	return stations, nil
 }
 
-// Stations returns the SNOTEL stations inside b, with their latest readings.
-func (c *Client) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
-	all, err := c.allStations(ctx)
-	if err != nil {
+// fetchStations asks AWDB for every active SNOTEL station, uncached.
+func (c *Client) fetchStations(ctx context.Context) ([]stationMeta, error) {
+	q := url.Values{}
+	q.Set("stationTriplets", "*:*:SNTL")
+	q.Set("activeOnly", "true")
+	q.Set("returnForecastPointMetadata", "false")
+	q.Set("returnReservoirMetadata", "false")
+	q.Set("returnStationElements", "false")
+	var stations []stationMeta
+	if err := c.get(ctx, "/stations", q, &stations); err != nil {
 		return nil, err
 	}
+	return stations, nil
+}
+
+// inView is the stations inside b, nearest its centre first, at most
+// MaxStations of them.
+func inView(all []stationMeta, b geo.BBox) []stationMeta {
 	var in []stationMeta
 	for _, s := range all {
 		if b.Contains(s.Latitude, s.Longitude) {
@@ -199,6 +221,37 @@ func (c *Client) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
 	if len(in) > MaxStations {
 		in = in[:MaxStations]
 	}
+	return in
+}
+
+func buildResult(in []stationMeta, readings map[string]Reading, partial bool) *Result {
+	res := &Result{Attribution: Attribution, Stations: make([]Station, 0, len(in)), Partial: partial}
+	for _, s := range in {
+		name := s.StationTriplet
+		if s.Name != nil && *s.Name != "" {
+			name = *s.Name
+		}
+		res.Stations = append(res.Stations, Station{
+			Triplet:     s.StationTriplet,
+			Name:        name,
+			State:       s.StateCode,
+			ElevationFt: s.Elevation,
+			Lat:         s.Latitude,
+			Lon:         s.Longitude,
+			URL:         "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=" + url.QueryEscape(s.StationID),
+			Reading:     readings[s.StationTriplet],
+		})
+	}
+	return res
+}
+
+// Stations returns the SNOTEL stations inside b, with their latest readings.
+func (c *Client) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
+	all, err := c.allStations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	in := inView(all, b)
 
 	readings := map[string]Reading{}
 	var missing []stationMeta
@@ -243,62 +296,71 @@ func (c *Client) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
 		return nil, fmt.Errorf("%w: no readings", ErrUpstream)
 	}
 
-	res := &Result{Attribution: Attribution, Stations: make([]Station, 0, len(in)), Partial: failures > 0}
-	for _, s := range in {
-		name := s.StationTriplet
-		if s.Name != nil && *s.Name != "" {
-			name = *s.Name
-		}
-		res.Stations = append(res.Stations, Station{
-			Triplet:     s.StationTriplet,
-			Name:        name,
-			State:       s.StateCode,
-			ElevationFt: s.Elevation,
-			Lat:         s.Latitude,
-			Lon:         s.Longitude,
-			URL:         "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=" + url.QueryEscape(s.StationID),
-			Reading:     readings[s.StationTriplet],
-		})
-	}
-	return res, nil
+	return buildResult(in, readings, failures > 0), nil
 }
 
 // fetchReadings reads the last two days of hourly values for a batch of
 // stations. A station AWDB returns nothing for gets an empty reading, which
 // is cached too, so it isn't asked for again on every pan.
 func (c *Client) fetchReadings(ctx context.Context, batch []stationMeta) (map[string]Reading, error) {
+	now := c.now().UTC()
+	// Whole days, wide enough to hold the last 24 hours in any US time zone.
+	hourly, err := c.fetchHourly(ctx, batch, proxyElements, now.AddDate(0, 0, -2), now.AddDate(0, 0, 1))
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]Reading, len(batch))
+	for _, s := range batch {
+		out[s.StationTriplet] = readingFromSamples(hourly[s.StationTriplet])
+	}
+	return out, nil
+}
+
+// stationZone is the fixed zone a station's hourly dates are in.
+func stationZone(s stationMeta) *time.Location {
+	offset := -8.0 // Pacific standard, if a station doesn't say
+	if s.DataTimeZone != nil {
+		offset = *s.DataTimeZone
+	}
+	return time.FixedZone("station", int(offset*3600))
+}
+
+// fetchHourly reads a batch of stations' hourly values from begin's date to
+// end's, by station triplet and then element code, oldest first. A station
+// AWDB returns nothing for is absent.
+func (c *Client) fetchHourly(ctx context.Context, batch []stationMeta, elements []string, begin, end time.Time) (map[string]map[string][]sample, error) {
 	triplets := make([]string, len(batch))
 	zones := map[string]*time.Location{}
 	for i, s := range batch {
 		triplets[i] = s.StationTriplet
-		offset := -8.0 // Pacific standard, if a station doesn't say
-		if s.DataTimeZone != nil {
-			offset = *s.DataTimeZone
-		}
-		zones[s.StationTriplet] = time.FixedZone("station", int(offset*3600))
+		zones[s.StationTriplet] = stationZone(s)
 	}
-	now := c.now().UTC()
 	q := url.Values{}
 	q.Set("stationTriplets", strings.Join(triplets, ","))
-	q.Set("elements", strings.Join([]string{elemSWE, elemDepth, elemTemp}, ","))
+	q.Set("elements", strings.Join(elements, ","))
 	q.Set("duration", "HOURLY")
-	// Whole days, wide enough to hold the last 24 hours in any US time zone.
-	q.Set("beginDate", now.AddDate(0, 0, -2).Format("2006-01-02"))
-	q.Set("endDate", now.AddDate(0, 0, 1).Format("2006-01-02"))
+	q.Set("beginDate", begin.Format("2006-01-02"))
+	q.Set("endDate", end.Format("2006-01-02"))
 	var data []stationData
 	if err := c.get(ctx, "/data", q, &data); err != nil {
 		return nil, err
 	}
-	out := make(map[string]Reading, len(batch))
-	for _, t := range triplets {
-		out[t] = Reading{}
-	}
+	out := make(map[string]map[string][]sample, len(data))
 	for _, sd := range data {
 		zone := zones[sd.StationTriplet]
 		if zone == nil {
 			continue
 		}
-		out[sd.StationTriplet] = readingFrom(sd.Data, zone)
+		byElement := map[string][]sample{}
+		for _, e := range sd.Data {
+			if s := samplesOf(e, zone); len(s) > 0 {
+				byElement[e.StationElement.ElementCode] = append(byElement[e.StationElement.ElementCode], s...)
+			}
+		}
+		for _, smp := range byElement {
+			sort.Slice(smp, func(i, j int) bool { return smp[i].at.Before(smp[j].at) })
+		}
+		out[sd.StationTriplet] = byElement
 	}
 	return out, nil
 }
@@ -365,7 +427,9 @@ func absDur(d time.Duration) time.Duration {
 	return d
 }
 
-func readingFrom(elements []elementData, zone *time.Location) Reading {
+// readingFromSamples is a station's latest reading from its hourly samples
+// by element code, each oldest first.
+func readingFromSamples(byElement map[string][]sample) Reading {
 	var r Reading
 	note := func(at time.Time) {
 		at = at.UTC()
@@ -373,14 +437,13 @@ func readingFrom(elements []elementData, zone *time.Location) Reading {
 			r.ObservedAt = &at
 		}
 	}
-	for _, e := range elements {
-		s := samplesOf(e, zone)
+	for code, s := range byElement {
 		if len(s) == 0 {
 			continue
 		}
 		latest := s[len(s)-1]
 		v := geo.Round1(latest.value)
-		switch e.StationElement.ElementCode {
+		switch code {
 		case elemSWE:
 			r.SWEIn = &v
 			r.SWEChange24hIn = change24h(s)
