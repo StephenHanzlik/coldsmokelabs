@@ -193,3 +193,16 @@ export function defaultEntryTime(startDate: string | null, time = '09:00'): stri
 }
 
 export const localInputToIso = (value: string) => (value ? new Date(value).toISOString() : undefined)
+
+// The other way: a stored time as a datetime-local value on this browser's
+// clock, for editing an entry.
+export function isoToLocalInput(iso: string): string {
+  const d = new Date(iso)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+// Elevation is entered in feet and stored in metres, to a tenth so a whole
+// number of feet reads back as entered (3,000 ft, not 2,999).
+export const feetToMetres = (ft: string) => Math.round((Number(ft) / 3.28084) * 10) / 10
+export const metresToFeetInput = (m: number | null) => (m == null ? '' : String(Math.round(m * 3.28084)))

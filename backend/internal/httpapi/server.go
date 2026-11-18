@@ -143,9 +143,13 @@ func (s *Server) routes() http.Handler {
 
 				r.Get("/observations", s.listObservations)
 				r.Post("/observations", s.createObservation)
+				r.Put("/observations/{entryID}", s.updateObservation)
+				r.Delete("/observations/{entryID}", s.deleteObservation)
 
 				r.Get("/snow-tests", s.listSnowProfileTests)
 				r.Post("/snow-tests", s.createSnowProfileTest)
+				r.Put("/snow-tests/{entryID}", s.updateSnowProfileTest)
+				r.Delete("/snow-tests/{entryID}", s.deleteSnowProfileTest)
 
 				r.Get("/reflection", s.getReflection)
 				r.Put("/reflection", s.upsertReflection)
