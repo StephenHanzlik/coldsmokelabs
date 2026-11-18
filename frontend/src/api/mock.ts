@@ -129,6 +129,7 @@ function obs(trip_id: string, type: Observation['observation_type'], at: string,
     notes,
     data,
     created_at: at,
+    updated_at: at,
   }
 }
 
@@ -169,6 +170,7 @@ function seed(): Db {
       results: { result: 'ECTP 14 down 40 cm' },
       notes: 'Clean, planar failure on facets above the November crust.',
       created_at: '2026-11-08T18:20:00Z',
+      updated_at: '2026-11-08T18:20:00Z',
     },
     {
       id: uid(),
@@ -197,11 +199,11 @@ function seed(): Db {
       },
       notes: 'Wind slab over facets on the November crust\nDug to the ground beside the test slope.',
       created_at: '2026-11-08T18:05:00Z',
+      updated_at: '2026-11-08T18:05:00Z',
     },
   ]
 
   const reflection = (trip_id: string, summary: string, lessons: string, at: string): Reflection => ({
-    id: uid(),
     trip_id,
     summary,
     decision_reflections: [],
@@ -570,6 +572,7 @@ export const mockApi: Api = {
       created_by: USER,
       ...observationFields(input, nowIso()),
       created_at: nowIso(),
+      updated_at: nowIso(),
     }
     getDb().observations.push(o)
     persist(getDb())
@@ -578,7 +581,7 @@ export const mockApi: Api = {
   updateObservation: (tripId, id, input) => {
     const o = getDb().observations.find((x) => x.id === id && x.trip_id === tripId)
     if (!o) return notFound('observation')
-    Object.assign(o, observationFields(input, o.observed_at))
+    Object.assign(o, observationFields(input, o.observed_at), { updated_at: nowIso() })
     persist(getDb())
     return delay(o)
   },
@@ -601,6 +604,7 @@ export const mockApi: Api = {
       created_by: USER,
       ...snowTestFields(input, nowIso()),
       created_at: nowIso(),
+      updated_at: nowIso(),
     }
     getDb().tests.push(t)
     persist(getDb())
@@ -609,7 +613,7 @@ export const mockApi: Api = {
   updateSnowTest: (tripId, id, input) => {
     const t = getDb().tests.find((x) => x.id === id && x.trip_id === tripId)
     if (!t) return notFound('snow test')
-    Object.assign(t, snowTestFields(input, t.recorded_at))
+    Object.assign(t, snowTestFields(input, t.recorded_at), { updated_at: nowIso() })
     persist(getDb())
     return delay(t)
   },
@@ -630,7 +634,6 @@ export const mockApi: Api = {
     let d = list.find((x) => x.trip_id === tripId)
     if (!d) {
       d = {
-        id: uid(),
         trip_id: tripId,
         summary: null,
         decision_reflections: [],

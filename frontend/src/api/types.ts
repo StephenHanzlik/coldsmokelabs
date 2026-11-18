@@ -118,6 +118,8 @@ export interface Observation {
   notes: string | null
   data: unknown
   created_at: string
+  // Entries can be edited; set on every save.
+  updated_at: string
 }
 
 export type SnowTestType =
@@ -142,6 +144,7 @@ export interface SnowProfileTest {
   results: unknown
   notes: string | null
   created_at: string
+  updated_at: string
 }
 
 // One entry in Reflection.decision_reflections. entry_ids point at observations
@@ -160,8 +163,8 @@ export interface RemotePlanDraft {
   signed_off_at: string | null
 }
 
+// One per trip, keyed by it.
 export interface Reflection {
-  id: string
   trip_id: string
   summary: string | null
   decision_reflections: unknown

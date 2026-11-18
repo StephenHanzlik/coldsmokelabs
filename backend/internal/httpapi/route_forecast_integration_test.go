@@ -31,7 +31,8 @@ func TestRouteForecast(t *testing.T) {
 	})
 	owner, p := signUp(t, h, "planner@example.com", "planner")
 	day := time.Now().UTC().AddDate(0, 0, 40)
-	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: p.ID, Title: "Red Lady Bowl", StartDate: pgtype.Date{Time: day, Valid: true}})
+	colorado := "CO"
+	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: p.ID, Title: "Red Lady Bowl", State: &colorado, StartDate: pgtype.Date{Time: day, Valid: true}})
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}

@@ -53,15 +53,16 @@ dev-db:
 dev-db-down:
 	docker compose down -v
 
-# Rebuilds the local database from db/migrate with fresh test data, leaving
-# the containers running. Needed once after the migrations were folded into
-# 0001 (a database at version 13 has no file to match). Other branches still
-# on the old migrations won't start against it until they merge main.
+# Rebuilds the local database from db/migrate with fresh test data, without
+# taking the other containers down. A backend running in Docker is
+# restarted; one running natively (make dev-backend) needs restarting by hand.
 dev-db-reset:
+	docker compose up -d --wait postgres
 	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
 	docker compose run --rm migrate
 	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 -f - < backend/db/seed/test_data.sql
-	docker compose restart backend
+	@if [ -n "$$(docker compose ps -q --status running backend)" ]; then docker compose restart backend; \
+	else echo "Restart the backend if it's running natively (make dev-backend)."; fi
 
 dev-sqlc:
 	cd backend && sqlc generate

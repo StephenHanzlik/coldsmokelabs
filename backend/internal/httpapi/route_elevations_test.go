@@ -118,7 +118,7 @@ func TestValidateTerrainLines(t *testing.T) {
 func newTestQueries(t *testing.T) *db.Queries {
 	t.Helper()
 	ctx := context.Background()
-	container, err := tcpostgres.Run(ctx, "postgres:16-alpine",
+	container, err := tcpostgres.Run(ctx, "postgres:18-alpine",
 		tcpostgres.WithDatabase("coldsmokelabs_test"),
 		tcpostgres.WithUsername("coldsmokelabs"),
 		tcpostgres.WithPassword("coldsmokelabs"),
@@ -213,7 +213,8 @@ func TestServerElevationFill(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
-	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: user.ID, Title: "Lookup Trip"})
+	colorado := "CO"
+	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: user.ID, Title: "Lookup Trip", State: &colorado})
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}

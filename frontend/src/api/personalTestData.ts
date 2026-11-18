@@ -107,6 +107,7 @@ function observation(
     notes: e.notes,
     data: e.data ?? {},
     created_at: e.at,
+    updated_at: e.at,
   }
 }
 
@@ -135,6 +136,7 @@ function snowTest(
     results: e.results,
     notes: e.notes,
     created_at: e.at,
+    updated_at: e.at,
   }
 }
 
@@ -374,7 +376,6 @@ function reflectTrip(): TestTrip {
     created_at: '2026-11-04T02:10:00Z',
     share: null,
     reflection: {
-      id: testId(TABLE.reflection, 101),
       summary: 'Toured Hayden to the ridge. Found reactive facets above the October crust, skipped the NE bowl, and skied the east trees.',
       lessons_learned: 'Recent avalanches and whumpfs on our aspect were enough to change the plan before the pit confirmed it. Keep the alternative route ready.',
       submitted_at: '2026-11-09T03:20:00Z',

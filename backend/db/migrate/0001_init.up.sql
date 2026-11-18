@@ -6,6 +6,22 @@
 -- A trip runs through Plan, Tour, and Reflect: a plan (the Plan form),
 -- a field record (observations and snow profile tests), a reflection, the
 -- route files, and, once it's submitted, an optional share to Community.
+--
+-- Conventions, so later tables fit in:
+-- - Needs PostgreSQL 18 (uuidv7), as in production, Docker Compose, and the
+--   Go tests. Row ids are UUIDv7: time-ordered, so new rows land at the end
+--   of each index instead of all over it.
+-- - Whatever a user made goes when the user does: every reference to users
+--   is ON DELETE CASCADE, so deleting an account (DeleteUser) or the test
+--   accounts (db/seed) is one DELETE FROM users.
+-- - A trip's one-of-a-kind parts (plans, reflections, and trip_shares) are
+--   keyed by trip_id.
+-- - The constraints repeat the backend's own checks (internal/httpapi), so
+--   a row that's in the database is one the API would have accepted. JSONB
+--   columns hold the genuinely variable parts, with their top-level shape
+--   checked here and the rest left to the code that reads them.
+-- - The enums can gain values (ALTER TYPE ... ADD VALUE); taking one away
+--   means a new type.
 
 -- Plan, Tour, Reflect, and Submitted in the app; 'submitted' is where a trip ends.
 CREATE TYPE trip_status AS ENUM ('plan', 'tour', 'reflect', 'submitted');
@@ -17,19 +33,22 @@ CREATE TYPE route_kind AS ENUM ('planned', 'recorded');
 -- Accounts
 
 -- Emails and usernames are stored lowercased, so UNIQUE is case-insensitive.
--- password_hash is an Argon2id PHC string, never the password; null means
--- the account can't sign in with a password (the seeded community test
--- accounts). state is one of the 50, as on a trip.
+-- The backend tells a taken email from a taken username by these two
+-- constraints' names (internal/httpapi/auth.go). password_hash is an
+-- Argon2id PHC string, never the password; null means the account can't
+-- sign in with a password (the seeded community test accounts). state is
+-- one of the 50, as on a trip.
 CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email TEXT NOT NULL UNIQUE
+    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    email TEXT NOT NULL
+        CONSTRAINT users_email_key UNIQUE
         CONSTRAINT users_email_lower CHECK (email = lower(email) AND char_length(email) <= 254),
     username TEXT NOT NULL
         CONSTRAINT users_username_key UNIQUE
         CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9][a-z0-9_-]{2,29}$'),
     password_hash TEXT,
     city TEXT CHECK (char_length(city) BETWEEN 1 AND 100),
-    state CHAR(2)
+    state TEXT
         CHECK (state IN (
             'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA',
             'HI','ID','IL','IN','IA','KS','KY','LA','ME','MD',
@@ -60,7 +79,8 @@ CREATE INDEX idx_sessions_expires ON sessions(expires_at);
 -- stored, and one code per address and purpose is live: asking again
 -- replaces it. A sign-up row holds the account to create once the code is
 -- entered (the password already Argon2id-hashed); no users row exists until
--- then.
+-- then. Keyed by address rather than user, so DeleteUser removes an
+-- account's codes itself.
 CREATE TABLE email_codes (
     purpose TEXT NOT NULL CHECK (purpose IN ('signup', 'password_reset')),
     email TEXT NOT NULL
@@ -91,15 +111,16 @@ CREATE TABLE user_avatars (
 -- ---------------------------------------------------------------------------
 -- Trips
 
--- One trip is one day. Its place is a state and that state's avalanche
--- center, or, for somewhere the State list doesn't offer, a typed
--- state_other with no center.
+-- One trip is one day. Its place is either a state (and optionally one of
+-- the avalanche centers covering it) or, for somewhere the State list
+-- doesn't offer, a typed state_other with no center: exactly one of the two.
 CREATE TABLE trips (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    owner_id UUID NOT NULL REFERENCES users(id),
-    title TEXT NOT NULL,
+    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL
+        CONSTRAINT trips_title_length CHECK (char_length(title) BETWEEN 1 AND 120),
     status trip_status NOT NULL DEFAULT 'plan',
-    state CHAR(2)
+    state TEXT
         CHECK (state IN (
             'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA',
             'HI','ID','IL','IN','IA','KS','KY','LA','ME','MD',
@@ -123,27 +144,30 @@ CREATE TABLE trips (
         CONSTRAINT trips_start_time_format CHECK (start_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT trips_one_place CHECK (state IS NULL OR state_other IS NULL),
+    CONSTRAINT trips_one_place CHECK ((state IS NULL) <> (state_other IS NULL)),
     CONSTRAINT trips_other_has_no_center CHECK (state_other IS NULL OR avalanche_center IS NULL)
 );
-CREATE INDEX idx_trips_owner ON trips(owner_id);
+-- A user's trips, newest first (ListTripsForUser).
+CREATE INDEX idx_trips_owner ON trips(owner_id, created_at DESC);
 
--- Someone other than the owner who can open the trip.
+-- Someone other than the owner who can open the trip (requireTripAccess).
+-- Nothing adds members through the API yet.
 CREATE TABLE trip_members (
     trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-    user_id UUID NOT NULL REFERENCES users(id),
-    role TEXT NOT NULL DEFAULT 'member',
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (trip_id, user_id)
 );
 CREATE INDEX idx_trip_members_user ON trip_members(user_id);
 
 -- The Plan form as the browser edits it (frontend/src/api/planForm.ts,
--- PlanningForm), kept whole as one JSON document. The browser keeps its own
+-- PlanningForm), kept whole as one JSON object. The browser keeps its own
 -- copy and syncs it: whichever was saved later (draft_saved_at) wins.
 -- signed_off_at is when the plan was signed off, moving the trip to Tour.
 CREATE TABLE plans (
     trip_id UUID PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
-    draft JSONB NOT NULL,
+    draft JSONB NOT NULL
+        CONSTRAINT plans_draft_object CHECK (jsonb_typeof(draft) = 'object'),
     draft_saved_at TIMESTAMPTZ NOT NULL,
     signed_off_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -152,13 +176,16 @@ CREATE TABLE plans (
 
 -- A trip's route maps, from GPX, KML, or GeoJSON files or drawn in Plan: the
 -- planned route and the recorded track, at most one of each. Stored as the
--- GeoJSON FeatureCollection the browser sends.
+-- GeoJSON FeatureCollection the browser sends, which the backend checks
+-- feature by feature (routes.go).
 CREATE TABLE trip_routes (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuidv7(),
     trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
     kind route_kind NOT NULL,
-    file_name TEXT NOT NULL,
-    geojson JSONB NOT NULL,
+    file_name TEXT NOT NULL
+        CONSTRAINT trip_routes_file_name_length CHECK (char_length(file_name) BETWEEN 1 AND 255),
+    geojson JSONB NOT NULL
+        CONSTRAINT trip_routes_geojson_collection CHECK (geojson ->> 'type' = 'FeatureCollection'),
     -- The server's elevation fill for a line saved without elevations (the
     -- browser normally fills them in first): 'pending', 'done', or 'failed';
     -- null when none was needed.
@@ -170,50 +197,69 @@ CREATE TABLE trip_routes (
 
 -- ---------------------------------------------------------------------------
 -- The field record (Tour)
+--
+-- An entry's place is an optional point, both coordinates or neither, and an
+-- elevation in metres. Entries can be edited, so each keeps updated_at. The
+-- (trip_id, time) indexes serve each trip's record in order; the created_by
+-- indexes serve deleting an account.
 
 CREATE TABLE observations (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuidv7(),
     trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-    created_by UUID NOT NULL REFERENCES users(id),
+    created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     observation_type observation_type NOT NULL,
     observed_at TIMESTAMPTZ NOT NULL,
-    latitude DOUBLE PRECISION,
-    longitude DOUBLE PRECISION,
-    elevation_m DOUBLE PRECISION,
+    latitude DOUBLE PRECISION CHECK (latitude BETWEEN -90 AND 90),
+    longitude DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180),
+    elevation_m DOUBLE PRECISION CHECK (elevation_m BETWEEN -500 AND 9000),
     notes TEXT,
-    data JSONB NOT NULL DEFAULT '{}',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    -- The entry's own extras: a field note's kind, for one.
+    data JSONB NOT NULL DEFAULT '{}'
+        CONSTRAINT observations_data_object CHECK (jsonb_typeof(data) = 'object'),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT observations_point CHECK ((latitude IS NULL) = (longitude IS NULL))
 );
-CREATE INDEX idx_observations_trip ON observations(trip_id);
+CREATE INDEX idx_observations_trip ON observations(trip_id, observed_at);
+CREATE INDEX idx_observations_created_by ON observations(created_by);
 
--- A snow profile test, optionally tied to the observation it was dug for.
--- results holds the test's own payload (scores, layers, propagation).
+-- A snow profile test, optionally tied to an observation on the same trip
+-- (the backend checks that). results holds the test's own payload: a
+-- result line, or a pit's layers.
 CREATE TABLE snow_profile_tests (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuidv7(),
     trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
     observation_id UUID REFERENCES observations(id) ON DELETE SET NULL,
-    created_by UUID NOT NULL REFERENCES users(id),
+    created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     test_type snow_test_type NOT NULL,
     recorded_at TIMESTAMPTZ NOT NULL,
-    latitude DOUBLE PRECISION,
-    longitude DOUBLE PRECISION,
-    elevation_m DOUBLE PRECISION,
-    aspect TEXT,
-    slope_angle_deg DOUBLE PRECISION,
-    results JSONB NOT NULL DEFAULT '{}',
+    latitude DOUBLE PRECISION CHECK (latitude BETWEEN -90 AND 90),
+    longitude DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180),
+    elevation_m DOUBLE PRECISION CHECK (elevation_m BETWEEN -500 AND 9000),
+    aspect TEXT CHECK (aspect IN ('N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW')),
+    slope_angle_deg DOUBLE PRECISION CHECK (slope_angle_deg BETWEEN 0 AND 90),
+    results JSONB NOT NULL DEFAULT '{}'
+        CONSTRAINT snow_profile_tests_results_object CHECK (jsonb_typeof(results) = 'object'),
     notes TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT snow_profile_tests_point CHECK ((latitude IS NULL) = (longitude IS NULL))
 );
-CREATE INDEX idx_snow_tests_trip ON snow_profile_tests(trip_id);
+CREATE INDEX idx_snow_tests_trip ON snow_profile_tests(trip_id, recorded_at);
+CREATE INDEX idx_snow_tests_created_by ON snow_profile_tests(created_by);
+-- For ON DELETE SET NULL when an observation goes; few tests have one.
+CREATE INDEX idx_snow_tests_observation ON snow_profile_tests(observation_id) WHERE observation_id IS NOT NULL;
 
 -- ---------------------------------------------------------------------------
 -- Reflect and Community
 
+-- decision_reflections: [{"id", "decision", "reflection", "entry_ids"}], the
+-- entry ids pointing into the field record (frontend/src/api/types.ts).
 CREATE TABLE reflections (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    trip_id UUID NOT NULL UNIQUE REFERENCES trips(id) ON DELETE CASCADE,
+    trip_id UUID PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
     summary TEXT,
-    decision_reflections JSONB NOT NULL DEFAULT '[]',
+    decision_reflections JSONB NOT NULL DEFAULT '[]'
+        CONSTRAINT reflections_decisions_array CHECK (jsonb_typeof(decision_reflections) = 'array'),
     lessons_learned TEXT,
     submitted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -229,13 +275,15 @@ CREATE TABLE trip_shares (
     trip_id UUID PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
     number INT NOT NULL GENERATED ALWAYS AS IDENTITY UNIQUE,
     shared_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    -- The day's forecast danger from Plan 2.0, 1 (Low) to 5 (Extreme); null
-    -- when the plan has none.
+    -- The day's forecast danger from Plan's Conditions section, 1 (Low) to 5
+    -- (Extreme); null when the plan has none.
     danger_level SMALLINT CHECK (danger_level BETWEEN 1 AND 5),
     -- Party size only, never names.
     party INT CHECK (party BETWEEN 1 AND 50),
     -- [{"type": "Wind slab", "cells": ["N:ALP", ...]}], as on the forecast roses
-    problems JSONB NOT NULL DEFAULT '[]',
+    problems JSONB NOT NULL DEFAULT '[]'
+        CONSTRAINT trip_shares_problems_array CHECK (jsonb_typeof(problems) = 'array'),
     excerpt TEXT NOT NULL DEFAULT '' CHECK (char_length(excerpt) <= 2000)
 );
-CREATE INDEX idx_trip_shares_shared_at ON trip_shares(shared_at DESC);
+-- Community, newest share first (ListSharedTrips).
+CREATE INDEX idx_trip_shares_shared_at ON trip_shares(shared_at DESC, number DESC);

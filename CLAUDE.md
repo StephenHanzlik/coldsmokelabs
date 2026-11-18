@@ -87,7 +87,8 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   Conditions map leaves both out (`slopeToggle`/`reliefToggle` on `TopoMap`).
 - **Local dev / test fixtures**: Docker throughout. `docker-compose.yml` runs
   the full stack; `testcontainers-go` spins up a real ephemeral Postgres for
-  backend integration tests rather than mocking the DB layer. The local
+  backend integration tests rather than mocking the DB layer. Both run
+  PostgreSQL 18, as production (Neon) does; the schema needs it. The local
   Docker runtime is **Colima**, not Docker Desktop (see gotchas below).
   Compose also runs `frontend-mock` on :5174: the same frontend on the in-browser
   mock API (sample trips, Community reports, and routes) with no backend.
@@ -170,7 +171,17 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
    backend afterwards, since its pooled connections keep statements
    prepared against the old tables. Browser-stored copies are versioned by
    key instead (`coldsmokelabs.plan.v2.*`, `coldsmokelabs.mock.v3`): bump
-   the key rather than upgrading old copies.
+   the key rather than upgrading old copies. The conventions at the top of
+   `0001_init.up.sql` are what keep the model easy to extend: UUIDv7 row ids
+   (`uuidv7()`, so PostgreSQL 18 everywhere: Compose and the tests too),
+   every reference to `users` `ON DELETE CASCADE`, a trip's one-of-a-kind
+   parts keyed by `trip_id`, editable rows with `updated_at`, and CHECK
+   constraints that repeat the API's own validation (each JSONB column's
+   top-level shape included), so a 500 from a bad body means a check is
+   missing in Go. Compose keeps 18's data in the `pg18data` volume; the
+   old `pgdata` volume is the 16 database from before the clean start,
+   left for branches on the old migrations (`docker volume rm
+   coldsmokelabs_pgdata` once none are left).
 
 ## Where things stand / deliberately deferred
 
@@ -217,11 +228,12 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   a monogram: the username's first letter on one of the forecast roses'
   problem colors, picked from the user ID so it survives a rename. Profile's
   last card deletes the account (`DELETE /api/me`, with the username typed
-  out and the current password): the `DeleteUser` query removes its trips,
-  its entries and memberships on other people's trips, its pending codes, and
-  the user in one statement, so it can't half-finish. Any new table that
-  references `users` needs adding there (or `ON DELETE CASCADE`), or deleting
-  an account starts failing; `TestDeleteAccount` covers it. Not built yet:
+  out and the current password): the `DeleteUser` query deletes its pending
+  codes and the user in one statement, so it can't half-finish, and the
+  schema's cascades take its trips (and everything under them), its entries
+  and memberships on other people's trips, its sessions, and its avatar.
+  Any new table that references `users` must be `ON DELETE CASCADE` too, or
+  deleting an account starts failing; `TestDeleteAccount` covers it. Not built yet:
   confirming a changed email address by code.
 - **Trip status: four values, three tabs.** `trips.status` is `plan`,
   `tour`, `reflect`, or `submitted` (`STATUSES` in
@@ -501,7 +513,9 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   data: how staging is meant to be refreshed. Staging is planned at
   staging.coldsmokelabs.io: `env.staging` in `cloudflare/wrangler.jsonc`
   (its own Worker, container, and database URL secret, sign-up closed),
-  not deployed yet. Their monograms all read "T", from the prefix. A personal test
+  not deployed yet. Its Worker also serves the static files, so it can mark
+  every response `X-Robots-Tag: noindex` (`NOINDEX`) and keep staging out
+  of search results. Their monograms all read "T", from the prefix. A personal test
   account, `gnarls_von_powderborne` (`frontend/src/api/personalTestData.ts`),
   rides in the same seed with one trip in each phase, full plans, and every
   kind of entry, every pin on a vertex of its line (a test checks). It's the

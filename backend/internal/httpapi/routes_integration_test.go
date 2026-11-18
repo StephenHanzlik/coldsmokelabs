@@ -30,7 +30,8 @@ func TestTripRouteLifecycle(t *testing.T) {
 	ctx := context.Background()
 
 	h, userID := signedInRouter(t, q, "route@example.com")
-	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: userID, Title: "Route Trip"})
+	colorado := "CO"
+	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: userID, Title: "Route Trip", State: &colorado})
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}
@@ -107,7 +108,8 @@ func TestPutRouteRejectsBadInput(t *testing.T) {
 	q := setupTestDB(t)
 	ctx := context.Background()
 	h, userID := signedInRouter(t, q, "bad-route@example.com")
-	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: userID, Title: "Route Trip"})
+	colorado := "CO"
+	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: userID, Title: "Route Trip", State: &colorado})
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}

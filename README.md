@@ -41,10 +41,16 @@ make up      # builds and starts postgres, migrate, seed, backend, frontend, fro
 - Frontend: http://localhost:5173 (against the real backend)
 - Mock frontend: http://localhost:5174 (the in-browser mock API: sample trips,
   Community reports, and routes; no backend needed, data kept in the browser)
-- Postgres: localhost:5432 (user/pass/db: `coldsmokelabs`/`coldsmokelabs`/`coldsmokelabs`)
+- Postgres 18: localhost:5432 (user/pass/db: `coldsmokelabs`/`coldsmokelabs`/`coldsmokelabs`),
+  with the test accounts loaded into a fresh database
 
 ```sh
 make down    # stop and remove containers + the postgres volume
+
+# The database is PostgreSQL 18, in the pg18data volume. The old pgdata volume
+# (PostgreSQL 16, from before the migrations were folded into one) is left for
+# branches still on the old migrations: docker volume rm coldsmokelabs_pgdata
+# once none are.
 make test    # run backend integration tests in a container (spins up its own Postgres)
 make sqlc    # regenerate internal/db/ from db/queries/*.sql + db/migrate/*.up.sql, via Docker
 make mock    # (re)start just the mock frontend on :5174; make mock-logs to follow it
@@ -124,14 +130,16 @@ pooled connections keep statements prepared against the old tables.
 
 Staging (staging.coldsmokelabs.io) is configured but not deployed yet:
 `env.staging` in `cloudflare/wrangler.jsonc` is its own Worker, container,
-and database, with sign-up closed so it runs on the test accounts. To bring
-it up: create its database (a Neon branch or project), then
+and database, with sign-up closed so it runs on the test accounts, and every
+response marked `noindex` so search engines leave it out. To bring it up:
+create its database on PostgreSQL 18 (a Neon project, or a branch of
+production's, which the reset below empties of production's data), then
 
 ```bash
 make db-reset DB_URL="$STAGING_DATABASE_URL" SEED=1 CONFIRM=<host>
 cd frontend && npm run build && cd ../cloudflare
 npx wrangler secret put DATABASE_URL --env staging
-npx wrangler deploy --env staging
+npm run deploy:staging      # production is npm run deploy
 ```
 
 The backend reads these access settings from the environment:
@@ -160,7 +168,8 @@ Trip (owner, party, state, status: plan → tour → reflect → submitted)
  └── TripShare (0..1)      — a submitted trip shared to Community: danger, party size, problems, lesson
 ```
 
-Full schema: `backend/db/migrate/`, starting from `0001_init.up.sql`. The
+Full schema: `backend/db/migrate/`, starting from `0001_init.up.sql`, which
+also lists the conventions new tables should follow. The
 migrations are the only copy: golang-migrate applies them to real databases
 (the `migrate` service in `docker-compose.yml` does it locally), sqlc reads
 them for its types, and the Go integration tests apply them to each test

@@ -26,7 +26,7 @@ func setupTestDB(t *testing.T) *db.Queries {
 	t.Helper()
 	ctx := context.Background()
 
-	container, err := tcpostgres.Run(ctx, "postgres:16-alpine",
+	container, err := tcpostgres.Run(ctx, "postgres:18-alpine",
 		tcpostgres.WithDatabase("coldsmokelabs_test"),
 		tcpostgres.WithUsername("coldsmokelabs"),
 		tcpostgres.WithPassword("coldsmokelabs"),
@@ -67,9 +67,11 @@ func TestCreateAndGetTrip(t *testing.T) {
 		t.Fatalf("create user: %v", err)
 	}
 
+	colorado := "CO"
 	created, err := q.CreateTrip(ctx, db.CreateTripParams{
 		OwnerID: user.ID,
 		Title:   "Test Trip",
+		State:   &colorado,
 	})
 	if err != nil {
 		t.Fatalf("create trip: %v", err)

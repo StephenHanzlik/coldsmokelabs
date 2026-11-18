@@ -34,15 +34,19 @@ func (s *Server) upsertReflection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req upsertReflectionRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if !decodeBodyMax(w, r, maxTextBody, &req) {
+		return
+	}
+	decisions := defaultJSON(req.DecisionReflections, "[]")
+	if !jsonIs(decisions, '[') {
+		writeError(w, http.StatusBadRequest, "decision_reflections must be a JSON array")
 		return
 	}
 
 	reflection, err := s.q.UpsertReflection(r.Context(), db.UpsertReflectionParams{
 		TripID:              tripID,
 		Summary:             req.Summary,
-		DecisionReflections: defaultJSON(req.DecisionReflections, "[]"),
+		DecisionReflections: decisions,
 		LessonsLearned:      req.LessonsLearned,
 	})
 	if err != nil {
