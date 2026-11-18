@@ -96,34 +96,40 @@ export interface AvalancheProblem {
 // Every aspect × band combination, for drafts saved before cells existed.
 export const cellsFrom = (aspects: string[], bands: string[]) => aspects.flatMap((a) => bands.map((b) => cellKey(a, b)))
 
-// Terrain mindset: pick a value, then describe the terrain choice. Wording is
-// from the guidance page.
-export const TERRAIN_MINDSETS = [
+// Today's terrain exposure: how much avalanche terrain the group will take
+// on, from none to a lot. The wording is the app's own, written to fit
+// whatever program or field book the planner learned from, so no level is
+// named after any one curriculum's terms.
+export const TERRAIN_EXPOSURES = [
   {
-    value: 'keep_it_simple',
-    label: 'Keep it simple and avoid avalanche terrain',
-    short: 'Keep it simple',
+    value: 'avoid',
+    label: 'Stay out of avalanche terrain',
+    short: 'Avoid avalanche terrain',
     description:
-      'Low-angle or mostly forested terrain. No exposure; many options to reduce or remove exposure. If needed, cross runout zones one at a time.',
+      'Low-angle slopes and dense trees, with nothing steep above or below the route. If a runout has to be crossed, cross it quickly and one at a time.',
   },
   {
-    value: 'limit_exposure',
-    label: 'Limit exposure',
-    short: 'Limit exposure',
+    value: 'limited',
+    label: 'Some exposure, chosen slope by slope',
+    short: 'Limited exposure',
     description:
-      'Avoid the obvious paths, steepest slopes, and trigger zones. Example: enter slopes below start zones or low in the track; if unsure, avoid avalanche terrain. Watch for terrain traps, mid-slope start zones, overhead cornices, and less obvious slopes. Needs experience and careful route finding.',
+      'Avalanche terrain, but only where it’s been chosen. Stay off the big paths, the steepest pitches, and the start zones, and watch for terrain traps, cornices overhead, and small slopes that are easy to overlook. Takes experience and careful route finding.',
   },
   {
-    value: 'step_it_out_cautiously',
-    label: 'Step it out cautiously',
-    short: 'Step it out cautiously',
+    value: 'committing',
+    label: 'Committing terrain',
+    short: 'Committing terrain',
     description:
-      'Lower risk by choosing terrain with less consequence. For days with low or no chance of avalanches. Terrain can be steep, open, and complex with many avalanche slopes; few options exist to reduce exposure.',
+      'Steep, open, or complex terrain with few ways around the exposure. Only for days when avalanches are unlikely, and even then, pick slopes where a mistake costs less.',
   },
 ] as const
 
-export const TERRAIN_EXPOSURE_FOOTNOTE =
-  'Based on the Avalanche Terrain Exposure Scale (Parks Canada).'
+// Drafts saved before the levels were reworded used other names.
+const LEGACY_TERRAIN_EXPOSURE: Record<string, string> = {
+  keep_it_simple: 'avoid',
+  limit_exposure: 'limited',
+  step_it_out_cautiously: 'committing',
+}
 
 // Group gear worth sharing out. Shown as guidance under the gear notes, not
 // as boxes to tick.
@@ -147,7 +153,8 @@ export interface PlanningForm {
   forecast_danger: DangerLevel | null
   avalanche_problems: AvalancheProblem[]
   advisory_key_message: string
-  terrain_mindset: string
+  // TERRAIN_EXPOSURES value, or '' when not picked.
+  terrain_exposure: string
   avoid_areas: string
   // The slopes and areas to avoid, drawn on the trip map.
   avoid_map_areas: MapArea[]
@@ -181,7 +188,7 @@ export const emptyPlanningForm = (): PlanningForm => ({
   forecast_danger: null,
   avalanche_problems: [emptyProblem()],
   advisory_key_message: '',
-  terrain_mindset: '',
+  terrain_exposure: '',
   avoid_areas: '',
   avoid_map_areas: [],
   route: '',
@@ -253,7 +260,7 @@ export function sectionProgress(form: PlanningForm, id: PlanSectionId): { done: 
       ])
     case 'terrain':
       return count([
-        filled(form.terrain_mindset),
+        filled(form.terrain_exposure),
         // Described, drawn on the map, or both.
         filled(form.avoid_areas) || form.avoid_map_areas.length > 0,
         filled(form.route),
@@ -277,18 +284,19 @@ export function planProgress(form: PlanningForm): { done: number; total: number 
   )
 }
 
-export const mindsetShort = (value: string) => TERRAIN_MINDSETS.find((m) => m.value === value)?.short ?? ''
+export const exposureShort = (value: string) => TERRAIN_EXPOSURES.find((m) => m.value === value)?.short ?? ''
 
 // Bring a stored draft up to the current shape, so older drafts keep loading
 // as fields are added or dropped. Fields are carried over as stored, so a
 // field added elsewhere survives here; the ones the form has dropped are
 // removed by name. A draft from before the form was simplified loses its
 // members' phone numbers and emergency contacts, and its checklists' notes
-// move into the new notes fields.
+// move into the new notes fields. A draft from before the terrain levels were
+// reworded has its old terrain_mindset moved to terrain_exposure.
 export function normalizePlanningForm(raw: unknown): PlanningForm {
   const base = emptyPlanningForm()
   if (!raw || typeof raw !== 'object') return base
-  const { group_checks, step_c_checks: _stepC, gear, ...r } = raw as Partial<PlanningForm> & LegacyPlanFields
+  const { group_checks, step_c_checks: _stepC, gear, terrain_mindset, ...r } = raw as Partial<PlanningForm> & LegacyPlanFields
   const group = Array.isArray(r.group)
     ? r.group.map((m) => ({ name: m && typeof m === 'object' && typeof m.name === 'string' ? m.name : '' }))
     : []
@@ -304,6 +312,7 @@ export function normalizePlanningForm(raw: unknown): PlanningForm {
     avoid_map_areas: Array.isArray(r.avoid_map_areas) ? r.avoid_map_areas : [],
     turnaround_at: Array.isArray(r.turnaround_at) && r.turnaround_at.length === 2 ? r.turnaround_at : null,
     forecast_danger: isDangerLevel(r.forecast_danger) ? r.forecast_danger : null,
+    terrain_exposure: normalizeExposure(r.terrain_exposure ?? terrain_mindset),
   }
 }
 
@@ -312,6 +321,7 @@ export function normalizePlanningForm(raw: unknown): PlanningForm {
 // "Choose your terrain" boxes, which the fields themselves now stand for.
 interface LegacyPlanFields {
   step_c_checks?: unknown
+  terrain_mindset?: unknown
   group_checks?: Record<string, { notes?: unknown } | undefined>
   gear?: Record<string, { carried_by?: unknown } | undefined>
 }
@@ -347,6 +357,12 @@ function legacyLines(rec: Record<string, Record<string, unknown> | undefined> | 
 
 const legacyGroupNotes = (checks: LegacyPlanFields['group_checks']) => legacyLines(checks, LEGACY_GROUP_TOPICS, 'notes')
 const legacyGearNotes = (gear: LegacyPlanFields['gear']) => legacyLines(gear, LEGACY_GEAR, 'carried_by')
+
+function normalizeExposure(v: unknown): string {
+  if (typeof v !== 'string') return ''
+  const value = LEGACY_TERRAIN_EXPOSURE[v] ?? v
+  return TERRAIN_EXPOSURES.some((m) => m.value === value) ? value : ''
+}
 
 // Older drafts stored aspects and elevations as two separate lists.
 function normalizeProblem(raw: unknown): AvalancheProblem {

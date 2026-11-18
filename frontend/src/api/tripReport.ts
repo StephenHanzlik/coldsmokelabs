@@ -1,5 +1,5 @@
 import { api } from './client'
-import { dangerLabel, describedProblems, mindsetShort, namedMembers } from './planForm'
+import { dangerLabel, describedProblems, exposureShort, namedMembers } from './planForm'
 import { loadPlanDraft, syncPlanDraft } from './planStore'
 import { FieldEntry, buildFieldRecord } from './records'
 import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
@@ -44,7 +44,7 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
   const lessons = reflection?.lessons_learned?.trim()
   const summary = reflection?.summary?.trim()
   const party = namedMembers(form).length
-  const mindset = mindsetShort(form.terrain_mindset)
+  const exposure = exposureShort(form.terrain_exposure)
   const danger = dangerLabel(form.forecast_danger)
 
   return {
@@ -54,8 +54,8 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
     center: trip.avalanche_center ?? null,
     side: danger
       ? { label: 'Forecast danger', value: danger }
-      : mindset
-        ? { label: 'Terrain mindset', value: mindset }
+      : exposure
+        ? { label: 'Terrain exposure', value: exposure }
         : form.turnaround_time
           ? { label: 'Turnaround', value: form.turnaround_time }
           : null,

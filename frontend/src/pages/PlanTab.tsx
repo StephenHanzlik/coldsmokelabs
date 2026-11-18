@@ -13,12 +13,11 @@ import {
   PlanSectionId,
   PlanningForm,
   SourceLink,
-  TERRAIN_EXPOSURE_FOOTNOTE,
-  TERRAIN_MINDSETS,
+  TERRAIN_EXPOSURES,
   describedProblems,
   emptyMember,
   emptyProblem,
-  mindsetShort,
+  exposureShort,
   namedMembers,
   planProgress,
   sectionProgress,
@@ -38,7 +37,6 @@ import AreaList from '../components/AreaList'
 import type { MapTool, TripMapEdit } from '../components/TripMap'
 import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
 import { useTripRoutes } from '../api/useTripRoutes'
-import { useAuth } from '../api/auth'
 import { formatRoute } from '../api/route'
 import RouteWeather from '../components/RouteWeather'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
@@ -65,7 +63,7 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
       return [dangerLabel(form.forecast_danger), names.join(', ')].filter(Boolean).join(' · ')
     }
     case 'terrain': {
-      const parts = [mindsetShort(form.terrain_mindset)]
+      const parts = [exposureShort(form.terrain_exposure)]
       const n = form.avoid_map_areas.length
       if (n) parts.push(`${n} ${n === 1 ? 'slope' : 'slopes'} to avoid`)
       if (form.turnaround_time) parts.push(`turn around ${form.turnaround_time}`)
@@ -103,8 +101,6 @@ function MapLink({
 export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const [draft, setDraft] = useState<PlanDraft>(() => loadPlanDraft(trip.id))
   const routes = useTripRoutes(trip.id)
-  const { state: authState } = useAuth()
-  const canSeeConditions = authState.status === 'signed-in' && authState.user.can_see_conditions
   const [open, setOpen] = useState<PlanSectionId | null>(() => firstOpenSection(loadPlanDraft(trip.id).form))
   const [saveFailed, setSaveFailed] = useState(false)
   const [signing, setSigning] = useState(false)
@@ -312,7 +308,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       </div>
       <OvList
         rows={[
-          { label: 'Terrain mindset', value: mindsetShort(form.terrain_mindset) || 'Not set', empty: !form.terrain_mindset },
+          { label: 'Terrain exposure', value: exposureShort(form.terrain_exposure) || 'Not set', empty: !form.terrain_exposure },
           {
             label: 'Turnaround',
             value: [form.turnaround_time, form.turnaround_point].filter(Boolean).join(' · ') || 'Not set',
@@ -553,22 +549,21 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             </Field>
 
             {/* The center covers the problems and key message above; the
-                weather is ours, on the Conditions map, opened on this trip. */}
+                weather is ours, on the Conditions map, in a new tab, opened on the
+                trip's center's zones. */}
             <div className="field-gap">
-              {canSeeConditions && (
-                <p className="source-invite">
-                  <Icon name="phase-plan" size={15} />
-                  <span>
-                    Explore current weather forecasts and SNOTEL stations on the{' '}
-                    <a className="source-link" href={formatRoute({ view: 'conditions', tripId: trip.id })} target="_blank" rel="noopener noreferrer">
-                      conditions map
-                      <Icon name="external" size={11} />
-                      <span className="sr-only"> (opens in a new window)</span>
-                    </a>
-                    .
-                  </span>
-                </p>
-              )}
+              <p className="source-invite">
+                <Icon name="phase-plan" size={15} />
+                <span>
+                  Explore current weather forecasts and SNOTEL stations on the{' '}
+                  <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
+                    conditions map
+                    <Icon name="external" size={11} />
+                    <span className="sr-only"> (opens in a new window)</span>
+                  </a>
+                  .
+                </span>
+              </p>
               <Field label="Weather factors" help="— snowfall, wind, drifting snow, warming" htmlFor={`${ids}-wx`}>
                 <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
               </Field>
@@ -580,23 +575,24 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
         <div id={`${ids}-terrain`} className="anchor">
           <SectionCard {...cardProps('terrain')}>
             <fieldset className="field">
-              <legend className="field-label">Today’s terrain mindset</legend>
+              <legend className="field-label">Today’s terrain exposure</legend>
               <Guide>
+                <p>How much avalanche terrain will the group take on today?</p>
                 <ul>
-                  <li>When danger is elevated, choose less exposed terrain.</li>
-                  <li>When terrain or conditions are unfamiliar, or the group is unsure, choose less exposed terrain.</li>
-                  <li>Think about going with an expert who can manage current conditions and more complex terrain.</li>
+                  <li>Take on less when the danger is up, the terrain or snow is new to you, or anyone in the group is unsure.</li>
+                  <li>More exposure asks for more: a stable snowpack, the experience to manage it, and a way back out.</li>
+                  <li>A professional guide can open up terrain the group wouldn’t take on alone.</li>
                 </ul>
               </Guide>
               <div className="options">
-                {TERRAIN_MINDSETS.map((m) => (
+                {TERRAIN_EXPOSURES.map((m) => (
                   <label key={m.value} className="option">
                     <input
                       type="radio"
-                      name={`${ids}-mindset`}
+                      name={`${ids}-exposure`}
                       value={m.value}
-                      checked={form.terrain_mindset === m.value}
-                      onChange={() => update('terrain_mindset', m.value)}
+                      checked={form.terrain_exposure === m.value}
+                      onChange={() => update('terrain_exposure', m.value)}
                     />
                     <span>
                       <strong>{m.label}</strong>
@@ -605,7 +601,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                   </label>
                 ))}
               </div>
-              <p className="footnote">{TERRAIN_EXPOSURE_FOOTNOTE}</p>
             </fieldset>
 
             <Field label="Route, with check-in stops" help="— note important precautions" htmlFor={`${ids}-route`}>

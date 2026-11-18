@@ -269,7 +269,7 @@ function seed(): Db {
     form.forecast_danger = 3
     form.advisory_key_message =
       'Two natural D2 avalanches on N aspects near treeline Tuesday. Avoid wind-loaded slopes steeper than 35°.'
-    form.terrain_mindset = 'limit_exposure'
+    form.terrain_exposure = 'limited'
     form.route = 'Skin the Current Creek trail to the second bench. Check in at the first bench.'
     savePlanDraft(t5, { form, savedAt: '2026-11-13T04:14:00Z', signedOffAt: null })
   }
@@ -281,7 +281,7 @@ function seed(): Db {
       { problem_type: 'Persistent slab', size: 'D2', cells: ['N:NTL', 'NE:NTL', 'N:BTL'], terrain_features: '', danger_trend_timing: '' },
     ]
     form.forecast_danger = 2
-    form.terrain_mindset = 'keep_it_simple'
+    form.terrain_exposure = 'avoid'
     form.turnaround_point = 'Second bench'
     form.turnaround_time = '13:00'
     savePlanDraft(t4, { form, savedAt: '2026-11-07T03:00:00Z', signedOffAt: '2026-11-07T03:05:00Z' })
@@ -379,13 +379,7 @@ const sampleProfile = (): Profile => ({
   state: 'CO',
   avatar_url: null,
   created_at: '2026-01-04T17:00:00Z',
-  can_see_conditions: false,
 })
-// Who sees the Conditions page, as the backend's CONDITIONS_USERS default.
-// Worked out from the username each time, like the backend, so a rename in
-// the profile form moves access with it.
-const MOCK_CONDITIONS_USERS = ['gnarls_von_powderborne']
-const withAccess = (p: Profile): Profile => ({ ...p, can_see_conditions: MOCK_CONDITIONS_USERS.includes(p.username) })
 function loadAuth(): MockAuth {
   try {
     const raw = localStorage.getItem(AUTH_KEY)
@@ -402,7 +396,7 @@ function saveAuth(next: MockAuth): Profile {
     // Storage unavailable: lasts this page load.
   }
   auth = next
-  return withAccess(next.profile)
+  return next.profile
 }
 let auth: MockAuth | null = null
 const getAuth = () => (auth ??= loadAuth())
@@ -420,7 +414,7 @@ const checkMockCode = (code: string) =>
   code.replace(/[\s-]/g, '') === MOCK_CODE ? delay(undefined) : Promise.reject(new Error('incorrect code'))
 
 export const mockApi: Api = {
-  me: () => delay(getAuth().signedIn ? withAccess(getAuth().profile) : null),
+  me: () => delay(getAuth().signedIn ? getAuth().profile : null),
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
   // No email in mock mode: every code is MOCK_CODE, and the form says so.
   authOptions: () => delay({ signup: true, password_reset: true }),

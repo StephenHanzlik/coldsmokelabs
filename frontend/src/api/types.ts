@@ -18,8 +18,6 @@ export interface Profile {
   // Relative to the API; null shows the default avatar.
   avatar_url: string | null
   created_at: string
-  // Shows the Conditions link and page; the backend allows it per username.
-  can_see_conditions: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'
@@ -213,42 +211,41 @@ export type ForecastZones = FeatureCollection<Polygon | MultiPolygon, ForecastZo
 // east, north].
 export type BBox = [number, number, number, number]
 
-/** A band's weather over the next 24 hours, for its icon. */
+/** The weather over 24 hours, for an icon. */
 export type Sky = 'clear' | 'partly' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'mixed' | 'thunder'
 
-/** One elevation's next 24 and 72 hours. */
-export interface ForecastBand {
-  elevation_ft: number
-  /** The clicked point's own elevation, rather than one around it. */
-  is_point: boolean
+/** A clicked point's weather over 24 hours, from from_hour to to_hour relative to now (-48 to -24, ...). */
+export interface ForecastPeriod {
+  from_hour: number
+  to_hour: number
+  snow_in: number
+  rain_in: number
+  high_f: number | null
+  low_f: number | null
   sky: Sky
-  temp_now_f: number | null
-  high_24h_f: number | null
-  low_24h_f: number | null
-  snow_24h_in: number
-  snow_72h_in: number
-  rain_24h_in: number
-  rain_72h_in: number
-  gust_max_24h_mph: number | null
+  gust_max_mph: number | null
+  /** Where the wind mostly blows from, averaged by strength. */
+  wind_from_deg: number | null
+  /** The highest freezing level. */
+  freezing_level_ft: number | null
 }
 
-/** Open-Meteo at a clicked point, as bands from ridge to valley around it. */
+/** Open-Meteo at a clicked point, at the ground's elevation there. */
 export interface PointForecast {
   model: string
   attribution: string
   latitude: number
   longitude: number
   timezone: string
-  /** First hour the bands cover, local time. */
+  /** The current hour, local time, where the periods split into past and next. */
   valid_from: string
   /** The point's elevation. */
   elevation_ft: number
   /** 'point': the ground at the click, from the map's terrain tiles. 'model': Open-Meteo's own lookup. */
   elevation_source: 'point' | 'model'
-  freezing_level_ft: number | null
-  wind: { now_mph: number | null; gust_max_24h_mph: number | null; from_deg: number | null }
-  /** Highest first. */
-  bands: ForecastBand[]
+  temp_now_f: number | null
+  /** Every 24 hours from 48 hours ago to 72 ahead, oldest first. The past is the model's own run, not measurements. */
+  periods: ForecastPeriod[]
 }
 
 /** One point's forecast for the trip's day (internal/openmeteo/day.go). */

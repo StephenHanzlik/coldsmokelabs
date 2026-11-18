@@ -63,9 +63,9 @@ book carries the plan into the field and carries the observations back:
 Live entry on a phone in the field is **not** the current assumption. There
 is no offline sync, and building one would be a deliberate future decision.
 - Trip lifecycle: `plan → tour → reflect → submitted`, shown as Plan, Tour, Reflect, and Submitted.
-- The Conditions page shows Avalanche.org's forecast zones on its map lab.
-  It's exploratory, isn't attached to trips yet, and is open only to the
-  usernames in `CONDITIONS_USERS`.
+- The Conditions page is one large map: Avalanche.org's forecast zones,
+  SNOTEL stations, and a point forecast on click. It's open to anyone
+  signed in, and nothing on it is saved to a trip.
 - Deployed at `coldsmokelabs.io`.
 
 ## Capabilities and Constraints

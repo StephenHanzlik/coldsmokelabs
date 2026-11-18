@@ -120,7 +120,6 @@ The backend reads these access settings from the environment:
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | (none) | Send the sign-up and password reset codes through Cloudflare Email Service. The token needs Email Sending's send permission. Without them, sign-up and reset are off (unless `EMAIL_LOG` is set). |
 | `EMAIL_FROM`      | `no-reply@coldsmokelabs.io` | The codes' sender, on a domain onboarded to Email Sending. `EMAIL_FROM_NAME` defaults to `ColdSmoke Labs`. |
 | `EMAIL_LOG`       | `false`                 | `true` writes each email to the log instead of sending it. Local dev only: the codes would sit in production logs. |
-| `CONDITIONS_USERS` | `gnarls_von_powderborne` | Usernames that see the Conditions page (its `GET /api/conditions/avalanche-zones`), comma-separated. Everyone else gets a 404 there and no link. `none` closes it to everyone. |
 
 ## Data model
 

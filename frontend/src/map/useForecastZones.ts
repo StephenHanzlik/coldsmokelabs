@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, MapGeoJSONFeature, Popup } from 'maplibre-gl'
 import type { ForecastZoneProperties, ForecastZones } from '../api/types'
@@ -97,6 +97,7 @@ function forecastCard(p: ForecastZoneProperties): HTMLElement {
 
 /** Draws the forecast zones on the map; null clears them. `shown` hides them without clearing. */
 export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones | null, shown: boolean) {
+  const popupRef = useRef<Popup | null>(null)
   // Layers are added once, beneath the route lines if those are already there.
   useEffect(() => {
     if (!map || map.getSource(SOURCE)) return
@@ -123,15 +124,14 @@ export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones |
     )
   }, [map])
 
-  // A click on a zone opens its card. Clicks on the map elsewhere still look up weather.
+  // A click on a zone opens its card.
   useEffect(() => {
     if (!map) return
-    let popup: Popup | null = null
     const onClick = (e: MapMouseEvent & { features?: MapGeoJSONFeature[] }) => {
       const feature = e.features?.[0]
       if (!feature) return
-      popup?.remove()
-      popup = new maplibregl.Popup({ maxWidth: '300px', offset: 8 })
+      popupRef.current?.remove()
+      popupRef.current = new maplibregl.Popup({ maxWidth: '300px', offset: 8 })
         .setLngLat(e.lngLat)
         .setDOMContent(forecastCard(feature.properties as unknown as ForecastZoneProperties))
         .addTo(map)
@@ -142,7 +142,8 @@ export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones |
     map.on('mouseenter', FILL, onEnter)
     map.on('mouseleave', FILL, onLeave)
     return () => {
-      popup?.remove()
+      popupRef.current?.remove()
+      popupRef.current = null
       map.off('click', FILL, onClick)
       map.off('mouseenter', FILL, onEnter)
       map.off('mouseleave', FILL, onLeave)
@@ -159,5 +160,11 @@ export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones |
     const visibility = shown ? 'visible' : 'none'
     map.setLayoutProperty(FILL, 'visibility', visibility)
     map.setLayoutProperty(LINE, 'visibility', visibility)
+    // Hidden zones take their card, and a pointer left over them, with them.
+    if (!shown) {
+      popupRef.current?.remove()
+      popupRef.current = null
+      map.getCanvas().style.cursor = ''
+    }
   }, [map, shown])
 }

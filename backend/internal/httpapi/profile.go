@@ -26,8 +26,6 @@ type profileResponse struct {
 	State     *string   `json:"state"`
 	AvatarURL *string   `json:"avatar_url"`
 	CreatedAt string    `json:"created_at"`
-	// CanSeeConditions shows the Conditions link and page in the app.
-	CanSeeConditions bool `json:"can_see_conditions"`
 }
 
 func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uuid.UUID, status int) {
@@ -43,8 +41,6 @@ func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uui
 		City:      p.City,
 		State:     p.State,
 		CreatedAt: p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
-
-		CanSeeConditions: s.canSeeConditions(p.Username),
 	}
 	if p.AvatarUpdatedAt.Valid {
 		// The version changes with each upload, so browsers can cache an

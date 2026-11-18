@@ -64,7 +64,8 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   shading (27° to 60°+ bands) computed in the browser from AWS Terrain Tiles
   (`frontend/src/map/slope.ts`); the on/off choice is one browser-stored
   preference shared by every map. A 3D toggle raises the same elevation tiles
-  as terrain (true scale, tilted 60°, turnable) on that one map only.
+  as terrain (true scale, tilted 60°, turnable) on that one map only. The
+  Conditions map leaves both out (`slopeToggle`/`reliefToggle` on `TopoMap`).
 - **Local dev / test fixtures**: Docker throughout. `docker-compose.yml` runs
   the full stack; `testcontainers-go` spins up a real ephemeral Postgres for
   backend integration tests rather than mocking the DB layer. The local
@@ -224,7 +225,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   in by the browser at parse time (`frontend/src/map/terrainElevation.ts`):
   densified to a point at least every 20 m along its segments, each elevation
   read bilinearly from the z13 tiles, and the line marked
-  `elevation_source: "terrain"`. That works in mock mode and the map lab too.
+  `elevation_source: "terrain"`. That works in mock mode too.
   The backend stores such lines as sent, after a range check. Only a line
   that still arrives with no elevations (offline, a tile failed, another
   client) is filled in by the server with the Go copy
@@ -239,27 +240,38 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   was the Weather POC; its NWS point lookup is gone, and an old `#/weather`
   link still lands on it. Its forecast zones come from
   `GET /api/conditions/avalanche-zones` (`internal/httpapi/conditions.go`,
-  cached in `internal/avalanche/`). It's open to only the usernames
-  in `CONDITIONS_USERS` (default `gnarls_von_powderborne`): the backend
-  answers 404 to anyone else signed in, and `/api/me`'s
-  `can_see_conditions` hides the nav link and sends them to Trips. Access
-  is checked by username on each request, so renaming that account drops
-  its access until the variable changes. The page is intentionally decoupled
-  from the Trip model — nothing it fetches is persisted. It also hosts the **map lab**, the
-  only place with the full controls: a switch between Winter and Topo
-  (OpenTopoMap raster), Winter's hillshade, contours, and labels, slope
-  opacity and 3D relief sliders, and a sample trip in
-  `frontend/public/samples/` (Red Lady Bowl on Mount Emmons: the user's own
-  track recorded 2/20/2022 over a made-up plan, both CalTopo GeoJSON exports
-  stripped to geometry and title; the OBS and TEST labels are invented, placed
-  at stops in the track) or files you open (timestamps mean recorded). Both bases live
-  in one style and switch by layer visibility (`MapLab` / `applyLab` in
-  `frontend/src/map/maplibre.ts`); other maps get `DEFAULT_LAB` (Winter, all
-  layers on). `#/conditions/<tripId>` opens the page on a trip instead of
-  the sample (its planned route and any track, or its center's forecast
-  zones when it has no route yet), with the trip named above the lab; Plan
-  2.0 links there in a new window, above Weather factors, for the
-  `can_see_conditions` accounts. `Plan.avalanche_forecast` /
+  cached in `internal/avalanche/`). It's open to anyone signed in; it was
+  once limited to the usernames in a `CONDITIONS_USERS` variable, with a
+  `can_see_conditions` flag on `/api/me`, and both are gone. The page is intentionally decoupled
+  from the Trip model — nothing it fetches is persisted. **The page is
+  deliberately just one large map with three chips**: Point forecast (lime
+  when on), Avalanche forecast, and SNOTEL. **Only one is on at a time**
+  (picking one turns the others off; picking the lit one leaves a bare
+  map), because each answers a map click its own way and together they
+  fought over clicks. It always opens on Point forecast; the choice isn't
+  remembered. Each layer closes its own popup when it turns
+  off. No routes, tracks, waypoints,
+  Slope angle, 3D, or road weather. It used to host a **map lab** (Winter
+  and Topo bases, layer switches, slope and 3D sliders, the Red Lady Bowl
+  sample trip, and drawing areas and a line); that UI was removed, but
+  `MapLab` / `applyLab` in `frontend/src/map/maplibre.ts` (both bases in
+  one style, switched by layer visibility) stay, and every map gets
+  `DEFAULT_LAB` (Winter, all layers on). The Red Lady Bowl samples in
+  `frontend/public/samples/` (the user's own track recorded 2/20/2022 over a
+  made-up plan, both CalTopo GeoJSON exports stripped to geometry and title)
+  stay for the terrain tests. The page isn't tied to a trip: Plan 2.0 links
+  to `#/conditions/<center>` (the trip's avalanche center id, or plain
+  `#/conditions` without one) in a new tab, above Weather factors, and the
+  map opens fitted to that center's zones, no closer than zoom 9 (a
+  statewide center like CAIC comes in near 6). The box comes from
+  `CENTER_BOUNDS` in `api/avalancheCenters.ts`, measured once from the
+  zone polygons, not from the zones fetch, so it works in mock mode and
+  with nothing to wait for; a test checks every center has one. An unknown id, such as an old
+  `#/conditions/<tripId>` link, lands on the plain page (it once opened
+  framed on the trip, under a trip card). The zones feed
+  (`internal/avalanche`) adds Crested Butte's own layer to the national one,
+  since CBAC keeps itself off it; if CBAC's layer fails, the national layer
+  is served alone. `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns) are still unused: saving the route
   forecast into the plan at sign-off is the natural next step.
 - **Plan's weather on the route sits under 3.0's map**
@@ -281,8 +293,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   its row says so. The profile is drawn from the route itself, with the
   freezing level across it and each band marked, so the backend's distances
   must match `routeProfile`'s (same haversine radius; the Go and Vitest tests
-  place the bands on the same route). It needs trip access only, not
-  `CONDITIONS_USERS`. Past 16 days out it answers `too_far` with the date the
+  place the bands on the same route). It needs trip access. Past 16 days out it answers `too_far` with the date the
   day comes into range, without calling Open-Meteo. Mock mode places the
   bands with `api/routeForecast.ts` and makes up the weather. Nothing sits
   under the graphite overview card any more.
@@ -291,25 +302,32 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 - **The Conditions page adds Open-Meteo at a clicked point and two station
   layers.** A click opens a popup on the map
   (`frontend/src/components/PointForecastCard.tsx`, rendered into a MapLibre
-  popup through a portal) with the forecast in elevation bands from ridge to
-  valley: the ground elevation at the point, read from the maps' z13 terrain
-  tiles (`pointElevation` in `frontend/src/map/terrainElevation.ts`), and
-  round numbers 1,500 and 3,000 ft either side. `GET
+  popup through a portal) with the forecast at one elevation: the ground at
+  the point, read from the maps' z13 terrain tiles (`pointElevation` in
+  `frontend/src/map/terrainElevation.ts`). `GET
   /api/conditions/forecast?lat&lon&elevation_m` (`internal/openmeteo`) asks
-  Open-Meteo for every band in one request and sums each over 24 and 72
-  hours, with an icon (`sky`, from the weather codes, snow and rain, and
-  cloud cover), the point's wind, and the freezing level, which the card
-  draws between the bands it falls between. Without an elevation the backend
-  uses Open-Meteo's elevation lookup. The adjustment is for temperature, and
+  Open-Meteo once, with `past_hours=48` and `forecast_hours=72`, splits the
+  hours at now (72 from the end), and summarises each 24 hours from 48 ago
+  to 72 ahead (`periods`, five of them): snow, rain, high and low, an icon
+  (`sky`, from the weather codes, snow and rain, and cloud cover), the
+  strongest gust and where the wind mostly blows from, and the highest
+  freezing level. The card shows them as columns, Past and Next, with a
+  dashed rule where now falls, under a header with the elevation, the
+  temperature now (`temp_now_f`, the only reading for now), and the 0–24 h
+  column's icon and snow and rain in words. The past
+  hours are the model's own run, not measurements. It used to answer a stack of
+  elevation bands around the point; that was dropped for simplicity. Plan's
+  route forecast (`day.go`) is separate and still covers three points.
+  Without an elevation the backend uses Open-Meteo's elevation lookup. The adjustment is for temperature, and
   so rain or snow; precipitation totals stay the model cell's. Open-Meteo
   sometimes leaves a request hanging, so the client times out at 8 s and
   retries once. There was a coloured forecast grid overlay and then a 7-day
-  table; both were removed in favour of the popup. The map's SNOTEL and
-  Road weather chips sit in its control row beside Avalanche forecast, with
-  a key under them (`frontend/src/components/ConditionsKey.tsx`), remembered
-  in the browser. Everything is proxied and cached in memory by the backend
-  (`internal/httpapi/conditions_layers.go`), behind the same
-  `CONDITIONS_USERS` gate as the page, and nothing is stored.
+  table; both were removed in favour of the popup. The map's SNOTEL chip
+  sits in its control row, with no key under it (a `ConditionsKey` panel
+  was removed). Road weather is hidden on the page
+  for now; its endpoint and client are unchanged. Everything is proxied and
+  cached in memory by the backend (`internal/httpapi/conditions_layers.go`),
+  open to anyone signed in, and nothing is stored.
   `GET /api/conditions/snotel` reads SNOTEL straight from NRCS AWDB
   (`internal/snotel`): the station list (cached a day, served stale while
   AWDB is down) and two days of hourly SWE, depth, and temperature for the
@@ -454,12 +472,11 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   leaves the recorded track and the field record. Tour's map doesn't show
   them yet. Areas are drawn with Terra Draw
   through `frontend/src/map/useDrawAreas.ts`, which the caller feeds and
-  which reports changes back; the map lab uses the same hook with its own
-  browser-stored areas. Terra Draw can't dash a polygon outline, so the hook
+  which reports changes back. Terra Draw can't dash a polygon outline, so the hook
   sets the dashes on Terra Draw's own outline layer (`areas-polygon-outline`).
   A Terra Draw upgrade that renames that layer turns the edges solid.
 - **Plan can draw the planned route by hand** instead of adding a file (only
-  Plan; the map lab has the same Line tool). `RoutePrompt` offers "Draw it on
+  Plan). `RoutePrompt` offers "Draw it on
   the map"; `useDrawLine` (`frontend/src/map/useDrawLine.ts`) draws and
   reshapes it, and `useTripRoutes.saveDrawn` saves it to `trip_routes` like
   an import, with terrain elevations filled in. The line keeps its points as

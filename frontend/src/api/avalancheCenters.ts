@@ -96,6 +96,46 @@ export const CENTER_STATES: [string, string][] = US_STATES.filter(([code]) => AV
 export const avalancheCenter = (id: string | null | undefined): AvalancheCenter | null =>
   id ? (AVALANCHE_CENTERS.find((c) => c.id === id) ?? null) : null
 
+/**
+ * Each center's zones as a box, [west, south, east, north], for opening the
+ * Conditions map on a center without waiting for the zones themselves. Taken
+ * from the Avalanche.org map layer and CBAC's own layer (2026-11-17), every
+ * ring of every zone, rounded outward to 0.01°. Zones rarely move; nothing
+ * re-derives this, so redo it if a center redraws them.
+ */
+export const CENTER_BOUNDS: Record<string, [number, number, number, number]> = {
+  cnfaic: [-149.81, 60.09, -148.78, 61.28],
+  hpac: [-149.36, 61.71, -149.13, 61.83],
+  vac: [-146.43, 60.96, -145.21, 61.29],
+  hac: [-136.88, 59.21, -135.39, 59.9],
+  cac: [-145.97, 60.44, -144.75, 60.77],
+  earac: [-145.79, 63.12, -145.21, 63.5],
+  caac: [-134.98, 58.18, -134.14, 58.77],
+  kpac: [-111.79, 35.22, -111.34, 35.49],
+  sac: [-120.6, 38.45, -119.75, 39.64],
+  esac: [-119.33, 37.11, -118.36, 38.1],
+  bac: [-119.66, 38.03, -119.21, 38.5],
+  msac: [-122.73, 41.12, -121.86, 41.68],
+  caic: [-108.44, 36.99, -104.89, 41.01],
+  cbac: [-107.31, 38.76, -106.71, 39.05],
+  snfac: [-115.48, 43.29, -113.91, 44.53],
+  pac: [-116.35, 44.29, -115.75, 45.39],
+  ipac: [-117.02, 47.37, -115.45, 49.01],
+  gnfac: [-111.8, 44.47, -109.85, 45.99],
+  fac: [-115.03, 47.77, -113.22, 49.01],
+  wcmac: [-114.71, 45.65, -113.16, 47.44],
+  mwac: [-71.43, 44.14, -71.17, 44.39],
+  tac: [-105.63, 36.51, -105.3, 36.71],
+  nysac: [-74.37, 43.95, -73.5, 44.5],
+  coaa: [-121.92, 43.63, -121.13, 44.53],
+  wac: [-118.33, 44.73, -117.02, 45.99],
+  soaix: [-122.68, 42, -121.52, 43.72],
+  uac: [-113.06, 37.53, -109.05, 42.34],
+  nwac: [-123.91, 45.19, -119.82, 49.01],
+  btac: [-111.36, 42.4, -109.75, 44.14],
+  ewyaix: [-108.01, 41, -105.99, 44.99],
+}
+
 // A trip's place as text, for search: the state's name (or what was typed
 // for Other) and the center's.
 export const placeText = (state: string | null, center?: string | null, other?: string | null): string => {

@@ -50,8 +50,8 @@ Before showing anything, check that these pass:
   asking the user first.
 - Tell the user the URL, deep-linked to the screen that shows the feature
   (for example `http://localhost:5191/#/trips/mock-trip-berthoud/plan`),
-  what to look at there, and any account caveats. For example, in mock mode
-  only `gnarls_von_powderborne` sees Conditions.
+  what to look at there, and any account caveats (for example, a feature
+  that only shows for a trip in a particular phase).
 - Look at it yourself in the browser before handing it over, if the session
   can.
 
@@ -68,7 +68,14 @@ When the user says they're done, or the PR is merged:
 - Stop the frontend you started (TaskStop on its background task), and any
   backend you started. Confirm the ports are free.
 - Once the PR is merged: delete the `node_modules` symlink, then
-  `git worktree remove` the worktree and `git branch -d` the local branch.
+  `git worktree remove` the worktree.
+- When the user says the PR has been merged, delete the local branch too,
+  without being asked again. First check with
+  `gh pr view <number> --json state -q .state`: it should print `MERGED`.
+  Then run `git branch -D <branch>` from the main checkout. Use `-D`
+  because `-d` refuses a squashed or rebased merge. Only the local branch
+  goes; GitHub handles the remote one. If the PR isn't merged, keep the
+  branch and tell the user what `gh` reported.
 - Leave the Docker stack (`coldsmokelabs-*` on 5173, 5174, 8080, and 5432),
   Postgres, and other sessions' worktrees running. Usually only the frontend
   comes down.
