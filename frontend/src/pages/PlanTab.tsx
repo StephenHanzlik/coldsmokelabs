@@ -592,7 +592,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 turnaround={turnaroundPin}
                 edit={mapEdit}
                 id={mapId}
-                plannedProfile={(r) => <RouteWeather tripId={trip.id} route={r} />}
+                plannedProfile={(r) => <RouteWeather tripId={trip.id} day={trip.start_date} route={r} />}
               />
             </Field>
             <Field label="Slopes and areas to avoid" htmlFor={`${ids}-avoid`}>
