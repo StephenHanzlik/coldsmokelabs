@@ -8,6 +8,7 @@ import { formatDate, formatTripDay } from '../api/format'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
+import { PhaseFoot } from '../components/PhaseFoot'
 import RouteMapField from '../components/RouteMapField'
 import { useTripRoutes } from '../api/useTripRoutes'
 import { RouteSparkline } from '../components/RouteProfile'
@@ -49,10 +50,12 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // The trip's Community share as saved, null while private, and the
-  // switch's choice, which saving applies. Only a submitted trip can be
-  // shared; it can be made private again at any time.
+  // switch's choice. Only a submitted trip can be shared (the API answers 409
+  // otherwise), so before Submit the switch only says what Submit will do;
+  // after it, the switch shares or unshares straight away.
   const [share, setShare] = useState<TripShare | null>(null)
   const [wantShared, setWantShared] = useState(false)
+  const [sharing, setSharing] = useState(false)
   // The trip map's routes: the GPS track over the plan. The track also fills
   // the overview card's Recorded row.
   const routes = useTripRoutes(trip.id)
@@ -123,8 +126,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
   }
 
   const canShare = trip.status === 'submitted'
-  const shareChanged = wantShared !== !!share
-  const unsaved = dirty || shareChanged
+  const unsaved = dirty
 
   // Saves the reflection, then applies the share switch. A shared trip's summary
   // is refreshed on every save, so Community shows the lesson as it now reads.
@@ -146,19 +148,35 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
       return null
     }
     try {
-      if (wantShared && canShare) {
-        setShare(await api.shareTrip(trip.id, shareSummary(trip.id, saved.lessons_learned)))
-      } else if (!wantShared && share) {
-        await api.unshareTrip(trip.id)
-        setShare(null)
-      }
+      // A shared trip's summary carries the lesson as it now reads.
+      if (share && canShare) setShare(await api.shareTrip(trip.id, shareSummary(trip.id, saved.lessons_learned)))
     } catch (e) {
-      // The switch stays where it was put, so saving again retries.
-      setError(`Saved, but couldn’t ${wantShared ? 'share the trip' : 'make the trip private'}: ${errorText(e)}`)
+      setError(`Saved, but couldn’t update the trip on Community: ${errorText(e)}`)
     } finally {
       setSaving(false)
     }
     return saved
+  }
+
+  // The switch. Before Submit it's only the choice Submit acts on; after it,
+  // it applies at once, and goes back if that fails.
+  async function chooseShared(next: boolean) {
+    setWantShared(next)
+    if (!canShare || next === !!share) return
+    setSharing(true)
+    setError(null)
+    try {
+      if (next) setShare(await api.shareTrip(trip.id, shareSummary(trip.id, stored?.lessons_learned ?? lessons)))
+      else {
+        await api.unshareTrip(trip.id)
+        setShare(null)
+      }
+    } catch (e) {
+      setWantShared(!next)
+      setError(`Couldn’t ${next ? 'share the trip' : 'make the trip private'}: ${errorText(e)}`)
+    } finally {
+      setSharing(false)
+    }
   }
 
   async function submit() {
@@ -172,6 +190,14 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
       const done = await api.submitReflection(trip.id)
       setStored(done)
       if (trip.status !== 'submitted') await onStatusChange('submitted')
+      if (wantShared && !share) {
+        try {
+          setShare(await api.shareTrip(trip.id, shareSummary(trip.id, done.lessons_learned)))
+        } catch (e) {
+          setWantShared(false)
+          setError(`Submitted, but couldn’t share the trip: ${errorText(e)}`)
+        }
+      }
     } catch (e) {
       setError(`Couldn’t submit the reflection: ${String(e)}`)
     } finally {
@@ -249,6 +275,36 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
       </PhaseFrame>
     )
   }
+
+  const busy = saving || submitting || sharing
+  const shareControl = (
+    <div className="share-row">
+      <div className="segmented segmented-sm" role="radiogroup" aria-label="Community" aria-describedby={`${ids}-share`}>
+        <button type="button" role="radio" aria-checked={!wantShared} disabled={busy} onClick={() => chooseShared(false)}>
+          Private
+        </button>
+        <button type="button" role="radio" aria-checked={wantShared} disabled={busy} onClick={() => chooseShared(true)}>
+          Shared
+        </button>
+      </div>
+      <span id={`${ids}-share`} className={`saved${share ? ' saved-ok' : ''}`} aria-live="polite">
+        {sharing ? (
+          wantShared ? 'Sharing…' : 'Making it private…'
+        ) : share ? (
+          <>
+            <Icon name="check" size={13} />
+            <span>
+              On Community as <span className="mono">{share.code}</span>. <a href="#/trips/community">See it</a>
+            </span>
+          </>
+        ) : wantShared ? (
+          'Shared when you submit: the routes, field record, problems, party size, and lesson. Never names.'
+        ) : (
+          'Only you can see this trip. Choose Shared to put it on Community.'
+        )}
+      </span>
+    </div>
+  )
 
   return (
     <PhaseFrame header={header} aside={aside}>
@@ -373,95 +429,44 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
           </div>
         </Card>
 
-        <Card title="Share to Community" aside={<span className="count">{share ? share.code : 'Private'}</span>}>
-          <div className="card-body">
-            <p className="help help-lead">
-              Share the finished trip on the Community tab, so other tourers can learn from how the day went. You can make it private
-              again at any time.
-            </p>
-            <div className="share-row">
-              <div className="segmented segmented-sm" role="radiogroup" aria-label="Who can see this trip" aria-describedby={`${ids}-share`}>
-                <button type="button" role="radio" aria-checked={!wantShared} disabled={saving || submitting} onClick={() => setWantShared(false)}>
-                  Private
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={wantShared}
-                  disabled={saving || submitting || (!wantShared && !canShare)}
-                  onClick={() => setWantShared(true)}
-                >
-                  Shared
-                </button>
-              </div>
-              <span id={`${ids}-share`} className={`saved${share && !shareChanged ? ' saved-ok' : ''}`} aria-live="polite">
-                {shareChanged ? (
-                  wantShared ? 'Save the trip to share it.' : 'Save the trip to make it private.'
-                ) : share && !canShare ? (
-                  'Shared, but hidden from Community until the trip is reflected on again.'
-                ) : share ? (
-                  <>
-                    <Icon name="check" size={14} />
-                    <span>
-                      Shared on {formatDate(share.shared_at.slice(0, 10))}, under your username.{' '}
-                      <a href="#/trips/community">See it on Community</a>
-                    </span>
-                  </>
-                ) : canShare ? (
-                  'Only you can see this trip.'
-                ) : (
-                  'Submit the reflection first, then you can share the trip.'
-                )}
-              </span>
-            </div>
-            <dl className="share-scope">
-              <div>
-                <dt>Shared</dt>
-                <dd>
-                  The trip’s name, state, and dates; the planned route and GPS track; the field record, with where each entry was
-                  made; the plan’s avalanche problems and party size; and your lesson learned.
-                </dd>
-              </div>
-              <div>
-                <dt>Stays private</dt>
-                <dd>Your group’s names and contacts, the rest of the plan, the summary, and your decision points.</dd>
-              </div>
-            </dl>
-          </div>
-        </Card>
-
-        <div className="card action-bar">
-          {error ? (
-            <span className="saved saved-error">{error}</span>
-          ) : stored?.submitted_at ? (
-            <span className="saved saved-ok">
-              <Icon name="check" size={14} />
-              Submitted {new Date(stored.submitted_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-              {unsaved && ' · unsaved changes'}
-            </span>
-          ) : (
-            <span className="saved">{unsaved ? 'Unsaved changes' : stored ? 'Saved to this trip' : 'Not saved yet'}</span>
-          )}
-          {/* Until it's submitted, the reflection can be saved as a draft. Once
-              submitted, Submit saves changes to the submitted trip, the
-              share switch included. */}
-          <div className="btn-row">
-            {stored?.submitted_at ? (
-              <button type="button" className="btn btn-accent" onClick={save} disabled={saving || !unsaved}>
-                {saving ? 'Submitting…' : 'Submit'}
+        {/* Until it's submitted, the reflection can be saved as a draft. Once
+            submitted, Save changes saves the submitted trip. The Community
+            switch sits in the foot, as part of finishing the trip. */}
+        {stored?.submitted_at ? (
+          <PhaseFoot
+            done
+            title={`Submitted ${new Date(stored.submitted_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`}
+            error={error}
+            status={unsaved ? 'Unsaved changes' : 'All changes saved'}
+            control={shareControl}
+            actions={
+              <button type="button" className="btn btn-primary" onClick={save} disabled={saving || !unsaved}>
+                {saving ? 'Saving…' : 'Save changes'}
               </button>
-            ) : (
+            }
+          >
+            The trip is finished. You can keep editing it.
+          </PhaseFoot>
+        ) : (
+          <PhaseFoot
+            title="Last step: submit"
+            error={error}
+            status={unsaved ? 'Unsaved changes' : stored ? 'Saved to this trip' : 'Not saved yet'}
+            control={shareControl}
+            actions={
               <>
                 <button type="button" className="btn btn-quiet" onClick={save} disabled={saving || submitting || !unsaved}>
                   {saving && !submitting ? 'Saving…' : 'Save draft'}
                 </button>
                 <button type="button" className="btn btn-accent" onClick={submit} disabled={submitting || saving}>
-                  {submitting ? 'Submitting…' : 'Submit'}
+                  {submitting ? 'Submitting…' : wantShared ? 'Submit and share' : 'Submit'}
                 </button>
               </>
-            )}
-          </div>
-        </div>
+            }
+          >
+            Submitting finishes the trip. You can still edit the reflection afterwards.
+          </PhaseFoot>
+        )}
       </div>
     </PhaseFrame>
   )

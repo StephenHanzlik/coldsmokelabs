@@ -30,6 +30,7 @@ import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
 import Icon from '../components/Icon'
 import WeatherIcon from '../components/WeatherIcon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
+import { PhaseFoot } from '../components/PhaseFoot'
 import Rose, { problemColor } from '../components/Rose'
 import RouteMapField from '../components/RouteMapField'
 import AreaList from '../components/AreaList'
@@ -219,7 +220,9 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
           <SavedAt at={draft.savedAt} where="this browser" />
         )}
         <div className="btn-row">
-          {prev && (
+          {/* 5.0 is the last section, and the sign-off sits right under it:
+              a Back button there only competes with it. */}
+          {prev && next && (
             <button type="button" className="btn btn-quiet" onClick={() => go(prev)}>
               Back
             </button>
@@ -690,26 +693,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
 
         {/* 5.0 Confidence and sign-off */}
         <div id={`${ids}-confidence`} className="anchor">
-          <SectionCard
-            {...cardProps('confidence')}
-            footer={
-              <>
-                <SavedAt at={draft.savedAt} where="this browser" />
-                <div className="btn-row">
-                  {draft.signedOffAt ? (
-                    <button type="button" className="btn btn-primary" onClick={() => onGoTo('tour')}>
-                      Go to Tour
-                      <Icon name="arrow-right" size={14} />
-                    </button>
-                  ) : (
-                    <button type="button" className="btn btn-accent" onClick={signOff} disabled={signing}>
-                      {signing ? 'Signing off…' : 'Sign off plan'}
-                    </button>
-                  )}
-                </div>
-              </>
-            }
-          >
+          <SectionCard {...cardProps('confidence')}>
             <Field label="What gives us the confidence to carry out this plan?" htmlFor={`${ids}-conf`}>
               <textarea
                 id={`${ids}-conf`}
@@ -719,20 +703,45 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 onChange={(e) => update('confidence_statement', e.target.value)}
               />
             </Field>
-            {draft.signedOffAt ? (
-              <p className="callout callout-ok">
-                <Icon name="check" size={15} />
-                Signed off {formatDate(draft.signedOffAt.slice(0, 10))}. Copy the essentials into your field book before you leave.
-              </p>
-            ) : (
-              <p className="help">
-                Signing off moves the trip to Tour. You can keep editing the plan afterwards.
-                {total.done < total.total && ` ${total.total - total.done} items are still open.`}
-              </p>
-            )}
-            {signError && <p className="callout callout-error">{signError}</p>}
           </SectionCard>
         </div>
+
+        {/* Under every section, not inside 5.0, so it's there whichever is open. */}
+        {draft.signedOffAt ? (
+          <PhaseFoot
+            done
+            title={`Signed off ${formatDate(draft.signedOffAt.slice(0, 10))}`}
+            error={signError}
+            actions={
+              <button type="button" className="btn btn-primary" onClick={() => onGoTo('tour')}>
+                Go to Tour
+                <Icon name="arrow-right" size={14} />
+              </button>
+            }
+          >
+            Copy the essentials into your field book before you leave. You can keep editing the plan.
+          </PhaseFoot>
+        ) : (
+          <PhaseFoot
+            title="Next: Tour"
+            error={signError}
+            status={
+              total.done === 0
+                ? `None of the ${total.total} items is filled in yet.`
+                : total.done < total.total
+                  ? `${total.total - total.done} of ${total.total} items are still open.`
+                  : 'Every item is filled in.'
+            }
+            actions={
+              <button type="button" className="btn btn-accent" onClick={signOff} disabled={signing}>
+                {signing ? 'Signing off…' : 'Sign off plan'}
+              </button>
+            }
+          >
+            Signing off moves the trip to Tour, where you write up the day from your field book. You can keep editing the plan
+            afterwards.
+          </PhaseFoot>
+        )}
       </div>
     </PhaseFrame>
   )

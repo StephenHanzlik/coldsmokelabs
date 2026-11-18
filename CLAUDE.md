@@ -405,12 +405,14 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   are submitted (status `submitted`; trips in Plan, Tour, or Reflect stay
   private even with one),
   with their routes and raw field record, and the browser builds the field
-  record (`frontend/src/api/community.ts`). Reflect ends with a "Share to
-  Community" card: a Private / Shared switch. The switch is part of the
-  form: it saves nothing itself, and Reflect's "Save draft" button (or "Submit", once
-  submitted) saves the
-  reflection and then applies it through `PUT`/`DELETE /api/trips/{id}/share`
-  (`internal/httpapi/share.go`). Only
+  record (`frontend/src/api/community.ts`). Every phase ends on the same
+  phase foot (`frontend/src/components/PhaseFoot.tsx`: what moving on does,
+  and Sign off plan, Go to Reflect, or Submit), and Reflect's holds a
+  Private / Shared switch. Before Submit the switch is only the choice
+  ("Submit and share"), since the API refuses to share an unsubmitted trip;
+  after it, the switch shares or unshares at once through
+  `PUT`/`DELETE /api/trips/{id}/share` (`internal/httpapi/share.go`), and
+  saving the reflection refreshes a shared trip's summary. Only
   the owner can change it (a member gets 403), sharing needs the trip
   submitted (409 otherwise), and making it private deletes the row, so a
   later re-share gets a new C-number. A share row holds the summary the
