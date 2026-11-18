@@ -62,6 +62,9 @@ function ZonesIcon() {
 const CENTER_MAX_ZOOM = 9
 
 const CENTER_FIT = { ...FIT, maxZoom: CENTER_MAX_ZOOM }
+// About 20 stations in view at this zoom where they're densest (Colorado's
+// and Utah's ranges, roughly 21 and 16), fewer in Washington and Montana.
+const SNOTEL_MIN_ZOOM = 8.5
 
 /** How close the map opens on the profile's city: the town and the mountains around it. */
 const HOME_ZOOM = 10
@@ -137,9 +140,10 @@ export default function ConditionsPage({ center }: { center?: string }) {
   const [zones, setZones] = useState<ForecastZones | null>(null)
   const [zonesError, setZonesError] = useState<string | null>(null)
 
-  // SNOTEL follows the map's view, from about a state's width.
+  // SNOTEL follows the map's view once it's in close enough for about 20
+  // stations: each one costs AWDB a reading, so a state's worth is slow.
   const view = useMapView(map)
-  const snotel = useLayerData(layers.snotel, view, 6, api.getSnotel)
+  const snotel = useLayerData(layers.snotel, view, SNOTEL_MIN_ZOOM, api.getSnotel)
   const snotelPins = useMemo(
     () => (snotel.data ? stationFeatures(snotel.data.stations, (s) => s.triplet, snotelLabel, (s) => s.observed_at) : null),
     [snotel.data],
@@ -266,6 +270,15 @@ export default function ConditionsPage({ center }: { center?: string }) {
               icon: <SnotelFlake />,
             },
           ]}
+          overlay={
+            // Zoomed out past SNOTEL_MIN_ZOOM (or a view the backend calls too
+            // big), SNOTEL draws nothing; say why rather than look broken.
+            snotel.status === 'zoom' && (
+              <div className="topo-slope-key cx-zoom-hint" role="status">
+                <p>Zoom in to see SNOTEL stations</p>
+              </div>
+            )
+          }
         />
       )}
       {layers.zones && (zonesError || zones) && (
