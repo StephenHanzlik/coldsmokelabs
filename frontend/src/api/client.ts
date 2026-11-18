@@ -108,6 +108,10 @@ const httpApi = {
     request<void>('/api/me/password', json('PUT', input)),
   uploadAvatar: (image: Blob) => request<Profile>('/api/me/avatar', { method: 'PUT', body: image }),
   deleteAvatar: () => request<Profile>('/api/me/avatar', { method: 'DELETE' }),
+  // Deletes the account and everything it holds, and signs out. The username
+  // is typed out to confirm; the backend checks it and the password.
+  deleteAccount: (input: { username: string; current_password: string }) =>
+    request<void>('/api/me', { ...json('DELETE', input), quiet401: true }),
 
   listTrips: () => request<Trip[]>('/api/trips'),
   // Shared, submitted trips, everyone's or one author's.

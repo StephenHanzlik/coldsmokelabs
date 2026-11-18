@@ -452,6 +452,19 @@ export const mockApi: Api = {
     return delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, avatar_url: url } }))
   },
   deleteAvatar: () => delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, avatar_url: null } })),
+  // Signs out and clears the stored mock database; the sample trips come back
+  // fresh on the next sign-in.
+  deleteAccount: (input) => {
+    if (input.username.trim() !== getAuth().profile.username) return Promise.reject(new Error('type your username exactly to confirm'))
+    try {
+      localStorage.removeItem(STORE_KEY)
+    } catch {
+      // Storage unavailable: the in-memory copy is all there is.
+    }
+    db = null
+    saveAuth({ ...getAuth(), signedIn: false })
+    return delay(undefined)
+  },
 
   listTrips: () => delay([...getDb().trips].sort((a, b) => b.created_at.localeCompare(a.created_at))),
   listCommunityTrips: (author) =>

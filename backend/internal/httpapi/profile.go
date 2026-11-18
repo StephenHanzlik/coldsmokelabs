@@ -246,3 +246,39 @@ func (s *Server) deleteAvatar(w http.ResponseWriter, r *http.Request) {
 	}
 	s.writeProfile(w, r, currentUserID(r), http.StatusOK)
 }
+
+type deleteAccountRequest struct {
+	// The account's username, typed out to confirm.
+	Username        string `json:"username"`
+	CurrentPassword string `json:"current_password"`
+}
+
+// deleteMe deletes the signed-in account and everything it holds (see the
+// DeleteUser query), then signs it out. It asks for the username typed out
+// and the current password, so neither a slip nor a borrowed session can do
+// it.
+func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
+	var req deleteAccountRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	uid := currentUserID(r)
+	user, err := s.q.GetUser(r.Context(), uid)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete account")
+		return
+	}
+	if strings.TrimSpace(req.Username) != user.Username {
+		writeError(w, http.StatusBadRequest, "type your username exactly to confirm")
+		return
+	}
+	if !s.confirmPassword(w, r, req.CurrentPassword) {
+		return
+	}
+	if n, err := s.q.DeleteUser(r.Context(), uid); err != nil || n != 1 {
+		writeError(w, http.StatusInternalServerError, "failed to delete account")
+		return
+	}
+	s.clearSessionCookie(w)
+	w.WriteHeader(http.StatusNoContent)
+}
