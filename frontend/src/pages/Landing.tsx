@@ -10,11 +10,11 @@ type Props = {
 }
 
 const FLOW = [
-  { where: 'At your desk', field: false, title: 'Plan the trip', body: 'The party, the conditions, the route, and what happens if it goes wrong, worked through in full.' },
+  { where: 'At home', field: false, title: 'Plan the trip', body: 'The party, the conditions, the route, and what happens if it goes wrong.' },
   { where: 'Field book', field: true, title: 'Copy the essentials', body: 'Route, turnaround, problems, and concerns go on paper before you leave.' },
   { where: 'On the tour', field: true, title: 'Note what you see', body: 'Observations, tests, and plan changes, jotted by hand.' },
-  { where: 'At your desk', field: false, title: 'Write up the day', body: 'Turn your notes into timestamped, located entries in Tour.' },
-  { where: 'At your desk', field: false, title: 'Reflect', body: 'Reflect on decision points and capture what you’d change.' },
+  { where: 'At home', field: false, title: 'Write up the day', body: 'Turn your notes into timestamped, located entries in Tour.' },
+  { where: 'At home', field: false, title: 'Reflect', body: 'Reflect on decision points and capture what you’d change.' },
 ]
 
 // Example content for the hero card and the Tour / Reflect panels. Marked as
@@ -158,10 +158,10 @@ export default function Landing({ onStartTrip }: Props) {
 
       <main className="lp-wrap" id="how-it-works">
         <div className="lp-intro">
-          <h2>Your field book stays in your pack. The depth lives here.</h2>
+          <h2>A trip planner with room to think, and a complete record of every tour.</h2>
           <p>
-            The framework taught in avalanche education fits on a few pages of a field book. ColdSmoke Labs gives each prompt room to be worked
-            through properly, with your group, before and after the tour.
+            Field book prompts are short by design. ColdSmoke Labs gives each one room to be worked through in depth, with your group, before
+            and after the tour.
           </p>
         </div>
 
