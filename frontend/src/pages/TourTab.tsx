@@ -16,7 +16,6 @@ import { placeName } from '../api/states'
 import { formatTripDay } from '../api/format'
 import { ASPECT_NAMES } from '../api/planForm'
 import LocationPicker, { PlaceValue, EntryMap } from '../components/LocationPicker'
-import FieldReminders from '../components/FieldReminders'
 import { CompassPicker } from '../components/AspectPicker'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
@@ -247,14 +246,6 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   return (
     <PhaseFrame header={header} aside={aside}>
       <div className="stack">
-        <details className="card reminders">
-          <summary className="card-head">
-            <span className="card-title">Field reminders</span>
-            <span className="card-aside help">Departure check and the Stay aware loop</span>
-            <Icon name="chevron-down" className="section-chevron" />
-          </summary>
-          <FieldReminders />
-        </details>
         <Card title="Add to the field record" className="card-form">
           <form onSubmit={handleSubmit} className="card-body">
             <div className="form-top">
