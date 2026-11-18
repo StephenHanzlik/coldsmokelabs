@@ -31,6 +31,7 @@ import (
 
 	"coldsmokelabs/internal/cache"
 	"coldsmokelabs/internal/geo"
+	"coldsmokelabs/internal/upstream"
 )
 
 const (
@@ -66,7 +67,7 @@ type Client struct {
 func NewClient(userAgent string) *Client {
 	return &Client{
 		BaseURL:    DefaultBaseURL,
-		httpClient: &http.Client{Timeout: 30 * time.Second},
+		httpClient: upstream.Client("nrcs-awdb", 30*time.Second),
 		userAgent:  userAgent,
 		stations:   cache.NewTTL[string, []stationMeta](24*time.Hour, 4),
 		readings:   cache.NewTTL[string, Reading](20*time.Minute, 5_000),

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"coldsmokelabs/internal/geo"
+	"coldsmokelabs/internal/upstream"
 )
 
 // Caltrans publishes each district's RWIS stations as one JSON file on
@@ -43,7 +44,7 @@ func NewCaltrans(userAgent string) *Caltrans {
 	return &Caltrans{
 		BaseURL:    "https://cwwp2.dot.ca.gov/data",
 		Districts:  CaltransDistricts,
-		httpClient: &http.Client{Timeout: 20 * time.Second},
+		httpClient: upstream.Client("caltrans", 20*time.Second),
 		userAgent:  userAgent,
 	}
 }
