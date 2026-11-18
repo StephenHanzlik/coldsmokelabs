@@ -14,6 +14,7 @@ import (
 	"coldsmokelabs/internal/auth"
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/mailer"
+	"coldsmokelabs/internal/telemetry"
 )
 
 // Sign-up and password reset both prove the address with a six-digit code
@@ -181,6 +182,7 @@ func (s *Server) verifySignup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to create account")
 		return
 	}
+	telemetry.Signup(telemetry.SignupCreated)
 	if err := s.startSession(r.Context(), w, user.ID); err != nil {
 		writeError(w, http.StatusInternalServerError, "account created, but signing in failed; try signing in")
 		return

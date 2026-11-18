@@ -1,10 +1,21 @@
-# Watching the third-party APIs
+# Telemetry
 
-Every request the backend makes to a third-party API writes one JSON line
-to stdout (`backend/internal/upstream`). In production, the container's
-stdout goes to Cloudflare's Workers Logs, because `observability.enabled` in
-`cloudflare/wrangler.jsonc` covers the container too. Nothing else needs
-setting up: no binding, no secret, no new service.
+The backend writes its events as JSON lines on stdout
+(`backend/internal/telemetry`). In production, the container's stdout goes
+to Cloudflare's Workers Logs, because `observability.enabled` in
+`cloudflare/wrangler.jsonc` covers the container too. Each line's `msg`
+names the event:
+
+- `upstream`: a call to a third-party API (below).
+- `signup`: a sign-up reaching a stage ([Sign-ups](#sign-ups)).
+
+Events never carry an email, a username, or a user ID.
+
+## Third-party APIs
+
+Every request the backend makes to a third-party API writes one line
+(`backend/internal/upstream`). Nothing else needs setting up: no binding,
+no secret, no new service.
 
 | `upstream`         | What it is                                      | Published limit                                   |
 | ------------------ | ----------------------------------------------- | ------------------------------------------------- |
@@ -32,7 +43,7 @@ count what actually reached each upstream. To compare that with demand,
 count the Worker's own invocation logs for the matching `/api/...` path:
 the gap between the two is what the cache saves.
 
-## Queries in the dashboard
+### Queries in the dashboard
 
 Workers & Pages → coldsmokelabs → Observability (or the account-wide
 Observability page), then Query Builder. Save each one to come back to it.
@@ -52,7 +63,7 @@ The search bar takes the same thing as text, for example
 `cf observability tail --worker coldsmokelabs` or `wrangler tail` streams the
 lines live.
 
-## When to act
+### When to act
 
 - **Open-Meteo near a few thousand calls a day:** raise the point cache's
   TTL, round the cache key's coordinates more coarsely, or pre-fetch the
@@ -70,6 +81,42 @@ ten idle minutes (`sleepAfter` in `cloudflare/src/index.ts`), so each wake
 starts them empty. If the counts show bursts right after quiet spells,
 that's why, and a cache that outlives the container (KV, or the database)
 or a scheduled job is the fix rather than a longer TTL.
+
+## Sign-ups
+
+Sign-up writes a `signup` line at two stages, with nothing else on it:
+
+```json
+{"level":"INFO","msg":"signup","stage":"code_sent"}
+{"level":"INFO","msg":"signup","stage":"created"}
+```
+
+- `code_sent`: the form passed its checks and a code was emailed. A resend
+  counts again.
+- `created`: the code was entered and the account exists.
+
+In the Query Builder:
+
+- **New accounts per day:** filter `msg = "signup" AND stage = "created"`,
+  calculation Count, time range 7 days.
+- **Codes that go unused:** filter `msg = "signup"`, calculation Count, group
+  by `stage`. Many more `code_sent` than `created` means people don't get,
+  or don't enter, the code (check the `cloudflare-email` upstream's
+  failures too).
+
+Workers Logs keeps seven days. For the count over a longer time, ask the
+database, which has every account's `created_at`:
+
+```sql
+SELECT date_trunc('week', created_at) AS week, count(*)
+FROM users
+WHERE NOT is_test
+GROUP BY week
+ORDER BY week;
+```
+
+Accounts from the seed come from SQL, not the sign-up form, so they never
+make a `signup` line.
 
 ## Limits of this approach
 

@@ -1,9 +1,11 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
@@ -11,6 +13,7 @@ import (
 
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/httpapi"
+	"coldsmokelabs/internal/telemetry"
 )
 
 func TestAuthOptions(t *testing.T) {
@@ -49,8 +52,31 @@ func TestAuthOptions(t *testing.T) {
 	}
 }
 
+// signupEvents captures the "signup" lines written during a test.
+func signupEvents(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	prev := telemetry.Logger
+	telemetry.Logger = slog.New(slog.NewJSONHandler(&buf, nil))
+	t.Cleanup(func() { telemetry.Logger = prev })
+	return &buf
+}
+
+func stagesLogged(t *testing.T, buf *bytes.Buffer) []string {
+	t.Helper()
+	var stages []string
+	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+		var e struct{ Msg, Stage string }
+		if json.Unmarshal([]byte(line), &e) == nil && e.Msg == "signup" {
+			stages = append(stages, e.Stage)
+		}
+	}
+	return stages
+}
+
 func TestSignupNeedsTheEmailedCode(t *testing.T) {
 	q := setupTestDB(t)
+	events := signupEvents(t)
 	ctx := context.Background()
 	h := newRouter(q)
 	anon := &client{t: t, h: h}
@@ -95,6 +121,14 @@ func TestSignupNeedsTheEmailedCode(t *testing.T) {
 	}
 	if rec := (&client{t: t, h: h}).do(http.MethodPost, "/api/auth/signup/verify", fmt.Sprintf(`{"email":"new@example.com","code":%q}`, code)); rec.Code != http.StatusBadRequest {
 		t.Errorf("the code worked twice: %d", rec.Code)
+	}
+	// One code sent (the refused resend isn't counted) and one account made,
+	// with nothing that says whose.
+	if got := strings.Join(stagesLogged(t, events), ","); got != "code_sent,created" {
+		t.Errorf("signup events: %q", got)
+	}
+	if strings.Contains(events.String(), "example.com") || strings.Contains(events.String(), "newbie") {
+		t.Errorf("signup event names the person: %s", events.String())
 	}
 	login := &client{t: t, h: h}
 	if rec := login.do(http.MethodPost, "/api/auth/login", `{"email":"new@example.com","password":"`+testPassword+`"}`); rec.Code != http.StatusOK {
