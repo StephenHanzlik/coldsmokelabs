@@ -1458,12 +1458,47 @@ legend {
 
 /* "Delete trip" sits quietly at the end of the meta line; the confirm opens
    under the whole header. */
-.trip-delete-link {
+.trip-delete-link,
+.trip-rename-link {
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
   color: var(--ink-3);
+}
+
+.trip-rename-link:hover:not(:disabled) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.trip-rename-link:disabled {
+  color: var(--ink);
+}
+
+/* The name in its input keeps the heading's size, so the header doesn't jump. */
+.trip-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.trip-rename-input {
+  flex: 1 1 22rem;
+  min-width: 0;
+  max-width: 36rem;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.trip-rename-error {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .trip-delete-link:hover,

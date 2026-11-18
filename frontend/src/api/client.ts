@@ -116,6 +116,12 @@ const httpApi = {
   getTrip: (tripId: string) => request<Trip>(`/api/trips/${tripId}`),
   // Takes the trip's plan, field record, routes, and reflection with it.
   deleteTrip: (tripId: string) => request<void>(`/api/trips/${tripId}`, { method: 'DELETE' }),
+  // The name is trimmed, and at most MAX_TRIP_TITLE characters.
+  renameTrip: (tripId: string, title: string) =>
+    request<Trip>(`/api/trips/${tripId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ title }),
+    }),
   updateTripStatus: (tripId: string, status: string) =>
     request<Trip>(`/api/trips/${tripId}/status`, {
       method: 'PATCH',

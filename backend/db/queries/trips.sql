@@ -20,6 +20,11 @@ WHERE id = @id
   AND (owner_id = @user_id
        OR EXISTS (SELECT 1 FROM trip_members m WHERE m.trip_id = @id AND m.user_id = @user_id));
 
+-- name: UpdateTripTitle :one
+UPDATE trips SET title = $2, updated_at = now()
+WHERE id = $1
+RETURNING *;
+
 -- name: UpdateTripStatus :one
 UPDATE trips SET status = $2, updated_at = now()
 WHERE id = $1
