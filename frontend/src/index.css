@@ -5751,3 +5751,19 @@ button.link-pick:hover {
     display: none;
   }
 }
+
+/* --- Profile: Delete account, the last card, edged in the danger red ----- */
+
+.card-danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+}
+
+.card-danger .card-title {
+  color: var(--danger);
+}
+
+.delete-account-what {
+  margin: 0 0 16px;
+  max-width: 68ch;
+  color: var(--ink-2);
+}

@@ -183,8 +183,14 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   problem colors, picked from the user ID so it survives a rename. The seeded demo user
   (`00000000-0000-0000-0000-000000000001`) has no password and owns the
   pre-account trips; `make dev-claim-demo-trips EMAIL=...` (or
-  `backend/db/claim_demo_trips.sql`) moves them to a real account. Not built
-  yet: confirming a changed email address by code.
+  `backend/db/claim_demo_trips.sql`) moves them to a real account. Profile's
+  last card deletes the account (`DELETE /api/me`, with the username typed
+  out and the current password): the `DeleteUser` query removes its trips,
+  its entries and memberships on other people's trips, its pending codes, and
+  the user in one statement, so it can't half-finish. Any new table that
+  references `users` needs adding there (or `ON DELETE CASCADE`), or deleting
+  an account starts failing; `TestDeleteAccount` covers it. Not built yet:
+  confirming a changed email address by code.
 - **Trip status: four values, three tabs.** `trips.status` is `plan`,
   `tour`, `reflect`, or `submitted` (`STATUSES` in
   `frontend/src/api/records.ts`; `PHASES` is the three tabs, whose ids match
