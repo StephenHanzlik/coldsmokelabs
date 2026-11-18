@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { OvList, OverviewCard, Progress } from '../components/Overview'
 import Rose, { problemColor } from '../components/Rose'
-import { CenterLink } from '../components/TripPlace'
 import SnowProfilePlot, { PlotLayer } from '../components/SnowProfilePlot'
 import { INDEPENDENCE_NOTE, LegalLinks } from '../components/SiteFooter'
 import { COPYRIGHT_LINE } from '../api/legal'
@@ -22,7 +21,7 @@ const FLOW = [
 // examples on the page; none of it is a real trip.
 const EXAMPLE_PROBLEMS = [
   { name: 'Wind slab', cells: ['N:ALP', 'NE:ALP', 'E:ALP', 'NE:NTL', 'E:NTL'] },
-  { name: 'Persistent slab', cells: ['NW:NTL', 'N:NTL', 'NE:NTL', 'N:BTL'] },
+  { name: 'Persistent slab', cells: ['NW:NTL', 'N:NTL', 'N:BTL'] },
 ]
 
 // An authored pit: a fresh wind slab over a thin facet layer at 40–44 cm. The
@@ -101,14 +100,20 @@ export default function Landing({ onStartTrip }: Props) {
           <div className="lp-hero-card">
             <OverviewCard
               label="Example trip overview"
-              title="Snodgrass Mountain"
-              meta={<><span className="mono">Sheet 014</span> · Colorado · Jan 10, 2026</>}
+              title="Red Lady Bowl"
+              meta={<><span className="mono">Sheet 005</span> · Colorado · CBAC · Jan 10, 2026</>}
             >
-              <Progress steps={['done', 'done', 'done', 'done', 'done']} label="Plan" value="24 of 24" />
+              <Progress steps={['done', 'done', 'done', 'done', 'done']} label="Plan" value="12 of 12" />
+              <OvList
+                rows={[
+                  { label: 'Party', value: '4 members' },
+                  { label: 'Forecast danger', value: 'Moderate' },
+                ]}
+              />
               <div className="ov-roses">
                 <p className="ov-rose-source">
                   <span>Avalanche center</span>
-                  <CenterLink id="cbac" />
+                  <span>CBAC</span>
                 </p>
                 <div className="ov-rose-grid">
                   {EXAMPLE_PROBLEMS.map((p, i) => (
@@ -124,9 +129,8 @@ export default function Landing({ onStartTrip }: Props) {
               </div>
               <OvList
                 rows={[
-                  { label: 'Party', value: '4 members' },
                   { label: 'Terrain', value: 'Some avalanche terrain' },
-                  { label: 'Turnaround', value: '13:00 · second bench' },
+                  { label: 'Turnaround', value: '13:00 · Second bench' },
                 ]}
               />
             </OverviewCard>
@@ -180,15 +184,20 @@ export default function Landing({ onStartTrip }: Props) {
           lede="Every section of the plan is its own card, and the overview fills in as you go, so the whole trip is readable at a glance."
           points={['Who’s going, and what each person wants from the day', 'The forecast’s problems, placed by aspect and elevation', 'A route drawn on the map, with the slopes to stay off', 'What happens if something goes wrong']}
         >
-          <figure className="lp-shot">
+          <figure className="lp-panel lp-shot" aria-label="Example plan">
+            <div className="lp-panel-head">
+              <strong>Plan · Red Lady Bowl</strong>
+              <span className="lp-panel-note">Example</span>
+            </div>
             <img
-              src="/images/plan-preview.webp"
-              width={1440}
-              height={754}
-              alt="The Plan tab’s Conditions section: the forecast danger and an avalanche problem placed on its aspect-elevation rose, with the trip overview drawing each problem’s rose"
+              src="/images/plan-preview-2400.webp"
+              srcSet="/images/plan-preview-1200.webp 1200w, /images/plan-preview-2400.webp 2400w"
+              sizes="(min-width: 900px) 680px, 100vw"
+              width={2400}
+              height={1976}
+              alt="The Plan tab’s Conditions section: the forecast danger set to Moderate and two avalanche problems placed on their aspect-elevation roses, beside the trip overview card that draws each problem’s rose"
               loading="lazy"
             />
-            <figcaption>Plan tab · example trip</figcaption>
           </figure>
         </Phase>
 
@@ -201,7 +210,7 @@ export default function Landing({ onStartTrip }: Props) {
           <div className="lp-panel" aria-label="Example field record">
             <div className="lp-panel-head">
               <strong>Field record</strong>
-              <span className="lp-panel-note">3 entries · example</span>
+              <span className="lp-panel-note">Example</span>
             </div>
             <ol className="entries">
               <li className="entry">
