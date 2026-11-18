@@ -1,9 +1,9 @@
-import { ReactNode, useEffect, useRef, useState } from 'react'
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react'
 import { syncPlanDraft } from '../api/planStore'
 import type { Trip, TripStatus } from '../api/types'
 import { TripPlace } from '../components/TripPlace'
 import { formatTripDay } from '../api/format'
-import { PHASES, Phase, phaseOf } from '../api/records'
+import { MAX_TRIP_TITLE, PHASES, Phase, phaseOf } from '../api/records'
 import Icon from '../components/Icon'
 import PlanTab from './PlanTab'
 import TourTab from './TourTab'
@@ -35,6 +35,7 @@ export default function TripWorkspace({
   tab,
   onTab,
   onStatusChange,
+  onRename,
   onDelete,
   onBack,
 }: {
@@ -43,6 +44,7 @@ export default function TripWorkspace({
   tab: Phase
   onTab: (tab: Phase) => void
   onStatusChange: (status: TripStatus) => Promise<void>
+  onRename: (title: string) => Promise<void>
   onDelete: () => Promise<void>
   onBack: () => void
 }) {
@@ -54,6 +56,7 @@ export default function TripWorkspace({
   // A link to a phase that isn't open yet shows where the trip is instead.
   const shown = isOpen(tab) ? tab : current
   const [confirming, setConfirming] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   // The tabs read the Plan draft as they open, so it's synced with the
   // server first: a moment on first open, instant after that.
   const [synced, setSynced] = useState<string | null>(null)
@@ -72,7 +75,11 @@ export default function TripWorkspace({
           <Icon name="arrow-left" size={14} />
           All trips
         </button>
-        <h1>{trip.title}</h1>
+        {renaming ? (
+          <RenameTrip key={trip.id} title={trip.title} onRename={onRename} onDone={() => setRenaming(false)} />
+        ) : (
+          <h1>{trip.title}</h1>
+        )}
         <p className="trip-meta">
           <span className="mono">Sheet {sheet}</span>
           <span aria-hidden="true">·</span>
@@ -81,6 +88,10 @@ export default function TripWorkspace({
           </span>
           <span aria-hidden="true">·</span>
           <span>{formatTripDay(trip.start_date, trip.start_time)}</span>
+          <span aria-hidden="true">·</span>
+          <button className="trip-rename-link" aria-expanded={renaming} onClick={() => setRenaming(true)} disabled={renaming}>
+            Rename
+          </button>
           <span aria-hidden="true">·</span>
           <button
             className="trip-delete-link"
@@ -132,6 +143,54 @@ export default function TripWorkspace({
       {shown === 'tour' && <TourTab key={`tour-${trip.id}`} {...props} />}
       {shown === 'reflect' && <ReflectTab key={`reflect-${trip.id}`} {...props} />}
     </>
+  )
+}
+
+// The name, edited where it's shown. Enter saves and Escape backs out; an
+// unchanged name just closes.
+function RenameTrip({ title, onRename, onDone }: { title: string; onRename: (title: string) => Promise<void>; onDone: () => void }) {
+  const [value, setValue] = useState(title)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const name = value.trim()
+
+  async function handleSave(e: FormEvent) {
+    e.preventDefault()
+    if (!name || saving) return
+    if (name === title) return onDone()
+    setSaving(true)
+    setError(null)
+    try {
+      await onRename(name)
+      onDone()
+    } catch (err) {
+      setError(`Couldn’t rename the trip: ${String(err)}`)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="trip-rename" onSubmit={handleSave} onKeyDown={(e) => e.key === 'Escape' && !saving && onDone()}>
+      <input
+        className="input trip-rename-input"
+        aria-label="Trip name"
+        value={value}
+        maxLength={MAX_TRIP_TITLE}
+        onChange={(e) => setValue(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        autoFocus
+        disabled={saving}
+      />
+      <div className="btn-row">
+        <button type="button" className="btn btn-quiet btn-sm" onClick={onDone} disabled={saving}>
+          Cancel
+        </button>
+        <button type="submit" className="btn btn-accent btn-sm" disabled={!name || saving}>
+          {saving ? 'Saving…' : 'Save name'}
+        </button>
+      </div>
+      {error && <p className="trip-rename-error">{error}</p>}
+    </form>
   )
 }
 

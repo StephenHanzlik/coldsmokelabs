@@ -256,3 +256,78 @@ func TestCreateTripOtherPlaceAndStartTime(t *testing.T) {
 		}
 	}
 }
+
+func TestRenameTrip(t *testing.T) {
+	q, pool := setupSeededDB(t)
+	ctx := context.Background()
+	h := newRouter(q)
+	owner, _ := signUp(t, h, "rename@example.com", "renamer")
+	member, memberPr := signUp(t, h, "rename-member@example.com", "renamemember")
+	stranger, _ := signUp(t, h, "rename-stranger@example.com", "renamestranger")
+
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"  Berthoud Pass  ","state":"CO"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
+	}
+	var trip struct {
+		ID     string `json:"id"`
+		Title  string `json:"title"`
+		Status string `json:"status"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &trip)
+	if trip.Title != "Berthoud Pass" {
+		t.Errorf("created title: got %q, want it trimmed", trip.Title)
+	}
+	base := "/api/trips/" + trip.ID
+	if _, err := pool.Exec(ctx, "INSERT INTO trip_members (trip_id, user_id) VALUES ($1, $2)", trip.ID, memberPr.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	title := func(c *client, body string) (int, string) {
+		t.Helper()
+		rec := c.do(http.MethodPatch, base, body)
+		var got struct {
+			Title string `json:"title"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &got)
+		return rec.Code, got.Title
+	}
+
+	if code, got := title(owner, `{"title":" Berthoud Pass — Current Creek "}`); code != http.StatusOK || got != "Berthoud Pass — Current Creek" {
+		t.Errorf("owner rename: got %d %q", code, got)
+	}
+	if code, got := title(member, `{"title":"Current Creek"}`); code != http.StatusOK || got != "Current Creek" {
+		t.Errorf("member rename: got %d %q", code, got)
+	}
+	if code, _ := title(stranger, `{"title":"Mine now"}`); code != http.StatusNotFound {
+		t.Errorf("stranger rename: got %d, want 404", code)
+	}
+
+	for _, body := range []string{
+		`{}`,
+		`{"title":""}`,
+		`{"title":"   "}`,
+		`{"title":"` + strings.Repeat("x", 121) + `"}`,
+		`not json`,
+	} {
+		if code, _ := title(owner, body); code != http.StatusBadRequest {
+			t.Errorf("%.40s: got %d, want 400", body, code)
+		}
+	}
+	// 120 characters is the limit, counted as characters, not bytes.
+	if code, _ := title(owner, `{"title":"`+strings.Repeat("é", 120)+`"}`); code != http.StatusOK {
+		t.Errorf("120 characters: got %d, want 200", code)
+	}
+
+	// The rename sticks, and nothing else about the trip changes.
+	rec = owner.do(http.MethodGet, base, "")
+	var after struct {
+		Title  string  `json:"title"`
+		State  *string `json:"state"`
+		Status string  `json:"status"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &after)
+	if after.Title != strings.Repeat("é", 120) || after.State == nil || *after.State != "CO" || after.Status != trip.Status {
+		t.Errorf("after rename: %+v", after)
+	}
+}

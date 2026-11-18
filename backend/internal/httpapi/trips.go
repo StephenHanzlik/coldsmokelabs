@@ -32,6 +32,22 @@ type createTripRequest struct {
 	AvalancheCenter *string `json:"avalanche_center"`
 }
 
+// The longest trip name, in characters; the frontend's inputs stop there too.
+const maxTripTitle = 120
+
+// tripTitle is a trip's name trimmed, or the 400 message when it's blank or
+// too long. Creating and renaming a trip check it the same way.
+func tripTitle(s string) (string, string) {
+	t := strings.TrimSpace(s)
+	switch {
+	case t == "":
+		return "", "title is required"
+	case utf8.RuneCountInString(t) > maxTripTitle:
+		return "", "title must be at most 120 characters"
+	}
+	return t, ""
+}
+
 // A time of day as the browser's time input sends it: "06:30".
 var clockTime = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
@@ -64,8 +80,9 @@ func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	if req.Title == "" {
-		writeError(w, http.StatusBadRequest, "title is required")
+	title, msg := tripTitle(req.Title)
+	if msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
 	state, other, center := nonEmpty(req.State), nonEmpty(req.StateOther), nonEmpty(req.AvalancheCenter)
@@ -102,7 +119,7 @@ func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 
 	trip, err := s.q.CreateTrip(r.Context(), db.CreateTripParams{
 		OwnerID:         currentUserID(r),
-		Title:           req.Title,
+		Title:           title,
 		State:           state,
 		StateOther:      other,
 		StartDate:       startDate,
@@ -130,6 +147,38 @@ func (s *Server) listTrips(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) getTrip(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, currentTrip(r))
+}
+
+// Only the name can change so far; the place and the day are set when the
+// trip is created.
+type updateTripRequest struct {
+	Title *string `json:"title"`
+}
+
+// updateTrip renames a trip. Anyone on the trip can, as they can edit its
+// plan; a shared trip's new name shows on Community straight away, since
+// Community reads it from the trip.
+func (s *Server) updateTrip(w http.ResponseWriter, r *http.Request) {
+	var req updateTripRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if req.Title == nil {
+		writeError(w, http.StatusBadRequest, "title is required")
+		return
+	}
+	title, msg := tripTitle(*req.Title)
+	if msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return
+	}
+	trip, err := s.q.UpdateTripTitle(r.Context(), db.UpdateTripTitleParams{ID: currentTrip(r).ID, Title: title})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to rename trip")
+		return
+	}
+	writeJSON(w, http.StatusOK, trip)
 }
 
 type updateTripStatusRequest struct {
