@@ -1,12 +1,12 @@
 import type { Api } from './client'
-import type { CommunityTripRow, Reflection, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
+import type { CommunityTripRow, Reflection, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
 import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 import { defaultCenter } from './avalancheCenters'
-import { samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
+import { sampleHome, samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -633,6 +633,10 @@ export const mockApi: Api = {
     return delay(undefined)
   },
 
+  getConditionsHome: (): Promise<Place | null> => {
+    const { city, state } = getAuth().profile
+    return delay(city ? sampleHome(city, state) : null, 150)
+  },
   getAvalancheZones: (): Promise<ForecastZones> =>
     Promise.reject(new Error('The avalanche forecast needs the backend; the mock API does not fake it.')),
 

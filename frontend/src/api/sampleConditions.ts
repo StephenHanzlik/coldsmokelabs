@@ -1,5 +1,5 @@
 import { freezingPoint, routeEnds, routeSamples } from './routeForecast'
-import type { BBox, PointForecast, RouteDayForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, Sky, SnotelResult, SnotelStation } from './types'
+import type { BBox, Place, PointForecast, RouteDayForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, Sky, SnotelResult, SnotelStation } from './types'
 
 // Made-up Conditions page data for mock mode, so it can be worked on with no
 // backend. Values are invented: a point forecast that cools with elevation,
@@ -160,4 +160,20 @@ export function sampleRoadWeather([w, s, e, n]: BBox): RoadWeatherResult {
     observed_at: hoursAgo(0.25),
   }))
   return { stations, sources: [{ name: 'Sample', state: 'CO', url: '', ok: true, count: stations.length }] }
+}
+
+// The profile cities mock mode knows, for where the Conditions map opens:
+// the sample and test accounts' own, keyed "city|ST" in lower case.
+const SAMPLE_PLACES: Record<string, Place> = {
+  'crested butte|co': { name: 'Crested Butte', state: 'Colorado', latitude: 38.86971, longitude: -106.98782 },
+  'golden|co': { name: 'Golden', state: 'Colorado', latitude: 39.75554, longitude: -105.2211 },
+  'denver|co': { name: 'Denver', state: 'Colorado', latitude: 39.73915, longitude: -104.9847 },
+  'fort collins|co': { name: 'Fort Collins', state: 'Colorado', latitude: 40.58526, longitude: -105.08442 },
+  'salt lake city|ut': { name: 'Salt Lake City', state: 'Utah', latitude: 40.76078, longitude: -111.89105 },
+  'bellingham|wa': { name: 'Bellingham', state: 'Washington', latitude: 48.75955, longitude: -122.48822 },
+}
+
+/** A profile city, from the few mock mode knows; null for any other. */
+export function sampleHome(city: string, state: string | null): Place | null {
+  return SAMPLE_PLACES[`${city.trim().toLowerCase()}|${(state ?? '').toLowerCase()}`] ?? null
 }
