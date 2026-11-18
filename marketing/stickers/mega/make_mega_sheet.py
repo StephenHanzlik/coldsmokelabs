@@ -135,7 +135,7 @@ FLAKES = {
 
 # Look: (name, flake radius, name baseline, tagline baseline, name size, tagline size)
 LOOKS = {
-    "G": ("Graphite", 276, 392, 428, 80, 33),
+    "G": ("Graphite", 300, 378, 428, 80, 33),
     "S": ("Signal", 316, 384, 418, 76, 31),
 }
 

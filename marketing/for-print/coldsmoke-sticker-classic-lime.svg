@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <title>ColdSmoke Labs</title>
+  <defs><path id="top-classic-lime" d="M116 500A384 384 0 0 1 884 500"/><path id="bottom-classic-lime" d="M82 500A418 418 0 0 0 918 500"/></defs>
+  <circle cx="500" cy="500" r="498" fill="#1c1f22"/>
+  <circle cx="500" cy="500" r="454" fill="#d6f25c"/>
+  <path d="M500 500L500 184M500 310.4L428.5 238.9M500 310.4L571.5 238.9M500 500L773.66 342M664.2 405.2L690.37 307.53M664.2 405.2L761.87 431.37M500 500L773.66 658M664.2 594.8L761.87 568.63M664.2 594.8L690.37 692.47M500 500L500 816M500 689.6L571.5 761.1M500 689.6L428.5 761.1M500 500L226.34 658M335.8 594.8L309.63 692.47M335.8 594.8L238.13 568.63M500 500L226.34 342M335.8 405.2L238.13 431.37M335.8 405.2L309.63 307.53" fill="none" stroke="#1c1f22" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" font-size="76" letter-spacing="-2" fill="#1c1f22">
+    <textPath href="#top-classic-lime" startOffset="50%" text-anchor="middle">ColdSmoke Labs.</textPath>
+  </text>
+  <text font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="31" letter-spacing="7" fill="#1c1f22">
+    <textPath href="#bottom-classic-lime" startOffset="50%" text-anchor="middle">BACKCOUNTRY TOUR PLANNER</textPath>
+  </text>
+</svg>

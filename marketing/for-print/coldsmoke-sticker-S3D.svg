@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <title>ColdSmoke Labs S3D</title>
+  <defs><path id="top-S3D" d="M116 500A384 384 0 0 1 884 500"/><path id="bottom-S3D" d="M82 500A418 418 0 0 0 918 500"/></defs>
+  <circle cx="500" cy="500" r="498" fill="#1c1f22"/><circle cx="500" cy="500" r="454" fill="#d9b37a"/><path d="M500 500L500 184M500 392.56L412.43 342M500 392.56L587.57 342M500 316.72L431.58 277.22M500 316.72L568.42 277.22M500 247.2L458.95 223.5M500 247.2L541.05 223.5M500 500L773.66 342M593.05 446.28L593.05 345.16M593.05 446.28L680.62 496.84M658.73 408.36L658.73 329.36M658.73 408.36L727.14 447.86M718.93 373.6L718.93 326.2M718.93 373.6L759.98 397.3M500 500L773.66 658M593.05 553.72L680.62 503.16M593.05 553.72L593.05 654.84M658.73 591.64L727.14 552.14M658.73 591.64L658.73 670.64M718.93 626.4L759.98 602.7M718.93 626.4L718.93 673.8M500 500L500 816M500 607.44L587.57 658M500 607.44L412.43 658M500 683.28L568.42 722.78M500 683.28L431.58 722.78M500 752.8L541.05 776.5M500 752.8L458.95 776.5M500 500L226.34 658M406.95 553.72L406.95 654.84M406.95 553.72L319.38 503.16M341.27 591.64L341.27 670.64M341.27 591.64L272.86 552.14M281.07 626.4L281.07 673.8M281.07 626.4L240.02 602.7M500 500L226.34 342M406.95 446.28L319.38 496.84M406.95 446.28L406.95 345.16M341.27 408.36L272.86 447.86M341.27 408.36L341.27 329.36M281.07 373.6L240.02 397.3M281.07 373.6L281.07 326.2" fill="none" stroke="#1c1f22" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+  <text font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" font-size="76" letter-spacing="-2" fill="#1c1f22">
+    <textPath href="#top-S3D" startOffset="50%" text-anchor="middle">ColdSmoke Labs<tspan fill="#1c1f22">.</tspan></textPath>
+  </text>
+  <text font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="31" letter-spacing="7" fill="#1c1f22">
+    <textPath href="#bottom-S3D" startOffset="50%" text-anchor="middle">BACKCOUNTRY TOUR PLANNING</textPath>
+  </text>
+</svg>
