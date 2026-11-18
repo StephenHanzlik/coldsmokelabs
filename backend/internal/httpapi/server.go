@@ -99,10 +99,12 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/avatar", s.deleteAvatar)
 		})
 
-		// The Conditions page's data: Avalanche.org's forecast zones, the
-		// forecast for a clicked point, and the map's station layers. Open to
+		// The Conditions page's data: where it opens (the profile's city),
+		// Avalanche.org's forecast zones, the forecast for a clicked point,
+		// and the map's station layers. Open to
 		// anyone signed in, like the page; each read spends a free upstream's
 		// daily allowance, which the backend's caches stretch.
+		r.Get("/api/conditions/home", s.getConditionsHome)
 		r.Get("/api/conditions/avalanche-zones", s.getAvalancheZones)
 		r.Get("/api/conditions/forecast", s.getPointForecast)
 		r.Get("/api/conditions/snotel", s.getSnotelStations)
@@ -120,6 +122,7 @@ func (s *Server) routes() http.Handler {
 				r.Use(s.requireTripAccess)
 
 				r.Get("/", s.getTrip)
+				r.Patch("/", s.updateTrip)
 				r.Delete("/", s.deleteTrip)
 				r.Patch("/status", s.updateTripStatus)
 

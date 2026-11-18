@@ -1,12 +1,13 @@
 import type { Api } from './client'
-import type { CommunityTripRow, Reflection, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
+import type { CommunityTripRow, Reflection, Observation, Plan, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
 import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 import { defaultCenter } from './avalancheCenters'
-import { samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
+import { MAX_TRIP_TITLE } from './records'
+import { sampleHome, samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -480,6 +481,16 @@ export const mockApi: Api = {
     persist(d)
     return delay(undefined)
   },
+  renameTrip: (tripId, title) => {
+    const t = tripOr404(tripId)
+    if (!t) return notFound('trip')
+    const name = title.trim()
+    if (!name || [...name].length > MAX_TRIP_TITLE) return Promise.reject(new Error('400 Bad Request: invalid title'))
+    t.title = name
+    t.updated_at = nowIso()
+    persist(getDb())
+    return delay(t)
+  },
   updateTripStatus: (tripId, status) => {
     const t = tripOr404(tripId)
     if (!t) return notFound('trip')
@@ -633,6 +644,10 @@ export const mockApi: Api = {
     return delay(undefined)
   },
 
+  getConditionsHome: (): Promise<Place | null> => {
+    const { city, state } = getAuth().profile
+    return delay(city ? sampleHome(city, state) : null, 150)
+  },
   getAvalancheZones: (): Promise<ForecastZones> =>
     Promise.reject(new Error('The avalanche forecast needs the backend; the mock API does not fake it.')),
 

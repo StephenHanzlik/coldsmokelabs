@@ -268,7 +268,15 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   zone polygons, not from the zones fetch, so it works in mock mode and
   with nothing to wait for; a test checks every center has one. An unknown id, such as an old
   `#/conditions/<tripId>` link, lands on the plain page (it once opened
-  framed on the trip, under a trip card). The zones feed
+  framed on the trip, under a trip card). The plain page (the top bar's
+  link, or Plan's link for a trip with no center) opens at zoom 10 on the
+  profile's city: `GET /api/conditions/home` looks up the caller's own city
+  and state with Open-Meteo's place search (`FindUSPlace` in
+  `internal/openmeteo/geocode.go`, cached a day, misses too) and answers
+  null without a city or a match, so the map opens on `DEFAULT_CENTER`. The
+  page holds the map up to 1.5 s for the answer; a later one still moves it
+  unless someone already has. Mock mode knows only its accounts' cities
+  (`sampleHome` in `api/sampleConditions.ts`; a test checks). The zones feed
   (`internal/avalanche`) adds Crested Butte's own layer to the national one,
   since CBAC keeps itself off it; if CBAC's layer fails, the national layer
   is served alone. `Plan.avalanche_forecast` /

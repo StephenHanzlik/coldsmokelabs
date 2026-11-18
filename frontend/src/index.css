@@ -1458,12 +1458,47 @@ legend {
 
 /* "Delete trip" sits quietly at the end of the meta line; the confirm opens
    under the whole header. */
-.trip-delete-link {
+.trip-delete-link,
+.trip-rename-link {
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
   color: var(--ink-3);
+}
+
+.trip-rename-link:hover:not(:disabled) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.trip-rename-link:disabled {
+  color: var(--ink);
+}
+
+/* The name in its input keeps the heading's size, so the header doesn't jump. */
+.trip-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.trip-rename-input {
+  flex: 1 1 22rem;
+  min-width: 0;
+  max-width: 36rem;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.trip-rename-error {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .trip-delete-link:hover,
@@ -1779,8 +1814,7 @@ legend {
   transition: transform 200ms var(--ease);
 }
 
-.is-open .section-chevron,
-.reminders[open] .section-chevron {
+.is-open .section-chevron {
   transform: rotate(180deg);
 }
 
@@ -3326,148 +3360,6 @@ legend {
   }
 }
 
-.reminders > summary {
-  cursor: pointer;
-  list-style: none;
-  border-bottom: 0;
-}
-
-.reminders > summary::-webkit-details-marker {
-  display: none;
-}
-
-.reminders > summary .card-aside {
-  margin-left: auto;
-}
-
-.reminders[open] > summary {
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.reminders-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: 28px;
-  padding: 20px;
-}
-
-.departure .help {
-  margin-bottom: 8px;
-}
-
-.departure-list {
-  margin: 0;
-  padding-left: 18px;
-  line-height: 1.8;
-}
-
-/* Stay aware loop */
-.stay-aware {
-  --sa-card: var(--well);
-  --sa-border: var(--line);
-  --sa-accent: var(--ink);
-  --sa-bar: var(--ink);
-  --sa-bar-ink: var(--accent);
-}
-
-.sa-loop {
-  display: grid;
-  grid-template-columns: 30px 22px minmax(0, 1fr);
-}
-
-.sa-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  background: var(--sa-bar);
-  color: var(--sa-bar-ink);
-}
-
-.sa-bar span {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.sa-return {
-  position: relative;
-  color: var(--sa-accent);
-  margin: 1.25rem 0;
-}
-
-.sa-return > svg:first-child {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.sa-return-head {
-  position: absolute;
-  top: -6px;
-  right: -2px;
-}
-
-.sa-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.sa-steps li {
-  display: flex;
-  flex-direction: column;
-}
-
-.sa-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  background: var(--sa-card);
-  border: 1px solid var(--sa-border);
-  border-radius: var(--radius-sm);
-}
-
-.sa-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-
-.sa-icon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.sa-title {
-  font-weight: 700;
-  font-size: 14px;
-}
-
-.sa-body {
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.sa-down {
-  align-self: center;
-  color: var(--ink-3);
-  margin: 2px 0;
-}
-
 /* Reflect: decision points */
 .reflections {
   margin-bottom: 12px;
@@ -3541,78 +3433,6 @@ button.link-pick:hover {
 .link-pick-time {
   color: var(--ink-3);
   font-size: 12px;
-}
-
-/* Sign-off dialog */
-.dialog {
-  width: min(880px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
-  padding: 0;
-  border: 1px solid var(--ink);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.55);
-}
-
-.dialog[open] {
-  display: flex;
-  flex-direction: column;
-  animation: dialog-in 220ms var(--ease);
-}
-
-.dialog .reminders-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.reminders-body .departure > .subhead,
-.reminders-body .stay-aware > .subhead {
-  margin-top: 0;
-}
-
-.dialog::backdrop {
-  background: rgba(28, 31, 34, 0.55);
-}
-
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
-.dialog-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.dialog-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-  font-size: 18px;
-}
-
-.dialog-title svg {
-  color: var(--ok);
-}
-
-.dialog-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-  padding: 12px 20px;
-  border-top: 1px solid var(--line-soft);
-  background: var(--well);
 }
 
 /* --- Overview card ------------------------------------------------------- */
@@ -4595,10 +4415,6 @@ button.link-pick:hover {
     grid-auto-flow: column;
     justify-content: start;
     gap: 10px;
-  }
-
-  .reminders-body {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .link-pick {

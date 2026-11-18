@@ -5,6 +5,9 @@ import { SnowProfileData, profileOf, profileTitle } from './snowProfile'
 
 export type Phase = 'plan' | 'tour' | 'reflect'
 
+// The longest trip name, in characters; the backend refuses a longer one.
+export const MAX_TRIP_TITLE = 120
+
 // The three phases, one tab each, named like the status a trip has while in it.
 export const PHASES: { id: Phase; label: string; status: TripStatus }[] = [
   { id: 'plan', label: 'Plan', status: 'plan' },

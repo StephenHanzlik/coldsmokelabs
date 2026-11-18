@@ -4,7 +4,7 @@ import { clearPlanDraft } from '../api/planStore'
 import { clearProfileDraft } from '../api/snowProfile'
 import type { Trip, TripStatus } from '../api/types'
 import { CENTER_STATES, centersIn, defaultCenter } from '../api/avalancheCenters'
-import { phaseOf, sheetNumbers } from '../api/records'
+import { MAX_TRIP_TITLE, phaseOf, sheetNumbers } from '../api/records'
 import type { TripsRoute } from '../api/route'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
@@ -96,6 +96,7 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
               id={`${id}-title`}
               className="input"
               placeholder="e.g. Berthoud Pass — Current Creek"
+              maxLength={MAX_TRIP_TITLE}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               autoFocus
@@ -216,6 +217,11 @@ export default function TripsPage({
     setTrips((ts) => ts.map((t) => (t.id === tripId ? updated : t)))
   }
 
+  async function renameTrip(tripId: string, title: string) {
+    const updated = await api.renameTrip(tripId, title)
+    setTrips((ts) => ts.map((t) => (t.id === tripId ? updated : t)))
+  }
+
   async function deleteTrip(tripId: string) {
     await api.deleteTrip(tripId)
     // The Plan draft and any unfinished snow profile live in this browser,
@@ -256,6 +262,7 @@ export default function TripsPage({
             tab={route.tab ?? phaseOf(selected.status)}
             onTab={(tab) => onNavigate({ kind: 'trip', id: selected.id, tab })}
             onStatusChange={(s) => changeStatus(selected.id, s)}
+            onRename={(title) => renameTrip(selected.id, title)}
             onDelete={() => deleteTrip(selected.id)}
             onBack={home}
           />

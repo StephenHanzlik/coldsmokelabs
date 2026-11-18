@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Map as MapLibreMap, Popup } from 'maplibre-gl'
 import { api } from '../api/client'
-import type { ForecastZones } from '../api/types'
+import type { ForecastZones, Place } from '../api/types'
 import { maplibregl } from '../map/maplibre'
 import { pointElevation } from '../map/terrainElevation'
 import { DEFAULT_CENTER, usePickMarker } from '../map/PickMap'
@@ -31,7 +31,10 @@ import { useLayerData, useMapView, useStationLayer } from '../map/useConditionLa
 // It isn't tied to a trip. Plan 2.0 links here in a new tab with the trip's
 // avalanche center (#/conditions/<center>), and the map opens on that
 // center's zones, zoomed to take them all in; an old #/conditions/<tripId>
-// link lands on the plain page.
+// link lands on the plain page. Reached any other way (the top bar, or a
+// trip with no center), it opens on the profile's city, when there is one
+// and it can be found (GET /api/conditions/home), and on DEFAULT_CENTER
+// otherwise.
 
 type Layer = 'forecast' | 'zones' | 'snotel'
 
@@ -63,10 +66,44 @@ const CENTER_FIT = { ...FIT, maxZoom: CENTER_MAX_ZOOM }
 // and Utah's ranges, roughly 21 and 16), fewer in Washington and Montana.
 const SNOTEL_MIN_ZOOM = 8.5
 
+/** How close the map opens on the profile's city: the town and the mountains around it. */
+const HOME_ZOOM = 10
+
+/**
+ * How long the map waits for the city before opening on DEFAULT_CENTER. The
+ * backend caches the answer, so it's usually back at once; a later one
+ * still moves the map, unless someone has moved it first.
+ */
+const HOME_WAIT_MS = 1500
+
+/** The profile's city, when the page isn't opened on a center: undefined while it's looked up. */
+function useHome(skip: boolean): { home: Place | null | undefined; waited: boolean } {
+  const [home, setHome] = useState<Place | null | undefined>(skip ? null : undefined)
+  const [waited, setWaited] = useState(skip)
+  useEffect(() => {
+    if (skip) return
+    let live = true
+    api.getConditionsHome().then(
+      (p) => live && setHome(p),
+      () => live && setHome(null),
+    )
+    const t = setTimeout(() => live && setWaited(true), HOME_WAIT_MS)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [skip])
+  return { home, waited }
+}
+
 export default function ConditionsPage({ center }: { center?: string }) {
   // Opened on a center: its zones' box, from the center list, so the map
   // starts there with nothing to wait for.
   const bounds = center ? CENTER_BOUNDS[center] : undefined
+  // Otherwise the profile's city. The map holds off a moment for it, so it
+  // opens there rather than jumping.
+  const { home, waited } = useHome(!!bounds)
+  const homeView = home ? { center: [home.longitude, home.latitude] as [number, number], zoom: HOME_ZOOM } : null
   const [position, setPosition] = useState<[number, number] | null>(null)
   // The clicked point's forecast, in a popup on the map. The card renders
   // into the popup's element through a portal; a newer click replaces an
@@ -77,6 +114,25 @@ export default function ConditionsPage({ center }: { center?: string }) {
   const clickRef = useRef(0)
 
   const [map, setMap] = useState<MapLibreMap | null>(null)
+  // Someone has moved the map: a late city answer leaves it where they put it.
+  const movedRef = useRef(false)
+  useEffect(() => {
+    if (!map) return
+    const onMove = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) movedRef.current = true
+    }
+    map.on('movestart', onMove)
+    return () => {
+      map.off('movestart', onMove)
+    }
+  }, [map])
+  // The city answered after the map opened elsewhere.
+  useEffect(() => {
+    if (!map || !home || movedRef.current) return
+    const c = map.getCenter()
+    if (Math.abs(c.lng - home.longitude) < 1e-6 && Math.abs(c.lat - home.latitude) < 1e-6) return
+    map.jumpTo({ center: [home.longitude, home.latitude], zoom: HOME_ZOOM })
+  }, [map, home])
   // Always opens on the point forecast; the choice isn't remembered.
   const [layer, setLayer] = useState<Layer | null>('forecast')
   const layers = { forecast: layer === 'forecast', zones: layer === 'zones', snotel: layer === 'snotel' }
@@ -182,45 +238,49 @@ export default function ConditionsPage({ center }: { center?: string }) {
   return (
     <div className="cx-page">
       {forecast && createPortal(<PointForecastCard state={forecast} />, popupEl)}
-      <TopoMap
-        className={`cx-map${layers.forecast ? ' is-pick' : ''}`}
-        label={layers.forecast ? 'Conditions map: click a point for its forecast' : 'Conditions map'}
-        view={bounds ? { bounds } : { center: DEFAULT_CENTER, zoom: 9 }}
-        fit={CENTER_FIT}
-        slopeToggle={false}
-        reliefToggle={false}
-        onReady={setMap}
-        toggles={[
-          {
-            label: 'Point forecast',
-            pressed: layers.forecast,
-            onToggle: () => pick('forecast'),
-            icon: <CrosshairIcon />,
-            className: 'cx-forecast-toggle',
-          },
-          {
-            label: 'Avalanche forecast',
-            pressed: layers.zones,
-            onToggle: () => pick('zones'),
-            icon: <ZonesIcon />,
-          },
-          {
-            label: 'SNOTEL',
-            pressed: layers.snotel,
-            onToggle: () => pick('snotel'),
-            icon: <SnotelFlake />,
-          },
-        ]}
-        overlay={
-          // Zoomed out past SNOTEL_MIN_ZOOM (or a view the backend calls too
-          // big), SNOTEL draws nothing; say why rather than look broken.
-          snotel.status === 'zoom' && (
-            <div className="topo-slope-key cx-zoom-hint" role="status">
-              <p>Zoom in to see SNOTEL stations</p>
-            </div>
-          )
-        }
-      />
+      {home === undefined && !waited ? (
+        <div className="topo-map cx-map" aria-busy="true" aria-label="Conditions map, loading" />
+      ) : (
+        <TopoMap
+          className={`cx-map${layers.forecast ? ' is-pick' : ''}`}
+          label={layers.forecast ? 'Conditions map: click a point for its forecast' : 'Conditions map'}
+          view={bounds ? { bounds } : (homeView ?? { center: DEFAULT_CENTER, zoom: 9 })}
+          fit={CENTER_FIT}
+          slopeToggle={false}
+          reliefToggle={false}
+          onReady={setMap}
+          toggles={[
+            {
+              label: 'Point forecast',
+              pressed: layers.forecast,
+              onToggle: () => pick('forecast'),
+              icon: <CrosshairIcon />,
+              className: 'cx-forecast-toggle',
+            },
+            {
+              label: 'Avalanche forecast',
+              pressed: layers.zones,
+              onToggle: () => pick('zones'),
+              icon: <ZonesIcon />,
+            },
+            {
+              label: 'SNOTEL',
+              pressed: layers.snotel,
+              onToggle: () => pick('snotel'),
+              icon: <SnotelFlake />,
+            },
+          ]}
+          overlay={
+            // Zoomed out past SNOTEL_MIN_ZOOM (or a view the backend calls too
+            // big), SNOTEL draws nothing; say why rather than look broken.
+            snotel.status === 'zoom' && (
+              <div className="topo-slope-key cx-zoom-hint" role="status">
+                <p>Zoom in to see SNOTEL stations</p>
+              </div>
+            )
+          }
+        />
+      )}
       {layers.zones && (zonesError || zones) && (
         <p className="help cx-zones-note" role="status">
           {zonesError

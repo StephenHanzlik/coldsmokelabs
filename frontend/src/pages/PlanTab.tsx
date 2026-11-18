@@ -29,7 +29,6 @@ import { formatDate, formatTripDay } from '../api/format'
 import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
 import Icon from '../components/Icon'
 import WeatherIcon from '../components/WeatherIcon'
-import { SignOffDialog } from '../components/FieldReminders'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import Rose, { problemColor } from '../components/Rose'
 import RouteMapField from '../components/RouteMapField'
@@ -105,7 +104,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [saveFailed, setSaveFailed] = useState(false)
   const [signing, setSigning] = useState(false)
   const [signError, setSignError] = useState<string | null>(null)
-  const [showReminders, setShowReminders] = useState(false)
   const form = draft.form
   const ids = useId()
   // What a click on the trip map does: Plan draws its slopes to avoid, places
@@ -197,7 +195,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     const next = { ...draft, signedOffAt, savedAt: signedOffAt }
     if (!savePlanDraft(trip.id, next)) setSaveFailed(true)
     setDraft(next)
-    setShowReminders(true)
     try {
       if (trip.status === 'plan') await onStatusChange('tour')
     } catch (e) {
@@ -340,7 +337,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
 
   return (
     <PhaseFrame header={header} aside={aside}>
-      {showReminders && <SignOffDialog onClose={() => setShowReminders(false)} onGoToTour={() => onGoTo('tour')} />}
       <div className="stack">
         {/* 1.0 Group */}
         <div id={`${ids}-group`} className="anchor">

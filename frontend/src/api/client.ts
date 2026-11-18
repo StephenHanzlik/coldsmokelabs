@@ -1,4 +1,4 @@
-import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
+import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -116,6 +116,12 @@ const httpApi = {
   getTrip: (tripId: string) => request<Trip>(`/api/trips/${tripId}`),
   // Takes the trip's plan, field record, routes, and reflection with it.
   deleteTrip: (tripId: string) => request<void>(`/api/trips/${tripId}`, { method: 'DELETE' }),
+  // The name is trimmed, and at most MAX_TRIP_TITLE characters.
+  renameTrip: (tripId: string, title: string) =>
+    request<Trip>(`/api/trips/${tripId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ title }),
+    }),
   updateTripStatus: (tripId: string, status: string) =>
     request<Trip>(`/api/trips/${tripId}/status`, {
       method: 'PATCH',
@@ -171,6 +177,9 @@ const httpApi = {
     request<TripShare>(`/api/trips/${tripId}/share`, json('PUT', summary)),
   unshareTrip: (tripId: string) => request<void>(`/api/trips/${tripId}/share`, { method: 'DELETE' }),
 
+  // Where the Conditions map opens: the signed-in user's profile city, or
+  // null without one (or when it can't be found).
+  getConditionsHome: () => request<{ home: Place | null }>('/api/conditions/home').then((r) => r.home),
   getAvalancheZones: () => request<ForecastZones>('/api/conditions/avalanche-zones'),
   // Open-Meteo at a clicked point, in elevation bands around the ground
   // there (metres) when the browser has it; without one, the backend looks
