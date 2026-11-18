@@ -58,6 +58,25 @@ Use the Oxford (serial) comma in every list of three or more: "Plan, Tour,
 and Reflect," not "Plan, Tour and Reflect." This applies everywhere text is
 written: UI copy, code comments, docs, commit messages, and PR descriptions.
 
+Write all replies to the user and all PR descriptions in Simplified
+Technical English (ASD-STE100). Use these rules:
+
+- Keep sentences short: 20 words maximum for instructions, 25 words maximum
+  for descriptions.
+- Write one instruction in each sentence. Put the instructions in the
+  sequence that the user must do them.
+- Use the active voice. Use the imperative for instructions.
+- Use only simple verb tenses: present, past, and future.
+- Use one word for one meaning. Do not use synonyms for variety.
+- Use approved STE words where possible. Technical names (function names,
+  file paths, product names, and project terms) are permitted.
+- Do not use idioms, slang, or phrasal verbs when a single verb is clear.
+- Use articles ("the," "a") and do not omit words to make text shorter.
+- Use lists and tables when they make the text clearer.
+
+This rule does not apply to UI copy, code comments, docs, or commit
+messages. The Oxford comma rule above still applies to STE text.
+
 ## Stack and why
 
 - **Backend**: Go, `chi` router, `pgx/v5`, `sqlc` for typed SQL — no ORM.
@@ -602,6 +621,21 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 - No offline-first sync for field capture. Worth revisiting if this ever
   leaves cell coverage with real users — that's a client-side sync-layer
   problem, not a backend one.
+
+## Git workflow
+
+- The main checkout (`/Users/stephenhanzlik/ws/companion`) is the user's IDE.
+  It stays on `main`. Never check out another branch there, and never commit
+  there.
+- Do all work in a git worktree, on a new branch from `origin/main`. The
+  `/feat` skill (`.claude/skills/feat/SKILL.md`) has the steps.
+- When the user says a `/feat` is "all done," finish it:
+  1. Check that the PR merged (`gh pr view <number> --json state` reads
+     `MERGED`).
+  2. Check that its merge commit is on `origin/main` after a `git fetch`.
+  3. Delete the worktree and the local branch.
+  If a check fails, keep the worktree and the branch, and tell the user what
+  you found.
 
 ## Where to look first
 
