@@ -343,8 +343,7 @@ export interface ProfileDraft {
   snowDepth: string
   layers: ProfileLayer[]
   notes: string
-  place: { name: string; lat: number | null; lon: number | null }
-  why: string
+  place: { lat: number | null; lon: number | null }
 }
 
 export const emptyProfileDraft = (): ProfileDraft => ({
@@ -354,13 +353,12 @@ export const emptyProfileDraft = (): ProfileDraft => ({
   snowDepth: '',
   layers: [],
   notes: '',
-  place: { name: '', lat: null, lon: null },
-  why: '',
+  place: { lat: null, lon: null },
 })
 
 export const isDraftEmpty = (d: ProfileDraft) =>
   d.layers.length === 0 &&
-  ![d.aspect, d.slope, d.elevFt, d.snowDepth, d.notes, d.why, d.place.name].some((v) => v.trim()) &&
+  ![d.aspect, d.slope, d.elevFt, d.snowDepth, d.notes].some((v) => v.trim()) &&
   d.place.lat === null
 
 export const draftSnowDepth = (d: ProfileDraft): number | null => {
@@ -386,10 +384,17 @@ export function loadProfileDraft(tripId: string): ProfileDraft {
     const layers = (Array.isArray(d.layers) ? d.layers : []).filter(
       (l) => l && typeof l.bottom === 'number' && isHardness(l.hardness),
     )
+    // Only the current fields: older drafts also carry a place name and a
+    // "why it matters", which the form no longer has.
+    const str = (v: unknown) => (typeof v === 'string' ? v : '')
+    const num = (v: unknown) => (typeof v === 'number' ? v : null)
     return {
-      ...empty,
-      ...d,
-      place: { ...empty.place, ...d.place },
+      aspect: str(d.aspect),
+      slope: str(d.slope),
+      elevFt: str(d.elevFt),
+      snowDepth: str(d.snowDepth),
+      notes: str(d.notes),
+      place: { lat: num(d.place?.lat), lon: num(d.place?.lon) },
       layers: layers.map((l) => ({
         id: l.id || newLayerId(),
         bottom: l.bottom,

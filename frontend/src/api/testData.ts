@@ -107,7 +107,7 @@ function recordRows(sample: Sample, tripId: string, ownerId: string, ids: { obs:
         notes: withBody(e.title, e.body),
         data: note
           ? { kind: FIELD_NOTE_KINDS.find((k) => k.label === label)?.value ?? 'plan_change' }
-          : compact({ location_name: e.where, relevance: e.why }),
+          : {},
         created_at: e.at,
       })
       return
@@ -127,8 +127,8 @@ function recordRows(sample: Sample, tripId: string, ownerId: string, ids: { obs:
       aspect: fact(e, 'Aspect'),
       slope_angle_deg: slope ? parseFloat(slope) : null,
       results: profile
-        ? compact({ profile: e.profile, location_name: e.where, relevance: e.why })
-        : compact({ result: e.title, location_name: e.where, relevance: e.why }),
+        ? compact({ profile: e.profile })
+        : compact({ result: e.title }),
       notes: profile ? withBody(e.title, e.body) : (e.body ?? null),
       created_at: e.at,
     })

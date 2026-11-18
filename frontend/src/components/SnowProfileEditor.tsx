@@ -26,7 +26,7 @@ import { ASPECT_NAMES } from '../api/planForm'
 import { CompassPicker } from './AspectPicker'
 import { Field } from './Form'
 import Icon from './Icon'
-import LocationPicker, { WhereMap } from './LocationPicker'
+import LocationPicker, { EntryMap } from './LocationPicker'
 import SnowProfilePlot, { PlotLayer } from './SnowProfilePlot'
 
 // Heights above the ground are shown to one decimal place.
@@ -107,7 +107,7 @@ export default function SnowProfileEditor({
   draft: ProfileDraft
   onChange: (next: ProfileDraft) => void
   // The trip map to pick the pit's point on.
-  map: WhereMap
+  map: EntryMap
 }) {
   const ids = useId()
   const { layers } = draft
@@ -414,9 +414,6 @@ export default function SnowProfileEditor({
         />
       </Field>
       <LocationPicker value={draft.place} onChange={(place) => set({ place })} map={map} />
-      <Field label="Why it matters" htmlFor={`${ids}-why`}>
-        <textarea id={`${ids}-why`} className="input" rows={2} value={draft.why} onChange={(e) => set({ why: e.target.value })} />
-      </Field>
     </div>
   )
 }

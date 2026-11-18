@@ -15,7 +15,7 @@ import { draftSnowDepth, emptyProfileDraft, isBelowGround, loadProfileDraft, Pro
 import { placeName } from '../api/states'
 import { formatTripDay } from '../api/format'
 import { ASPECT_NAMES } from '../api/planForm'
-import LocationPicker, { PlaceValue, WhereMap } from '../components/LocationPicker'
+import LocationPicker, { PlaceValue, EntryMap } from '../components/LocationPicker'
 import FieldReminders from '../components/FieldReminders'
 import { CompassPicker } from '../components/AspectPicker'
 import { Card, Field } from '../components/Form'
@@ -37,7 +37,7 @@ const ENTRY_FORMS: { id: EntryForm; label: string }[] = [
   { id: 'note', label: 'Field note' },
 ]
 
-const emptyPlace = (): PlaceValue => ({ name: '', lat: null, lon: null })
+const emptyPlace = (): PlaceValue => ({ lat: null, lon: null })
 
 export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const ids = useId()
@@ -45,7 +45,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [tests, setTests] = useState<SnowProfileTest[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  // The trip's routes, under the field record on the Where map. Either can
+  // The trip's routes, under the field record on the entry form's map. Either can
   // be missing: the map shows whatever there is, and the prompt above the
   // form asks for what's not in yet.
   const routes = useTripRoutes(trip.id)
@@ -60,7 +60,6 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [obsType, setObsType] = useState<ObservationType>('avalanche')
   const [obsText, setObsText] = useState('')
   const [obsPlace, setObsPlace] = useState<PlaceValue>(emptyPlace)
-  const [obsWhy, setObsWhy] = useState('')
 
   const [testType, setTestType] = useState<SnowTestType>('extended_column_test')
   const [testResult, setTestResult] = useState('')
@@ -69,7 +68,6 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [testElevFt, setTestElevFt] = useState('')
   const [testNotes, setTestNotes] = useState('')
   const [testPlace, setTestPlace] = useState<PlaceValue>(emptyPlace)
-  const [testWhy, setTestWhy] = useState('')
 
   const [noteKind, setNoteKind] = useState<(typeof FIELD_NOTE_KINDS)[number]['value']>('plan_change')
   const [noteText, setNoteText] = useState('')
@@ -123,8 +121,8 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
     () => ({ planned: planned?.geojson ?? null, recorded: recorded?.geojson ?? null, pins }),
     [planned, recorded, pins],
   )
-  // The Where map: the trip map, with the prompt for routes not in yet.
-  const whereMap: WhereMap = { layers, routes }
+  // The entry form's map: the trip map, with the prompt for routes not in yet.
+  const entryMap: EntryMap = { layers, routes }
 
   const filled: Record<EntryForm, boolean> = {
     observation: obsText.trim().length > 0,
@@ -148,11 +146,9 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
           notes: obsText.trim(),
           latitude: obsPlace.lat ?? undefined,
           longitude: obsPlace.lon ?? undefined,
-          data: { location_name: obsPlace.name.trim() || undefined, relevance: obsWhy.trim() || undefined },
         })
         setObsText('')
         setObsPlace(emptyPlace())
-        setObsWhy('')
       } else if (mode === 'test') {
         await api.createSnowTest(trip.id, {
           test_type: testType,
@@ -163,11 +159,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
           notes: testNotes.trim() || undefined,
           latitude: testPlace.lat ?? undefined,
           longitude: testPlace.lon ?? undefined,
-          results: {
-            result: testResult.trim() || undefined,
-            location_name: testPlace.name.trim() || undefined,
-            relevance: testWhy.trim() || undefined,
-          },
+          results: { result: testResult.trim() || undefined },
         })
         setTestResult('')
         setTestAspect('')
@@ -175,7 +167,6 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
         setTestElevFt('')
         setTestNotes('')
         setTestPlace(emptyPlace())
-        setTestWhy('')
       } else if (mode === 'profile') {
         await api.createSnowTest(trip.id, {
           test_type: 'pit_profile',
@@ -186,11 +177,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
           notes: profile.notes.trim() || undefined,
           latitude: profile.place.lat ?? undefined,
           longitude: profile.place.lon ?? undefined,
-          results: {
-            profile: toSavedProfile(profile.layers, draftSnowDepth(profile)),
-            location_name: profile.place.name.trim() || undefined,
-            relevance: profile.why.trim() || undefined,
-          },
+          results: { profile: toSavedProfile(profile.layers, draftSnowDepth(profile)) },
         })
         setProfile(emptyProfileDraft())
       } else {
@@ -315,17 +302,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
                     onChange={(e) => setObsText(e.target.value)}
                   />
                 </Field>
-                <LocationPicker value={obsPlace} onChange={setObsPlace} map={whereMap} />
-                <Field label="Why it matters" help="— for today’s decisions" htmlFor={`${ids}-owhy`}>
-                  <textarea
-                    id={`${ids}-owhy`}
-                    className="input"
-                    rows={2}
-                    placeholder="Matches the wind slab problem. Avoid similar slopes."
-                    value={obsWhy}
-                    onChange={(e) => setObsWhy(e.target.value)}
-                  />
-                </Field>
+                <LocationPicker value={obsPlace} onChange={setObsPlace} map={entryMap} />
               </>
             )}
 
@@ -368,14 +345,11 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 <Field label="Notes" help="— layer, depth, fracture character" htmlFor={`${ids}-tnotes`}>
                   <textarea id={`${ids}-tnotes`} className="input" rows={2} value={testNotes} onChange={(e) => setTestNotes(e.target.value)} />
                 </Field>
-                <LocationPicker value={testPlace} onChange={setTestPlace} map={whereMap} />
-                <Field label="Why it matters" htmlFor={`${ids}-twhy`}>
-                  <textarea id={`${ids}-twhy`} className="input" rows={2} value={testWhy} onChange={(e) => setTestWhy(e.target.value)} />
-                </Field>
+                <LocationPicker value={testPlace} onChange={setTestPlace} map={entryMap} />
               </>
             )}
 
-            {mode === 'profile' && <SnowProfileEditor key={trip.id} draft={profile} onChange={setProfile} map={whereMap} />}
+            {mode === 'profile' && <SnowProfileEditor key={trip.id} draft={profile} onChange={setProfile} map={entryMap} />}
 
             {mode === 'note' && (
               <>

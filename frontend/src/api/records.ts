@@ -38,12 +38,11 @@ export const isInProgress = (t: Trip) => t.status !== 'submitted'
 
 // --- Field record ------------------------------------------------------------
 
-// Location name, relevance, and other small extras ride in the existing JSON
-// columns (observations.data, snow_profile_tests.results) until they get real
-// columns.
+// Small extras ride in the existing JSON columns (observations.data,
+// snow_profile_tests.results) until they get real columns. Entries from
+// before the Where and Why it matters fields were dropped may also hold
+// location_name and relevance there; nothing reads them.
 export interface FieldContext {
-  location_name?: string
-  relevance?: string
   kind?: string
   result?: string
 }
@@ -83,8 +82,6 @@ export interface FieldEntry {
   badges: { label: string; tone?: 'flag' }[]
   title: string
   body?: string
-  where?: string
-  why?: string
   facts?: { label: string; value: string }[]
   // Layers of a full snow profile, drawn in the entry.
   profile?: SnowProfileData
@@ -128,8 +125,6 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
       badges: [{ label: type?.label ?? 'Observation', tone: o.observation_type === 'red_flag' ? 'flag' : undefined }],
       title: firstLine(o.notes) || `${type?.label ?? 'General'} observation`,
       body: (o.notes ?? '').split('\n').slice(1).join('\n').trim() || undefined,
-      where: ctx.location_name,
-      why: ctx.relevance,
       point: pointOf(o.latitude, o.longitude),
     })
   }
@@ -151,8 +146,6 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
         badges: [{ label: 'Snow profile' }],
         title: firstLine(t.notes) || profileTitle(profile),
         body: (t.notes ?? '').split('\n').slice(1).join('\n').trim() || undefined,
-        where: ctx.location_name,
-        why: ctx.relevance,
         facts,
         profile,
         point: pointOf(t.latitude, t.longitude),
@@ -166,8 +159,6 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
       badges: [{ label: type?.label ?? 'Snow test' }],
       title: ctx.result || firstLine(t.notes) || type?.label || 'Snow test',
       body: ctx.result ? t.notes ?? undefined : undefined,
-      where: ctx.location_name,
-      why: ctx.relevance,
       facts,
       point: pointOf(t.latitude, t.longitude),
     })

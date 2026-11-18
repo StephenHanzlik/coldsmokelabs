@@ -146,7 +146,7 @@ export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: 
           )}
 
           {report.note && (
-            <p className="entry-why">
+            <p className="report-note">
               <span>{report.note.label}</span>
               {report.note.text}
             </p>

@@ -92,7 +92,7 @@ interface Entry {
 function observation(
   tripId: string,
   route: RouteGeoJSON | null,
-  e: Entry & { type: ObservationType; notes: string; data: Record<string, unknown> },
+  e: Entry & { type: ObservationType; notes: string; data?: Record<string, unknown> },
 ): Observation {
   const p = route ? vertexAt(route, e.frac) : null
   return {
@@ -105,7 +105,7 @@ function observation(
     longitude: p ? p[0] : null,
     elevation_m: p && p[2] != null ? Math.round(p[2]) : null,
     notes: e.notes,
-    data: e.data,
+    data: e.data ?? {},
     created_at: e.at,
   }
 }
@@ -228,21 +228,18 @@ function tourTrip(): TestTrip {
         frac: 0.04,
         type: 'weather',
         notes: 'Light snow, W wind moving snow at ridgetop',
-        data: { location_name: 'Trailhead, 11,990 ft', relevance: 'Active loading on east-facing slopes through the morning.' },
       }),
       observation(id, recorded, {
         at: '2026-11-14T16:30:00Z',
         frac: 0.18,
         type: 'terrain',
         notes: 'Old avalanche debris in the Dry Gulch runout\nBuried but still lumpy under the new snow.',
-        data: { location_name: 'Dry Gulch runout', relevance: 'The gully above has run this season. We crossed one at a time.' },
       }),
       observation(id, recorded, {
         at: '2026-11-14T17:42:00Z',
         frac: 0.34,
         type: 'red_flag',
         notes: 'Shooting cracks on a wind-loaded rollover',
-        data: { location_name: 'Below the ridge, NE side of Dry Gulch, about 11,400 ft', relevance: 'Matches the wind slab problem. We avoided similar slopes for the rest of the day.' },
       }),
     ],
     snow_tests: [
@@ -265,8 +262,6 @@ function tourTrip(): TestTrip {
               { top: 43, bottom: 68, hardness: '4F', grain_form: 'DHcp', grain_size_mm: 3, wetness: 'D', comment: 'Early-season base, to the ground' },
             ],
           },
-          location_name: 'Test slope above the first bench',
-          relevance: 'A stiff slab over weak facets on a crust: the structure for the persistent slab problem.',
         },
       }),
       snowTest(id, recorded, {
@@ -276,7 +271,7 @@ function tourTrip(): TestTrip {
         aspect: 'NE',
         slope: 32,
         notes: 'Clean, planar failure on facets above the November crust.',
-        results: { result: 'ECTP 14 down 40 cm', location_name: 'Test slope above the first bench', relevance: 'Propagation on the early-season facets.' },
+        results: { result: 'ECTP 14 down 40 cm' },
       }),
     ],
     plan: {
@@ -317,14 +312,14 @@ function reflectTrip(): TestTrip {
   const o = (e: Parameters<typeof observation>[2]) => observation(id, recorded, e)
 
   const observations = [
-    o({ at: '2026-11-08T14:40:00Z', frac: 0.03, type: 'weather', notes: 'Clear and calm, −8 °C at the trailhead', data: { location_name: 'Hayden trailhead, 10,200 ft', relevance: 'Cold and clear: the surface stayed dry all morning.' } }),
-    o({ at: '2026-11-08T15:30:00Z', frac: 0.16, type: 'terrain', notes: 'Wind-scoured ridge, fresh pillows on the east side', data: { location_name: 'Lower ridge, 10,900 ft', relevance: 'Loading on east aspects, as forecast.' } }),
-    o({ at: '2026-11-08T16:10:00Z', frac: 0.27, type: 'avalanche', notes: 'Recent D2 natural on a NE-facing gully across the drainage\nCrown about 60 cm, ran to the flats.', data: { location_name: 'Seen from the lower ridge', relevance: 'A persistent slab avalanche on the aspect we planned to avoid.' } }),
-    o({ at: '2026-11-08T16:25:00Z', frac: 0.31, type: 'red_flag', notes: 'Whumpf in thin snow on the skin track', data: { location_name: 'Skin track, NE side of the ridge, 11,200 ft', relevance: 'Collapsing means the buried facets are reactive.' } }),
-    o({ at: '2026-11-08T18:00:00Z', frac: 0.5, type: 'general', notes: 'Group check-in at the high point\nEveryone warm and moving well. Agreed on the east trees.', data: { location_name: 'High point, 12,050 ft' } }),
+    o({ at: '2026-11-08T14:40:00Z', frac: 0.03, type: 'weather', notes: 'Clear and calm, −8 °C at the trailhead' }),
+    o({ at: '2026-11-08T15:30:00Z', frac: 0.16, type: 'terrain', notes: 'Wind-scoured ridge, fresh pillows on the east side' }),
+    o({ at: '2026-11-08T16:10:00Z', frac: 0.27, type: 'avalanche', notes: 'Recent D2 natural on a NE-facing gully across the drainage\nCrown about 60 cm, ran to the flats.' }),
+    o({ at: '2026-11-08T16:25:00Z', frac: 0.31, type: 'red_flag', notes: 'Whumpf in thin snow on the skin track' }),
+    o({ at: '2026-11-08T18:00:00Z', frac: 0.5, type: 'general', notes: 'Group check-in at the high point\nEveryone warm and moving well. Agreed on the east trees.' }),
   ]
   const tests = [
-    snowTest(id, recorded, { at: '2026-11-08T16:50:00Z', frac: 0.37, type: 'compression_test', aspect: 'NE', slope: 30, notes: 'Sudden planar result on facets.', results: { result: 'CT 13 Q2 down 35 cm', location_name: 'Test slope below the bench, 11,400 ft', relevance: 'Moderate force on the persistent layer.' } }),
+    snowTest(id, recorded, { at: '2026-11-08T16:50:00Z', frac: 0.37, type: 'compression_test', aspect: 'NE', slope: 30, notes: 'Sudden planar result on facets.', results: { result: 'CT 13 Q2 down 35 cm' } }),
     snowTest(id, recorded, {
       at: '2026-11-08T17:05:00Z',
       frac: 0.4,
@@ -344,12 +339,10 @@ function reflectTrip(): TestTrip {
             { top: 43, bottom: 82, hardness: '1F', grain_form: 'DHcp', grain_size_mm: 3, wetness: 'D' },
           ],
         },
-        location_name: 'Test slope below the bench, 11,400 ft',
-        relevance: 'The structure behind the avalanche across the drainage.',
       },
     }),
-    snowTest(id, recorded, { at: '2026-11-08T17:20:00Z', frac: 0.41, type: 'extended_column_test', aspect: 'NE', slope: 30, notes: 'Propagated across the column on tap 16.', results: { result: 'ECTP 16 down 35 cm', location_name: 'Test slope below the bench, 11,400 ft', relevance: 'Propagation: this layer can produce a slab avalanche.' } }),
-    snowTest(id, recorded, { at: '2026-11-08T17:35:00Z', frac: 0.43, type: 'propagation_saw_test', aspect: 'NE', slope: 30, notes: 'Crack ran to the end of the column.', results: { result: 'PST 40/100 End', location_name: 'Test slope below the bench, 11,400 ft', relevance: 'Confirms propagation with a short cut.' } }),
+    snowTest(id, recorded, { at: '2026-11-08T17:20:00Z', frac: 0.41, type: 'extended_column_test', aspect: 'NE', slope: 30, notes: 'Propagated across the column on tap 16.', results: { result: 'ECTP 16 down 35 cm' } }),
+    snowTest(id, recorded, { at: '2026-11-08T17:35:00Z', frac: 0.43, type: 'propagation_saw_test', aspect: 'NE', slope: 30, notes: 'Crack ran to the end of the column.', results: { result: 'PST 40/100 End' } }),
   ]
   const planChange = note(id, '2026-11-08T18:10:00Z', 'plan_change', 'Skipped the NE bowl\nSkied the east trees back to the trailhead instead.')
   const tactic = note(id, '2026-11-08T18:25:00Z', 'tactic', 'Skied one at a time between islands of safety\nRegrouped below the big spruces each pitch.')
