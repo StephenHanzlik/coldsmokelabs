@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { RoadStation, SnotelStation } from '../src/api/types'
 import { ageText, compassPoint, isStale, roadLabel, snotelLabel, stationFeatures } from '../src/map/conditionLayers'
 import { pointElevation } from '../src/map/terrainElevation'
-import { precip, precipWords } from '../src/map/pointForecast'
 import { samplePointForecast, sampleRoadWeather, sampleSnotel } from '../src/api/sampleConditions'
 
 // A flat tile of one elevation, the shape the terrain reader hands back.
@@ -14,26 +13,16 @@ describe('point forecast', () => {
     expect(await pointElevation(-105.7756, 39.7975, async () => null)).toBeNull()
   })
 
-  it('samples the point at its own elevation, each 24 hours from 48 ago to 72 ahead', () => {
+  it('samples the point at its own elevation, each 24 hours from 72 ago to 72 ahead', () => {
     const f = samplePointForecast(38.8763, -107.0379, 3250)
     expect(f.elevation_source).toBe('point')
     expect(f.elevation_ft).toBe(10663)
-    expect(f.periods.map((p) => [p.from_hour, p.to_hour])).toEqual([[-48, -24], [-24, 0], [0, 24], [24, 48], [48, 72]])
+    expect(f.periods.map((p) => [p.from_hour, p.to_hour])).toEqual([[-72, -48], [-48, -24], [-24, 0], [0, 24], [24, 48], [48, 72]])
     expect(f.periods[2].snow_in).toBeGreaterThan(0)
     // Colder higher up: snow on a summit, rain on a valley floor.
     expect(samplePointForecast(38.8763, -107.0379, 4000).periods[2].sky).toBe('snow')
     expect(samplePointForecast(38.8763, -107.0379, 1500).periods[2].sky).toBe('rain')
     expect(samplePointForecast(38.8763, -107.0379).elevation_source).toBe('model')
-  })
-
-  it('reads snow, rain, both, or a trace', () => {
-    expect(precip(0.5, 0)).toEqual({ kind: 'snow', snow: '0.5″', rain: null })
-    expect(precip(0, 0.09)).toEqual({ kind: 'rain', snow: null, rain: '0.09″' })
-    expect(precip(1.2, 0.05)).toEqual({ kind: 'mixed', snow: '1.2″', rain: '0.05″' })
-    expect(precip(14.4, 0).snow).toBe('14″')
-    expect(precip(0.05, 0.01).kind).toBe('none')
-    expect(precipWords(1.7, 0.08)).toBe('1.7″ snow, 0.08″ rain')
-    expect(precipWords(0, 0)).toBeNull()
   })
 
   it('serves sample stations only in view', () => {

@@ -2443,9 +2443,9 @@ legend {
   font-size: 12px;
 }
 
-/* The forecast for a clicked point, in a popup on the Conditions map: the point
-   up top, then elevation bands from ridge to valley with the freezing level
-   drawn between them. A white card with a graphite edge, no lift, like the
+/* The forecast for a clicked point, in a popup on the Conditions map: the
+   shared forecast card (.fc, below with Plan's weather on the route),
+   anchored on now. A white card with a graphite edge, no lift, like the
    station popups. */
 .pf-popup .maplibregl-popup-content {
   padding: 11px 12px 9px;
@@ -2464,9 +2464,8 @@ legend {
 }
 
 .pf {
-  --snow: #2f6aa3;
-  width: 400px;
-  max-width: 100%;
+  width: 440px;
+  max-width: calc(100vw - 72px);
 }
 
 .wx-icon {
@@ -2476,140 +2475,6 @@ legend {
 
 .wx-icon.is-snow {
   color: var(--snow, #2f6aa3);
-}
-
-.pf-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-right: 18px;
-}
-
-.pf-kind {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 11px;
-}
-
-.pf-title {
-  margin: 0;
-  font: 700 15px/1.3 var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.pf-now {
-  font-weight: 600;
-}
-
-.pf-sub {
-  margin: 1px 0 0;
-  color: var(--ink-2);
-  font-size: 12px;
-}
-
-/* A column for each 24 hours, past to next, with a rule where now falls,
-   and a row for each measure. */
-.pf-periods {
-  width: 100%;
-  margin: 9px 0 6px;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.pf-periods thead th {
-  padding: 0 3px 3px;
-  color: var(--ink-3);
-  font-size: 10.5px;
-  font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.pf-periods thead tr:last-child th,
-.pf-periods thead tr:last-child td {
-  border-bottom: 1px solid var(--ink);
-}
-
-/* "Past" and "Next" over their columns. */
-.pf-periods .pf-groups th {
-  padding-bottom: 1px;
-  color: var(--ink-2);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.pf-periods tbody th,
-.pf-periods tbody td {
-  padding: 4px 3px;
-  border-bottom: 1px solid var(--line-soft);
-  white-space: nowrap;
-}
-
-.pf-periods tbody th {
-  padding-left: 0;
-  color: var(--ink-2);
-  font-weight: 600;
-  text-align: left;
-}
-
-.pf-periods tbody td {
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-/* Now: between the last past column and the first next one. */
-.pf-periods .is-split {
-  border-left: 1px dashed var(--ink-3);
-}
-
-.pf-periods .pf-skies td {
-  padding: 5px 3px 2px;
-  line-height: 0;
-}
-
-.pf-periods .pf-skies .wx-icon {
-  display: inline-block;
-}
-
-.pf-periods td.is-snow {
-  color: var(--snow);
-  font-weight: 700;
-}
-
-.pf-periods td.is-none {
-  color: var(--ink-3);
-}
-
-.pf-periods .pf-wind-cell svg {
-  margin-right: 3px;
-  vertical-align: -1px;
-  color: var(--ink-2);
-}
-
-.pf-glyph {
-  margin-right: 2px;
-  vertical-align: -1px;
-}
-
-.pf-glyph.is-rain {
-  color: var(--ink-3);
-}
-
-.pf-note {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.pf-source {
-  text-align: right;
-}
-
-.pf-note .source-link {
-  font-size: 11px;
 }
 
 .pf-error {
@@ -2760,7 +2625,7 @@ legend {
 }
 
 /* Plan's weather on the route: the freezing level across the profile, the
-   ground above it tinted, and a mark for each band. */
+   ground above it tinted, and a mark for each forecast point. */
 .rp-snow {
   fill: var(--snow-ink);
   fill-opacity: 0.16;
@@ -2784,23 +2649,26 @@ legend {
   stroke-width: 1;
 }
 
-/* Trailhead hollow, freezing level blue, summit solid. */
-.rp-mark {
+/* The forecast points, as their chips mark them: summit solid, mid-route
+   half, trailhead hollow. The one the chart shows is drawn larger. */
+.rp-mark circle {
   fill: var(--surface);
   stroke: var(--ink);
   stroke-width: 2.5;
 }
 
-.rp-mark.is-freezing {
-  fill: var(--snow-ink);
+.rp-mark.is-summit circle {
+  fill: var(--ink);
   stroke: var(--surface);
   stroke-width: 2;
 }
 
-.rp-mark.is-summit {
-  fill: var(--ink);
-  stroke: var(--surface);
+.rp-mark.is-mid circle {
   stroke-width: 2;
+}
+
+.rp-mark-half {
+  fill: var(--ink);
 }
 
 /* Route facts: label over value, under a graphite rule. */
@@ -2834,12 +2702,6 @@ legend {
 .route-stats dd small {
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-3);
-}
-
-.route-source {
-  margin: -2px 0 0;
-  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -5607,10 +5469,11 @@ button.link-pick:hover {
   box-shadow: 0 0 0 1.5px var(--ink);
 }
 
-
-/* --- Weather on the route: under Plan's route map ---------------------------
-   The route's figures, its profile, then the trip day's weather in bands
-   from the summit down, the freezing level row dashed like its line. */
+/* --- Forecast card: Plan's weather on the route and the map's point popup ---
+   One card in both places (ForecastCard.tsx, ForecastChart.tsx): the
+   weather glyph, what it is, where and when in mono, and one sentence of
+   fact; then the chart from 72 hours before an anchor (the trip day, or
+   now) to 72 after, the anchor's 24 hours on the well; then the source. */
 
 .route-weather {
   display: grid;
@@ -5618,27 +5481,8 @@ button.link-pick:hover {
   min-width: 0;
 }
 
-.rw-section {
-  display: grid;
-  gap: 4px;
-  margin-top: 10px;
-}
-
-.rw-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.rw-title {
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.rw-date {
-  font-size: 12px;
-  color: var(--ink-3);
+.rw-forecast {
+  margin-top: 14px;
 }
 
 .rw-note {
@@ -5650,140 +5494,328 @@ button.link-pick:hover {
   color: var(--danger);
 }
 
-.rw-foot {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--ink-3);
+.fc {
+  --snow: var(--snow-ink);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
 
-.rw-dot {
+.pf.fc {
+  gap: 8px;
+}
+
+.fc-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-right: 18px;
+}
+
+.fc-head > .wx-icon {
+  margin-top: 1px;
+}
+
+.fc-head-text {
+  min-width: 0;
+}
+
+.fc-kind {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.fc-title {
+  margin: 0;
+  font: 700 16px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf .fc-title {
+  font-size: 15px;
+}
+
+.fc-title-soft {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.fc-sub {
+  max-width: 68ch;
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.pf .fc-sub {
+  font-size: 12px;
+}
+
+/* Which of the route's points the chart shows. */
+.fc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--field);
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 12px var(--font);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease),
+    border-color 150ms var(--ease);
+}
+
+.fc-chip:hover {
+  border-color: var(--ink);
+}
+
+.fc-chip[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.fc-chip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.fc-chip-mono {
+  color: var(--ink-3);
+  font: 600 11px var(--mono);
+}
+
+.fc-chip[aria-pressed='true'] .fc-chip-mono {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* The route profile's marks: summit filled, mid-route half, trailhead open. */
+.fc-dot {
+  flex: none;
   width: 9px;
   height: 9px;
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--surface);
-  flex: none;
 }
 
-.rw-dot.is-freezing {
-  border-color: var(--snow-ink);
-  background: var(--snow-ink);
-}
-
-.rw-dot.is-summit {
+.fc-dot.is-top {
   background: var(--ink);
 }
 
-.rw-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+.fc-dot.is-mid {
+  background: linear-gradient(90deg, var(--ink) 50%, var(--surface) 50%);
 }
 
-.rw-table thead th {
-  padding: 4px 6px 6px;
-  border-bottom: 1px solid var(--ink);
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink-3);
-  text-align: left;
-  white-space: nowrap;
+.fc-chip[aria-pressed='true'] .fc-dot {
+  border-color: #fff;
 }
 
-.rw-table tbody th,
-.rw-table td {
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--line-soft);
-  text-align: left;
-  vertical-align: middle;
+.fc-chip[aria-pressed='true'] .fc-dot.is-top {
+  background: #fff;
 }
 
-.rw-table tbody th {
-  font-weight: 700;
+.fc-chip[aria-pressed='true'] .fc-dot.is-mid {
+  background: linear-gradient(90deg, #fff 50%, var(--ink) 50%);
 }
 
-.rw-row-key {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+.fc-chip[aria-pressed='true'] .fc-dot.is-low {
+  background: var(--ink);
 }
 
-.rw-row-key small {
+/* The chart. */
+.fc-chart {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fc-chart svg {
   display: block;
-  font: 600 11px var(--mono);
-  color: var(--ink-3);
+  overflow: visible;
+  touch-action: pan-y;
 }
 
-/* The freezing level row reads as the dashed line on the profile. */
-.rw-table tr.is-freezing th,
-.rw-table tr.is-freezing td {
-  border-top: 1.5px dashed var(--snow-ink);
-  border-bottom: 1.5px dashed var(--snow-ink);
-  background: var(--snow-bg);
+.fc-c-anchor {
+  fill: var(--well);
 }
 
-.rw-table tr.is-freezing th {
-  color: var(--snow-ink);
+.fc-c-head {
+  fill: var(--ink);
+  font: 700 12px var(--font);
 }
 
-.rw-table td.rw-sky {
-  width: 24px;
+.pf .fc-c-head {
+  font-size: 11px;
 }
 
-.rw-temp {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.fc-c-sub {
+  fill: var(--ink-3);
+  font: 500 10.5px var(--font);
 }
 
-.rw-row-note {
-  font-weight: 700;
-  color: var(--snow-ink);
+.fc-c-day {
+  stroke: var(--line-soft);
 }
 
-.rw-amt {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.fc-c-split {
+  stroke: var(--ink-3);
+  stroke-dasharray: 3 3;
 }
 
-.rw-amt.is-snow,
-.rw-amt.is-mixed {
-  color: var(--snow-ink);
+.fc-c-rule,
+.fc-c-base {
+  stroke: var(--ink);
 }
 
-.rw-amt.is-rain {
+.fc-c-axis {
+  fill: var(--ink-3);
+  font: 600 10px var(--mono);
+}
+
+.fc-c-axis.is-freeze {
+  fill: var(--snow);
+}
+
+.fc-c-snow {
+  fill: var(--snow);
+}
+
+.fc-c-rain {
+  fill: #9aa1a6;
+}
+
+.fc-c-total {
+  fill: var(--snow);
+  font: 700 12px var(--mono);
+}
+
+.fc-c-total.is-none {
+  fill: var(--ink-3);
+  font: 500 11px var(--font);
+}
+
+.fc-c-total-label,
+.fc-c-beyond {
+  fill: var(--ink-3);
+  font: 500 10.5px var(--font);
+}
+
+.fc-c-freeze {
+  stroke: var(--snow);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.25;
+}
+
+.fc-c-temp {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+.fc-c-arrow {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fc-c-gust {
+  fill: var(--ink-2);
+  font: 600 10px var(--mono);
+}
+
+.fc-c-gust.is-strong {
+  fill: var(--ink);
+  font-weight: 800;
+}
+
+.fc-c-cursor line {
+  stroke: var(--ink);
+}
+
+.fc-c-cursor circle {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.fc-c-readout-bg {
+  fill: var(--ink);
+}
+
+.fc-c-readout {
+  fill: #fff;
+  font: 600 10.5px var(--mono);
+}
+
+/* The chart's key: names only what it draws. */
+.fc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
   color: var(--ink-2);
+  font-size: 11.5px;
 }
 
-.rw-amt .pf-glyph.is-rain {
-  margin-left: 2px;
-}
-
-/* The 72 hours before: context, so quieter than the day itself. */
-.rw-before .rw-amt {
-  font-weight: 400;
-  color: var(--ink-3);
-}
-
-.rw-none {
-  color: var(--ink-3);
-}
-
-.rw-wind {
+.fc-key span {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  gap: 5px;
 }
 
-@media (max-width: 560px) {
-  .rw-table thead th:nth-child(5),
-  .rw-table td:nth-child(5) {
-    display: none;
-  }
+.fc-key i {
+  flex: none;
+  display: inline-block;
+}
+
+.fc-key-snow,
+.fc-key-rain {
+  width: 9px;
+  height: 9px;
+  background: var(--snow);
+}
+
+.fc-key-rain {
+  background: #9aa1a6;
+}
+
+.fc-key-temp,
+.fc-key-freeze {
+  width: 16px;
+  border-top: 1.75px solid var(--ink);
+}
+
+.fc-key-freeze {
+  border-top: 1.5px dashed var(--snow);
+}
+
+.fc-foot {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.pf .fc-foot {
+  font-size: 11px;
+}
+
+.fc-foot .source-link {
+  font-size: inherit;
 }
 
 /* --- Profile: Delete account, the last card, edged in the danger red ----- */

@@ -67,26 +67,6 @@ export default function WeatherIcon({ sky, size = 20 }: { sky: Sky; size?: numbe
   )
 }
 
-/** The small glyphs beside an amount: a flake for snow, a drop for rain. */
-export function AmountGlyph({ kind }: { kind: 'snow' | 'rain' }) {
-  return (
-    <svg
-      className={`pf-glyph is-${kind}`}
-      width={11}
-      height={11}
-      viewBox="0 0 24 24"
-      fill={kind === 'rain' ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth={kind === 'snow' ? 2.6 : 1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={kind === 'snow' ? flake(12, 12, 9) : 'M12 3.5c3.6 4.6 6 8 6 10.8a6 6 0 0 1-12 0c0-2.8 2.4-6.2 6-10.8z'} />
-    </svg>
-  )
-}
-
 /** An arrow pointing where the wind blows to, from the direction it blows from. */
 export function WindArrow({ fromDeg, size = 14 }: { fromDeg: number; size?: number }) {
   return (

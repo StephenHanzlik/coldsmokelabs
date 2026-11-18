@@ -307,50 +307,71 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   is served alone. `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns) are still unused: saving the route
   forecast into the plan at sign-off is the natural next step.
+- **One forecast card, two places.** Plan's weather on the route and the
+  Conditions map's point popup are the same card: `ForecastHead` and
+  `ForecastFoot` (`frontend/src/components/ForecastCard.tsx`) around
+  `ForecastChart` (`ForecastChart.tsx`, wording and window math in
+  `frontend/src/map/forecastChart.ts`). The chart runs from 72 hours before
+  an anchor to 72 after it, in six 24-hour columns with the anchor's on the
+  well: the trip day's midnight in Plan, now on the map. It draws snow every
+  three hours (rain grey, at ten times its depth, and the key says so), the
+  totals for the 72 hours before, the anchor's 24, and the 48 after,
+  temperature against a dashed 32 °F, and the top gust and its direction
+  along the foot; hovering reads off an hour. Both backends answer an
+  `hourly` series (columnar arrays, local times, `openmeteo.Hourly`) for
+  it, and the head's sentence is summed from those same hours so the two
+  always agree. Change the card in one place and both follow.
 - **Plan's weather on the route sits under Route and terrain's map**
   (`frontend/src/components/RouteWeather.tsx`, in place of the plain
   profile through `RouteMapField`'s `plannedProfile`): the route's distance,
-  climb, and high point, then its profile, then the trip day's weather in
-  bands from the top down (Summit, Freezing level, and Trailhead). Once the
-  trip has a planned route, `GET /api/trips/{id}/routes/planned/forecast`
-  (`internal/httpapi/route_forecast.go`, `internal/openmeteo/day.go`) asks
-  Open-Meteo for the trip's day (`trips.start_date`, or today) at the
-  trailhead (the first position with an elevation) and the summit (the
-  highest) in one request: the day's high and low, snow and rain on the day
-  and in the 72 hours before, and the wind and freezing level through
-  touring hours (06:00 to 18:00). The higher of the two freezing levels is
-  then placed where the route first crosses it (interpolated between the two
-  positions either side) and forecast there, at that elevation, in a second
-  request; if that one fails, the band shows without weather. A freezing
-  level above or below the whole route has no distance and no weather, and
-  its row says so. The profile is drawn from the route itself, with the
-  freezing level across it and each band marked, so the backend's distances
-  must match `routeProfile`'s (same haversine radius; the Go and Vitest tests
-  place the bands on the same route). It needs trip access. Past 16 days out it answers `too_far` with the date the
-  day comes into range, without calling Open-Meteo. Mock mode places the
-  bands with `api/routeForecast.ts` and makes up the weather. Nothing sits
-  under the graphite overview card any more.
+  climb, and high point, its profile, then the forecast card at one of three
+  points on the route, picked by chips (Summit, Mid-route, and Trailhead;
+  the profile marks them solid, half, and hollow, and the picked one
+  larger). Once the trip has a planned route,
+  `GET /api/trips/{id}/routes/planned/forecast`
+  (`internal/httpapi/route_forecast.go`, `internal/openmeteo/day.go`) places
+  the trailhead (the first position with an elevation), the summit (the
+  highest), and mid-route (halfway between them in elevation, where the
+  route first reaches it, interpolated between the two positions either
+  side), and asks Open-Meteo about the trip's day (`trips.start_date`, or
+  today) at all three in one request: each hour from 72 before the day's
+  midnight to 72 after (as far as the 16-day forecast reaches; the chart
+  says "Beyond the forecast" past that), plus the day summed up (high and
+  low, snow and rain on the day and in the 72 hours before, and the wind
+  and freezing level through touring hours, 06:00 to 18:00). The highest of
+  the three freezing levels is drawn across the profile. The profile is
+  drawn from the route itself, so the backend's distances must match
+  `routeProfile`'s (same haversine radius; the Go and Vitest tests place
+  the points on the same route). It needs trip access. Past 16 days out it
+  answers `too_far` with the date the day comes into range, without calling
+  Open-Meteo. Mock mode places the points with `api/routeForecast.ts` and
+  makes up a storm hour by hour (`sampleConditions.ts`). The freezing level
+  used to be a band of its own, with a second request; mid-route replaced
+  it when the chart came in.
 - **No trips rail.** The lists and a trip each take the full width; a
   trip's header links back to the table (All trips).
 - **The Conditions page adds Open-Meteo at a clicked point and two station
   layers.** A click opens a popup on the map
   (`frontend/src/components/PointForecastCard.tsx`, rendered into a MapLibre
-  popup through a portal) with the forecast at one elevation: the ground at
-  the point, read from the maps' z13 terrain tiles (`pointElevation` in
-  `frontend/src/map/terrainElevation.ts`). `GET
+  popup through a portal) with the forecast card at one elevation: the
+  ground at the point, read from the maps' z13 terrain tiles
+  (`pointElevation` in `frontend/src/map/terrainElevation.ts`). `GET
   /api/conditions/forecast?lat&lon&elevation_m` (`internal/openmeteo`) asks
-  Open-Meteo once, with `past_hours=48` and `forecast_hours=72`, splits the
-  hours at now (72 from the end), and summarises each 24 hours from 48 ago
-  to 72 ahead (`periods`, five of them): snow, rain, high and low, an icon
-  (`sky`, from the weather codes, snow and rain, and cloud cover), the
-  strongest gust and where the wind mostly blows from, and the highest
-  freezing level. The card shows them as columns, Past and Next, with a
-  dashed rule where now falls, under a header with the elevation, the
-  temperature now (`temp_now_f`, the only reading for now), and the 0–24 h
-  column's icon and snow and rain in words. The past
-  hours are the model's own run, not measurements. It used to answer a stack of
-  elevation bands around the point; that was dropped for simplicity. Plan's
-  route forecast (`day.go`) is separate and still covers three points.
+  Open-Meteo once, with `past_hours=72` and `forecast_hours=72`, splits the
+  hours at now (72 from the end), and answers every hour (`hourly`, for the
+  chart) and each 24 hours summed up (`periods`, six of them: snow, rain,
+  high and low, an icon from the weather codes, snow and rain, and cloud
+  cover, the strongest gust and where the wind mostly blows from, and the
+  highest freezing level). The card's head has the next 24 hours' icon,
+  the elevation, the temperature now (`temp_now_f`, the only reading for
+  now), and the snow either side of now in words. The past hours are the
+  model's own run, not measurements; the shared foot says totals are
+  summed from forecasts, not measured. That foot is also what Open-Meteo's
+  CC BY 4.0 licence requires next to its data: the "Weather data by
+  Open-Meteo.com" link, a link to the licence, and a note that we changed
+  the data (summed it). Keep all three if you trim it. The map's card
+  has no elevation chips: ridge and valley belong to Plan's route, and an
+  earlier stack of bands around the point was dropped for simplicity.
   Without an elevation the backend uses Open-Meteo's elevation lookup. The adjustment is for temperature, and
   so rain or snow; precipitation totals stay the model cell's. Open-Meteo
   sometimes leaves a request hanging, so the client times out at 8 s and

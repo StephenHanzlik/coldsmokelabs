@@ -1,14 +1,13 @@
 import { ChangeEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { FT_PER_M, ROUTE_FILE_ACCEPT, routeProfile, routeStats, routeToGpx } from '../api/routeFile'
 import { isDrawnRoute } from '../api/drawnRoute'
-import type { ElevationLookup, MapArea, RouteGeoJSON, RouteKind, RouteLineFeature, TripRoute } from '../api/types'
+import type { ElevationLookup, MapArea, RouteGeoJSON, RouteKind, TripRoute } from '../api/types'
 import { ROUTE_LABEL, TripRoutes, missingRoutes } from '../api/useTripRoutes'
 import RouteProfile from './RouteProfile'
 import RoutePrompt from './RoutePrompt'
 import TripMap, { MapTool, TripMapEdit, TripMapLegend } from './TripMap'
 import type { MapPin } from '../map/useRecordPins'
 import type { TurnaroundPin } from '../map/useTurnaroundPin'
-import { TERRAIN_SOURCE } from '../map/terrainElevation'
 
 // A trip's route map in a phase form: Plan's Route and terrain section shows the planned route,
 // Reflect's Summary the GPS track over the plan, both with the field record's
@@ -149,7 +148,6 @@ export default function RouteMapField({
               geojson={main.geojson}
               overlay={recorded && planShown ? planned?.geojson : null}
               lookup={main.elevation_lookup}
-              drawn={!recorded && isDrawnRoute(main)}
               profile={main === planned && plannedProfile ? plannedProfile(main) : undefined}
             />
           )}
@@ -253,22 +251,16 @@ export function RouteDetails({
   geojson,
   overlay,
   lookup = null,
-  drawn = false,
   profile,
 }: {
   geojson: RouteGeoJSON
   overlay?: RouteGeoJSON | null
   lookup?: ElevationLookup | null
-  /** A line drawn on the map rather than read from a file. */
-  drawn?: boolean
   /** Drawn instead of the plain profile and figures when the route has elevations. */
   profile?: ReactNode
 }) {
   const points = useMemo(() => routeProfile(geojson), [geojson])
   const overlayPoints = useMemo(() => (overlay ? routeProfile(overlay) : []), [overlay])
-  const fromTerrain = geojson.features.some(
-    (f) => f.geometry.type === 'LineString' && (f as RouteLineFeature).properties.elevation_source === TERRAIN_SOURCE,
-  )
 
   return (
     <>
@@ -285,11 +277,6 @@ export function RouteDetails({
       )}
       {/* A custom profile lays out the figures itself. */}
       {!(profile && points.length >= 2) && <RouteStats geojson={geojson} />}
-      {fromTerrain && (
-        <p className="route-source">
-          {drawn ? 'Elevations from terrain data.' : 'Elevations from terrain data. The file didn’t include them.'}
-        </p>
-      )}
     </>
   )
 }

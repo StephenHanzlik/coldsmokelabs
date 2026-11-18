@@ -1,19 +1,18 @@
 import type { RouteForecastPoint, RouteForecastRole, RouteGeoJSON } from './types'
 import { FT_PER_M, haversine } from './routeFile'
 
-// The bands a planned route is forecast in, placed as the backend places them
-// (internal/httpapi/route_forecast.go): the trailhead (the first position
-// with an elevation), the summit (the highest), and the freezing level where
-// the route first crosses it, between the two positions either side. A
-// freezing level above or below the whole route sits at the route's highest
-// or lowest position, with no distance. Distances count only along the
+// The points a planned route is forecast at, placed as the backend places
+// them (internal/httpapi/route_forecast.go): the trailhead (the first
+// position with an elevation), the summit (the highest), and mid-route
+// (halfway between them in elevation, where the route first reaches it,
+// between the two positions either side). Distances count only along the
 // lines, in file order, as routeProfile measures them. Mock mode uses this
 // for its sample forecast; the real one comes from the backend.
 
 export const ROUTE_POINT_LABEL: Record<RouteForecastRole, string> = {
-  trailhead: 'Trailhead',
-  freezing_level: 'Freezing level',
   high_point: 'Summit',
+  mid_route: 'Mid-route',
+  trailhead: 'Trailhead',
 }
 
 export interface RouteSample {
@@ -62,29 +61,22 @@ export function routeEnds(samples: RouteSample[]): [Placed, Placed] {
   ]
 }
 
-/** The freezing level on the route, and whether the route reaches it. */
-export function freezingPoint(samples: RouteSample[], flFt: number): { point: Placed; onRoute: boolean } {
-  const flM = flFt / FT_PER_M
-  let lo = 0
-  let hi = 0
-  samples.forEach((s, i) => {
-    if (s.eleM < samples[lo].eleM) lo = i
-    if (s.eleM > samples[hi].eleM) hi = i
-  })
-  if (flM > samples[hi].eleM || flM < samples[lo].eleM) {
-    const end = flM > samples[hi].eleM ? samples[hi] : samples[lo]
-    return { point: place('freezing_level', end.lat, end.lon, flFt, null), onRoute: false }
-  }
+/** Halfway between the trailhead's and summit's elevations, where the route first reaches it. */
+export function midPoint(samples: RouteSample[], trailhead: Placed, high: Placed): Placed {
+  const ft = (trailhead.elevation_ft + high.elevation_ft) / 2
+  const m = ft / FT_PER_M
   for (let i = 0; i < samples.length; i++) {
     const s = samples[i]
-    if (s.eleM === flM) return { point: place('freezing_level', s.lat, s.lon, flFt, s.distM), onRoute: true }
-    if (i === 0) continue
+    if (i === 0) {
+      if (s.eleM >= m) return place('mid_route', s.lat, s.lon, ft, s.distM)
+      continue
+    }
     const a = samples[i - 1]
-    if (a.eleM < flM !== s.eleM < flM) {
-      const t = (flM - a.eleM) / (s.eleM - a.eleM)
+    if (a.eleM < m && s.eleM >= m) {
+      const t = (m - a.eleM) / (s.eleM - a.eleM)
       const lerp = (x: number, y: number) => x + (y - x) * t
-      return { point: place('freezing_level', lerp(a.lat, s.lat), lerp(a.lon, s.lon), flFt, lerp(a.distM, s.distM)), onRoute: true }
+      return place('mid_route', lerp(a.lat, s.lat), lerp(a.lon, s.lon), ft, lerp(a.distM, s.distM))
     }
   }
-  return { point: place('freezing_level', samples[hi].lat, samples[hi].lon, flFt, null), onRoute: false }
+  return place('mid_route', high.latitude, high.longitude, ft, high.distance_m)
 }

@@ -72,9 +72,19 @@ func TestSummariseDay(t *testing.T) {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}
 
+	// Every hour from 72 before the day's midnight to 72 after: 11-14 to 11-19.
+	if hr := s.Hourly; len(hr.Time) != 144 || hr.Time[0] != "2026-11-14T00:00" || hr.Time[72] != "2026-11-17T00:00" ||
+		hr.SnowIn[0] != 0.39 || hr.SnowIn[72] != 0.2 || hr.SnowIn[96] != 0 || *hr.WindMph[77] != 50 {
+		t.Fatalf("hourly: %d from %q, snow %v %v %v", len(hr.Time), hr.Time[0], hr.SnowIn[0], hr.SnowIn[72], hr.SnowIn[96])
+	}
+
 	if f := summariseDay(locs, "2026-11-20", now); f.Status != DayReady || f.Spots[0].SnowBefore72hIn != 4.7 {
 		// The 72 hours before 11-20 are 11-17 (12 cm) and two clear days.
 		t.Fatalf("a later day: %+v", f.Spots)
+	}
+	// Two days before the end of the forecast: the hours stop where it does.
+	if f := summariseDay(locs, "2026-12-01", now); f.Status != DayReady || len(f.Spots[0].Hourly.Time) != 120 {
+		t.Fatalf("near the end: %d hours", len(f.Spots[0].Hourly.Time))
 	}
 	if f := summariseDay(locs, "2026-11-16", now); f.Status != DayHasPast {
 		t.Fatalf("yesterday: %+v", f)
