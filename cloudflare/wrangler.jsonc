@@ -7,9 +7,13 @@
 
   // Frontend: the Vite production build. Only /api/* and /healthz invoke the
   // Worker below; everything else is served as a static asset directly.
+  // Every app screen is a hash route on /, so no path needs the single-page
+  // fallback: an unknown path gets 404.html with a real 404, rather than the
+  // app with a 200 (a "soft 404" to search engines). Path-based routes would
+  // need "single-page-application" back.
   "assets": {
     "directory": "../frontend/dist",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/healthz"]
   },
 

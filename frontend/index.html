@@ -3,7 +3,53 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ColdSmoke Labs</title>
+    <title>ColdSmoke Labs · Backcountry ski tour planning and reflection</title>
+    <meta
+      name="description"
+      content="A desktop companion to your backcountry field book. Plan each ski tour in depth, write up what you saw, and reflect on your decisions, all in one record."
+    />
+    <!-- Every screen is a hash route, so search engines see one page: this one. -->
+    <link rel="canonical" href="https://coldsmokelabs.io/" />
+    <meta name="theme-color" content="#1c1f22" />
+
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Link previews. Their crawlers don't run JavaScript, so these must stay in this file. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ColdSmoke Labs" />
+    <meta property="og:url" content="https://coldsmokelabs.io/" />
+    <meta property="og:title" content="ColdSmoke Labs · Do the thinking before the skin track" />
+    <meta
+      property="og:description"
+      content="A desktop companion to your backcountry field book. Plan each ski tour in depth, write up what you saw, and reflect on your decisions, all in one record."
+    />
+    <meta property="og:image" content="https://coldsmokelabs.io/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ColdSmoke Labs: Do the thinking before the skin track. Snow-covered peaks and pine trees." />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- The site name Google shows in results. -->
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "WebSite", "name": "ColdSmoke Labs", "url": "https://coldsmokelabs.io/" }
+    </script>
+
+    <!-- The landing page's hero photo is its largest paint, and the app only asks for it once
+         its script has run. Fetch it now, on the landing page only (#/, or an in-page anchor). -->
+    <script>
+      if (!location.hash.startsWith('#/') || location.hash === '#/') {
+        const l = document.createElement('link')
+        l.rel = 'preload'
+        l.as = 'image'
+        l.type = 'image/webp'
+        l.fetchPriority = 'high'
+        l.imageSrcset = '/images/hero-pine-trees-1280.webp 1280w, /images/hero-pine-trees-1920.webp 1920w, /images/hero-pine-trees-2560.webp 2560w'
+        l.imageSizes = '100vw'
+        document.head.appendChild(l)
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

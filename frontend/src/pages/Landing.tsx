@@ -73,7 +73,15 @@ export default function Landing({ onStartTrip }: Props) {
   return (
     <div className="landing">
       <section className="lp-hero">
-        <img src="/images/hero-pine-trees.jpg" alt="Snow-covered peaks and pine trees under a blue sky" />
+        <img
+          src="/images/hero-pine-trees-1920.webp"
+          srcSet="/images/hero-pine-trees-1280.webp 1280w, /images/hero-pine-trees-1920.webp 1920w, /images/hero-pine-trees-2560.webp 2560w"
+          sizes="100vw"
+          width={1920}
+          height={1280}
+          fetchPriority="high"
+          alt="Snow-covered peaks and pine trees under a blue sky"
+        />
         <div className="lp-hero-in">
           <div className="lp-hero-copy">
             <h1>Do the thinking before the skin track.</h1>
@@ -174,7 +182,9 @@ export default function Landing({ onStartTrip }: Props) {
         >
           <figure className="lp-shot">
             <img
-              src="/images/plan-preview.png"
+              src="/images/plan-preview.webp"
+              width={1440}
+              height={754}
               alt="The Plan tab’s Conditions section: the forecast danger and an avalanche problem placed on its aspect-elevation rose, with the trip overview drawing each problem’s rose"
               loading="lazy"
             />
@@ -285,7 +295,9 @@ export default function Landing({ onStartTrip }: Props) {
               <span className="lp-panel-note">Example</span>
             </div>
             <img
-              src="/images/reflect-map.jpg"
+              src="/images/reflect-map-2240.webp"
+              srcSet="/images/reflect-map-1120.webp 1120w, /images/reflect-map-2240.webp 2240w"
+              sizes="(min-width: 1200px) 1120px, 100vw"
               width={2240}
               height={1400}
               alt="Trip map of Red Lady Bowl on Mount Emmons: the planned route dashed in grey, the recorded track in black, a slope to avoid shaded red below the summit, and two observations and a stability test pinned along the track"

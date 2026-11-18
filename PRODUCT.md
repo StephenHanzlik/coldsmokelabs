@@ -108,7 +108,8 @@ is no offline sync, and building one would be a deliberate future decision.
 
 ## Evidence on Hand
 
-- Hero photo: `frontend/public/images/hero-pine-trees.jpg`, by Doug Duffee on
+- Hero photo: `marketing/web/source/hero-pine-trees.jpg` (served as WebP from
+  `frontend/public/images/`), by Doug Duffee on
   Unsplash. The credit is shown on the landing page and must stay with the
   photo.
 - Real product screenshots: `frontend/public/images/preview-plan.png`,

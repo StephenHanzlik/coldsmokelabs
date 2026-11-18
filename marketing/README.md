@@ -8,3 +8,8 @@ Art for stickers, merch, and promotion. None of it ships with the app.
   `stickers/signal-flakes/`, and the aspect-elevation rose stickers are in
   `stickers/rose/`. Each folder's README covers its files, colours,
   printing, and the script that makes them.
+- `web/`: the full-size sources for the landing page's images, and
+  `make_web_images.mjs`, which writes the WebP versions the page serves, the
+  link-preview card (`og-image.jpg`), and the favicons into
+  `frontend/public/`. Unlike the rest of this folder, its output ships.
+  Rerun it after changing a source or the mark.
