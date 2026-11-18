@@ -30,8 +30,11 @@ export const SLOPE_MIN_ZOOM = 11
 export const SLOPE_MAX_ZOOM = 12
 
 export const SLOPE_PROTOCOL = 'slope'
-export const SLOPE_ATTRIBUTION =
-  'Slope: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen Terrain Tiles</a>'
+/** The credit the elevation tiles ask for, on every source drawn from them
+ *  (hillshade, contours, slope shading, and 3D). MapLibre shows it once while
+ *  any of those is on the map. */
+export const TERRAIN_ATTRIBUTION =
+  'Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen Terrain Tiles</a>'
 
 /** The elevation tiles, as a tile URL template (3D terrain reads them too). */
 export const DEM_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'

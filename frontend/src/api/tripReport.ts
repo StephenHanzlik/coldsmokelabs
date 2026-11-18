@@ -55,7 +55,7 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
     side: danger
       ? { label: 'Forecast danger', value: danger }
       : exposure
-        ? { label: 'Terrain exposure', value: exposure }
+        ? { label: 'Terrain', value: exposure }
         : form.turnaround_time
           ? { label: 'Turnaround', value: form.turnaround_time }
           : null,

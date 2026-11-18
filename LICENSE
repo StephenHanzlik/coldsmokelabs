@@ -1,0 +1,14 @@
+Copyright (c) 2026 Cold Mountain Software LLC, d/b/a ColdSmoke Labs.
+All rights reserved.
+
+This software and its source code, design, and documentation are the
+proprietary property of Cold Mountain Software LLC, a Colorado limited
+liability company. No license is granted to copy, modify, distribute, or use
+them, in whole or in part, without the prior written permission of Cold
+Mountain Software LLC.
+
+Third-party software included or used by this project remains under its own
+license; see each dependency's license in `frontend/package-lock.json`,
+`cloudflare/package-lock.json`, and `backend/go.mod`.
+
+Contact: info@coldmountainsoftware.com

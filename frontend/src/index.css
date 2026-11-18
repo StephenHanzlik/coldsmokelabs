@@ -573,7 +573,7 @@ legend {
   outline-offset: 2px;
 }
 
-/* Plan 2.0's forecast danger: one segmented scale, hairline dividers, with
+/* Plan's Conditions section's forecast danger: one segmented scale, hairline dividers, with
    each level's color as a band along its foot so the five read as one ramp. */
 .danger-scale {
   display: inline-flex;
@@ -2235,8 +2235,23 @@ legend {
   font: 10px/1.4 var(--mono);
 }
 
-.topo-map .maplibregl-ctrl-attrib {
-  font: 10px/1.4 var(--font);
+.topo-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  margin: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm) 0 0 0;
+  background: rgb(255 255 255 / 0.72);
+  color: var(--ink-3);
+  font: 9px/1.35 var(--font);
+}
+
+.topo-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+/* Room to read them in full screen and on the Conditions page's big map. */
+.topo-map.is-full .maplibregl-ctrl-attrib,
+.app-conditions .topo-map .maplibregl-ctrl-attrib {
+  font-size: 10px;
 }
 
 .topo-slope {
@@ -2603,7 +2618,7 @@ legend {
   font-size: 12px;
 }
 
-/* Imported route maps: the planned route under Plan 3.0's route field, the
+/* Imported route maps: the planned route under Plan's Route field, the
    recorded track under Reflection's summary. */
 .route-map {
   display: grid;
@@ -3568,7 +3583,7 @@ button.link-pick:hover {
   box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.6);
 }
 
-/* The Conditions map's invite, above Weather factors: the voice of the
+/* The Conditions map's invite, above the weather field: the voice of the
    center's line in the section's rule (well fill, 13px, the same bold link),
    framed solid and led by the snow glyph so it reads as a place to go. */
 .source-invite {
@@ -5593,7 +5608,7 @@ button.link-pick:hover {
 }
 
 
-/* --- Weather on the route: under Plan 3.0's map ---------------------------
+/* --- Weather on the route: under Plan's route map ---------------------------
    The route's figures, its profile, then the trip day's weather in bands
    from the summit down, the freezing level row dashed like its line. */
 
@@ -5785,4 +5800,83 @@ button.link-pick:hover {
   margin: 0 0 16px;
   max-width: 68ch;
   color: var(--ink-2);
+}
+
+/* --- Legal: the footer under every page, and the Terms and Privacy pages -- */
+
+.site-footer {
+  margin: 0 32px;
+  padding: 18px 0 28px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.site-footer-note,
+.lp-fine-note {
+  flex-basis: 100%;
+}
+
+.legal-links {
+  display: inline-flex;
+  gap: 16px;
+}
+
+.auth-terms {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.legal {
+  max-width: 72ch;
+}
+
+.legal-updated {
+  margin: -4px 0 24px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.legal h2 {
+  margin: 28px 0 8px;
+  font-size: 17px;
+}
+
+.legal p,
+.legal li {
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.legal p + p {
+  margin-top: 10px;
+}
+
+.legal ul {
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+
+.legal-callout {
+  margin: 24px 0;
+  padding: 16px 20px;
+  border-left: 3px solid var(--ink);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+}
+
+.legal-callout h2 {
+  margin-top: 0;
+}
+
+/* Disclaimers set conspicuously, as such clauses are expected to be. */
+.legal-caps {
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.01em;
 }

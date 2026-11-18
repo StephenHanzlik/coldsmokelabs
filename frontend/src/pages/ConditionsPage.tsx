@@ -28,7 +28,7 @@ import { useLayerData, useMapView, useStationLayer } from '../map/useConditionLa
 // sample routes, drawing) are hidden here for now; the code behind them
 // stays (`internal/roadweather`, `MapLab` in map/maplibre.ts).
 //
-// It isn't tied to a trip. Plan 2.0 links here in a new tab with the trip's
+// It isn't tied to a trip. Plan's Conditions section links here in a new tab with the trip's
 // avalanche center (#/conditions/<center>), and the map opens on that
 // center's zones, zoomed to take them all in; an old #/conditions/<tripId>
 // link lands on the plain page. Reached any other way (the top bar, or a

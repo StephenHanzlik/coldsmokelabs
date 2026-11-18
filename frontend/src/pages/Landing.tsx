@@ -3,13 +3,15 @@ import { OvList, OverviewCard, Progress } from '../components/Overview'
 import Rose, { problemColor } from '../components/Rose'
 import { CenterLink } from '../components/TripPlace'
 import SnowProfilePlot, { PlotLayer } from '../components/SnowProfilePlot'
+import { INDEPENDENCE_NOTE, LegalLinks } from '../components/SiteFooter'
+import { COPYRIGHT_LINE } from '../api/legal'
 
 type Props = {
   onStartTrip: () => void
 }
 
 const FLOW = [
-  { where: 'At your desk', field: false, title: 'Plan the trip', body: 'Group, hazard, terrain, and emergency plan, worked through in full.' },
+  { where: 'At your desk', field: false, title: 'Plan the trip', body: 'The party, the conditions, the route, and what happens if it goes wrong, worked through in full.' },
   { where: 'Field book', field: true, title: 'Copy the essentials', body: 'Route, turnaround, problems, and concerns go on paper before you leave.' },
   { where: 'On the tour', field: true, title: 'Note what you see', body: 'Observations, tests, and plan changes, jotted by hand.' },
   { where: 'At your desk', field: false, title: 'Write up the day', body: 'Turn your notes into timestamped, located entries in Tour.' },
@@ -115,7 +117,7 @@ export default function Landing({ onStartTrip }: Props) {
               <OvList
                 rows={[
                   { label: 'Party', value: '4 members' },
-                  { label: 'Terrain exposure', value: 'Limited exposure' },
+                  { label: 'Terrain', value: 'Some avalanche terrain' },
                   { label: 'Turnaround', value: '13:00 · second bench' },
                 ]}
               />
@@ -168,12 +170,12 @@ export default function Landing({ onStartTrip }: Props) {
           name="Plan"
           heading="Prepare before you leave."
           lede="Every section of the plan is its own card, and the overview fills in as you go, so the whole trip is readable at a glance."
-          points={['Assemble your group', 'Anticipate the hazard, by aspect and elevation', 'Plan to manage avalanche terrain', 'Discuss your emergency plan']}
+          points={['Who’s going, and what each person wants from the day', 'The forecast’s problems, placed by aspect and elevation', 'A route drawn on the map, with the slopes to stay off', 'What happens if something goes wrong']}
         >
           <figure className="lp-shot">
             <img
               src="/images/plan-preview.png"
-              alt="The Plan tab: two avalanche problems placed by clicking cells on their aspect-elevation roses, with the trip overview redrawing the same roses"
+              alt="The Plan tab’s Conditions section: the forecast danger and an avalanche problem placed on its aspect-elevation rose, with the trip overview drawing each problem’s rose"
               loading="lazy"
             />
             <figcaption>Plan tab · example trip</figcaption>
@@ -330,11 +332,9 @@ export default function Landing({ onStartTrip }: Props) {
             Start a trip
           </button>
           <div className="lp-fine">
-            <span>ColdSmoke Labs · © 2026 Cold Mountain Software LLC</span>
-            <span>
-              Independent planning tool — not affiliated with any avalanche education organization or forecasting center. Always check
-              official avalanche bulletins.
-            </span>
+            <span>{COPYRIGHT_LINE}</span>
+            <LegalLinks />
+            <span className="lp-fine-note">{INDEPENDENCE_NOTE}</span>
           </div>
         </div>
       </footer>

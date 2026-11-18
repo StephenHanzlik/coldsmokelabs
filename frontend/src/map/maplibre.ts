@@ -12,7 +12,7 @@ import { OPENFREEMAP_GLYPHS, winterOverLayers, winterSources, winterUnderLayers 
 import {
   DEM_MAX_ZOOM,
   DEM_TILES,
-  SLOPE_ATTRIBUTION,
+  TERRAIN_ATTRIBUTION,
   SLOPE_MAX_ZOOM,
   SLOPE_MIN_ZOOM,
   SLOPE_PROTOCOL,
@@ -138,7 +138,7 @@ export function topoStyle(slopeOn: boolean, lab: MapLab = DEFAULT_LAB): StyleSpe
         tileSize: 256,
         minzoom: SLOPE_MIN_ZOOM,
         maxzoom: SLOPE_MAX_ZOOM,
-        attribution: SLOPE_ATTRIBUTION,
+        attribution: TERRAIN_ATTRIBUTION,
       },
       [TERRAIN_SOURCE]: {
         type: 'raster-dem',
@@ -146,7 +146,7 @@ export function topoStyle(slopeOn: boolean, lab: MapLab = DEFAULT_LAB): StyleSpe
         encoding: 'terrarium',
         tileSize: 256,
         maxzoom: DEM_MAX_ZOOM,
-        attribution: SLOPE_ATTRIBUTION,
+        attribution: TERRAIN_ATTRIBUTION,
       },
     },
     sky: {

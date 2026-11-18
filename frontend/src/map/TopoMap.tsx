@@ -184,7 +184,9 @@ export default function TopoMap({
       maxZoom: MAX_ZOOM,
       maxPitch: 70,
       cooperativeGestures: cooperative,
-      attributionControl: { compact: true },
+      // The credits as plain small print, always shown: compact mode's (i)
+      // button padded out the corner and hid them on small maps.
+      attributionControl: { compact: false },
     })
     mapRef.current = map
     // Starts as a north-up sheet; 3D turns rotating and tilting on.

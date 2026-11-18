@@ -10,7 +10,7 @@ import { RouteStats } from './RouteMapField'
 import RouteProfile, { ProfileMark } from './RouteProfile'
 import WeatherIcon, { AmountGlyph, SKY_LABELS, WindArrow } from './WeatherIcon'
 
-// The planned route under Plan 3.0's map: its distance, climb, and high
+// The planned route under Plan's Route and terrain section's map: its distance, climb, and high
 // point, its profile, and the weather on the trip's day in bands from the
 // top down: the summit, the freezing level, and the trailhead. The bands and
 // their weather come from the backend (GET

@@ -176,7 +176,7 @@ components:
 
 Every trip reads like a technical spec sheet drawn with a Swiss topographic sheet's rigor. The ground is cool stone, the work happens in self-contained white cards with hairline borders, and one graphite overview card summarizes the trip in the margin the way a sheet's legend does. The chrome (top bar, overview card, landing close) is graphite; the paper is white; a single signal lime marks what is done, current, or ready to start.
 
-Density is that of a working document, not a dashboard: 14px body, tabular figures everywhere, numbered sections (1.0 to 5.0), record codes (OBS-01, TEST-01, PIT-01, NOTE-01) and sheet numbers set in monospace. The map-sheet vocabulary arrives through the aspect-elevation rose (which is also the picker), the 3x3 compass picker for snow-test aspect, and the section numbering, not through decoration. The system rejects the generic SaaS sidebar-and-cards look and the endless scrolling form: work is broken into cards you open one at a time while the overview fills in.
+Density is that of a working document, not a dashboard: 14px body, tabular figures everywhere, numbered sections (01 to 05), record codes (OBS-01, TEST-01, PIT-01, NOTE-01) and sheet numbers set in monospace. The map-sheet vocabulary arrives through the aspect-elevation rose (which is also the picker), the 3x3 compass picker for snow-test aspect, and the section numbering, not through decoration. The system rejects the generic SaaS sidebar-and-cards look and the endless scrolling form: work is broken into cards you open one at a time while the overview fills in.
 
 **Key Characteristics:**
 - Cool stone ground, white hairline cards, graphite chrome, one lime accent.
@@ -235,7 +235,7 @@ A near-monochrome cool-grey sheet with one acid-lime signal and a separate four-
 - **Body** (400, 14px, 1.45, tabular): all app copy; prose is held to 62-75ch. Landing body runs at 16-19px.
 - **Label** (700, 13px): field labels and buttons.
 - **Group label** (700, 12px, 0.07em, uppercase): headings for groups of rows inside a card, the rail groups ("In progress", "Submitted") and overview sub-lists. They head content; they never sit above a headline.
-- **Record code** (mono, 600, 0.93em): sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0, trip numbers in the rail, step numbers.
+- **Record code** (mono, 600, 0.93em): sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 01-05, trip numbers in the rail, step numbers.
 
 ### Named Rules
 **The Mono Means Measured Rule.** Monospace is only for record codes and measurements. Never set prose, labels, or headings in mono.
@@ -273,7 +273,7 @@ Flat by default. Depth comes from tone (stone ground, white cards, graphite chro
 
 Small, square-ish corners throughout: 2px for picker chips, badges, and tags; 3px for buttons, inputs, callouts, and the segmented control; 4px for cards; 6px for the overview card, the dialog, and the landing flow strip; 8px for landing figures. The overview card carries a small punched hole (an 11px stone-coloured circle at its top right), like a sheet ready for a ring binder.
 
-A trip's phase is shown as **phase steps**: three 20px circles for Plan, Tour, and Reflect, each with its icon (a folded map, a slope with a skin track, and a field notebook), joined by 5px hairlines. Done steps are Step Done with an olive icon and no ring; the current step is white with a 1.25px graphite ring and a graphite icon; steps ahead are only a faint Step Ahead icon. A reflected trip has all three done. The trip rail, where three steps crowd the title, shows a **phase badge** instead: only the current phase's icon in a 22px disc with a 1px graphite ring, white for Plan and Tour and Signal Lime once reflected, with the icon in graphite either way. The phase name sits beside it in 13px ink-secondary where there's room, and screen readers get the name alone. Colour keys (a problem's colour beside its row, rose, or caption) are plain squares, 10px (12px beside a Plan problem row) with a 2px radius and a faint 16% black inset edge (none on the graphite card). The forecast danger in Plan 2.0 is one segmented scale, not five chips: Low to Extreme in a single 34px control with a field-stroke border, 3px radius, and hairline dividers, each level's standard colour drawn only as a 4px band along its foot, so the five read as one ramp and stay clear of the lime and sky problem keys. The picked level fills graphite with white text and its band thickens to 6px; clicking it again clears it. Everywhere else (the overview card, trip reports, and the Community table) the danger is its name alone, with no colour. They never carry a number: the colour and the name do the work. Rows inside a card are divided by hairlines under a 1px graphite rule, never boxed.
+A trip's phase is shown as **phase steps**: three 20px circles for Plan, Tour, and Reflect, each with its icon (a folded map, a slope with a skin track, and a field notebook), joined by 5px hairlines. Done steps are Step Done with an olive icon and no ring; the current step is white with a 1.25px graphite ring and a graphite icon; steps ahead are only a faint Step Ahead icon. A reflected trip has all three done. The trip rail, where three steps crowd the title, shows a **phase badge** instead: only the current phase's icon in a 22px disc with a 1px graphite ring, white for Plan and Tour and Signal Lime once reflected, with the icon in graphite either way. The phase name sits beside it in 13px ink-secondary where there's room, and screen readers get the name alone. Colour keys (a problem's colour beside its row, rose, or caption) are plain squares, 10px (12px beside a Plan problem row) with a 2px radius and a faint 16% black inset edge (none on the graphite card). The forecast danger in Plan's Conditions section is one segmented scale, not five chips: Low to Extreme in a single 34px control with a field-stroke border, 3px radius, and hairline dividers, each level's standard colour drawn only as a 4px band along its foot, so the five read as one ramp and stay clear of the lime and sky problem keys. The picked level fills graphite with white text and its band thickens to 6px; clicking it again clears it. Everywhere else (the overview card, trip reports, and the Community table) the danger is its name alone, with no colour. They never carry a number: the colour and the name do the work. Rows inside a card are divided by hairlines under a 1px graphite rule, never boxed.
 
 ## Components
 
@@ -289,7 +289,7 @@ Compact, bold, and square-cornered.
 
 ### Links
 One link grammar: graphite text with a 1px field-stroke underline at a 3px offset that darkens to graphite on hover (150ms). Text-button links (Clear, map toggles) are 600; source links are 700 and end in an 11px external icon in ink-muted.
-- **Inline source links:** a section rule can carry a `{links}` marker where its source links read inline in the sentence, joined with commas and a final ", or" ("See what expert forecasters are saying at CAIC.", naming the trip's avalanche center, or avalanche.org when it has none). They open in a new tab. Links read as part of the prose, never as a separate list or button row.
+- **Inline source links:** a section rule can carry a `{links}` marker where its source links read inline in the sentence, joined with commas and a final ", or" ("Start with today’s avalanche forecast at CAIC.", naming the trip's avalanche center, or avalanche.org when it has none). They open in a new tab. Links read as part of the prose, never as a separate list or button row.
 
 ### Inputs / Fields
 - **Style:** white fill, 1px field-stroke border, 3px radius, 36px min height, 14px text; labels above in 13px bold with inline muted help.
@@ -369,7 +369,7 @@ One stroked set on a 24-unit grid at 1.75 stroke, 16px default (11-18px in use),
 
 ### Do:
 - **Do** keep lime to its five roles: progress done segments, the open in-progress section's count chip, done phase steps (as a pale tint) and the rail's reflected badge, the primary CTA, and the active top-bar underline and wordmark dot.
-- **Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 1.0-5.0) and everything else in the system sans.
+- **Do** set record codes and measurements in mono (sheet numbers, OBS-01 / TEST-01 / PIT-01 / NOTE-01, section numbers 01-05) and everything else in the system sans.
 - **Do** group items inside a card as hairline-divided rows under a 1px graphite rule.
 - **Do** show a trip's phase as the three linked phase steps in the Your trips table, with its name beside them, and as the one phase badge in the trip rail.
 - **Do** keep the overview card graphite, read-only, and beside the work, filling in as sections complete.

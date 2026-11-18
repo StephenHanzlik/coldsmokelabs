@@ -110,7 +110,7 @@ export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: 
       ) : (
         <div className="report-noroute">
           <Roses report={report} />
-          <p className="help">No route yet. Add a planned route in Plan 3.0, or a recorded track in Reflect.</p>
+          <p className="help">No route yet. Add a planned route in Plan’s Route and terrain, or a recorded track in Reflect.</p>
         </div>
       )}
 

@@ -94,7 +94,7 @@ function OwnReport({ trip }: { trip: Trip }) {
   if (isEmptyReport(report)) {
     return (
       <p className="help">
-        Nothing to show yet. Avalanche problems come from Plan 2.0, the route from Plan 3.0 or a recorded track in Reflect, and
+        Nothing to show yet. Avalanche problems come from Plan’s Conditions, the route from Plan’s Route and terrain or a recorded track in Reflect, and
         the lesson from Reflect.
       </p>
     )
