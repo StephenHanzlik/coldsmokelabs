@@ -9,6 +9,7 @@
 // labels. Fills sit under the slope shading; lines and labels sit over it.
 
 import type { FilterSpecification, LayerSpecification, SourceSpecification } from 'maplibre-gl'
+import { TERRAIN_ATTRIBUTION } from './slope'
 
 export type WinterGroup = 'winter' | 'winter-hillshade' | 'winter-contours' | 'winter-labels'
 
@@ -45,8 +46,8 @@ const ITALIC = ['Noto Sans Italic']
 export function winterSources(contourTiles: string, hillshadeTiles: string): Record<string, SourceSpecification> {
   return {
     ofm: { type: 'vector', url: OPENFREEMAP_TILEJSON },
-    contours: { type: 'vector', tiles: [contourTiles], maxzoom: 14 },
-    'hillshade-dem': { type: 'raster-dem', tiles: [hillshadeTiles], encoding: 'terrarium', tileSize: 256, maxzoom: 13 },
+    contours: { type: 'vector', tiles: [contourTiles], maxzoom: 14, attribution: TERRAIN_ATTRIBUTION },
+    'hillshade-dem': { type: 'raster-dem', tiles: [hillshadeTiles], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: TERRAIN_ATTRIBUTION },
   }
 }
 

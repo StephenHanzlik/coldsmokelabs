@@ -149,8 +149,8 @@ function YourTrips({
       <div className="card empty empty-lg">
         <p className="empty-title">Plan your first trip</p>
         <p>
-          Each trip moves through Plan, Tour, and Reflect. Start with the plan at your desk: who’s going, the hazard, your terrain
-          choices, and an emergency plan.
+          Each trip moves through Plan, Tour, and Reflect. Start with the plan at your desk: who’s going, the conditions, the route, and
+          what you’ll do if something goes wrong.
         </p>
         <button className="btn btn-accent" onClick={onNew}>
           <Icon name="plus" size={14} />

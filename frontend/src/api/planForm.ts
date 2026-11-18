@@ -1,5 +1,6 @@
-// "Plan Your Trip" form: the structure of the planning log. Modeled on the
-// trip-planning checklist in a structured avalanche education field book.
+// The Plan form: the structure of the planning log. The topics are the ones
+// any avalanche course covers; the wording, order, and grouping are the app's
+// own, so keep new copy in its own voice rather than any curriculum's.
 // Persistence to the API is not wired yet; drafts live in the browser (see
 // planStore.ts) until the plan data model is agreed.
 
@@ -14,12 +15,12 @@ export interface GroupMember {
 // What a group talks through before a tour. Shown as guidance under the
 // group's notes, not as boxes to tick.
 export const GROUP_TOPICS = [
-  'Goals for the day',
-  'Skills, experience, and equipment',
-  'Group size (3–5 works best)',
-  'Risk tolerance',
-  'Health and injuries',
-  'Traveling and deciding together',
+  'What each person wants out of the day',
+  'How much risk each person is comfortable with',
+  'Fitness, practice, and gear: is everyone ready for this one?',
+  'Anything slowing someone down: an injury, a cold, a short night',
+  'How you’ll make calls, and that anyone can say no',
+  'Whether the party is the right size: enough people for a rescue, few enough to stay together',
 ]
 
 // Clockwise from north. The compass picker lays these out on a 3×3 grid.
@@ -104,31 +105,30 @@ export interface AvalancheProblem {
 // Every aspect × band combination, for drafts saved before cells existed.
 export const cellsFrom = (aspects: string[], bands: string[]) => aspects.flatMap((a) => bands.map((b) => cellKey(a, b)))
 
-// Today's terrain exposure: how much avalanche terrain the group will take
-// on, from none to a lot. The wording is the app's own, written to fit
-// whatever program or field book the planner learned from, so no level is
-// named after any one curriculum's terms.
+// How much avalanche terrain the group will take on today, from none to a
+// lot. The wording is the app's own, written to fit whatever program or field
+// book the planner learned from, so no level uses any one curriculum's terms.
 export const TERRAIN_EXPOSURES = [
   {
     value: 'avoid',
-    label: 'Stay out of avalanche terrain',
-    short: 'Avoid avalanche terrain',
+    label: 'None',
+    short: 'No avalanche terrain',
     description:
-      'Low-angle slopes and dense trees, with nothing steep above or below the route. If a runout has to be crossed, cross it quickly and one at a time.',
+      'Low angles and trees all day, and nothing steep overhead. The plan for days when the snow, the place, or the group leaves you unsure.',
   },
   {
     value: 'limited',
-    label: 'Some exposure, chosen slope by slope',
-    short: 'Limited exposure',
+    label: 'Some, picked one slope at a time',
+    short: 'Some avalanche terrain',
     description:
-      'Avalanche terrain, but only where it’s been chosen. Stay off the big paths, the steepest pitches, and the start zones, and watch for terrain traps, cornices overhead, and small slopes that are easy to overlook. Takes experience and careful route finding.',
+      'A few avalanche slopes, each chosen before you leave, with the rest of the route kept clear of them. You need to read what’s above and below each one, and to find your way around the rest.',
   },
   {
     value: 'committing',
-    label: 'Committing terrain',
-    short: 'Committing terrain',
+    label: 'A lot',
+    short: 'A lot of avalanche terrain',
     description:
-      'Steep, open, or complex terrain with few ways around the exposure. Only for days when avalanches are unlikely, and even then, pick slopes where a mistake costs less.',
+      'Big, open lines where there’s often no way around the slope. Save it for a snowpack you understand and trust, and still favor the slopes where a mistake costs least.',
   },
 ] as const
 
@@ -142,12 +142,12 @@ const LEGACY_TERRAIN_EXPOSURE: Record<string, string> = {
 // Group gear worth sharing out. Shown as guidance under the gear notes, not
 // as boxes to tick.
 export const GEAR_ITEMS = [
-  'Food, water, and warm layers',
-  'SOS device (cell or satellite)',
-  'Kit for an evacuation or a night out',
   'First aid kit',
-  'Repair and tool kit',
-  'Navigation',
+  'Repair kit and tools',
+  'Map, compass, and a charged phone or GPS',
+  'A way to call for help where there’s no signal',
+  'A tarp, bivy, or sled for a long wait or a carry-out',
+  'Spare food, water, and a warm layer',
 ]
 
 export interface PlanningForm {
@@ -220,27 +220,27 @@ export interface SourceLink {
   region: string
 }
 
-// Plan 2.0 shows the trip's own avalanche center instead, when it has one.
+// Plan's Conditions section shows the trip's own avalanche center instead, when it has one.
 export const FORECAST_LINKS: SourceLink[] = [{ label: 'avalanche.org', href: 'https://avalanche.org/', region: 'US' }]
 
 export const PLAN_SECTIONS: { id: PlanSectionId; no: string; title: string; rule?: string; links?: SourceLink[] }[] = [
-  { id: 'group', no: '1.0', title: 'Assemble your group' },
+  { id: 'group', no: '01', title: 'The party' },
   {
     id: 'hazard',
-    no: '2.0',
-    title: 'Anticipate the hazard',
-    // {links} is where the source links read inline: "…saying at A or B."
-    rule: 'See what expert forecasters are saying{links}.',
+    no: '02',
+    title: 'Conditions',
+    // {links} is where the source links read inline: "…forecast at A or B."
+    rule: 'Start with today’s avalanche forecast{links}.',
     links: FORECAST_LINKS,
   },
   {
     id: 'terrain',
-    no: '3.0',
-    title: 'Plan to manage avalanche terrain',
-    rule: 'Decide by consensus. Voice all concerns. Respect any veto. Challenge assumptions.',
+    no: '03',
+    title: 'Route and terrain',
+    rule: 'Everyone gets a say, and anyone can call it off.',
   },
-  { id: 'emergency', no: '4.0', title: 'Discuss your emergency plan' },
-  { id: 'confidence', no: '5.0', title: 'Confidence and sign-off' },
+  { id: 'emergency', no: '04', title: 'If something goes wrong' },
+  { id: 'confidence', no: '05', title: 'Sign-off' },
 ]
 
 const filled = (s: string) => s.trim().length > 0

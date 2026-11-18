@@ -141,7 +141,7 @@ export function SavedAt({ at, where }: { at: string | null; where?: string }) {
 }
 
 // A section prompt with its source links read inline at "{links}":
-// "See what expert forecasters are saying at CAIC."
+// "Start with today’s avalanche forecast at CAIC."
 function withLinks(rule: string, links?: SourceLink[]): ReactNode {
   const [before, after] = rule.split('{links}')
   if (after === undefined) return rule

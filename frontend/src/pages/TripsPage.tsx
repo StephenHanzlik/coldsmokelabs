@@ -52,7 +52,7 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
       <ol className="ov-steps">
         <li>
           <strong>Plan</strong>
-          <span>Work through your group, the hazard, terrain, and emergency plan at your desk.</span>
+          <span>Work through the party, the conditions, the route, and what happens if it goes wrong, at your desk.</span>
         </li>
         <li>
           <strong>Tour</strong>
