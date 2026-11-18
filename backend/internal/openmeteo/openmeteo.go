@@ -56,21 +56,25 @@ var (
 
 type Client struct {
 	BaseURL    string
+	GeocodeURL string
 	httpClient *http.Client
 	userAgent  string
 	points     *cache.TTL[string, *PointForecast]
 	days       *cache.TTL[string, *DayForecast]
+	places     *cache.TTL[string, *Place]
 }
 
 func NewClient(userAgent string) *Client {
 	return &Client{
-		BaseURL: DefaultBaseURL,
+		BaseURL:    DefaultBaseURL,
+		GeocodeURL: DefaultGeocodeURL,
 		// Short, with one retry: Open-Meteo sometimes leaves a connection
 		// hanging, and the next attempt answers at once.
 		httpClient: &http.Client{Timeout: 8 * time.Second},
 		userAgent:  userAgent,
 		points:     cache.NewTTL[string, *PointForecast](30*time.Minute, 2_000),
 		days:       cache.NewTTL[string, *DayForecast](30*time.Minute, 1_000),
+		places:     newGeocodeCache(),
 	}
 }
 
@@ -339,10 +343,15 @@ type location struct {
 // first attempt can't connect or times out. Open-Meteo answers several
 // locations as an array and one as an object; a slice out takes either.
 func (c *Client) get(ctx context.Context, path string, q url.Values, out any) error {
+	return c.getAt(ctx, c.BaseURL, path, q, out)
+}
+
+// getAt is get against another of Open-Meteo's hosts (its place search).
+func (c *Client) getAt(ctx context.Context, base, path string, q url.Values, out any) error {
 	var body []byte
 	var err error
 	for attempt := 0; attempt < 2; attempt++ {
-		body, err = c.once(ctx, path, q)
+		body, err = c.once(ctx, base, path, q)
 		if err == nil || ctx.Err() != nil || !errors.Is(err, errTransport) {
 			break
 		}
@@ -367,8 +376,8 @@ func (c *Client) get(ctx context.Context, path string, q url.Values, out any) er
 
 var errTransport = errors.New("no answer")
 
-func (c *Client) once(ctx context.Context, path string, q url.Values) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(c.BaseURL, "/")+path+"?"+q.Encode(), nil)
+func (c *Client) once(ctx context.Context, base, path string, q url.Values) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(base, "/")+path+"?"+q.Encode(), nil)
 	if err != nil {
 		return nil, err
 	}

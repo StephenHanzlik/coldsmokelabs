@@ -205,6 +205,15 @@ export interface ForecastZoneProperties {
 
 export type ForecastZones = FeatureCollection<Polygon | MultiPolygon, ForecastZoneProperties>
 
+/** A town found by name: the profile's city, where the Conditions map opens. */
+export interface Place {
+  name: string
+  /** The state's full name, as the place search gives it. */
+  state: string
+  latitude: number
+  longitude: number
+}
+
 // The Conditions page's extra sources: Open-Meteo's forecast for a clicked
 // point, and the map's station layers. Each is proxied and cached by the
 // backend; nothing is stored. A map view's bounds go up as [west, south,
