@@ -1,4 +1,4 @@
-.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test test-data test-data-remove db-version db-migrate db-seed db-unseed db-reset
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test test-data test-data-remove db-version db-migrate db-seed db-unseed db-reset indexnow
 
 DEV_DATABASE_URL := postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable
 
@@ -127,3 +127,16 @@ db-unseed:
 db-reset:
 	@test -n "$(DB_URL)" || (echo "usage: make db-reset DB_URL=postgres://... [SEED=1] CONFIRM=<host>" && exit 1)
 	@DB_URL="$(DB_URL)" CONFIRM="$(CONFIRM)" SEED="$(SEED)" backend/db/reset.sh
+
+## --- Search engines ---------------------------------------------------------
+
+# Tell IndexNow search engines (Bing, Yandex, Naver, and Seznam) that the
+# landing page changed. Run it after a deploy that changes the page's text or
+# head tags. The key is the 32-character name of the .txt file in
+# frontend/public, which must already be live.
+INDEXNOW_KEY = $(basename $(notdir $(wildcard frontend/public/[0-9a-f]*[0-9a-f].txt)))
+indexnow:
+	@test -n "$(INDEXNOW_KEY)" || (echo "no IndexNow key file in frontend/public" && exit 1)
+	curl -sS -o /dev/null -w "IndexNow: %{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+	  -H 'Content-Type: application/json; charset=utf-8' \
+	  -d '{"host":"coldsmokelabs.io","key":"$(INDEXNOW_KEY)","keyLocation":"https://coldsmokelabs.io/$(INDEXNOW_KEY).txt","urlList":["https://coldsmokelabs.io/"]}'
