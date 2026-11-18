@@ -1,17 +1,32 @@
-import { FormEvent, useEffect, useId, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Observation, ObservationType, SnowProfileTest, SnowTestType } from '../api/types'
 import {
   FIELD_NOTE_KINDS,
+  FieldEntry,
   OBSERVATION_TYPES,
   SNOW_TEST_TYPES,
   buildFieldRecord,
+  contextOf,
   defaultEntryTime,
+  feetToMetres,
   formatTime,
   isSnowProfile,
+  isoToLocalInput,
   localInputToIso,
+  metresToFeetInput,
 } from '../api/records'
-import { draftSnowDepth, emptyProfileDraft, isBelowGround, loadProfileDraft, ProfileDraft, saveProfileDraft, toSavedProfile } from '../api/snowProfile'
+import {
+  draftSnowDepth,
+  emptyProfileDraft,
+  isBelowGround,
+  layersFromSaved,
+  loadProfileDraft,
+  ProfileDraft,
+  profileOf,
+  saveProfileDraft,
+  toSavedProfile,
+} from '../api/snowProfile'
 import { placeName } from '../api/states'
 import { formatTripDay } from '../api/format'
 import { ASPECT_NAMES } from '../api/planForm'
@@ -38,6 +53,41 @@ const ENTRY_FORMS: { id: EntryForm; label: string }[] = [
 
 const emptyPlace = (): PlaceValue => ({ lat: null, lon: null })
 
+type NoteKind = (typeof FIELD_NOTE_KINDS)[number]['value']
+
+// The entry being edited in the form. Its kind fixes the form: an
+// observation can't become a snow test.
+interface Editing {
+  id: string
+  kind: EntryForm
+}
+
+// Everything the form holds, kept aside while an entry is edited so the new
+// entry someone was writing comes back afterwards.
+interface FormState {
+  mode: EntryForm
+  when: string
+  obsType: ObservationType
+  obsText: string
+  obsPlace: PlaceValue
+  testType: SnowTestType
+  testResult: string
+  testAspect: string
+  testSlope: string
+  testElevFt: string
+  testNotes: string
+  testPlace: PlaceValue
+  noteKind: NoteKind
+  noteText: string
+  profile: ProfileDraft
+}
+
+// The JSON column's own extras, kept through an edit (older entries carry
+// fields the form no longer has).
+const jsonObject = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+
+const numberInput = (n: number | null) => (n == null ? '' : String(n))
+
 export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const ids = useId()
   const [observations, setObservations] = useState<Observation[]>([])
@@ -54,7 +104,13 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [when, setWhen] = useState(() => defaultEntryTime(trip.start_date))
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [justAdded, setJustAdded] = useState<string | null>(null)
+  // What the last save did: "Observation added to the record", "OBS-02 updated".
+  const [notice, setNotice] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Editing | null>(null)
+  const stash = useRef<FormState | null>(null)
+  const formRef = useRef<HTMLDivElement>(null)
+  // The entry whose Delete was clicked, asking to confirm.
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
   const [obsType, setObsType] = useState<ObservationType>('avalanche')
   const [obsText, setObsText] = useState('')
@@ -68,15 +124,16 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [testNotes, setTestNotes] = useState('')
   const [testPlace, setTestPlace] = useState<PlaceValue>(emptyPlace)
 
-  const [noteKind, setNoteKind] = useState<(typeof FIELD_NOTE_KINDS)[number]['value']>('plan_change')
+  const [noteKind, setNoteKind] = useState<NoteKind>('plan_change')
   const [noteText, setNoteText] = useState('')
 
   // The profile in progress is kept in this browser, so leaving the tab
-  // doesn't lose a half-drawn pit.
+  // doesn't lose a half-drawn pit. A profile being edited isn't: it's already
+  // in the record, and the new one waits in the stash.
   const [profile, setProfile] = useState<ProfileDraft>(() => loadProfileDraft(trip.id))
   useEffect(() => {
-    saveProfileDraft(trip.id, profile)
-  }, [trip.id, profile])
+    if (!editing) saveProfileDraft(trip.id, profile)
+  }, [trip.id, profile, editing])
 
   // Finishing the write-up moves the trip on to Reflect, which opens the
   // Reflect tab. It's the only way there, so it's offered even with nothing
@@ -116,9 +173,15 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
 
   const record = useMemo(() => buildFieldRecord(observations, tests), [observations, tests])
   const pins = useMemo(() => pinsOf(record), [record])
+  // The entry being edited comes off the form's map: its point is the one
+  // being picked.
+  // Its code from the record as it is now: deleting an earlier entry
+  // renumbers the ones after it.
+  const editCode = editing ? (record.find((e) => e.id === editing.id)?.code ?? '') : ''
+  const formPins = useMemo(() => (editing ? pins.filter((p) => p.id !== editing.id) : pins), [pins, editing])
   const layers: TripMapLayers = useMemo(
-    () => ({ planned: planned?.geojson ?? null, recorded: recorded?.geojson ?? null, pins }),
-    [planned, recorded, pins],
+    () => ({ planned: planned?.geojson ?? null, recorded: recorded?.geojson ?? null, pins: formPins }),
+    [planned, recorded, formPins],
   )
   // The entry form's map: the trip map, with the prompt for routes not in yet.
   const entryMap: EntryMap = { layers, routes }
@@ -131,34 +194,132 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   }
   const canSubmit = !saving && filled[mode]
 
+  const snapshot = (): FormState => ({
+    mode, when, obsType, obsText, obsPlace, testType, testResult, testAspect, testSlope, testElevFt, testNotes, testPlace, noteKind, noteText, profile,
+  })
+
+  function restore(s: FormState) {
+    setMode(s.mode)
+    setWhen(s.when)
+    setObsType(s.obsType)
+    setObsText(s.obsText)
+    setObsPlace(s.obsPlace)
+    setTestType(s.testType)
+    setTestResult(s.testResult)
+    setTestAspect(s.testAspect)
+    setTestSlope(s.testSlope)
+    setTestElevFt(s.testElevFt)
+    setTestNotes(s.testNotes)
+    setTestPlace(s.testPlace)
+    setNoteKind(s.noteKind)
+    setNoteText(s.noteText)
+    setProfile(s.profile)
+  }
+
+  // Loads an entry into the form above the record. Whatever was being
+  // written there is set aside and comes back when the edit is saved or
+  // cancelled.
+  function startEdit(e: FieldEntry) {
+    const o = observations.find((x) => x.id === e.id)
+    const t = tests.find((x) => x.id === e.id)
+    if (!o && !t) return
+    if (!editing) stash.current = snapshot()
+    setConfirmDelete(null)
+    setNotice(null)
+    setSaveError(null)
+    setWhen(isoToLocalInput(e.at))
+    if (o && e.kind === 'note') {
+      const kind = FIELD_NOTE_KINDS.find((k) => k.value === contextOf(o.data).kind)
+      setNoteKind(kind?.value ?? 'plan_change')
+      setNoteText(o.notes ?? '')
+    } else if (o) {
+      setObsType(o.observation_type)
+      setObsText(o.notes ?? '')
+      setObsPlace({ lat: o.latitude, lon: o.longitude })
+    } else if (t && e.kind === 'profile') {
+      const saved = profileOf(t.results)
+      setProfile({
+        aspect: t.aspect ?? '',
+        slope: numberInput(t.slope_angle_deg),
+        elevFt: metresToFeetInput(t.elevation_m),
+        snowDepth: numberInput(saved?.snow_depth_cm ?? null),
+        layers: saved ? layersFromSaved(saved.layers) : [],
+        notes: t.notes ?? '',
+        place: { lat: t.latitude, lon: t.longitude },
+      })
+    } else if (t) {
+      setTestType(t.test_type)
+      setTestResult(contextOf(t.results).result ?? '')
+      setTestAspect(t.aspect ?? '')
+      setTestSlope(numberInput(t.slope_angle_deg))
+      setTestElevFt(metresToFeetInput(t.elevation_m))
+      setTestNotes(t.notes ?? '')
+      setTestPlace({ lat: t.latitude, lon: t.longitude })
+    }
+    setMode(e.kind)
+    setEditing({ id: e.id, kind: e.kind })
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  function endEdit() {
+    if (stash.current) restore(stash.current)
+    stash.current = null
+    setEditing(null)
+  }
+
+  function cancelEdit() {
+    endEdit()
+    setSaveError(null)
+    setNotice(null)
+  }
+
+  async function deleteEntry(e: FieldEntry) {
+    if (e.kind === 'observation' || e.kind === 'note') await api.deleteObservation(trip.id, e.id)
+    else await api.deleteSnowTest(trip.id, e.id)
+    setConfirmDelete(null)
+    await reload()
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!canSubmit) return
     setSaving(true)
     setSaveError(null)
     const at = localInputToIso(when)
+    // An edit keeps whatever else the entry's JSON column holds.
+    const was = editing ? (observations.find((x) => x.id === editing.id)?.data ?? tests.find((x) => x.id === editing.id)?.results) : null
+    const extras = jsonObject(was)
+    const save = (kind: 'observation' | 'test', body: Record<string, unknown>) =>
+      kind === 'observation'
+        ? editing
+          ? api.updateObservation(trip.id, editing.id, body)
+          : api.createObservation(trip.id, body)
+        : editing
+          ? api.updateSnowTest(trip.id, editing.id, body)
+          : api.createSnowTest(trip.id, body)
     try {
       if (mode === 'observation') {
-        await api.createObservation(trip.id, {
+        await save('observation', {
           observation_type: obsType,
           observed_at: at,
           notes: obsText.trim(),
           latitude: obsPlace.lat ?? undefined,
           longitude: obsPlace.lon ?? undefined,
+          data: editing ? extras : undefined,
         })
         setObsText('')
         setObsPlace(emptyPlace())
       } else if (mode === 'test') {
-        await api.createSnowTest(trip.id, {
+        await save('test', {
           test_type: testType,
           recorded_at: at,
           aspect: testAspect || undefined,
           slope_angle_deg: testSlope ? Number(testSlope) : undefined,
-          elevation_m: testElevFt ? Math.round(Number(testElevFt) / 3.28084) : undefined,
+          elevation_m: testElevFt ? feetToMetres(testElevFt) : undefined,
           notes: testNotes.trim() || undefined,
           latitude: testPlace.lat ?? undefined,
           longitude: testPlace.lon ?? undefined,
-          results: { result: testResult.trim() || undefined },
+          results: { ...extras, result: testResult.trim() || undefined },
         })
         setTestResult('')
         setTestAspect('')
@@ -167,31 +328,37 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
         setTestNotes('')
         setTestPlace(emptyPlace())
       } else if (mode === 'profile') {
-        await api.createSnowTest(trip.id, {
+        await save('test', {
           test_type: 'pit_profile',
           recorded_at: at,
           aspect: profile.aspect || undefined,
           slope_angle_deg: profile.slope ? Number(profile.slope) : undefined,
-          elevation_m: profile.elevFt ? Math.round(Number(profile.elevFt) / 3.28084) : undefined,
+          elevation_m: profile.elevFt ? feetToMetres(profile.elevFt) : undefined,
           notes: profile.notes.trim() || undefined,
           latitude: profile.place.lat ?? undefined,
           longitude: profile.place.lon ?? undefined,
-          results: { profile: toSavedProfile(profile.layers, draftSnowDepth(profile)) },
+          results: { ...extras, profile: toSavedProfile(profile.layers, draftSnowDepth(profile)) },
         })
         setProfile(emptyProfileDraft())
       } else {
-        await api.createObservation(trip.id, {
+        await save('observation', {
           observation_type: 'general',
           observed_at: at,
           notes: noteText.trim(),
-          data: { kind: noteKind },
+          data: { ...extras, kind: noteKind },
         })
         setNoteText('')
       }
       await reload()
-      setJustAdded(ENTRY_FORMS.find((f) => f.id === mode)!.label)
+      if (editing) {
+        // Not its code, which a new time can change.
+        setNotice(`${ENTRY_FORMS.find((f) => f.id === mode)!.label} updated`)
+        endEdit()
+      } else {
+        setNotice(`${ENTRY_FORMS.find((f) => f.id === mode)!.label} added to the record`)
+      }
     } catch (err) {
-      setSaveError(`Couldn’t add this entry: ${String(err)}`)
+      setSaveError(editing ? `Couldn’t save ${editCode}: ${String(err)}` : `Couldn’t add this entry: ${String(err)}`)
     } finally {
       setSaving(false)
     }
@@ -246,8 +413,13 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   return (
     <PhaseFrame header={header} aside={aside}>
       <div className="stack">
-        <Card title="Add to the field record" className="card-form">
-          <form onSubmit={handleSubmit} className="card-body">
+        <div ref={formRef} className="entry-form-anchor">
+        <Card
+          title={editing ? `Edit ${editCode}` : 'Add to the field record'}
+          aside={editing ? <span className="count">Editing</span> : undefined}
+          className={editing ? 'card-form is-editing' : 'card-form'}
+        >
+          <form onSubmit={handleSubmit} className="card-body" onKeyDown={(e) => editing && e.key === 'Escape' && !saving && cancelEdit()}>
             <div className="form-top">
               <div className="segmented segmented-sm" role="tablist" aria-label="Entry type">
                 {ENTRY_FORMS.map((f) => (
@@ -256,9 +428,11 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
                     type="button"
                     role="tab"
                     aria-selected={mode === f.id}
+                    // An entry being edited keeps its kind.
+                    disabled={!!editing && f.id !== mode}
                     onClick={() => {
                       setMode(f.id)
-                      setJustAdded(null)
+                      setNotice(null)
                     }}
                   >
                     {f.label}
@@ -340,7 +514,9 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
               </>
             )}
 
-            {mode === 'profile' && <SnowProfileEditor key={trip.id} draft={profile} onChange={setProfile} map={entryMap} />}
+            {mode === 'profile' && (
+              <SnowProfileEditor key={editing?.id ?? trip.id} draft={profile} onChange={setProfile} map={entryMap} />
+            )}
 
             {mode === 'note' && (
               <>
@@ -371,28 +547,38 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
             <div className="form-foot">
               {saveError ? (
                 <span className="saved saved-error">{saveError}</span>
-              ) : justAdded ? (
+              ) : notice ? (
                 <span className="saved saved-ok">
                   <Icon name="check" size={14} />
-                  {justAdded} added to the record
+                  {notice}
                 </span>
               ) : (
                 <span className="saved">
-                  {mode !== 'profile'
-                    ? 'Saved to this trip’s record'
-                    : profile.layers.length === 0
-                      ? 'Add a layer to save this profile'
-                      : isBelowGround(profile)
-                        ? 'The layers run below the ground. Fix that to add the profile.'
-                        : 'Draft kept in this browser until you add it'}
+                  {mode === 'profile' && profile.layers.length === 0
+                    ? `Add a layer to ${editing ? 'save' : 'add'} this profile`
+                    : mode === 'profile' && isBelowGround(profile)
+                      ? `The layers run below the ground. Fix that to ${editing ? 'save' : 'add'} the profile.`
+                      : editing
+                        ? 'Saving replaces the entry in the record'
+                        : mode === 'profile'
+                          ? 'Draft kept in this browser until you add it'
+                          : 'Saved to this trip’s record'}
                 </span>
               )}
-              <button type="submit" className="btn btn-primary" disabled={!canSubmit}>
-                {saving ? 'Adding…' : 'Add to record'}
-              </button>
+              <div className="btn-row">
+                {editing && (
+                  <button type="button" className="btn btn-quiet" onClick={cancelEdit} disabled={saving}>
+                    Cancel
+                  </button>
+                )}
+                <button type="submit" className="btn btn-primary" disabled={!canSubmit}>
+                  {editing ? (saving ? 'Saving…' : 'Save changes') : saving ? 'Adding…' : 'Add to record'}
+                </button>
+              </div>
             </div>
           </form>
         </Card>
+        </div>
 
         <Card
           title="Field record"
@@ -414,7 +600,35 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
           {record.length > 0 && (
             <ol className="entries">
               {record.map((e) => (
-                <FieldEntryRow key={e.id} e={e} />
+                <FieldEntryRow
+                  key={e.id}
+                  e={e}
+                  className={editing?.id === e.id ? 'is-editing' : undefined}
+                  actions={
+                    editing?.id === e.id ? (
+                      <span className="entry-editing">Editing above</span>
+                    ) : (
+                      <>
+                        <button type="button" className="entry-action" aria-label={`Edit ${e.code}`} onClick={() => startEdit(e)}>
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="entry-action is-danger"
+                          aria-label={`Delete ${e.code}`}
+                          aria-expanded={confirmDelete === e.id}
+                          onClick={() => setConfirmDelete(e.id)}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )
+                  }
+                >
+                  {confirmDelete === e.id && (
+                    <DeleteEntryConfirm entry={e} onDelete={() => deleteEntry(e)} onCancel={() => setConfirmDelete(null)} />
+                  )}
+                </FieldEntryRow>
               ))}
             </ol>
           )}
@@ -435,5 +649,50 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
 
       </div>
     </PhaseFrame>
+  )
+}
+
+// Asked in the row rather than a browser dialog, like deleting a trip. Keep
+// takes focus, so a stray Enter keeps the entry, and Escape backs out. The
+// codes after it move up (OBS-03 becomes OBS-02), since they count the record.
+function DeleteEntryConfirm({ entry, onDelete, onCancel }: { entry: FieldEntry; onDelete: () => Promise<void>; onCancel: () => void }) {
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const keepRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => keepRef.current?.focus(), [])
+
+  async function handleDelete() {
+    setDeleting(true)
+    setError(null)
+    try {
+      await onDelete()
+    } catch (err) {
+      setError(`Couldn’t delete ${entry.code}: ${String(err)}`)
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <div
+      className="trip-delete entry-delete"
+      role="alertdialog"
+      aria-label={`Delete ${entry.code}`}
+      onKeyDown={(e) => e.key === 'Escape' && !deleting && onCancel()}
+    >
+      <p>
+        <strong>Delete {entry.code}?</strong> It comes off the record and the trip map, and out of any decision in Reflect
+        that points to it. This can’t be undone.
+      </p>
+      {error && <p className="trip-delete-error">{error}</p>}
+      <div className="btn-row">
+        <button ref={keepRef} type="button" className="btn btn-quiet btn-sm" onClick={onCancel} disabled={deleting}>
+          Keep entry
+        </button>
+        <button type="button" className="btn btn-danger btn-sm" onClick={handleDelete} disabled={deleting}>
+          {deleting ? 'Deleting…' : 'Delete entry'}
+        </button>
+      </div>
+    </div>
   )
 }

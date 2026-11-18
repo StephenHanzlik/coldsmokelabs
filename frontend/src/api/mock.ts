@@ -318,6 +318,30 @@ const delay = <T>(value: T, ms = 120): Promise<T> =>
 
 const notFound = (what: string) => Promise.reject(new Error(`404 Not Found: no ${what}`))
 
+// The fields a create or an edit writes, as the backend does: an edit
+// replaces them all, keeping the entry's time when none is sent.
+const observationFields = (input: Record<string, unknown>, at: string) => ({
+  observation_type: (input.observation_type as Observation['observation_type']) ?? 'general',
+  observed_at: (input.observed_at as string | undefined) ?? at,
+  latitude: (input.latitude as number | undefined) ?? null,
+  longitude: (input.longitude as number | undefined) ?? null,
+  elevation_m: (input.elevation_m as number | undefined) ?? null,
+  notes: (input.notes as string | undefined) ?? null,
+  data: input.data ?? null,
+})
+
+const snowTestFields = (input: Record<string, unknown>, at: string) => ({
+  test_type: (input.test_type as SnowProfileTest['test_type']) ?? 'other',
+  recorded_at: (input.recorded_at as string | undefined) ?? at,
+  latitude: (input.latitude as number | undefined) ?? null,
+  longitude: (input.longitude as number | undefined) ?? null,
+  elevation_m: (input.elevation_m as number | undefined) ?? null,
+  aspect: (input.aspect as string | undefined) ?? null,
+  slope_angle_deg: (input.slope_angle_deg as number | undefined) ?? null,
+  results: input.results ?? null,
+  notes: (input.notes as string | undefined) ?? null,
+})
+
 function tripOr404(id: string) {
   return getDb().trips.find((t) => t.id === id)
 }
@@ -536,23 +560,32 @@ export const mockApi: Api = {
 
   listObservations: (tripId) => delay(getDb().observations.filter((o) => o.trip_id === tripId)),
   createObservation: (tripId, input) => {
-    const at = (input.observed_at as string | undefined) ?? nowIso()
     const o: Observation = {
       id: uid(),
       trip_id: tripId,
       created_by: USER,
-      observation_type: (input.observation_type as Observation['observation_type']) ?? 'general',
-      observed_at: at,
-      latitude: (input.latitude as number | undefined) ?? null,
-      longitude: (input.longitude as number | undefined) ?? null,
-      elevation_m: (input.elevation_m as number | undefined) ?? null,
-      notes: (input.notes as string | undefined) ?? null,
-      data: input.data ?? null,
+      ...observationFields(input, nowIso()),
       created_at: nowIso(),
     }
     getDb().observations.push(o)
     persist(getDb())
     return delay(o)
+  },
+  updateObservation: (tripId, id, input) => {
+    const o = getDb().observations.find((x) => x.id === id && x.trip_id === tripId)
+    if (!o) return notFound('observation')
+    Object.assign(o, observationFields(input, o.observed_at))
+    persist(getDb())
+    return delay(o)
+  },
+  deleteObservation: (tripId, id) => {
+    const d = getDb()
+    if (!d.observations.some((x) => x.id === id && x.trip_id === tripId)) return notFound('observation')
+    d.observations = d.observations.filter((x) => x.id !== id)
+    // As in the database: a test tied to it stays, untied.
+    d.tests.forEach((t) => t.observation_id === id && (t.observation_id = null))
+    persist(d)
+    return delay(undefined)
   },
 
   listSnowTests: (tripId) => delay(getDb().tests.filter((t) => t.trip_id === tripId)),
@@ -562,20 +595,26 @@ export const mockApi: Api = {
       trip_id: tripId,
       observation_id: null,
       created_by: USER,
-      test_type: (input.test_type as SnowProfileTest['test_type']) ?? 'other',
-      recorded_at: (input.recorded_at as string | undefined) ?? nowIso(),
-      latitude: (input.latitude as number | undefined) ?? null,
-      longitude: (input.longitude as number | undefined) ?? null,
-      elevation_m: (input.elevation_m as number | undefined) ?? null,
-      aspect: (input.aspect as string | undefined) ?? null,
-      slope_angle_deg: (input.slope_angle_deg as number | undefined) ?? null,
-      results: input.results ?? null,
-      notes: (input.notes as string | undefined) ?? null,
+      ...snowTestFields(input, nowIso()),
       created_at: nowIso(),
     }
     getDb().tests.push(t)
     persist(getDb())
     return delay(t)
+  },
+  updateSnowTest: (tripId, id, input) => {
+    const t = getDb().tests.find((x) => x.id === id && x.trip_id === tripId)
+    if (!t) return notFound('snow test')
+    Object.assign(t, snowTestFields(input, t.recorded_at))
+    persist(getDb())
+    return delay(t)
+  },
+  deleteSnowTest: (tripId, id) => {
+    const d = getDb()
+    if (!d.tests.some((x) => x.id === id && x.trip_id === tripId)) return notFound('snow test')
+    d.tests = d.tests.filter((x) => x.id !== id)
+    persist(d)
+    return delay(undefined)
   },
 
   getReflection: (tripId) => {

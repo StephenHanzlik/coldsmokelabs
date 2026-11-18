@@ -472,6 +472,19 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   map. There's deliberately no separate trip map card, and no "use my
   location". Reflect's Summary always shows the full map (track over plan,
   with the pins); the trip reports show the same pins.
+- **Field record entries can be edited and deleted** from Tour's record
+  (`PUT`/`DELETE /api/trips/{id}/observations/{entryID}` and
+  `.../snow-tests/{entryID}`, scoped to the trip, so another trip's entry ID
+  is a 404). Anyone on the trip can, as they can add entries, and a
+  submitted trip's record stays editable, as its reflection does. An edit
+  replaces the whole entry; leaving out the time keeps the entry's own, and
+  the browser carries over whatever else the JSON column holds. Edit loads
+  the entry into the "Add to the field record" form, setting aside what was
+  being written there (and not writing an edited profile over the browser's
+  profile draft) until it's saved or cancelled. The kind can't change. Codes
+  count the record, so deleting OBS-01 renumbers the rest; Reflect links
+  entries by ID and drops deleted ones. Elevation is stored to a tenth of a
+  metre so whole feet read back as entered.
 - **Plan draws on the trip map too.** Section 3.0 leads with the Route field,
   where the planned route goes in and the trip map sits. Once the map has
   something on it, quiet links under "Slopes and areas to avoid" and the

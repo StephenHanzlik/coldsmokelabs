@@ -1964,6 +1964,63 @@ legend {
   min-width: 0;
 }
 
+/* Edit and Delete, quiet, under the entry's time. */
+.entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 4px;
+}
+
+.entry-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.entry-action:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.entry-action.is-danger:hover,
+.entry-action.is-danger[aria-expanded='true'] {
+  color: var(--danger);
+}
+
+.entry-editing {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* The entry loaded into the form above, marked down its left edge. */
+.entry.is-editing {
+  background: var(--well);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.entry-delete {
+  grid-column: 1 / -1;
+}
+
+/* The form while it holds an entry being edited. */
+.entry-form-anchor {
+  scroll-margin-top: calc(var(--topbar) + 16px);
+}
+
+.card-form.is-editing {
+  border-color: var(--ink);
+  box-shadow: inset 0 3px 0 var(--ink);
+}
+
 .entry-title {
   font-size: 15px;
   font-weight: 700;
@@ -4415,6 +4472,11 @@ button.link-pick:hover {
     grid-auto-flow: column;
     justify-content: start;
     gap: 10px;
+  }
+
+  .entry-actions {
+    margin-top: 0;
+    margin-left: 6px;
   }
 
   .link-pick {

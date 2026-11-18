@@ -156,6 +156,12 @@ const httpApi = {
       method: 'POST',
       body: JSON.stringify(input),
     }),
+  // An edit replaces the whole entry with the body, as a create would write
+  // it; leaving out the time keeps the entry's own.
+  updateObservation: (tripId: string, id: string, input: Record<string, unknown>) =>
+    request<Observation>(`/api/trips/${tripId}/observations/${id}`, json('PUT', input)),
+  deleteObservation: (tripId: string, id: string) =>
+    request<void>(`/api/trips/${tripId}/observations/${id}`, { method: 'DELETE' }),
 
   listSnowTests: (tripId: string) => request<SnowProfileTest[]>(`/api/trips/${tripId}/snow-tests`),
   createSnowTest: (tripId: string, input: Record<string, unknown>) =>
@@ -163,6 +169,10 @@ const httpApi = {
       method: 'POST',
       body: JSON.stringify(input),
     }),
+  updateSnowTest: (tripId: string, id: string, input: Record<string, unknown>) =>
+    request<SnowProfileTest>(`/api/trips/${tripId}/snow-tests/${id}`, json('PUT', input)),
+  deleteSnowTest: (tripId: string, id: string) =>
+    request<void>(`/api/trips/${tripId}/snow-tests/${id}`, { method: 'DELETE' }),
 
   getReflection: (tripId: string) => request<Reflection>(`/api/trips/${tripId}/reflection`),
   upsertReflection: (tripId: string, input: Partial<Reflection>) =>

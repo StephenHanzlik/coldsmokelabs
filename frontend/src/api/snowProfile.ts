@@ -328,6 +328,20 @@ export function profileOf(results: unknown): SnowProfileData | null {
   return { version: 1, snow_depth_cm: typeof raw.snow_depth_cm === 'number' ? raw.snow_depth_cm : null, layers }
 }
 
+// A saved profile's layers back in the editor's shape, for editing a
+// profile already in the record.
+export const layersFromSaved = (layers: SavedLayer[]): ProfileLayer[] =>
+  layers.map((l) => ({
+    id: newLayerId(),
+    bottom: l.bottom,
+    hardness: l.hardness,
+    grain_form: l.grain_form ?? '',
+    grain_size_mm: l.grain_size_mm != null ? String(l.grain_size_mm) : '',
+    wetness: l.wetness ?? '',
+    comment: l.comment ?? '',
+    concern: !!l.concern,
+  }))
+
 // "Snow profile, 5 layers to 68 cm"
 export const profileTitle = (p: SnowProfileData) =>
   `Snow profile, ${p.layers.length} ${p.layers.length === 1 ? 'layer' : 'layers'} to ${profileBottom(p.layers)} cm`
