@@ -1368,8 +1368,9 @@ legend {
     'main aside';
   grid-template-rows: auto 1fr;
   gap: 0 28px;
-  max-width: 1320px;
-  padding: 28px 28px 72px 32px;
+  /* No max-width: the overview card sits against the window's right edge,
+     with the same margin as the work on the left. */
+  padding: 28px 32px 72px;
 }
 
 .ws-head {
@@ -1392,6 +1393,7 @@ legend {
   /* Plan's column holds the route forecast too, which can run past the
      window's foot; it scrolls on its own rather than out of reach. */
   max-height: calc(100vh - var(--topbar) - 48px);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -3937,7 +3939,9 @@ button.link-pick:hover {
 }
 
 .ov-list dd {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   font-weight: 700;
   text-align: right;
 }
@@ -4081,8 +4085,21 @@ button.link-pick:hover {
   font-size: 13px;
 }
 
+.ov-decisions li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A decision's entry codes wrap between codes, never inside one, so a
+   decision tied to many entries can't push the card wider. */
 .ov-decisions .mono {
+  flex: 0 1 auto;
+  min-width: 0;
   color: var(--ov-2);
+  text-align: right;
+}
+
+.ov-decisions .mono > span {
   white-space: nowrap;
 }
 
