@@ -323,8 +323,8 @@ export default function Landing({ onStartTrip }: Props) {
             </div>
             <div className="lp-lesson">
               <span>Decision point · AREA-01</span>
-              <strong>Skirted the slope we planned to avoid.</strong> Shooting cracks at OBS-03 and the wind-loaded ridge at OBS-02 kept
-              the party on the edge of AREA-01.
+              <strong>Skirted the slope we planned to avoid.</strong> The wind-loaded ridge at OBS-02 and the shooting
+              cracks at OBS-03 reaffirmed our plan to avoid AREA-01.
             </div>
             <figcaption>Map © OpenFreeMap, © OpenStreetMap contributors</figcaption>
           </figure>
