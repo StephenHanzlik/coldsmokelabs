@@ -157,7 +157,7 @@ backend/
   db/claim_demo_trips.sql moves the demo user's trips to an account
 frontend/
   src/api/                fetch client + TS types mirroring the API
-  src/pages/              Landing, TripsPage (trip rail), TripWorkspace (Plan/Tour/Reflect tabs)
+  src/pages/              Landing, TripsPage (lists and a trip, full width), TripWorkspace (Plan/Tour/Reflect tabs)
   src/api/mock.ts         in-browser mock API for `npm run dev:mock`
 docker-compose.yml         full local stack
 Makefile                   up/down/build/sqlc/test/logs (Docker) + dev-* (native)

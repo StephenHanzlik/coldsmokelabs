@@ -139,6 +139,10 @@ func (s *Server) routes() http.Handler {
 				r.Get("/routes/{kind}", s.getRoute)
 				r.Put("/routes/{kind}", s.putRoute)
 				r.Delete("/routes/{kind}", s.deleteRoute)
+				// The planned route's forecast on the trip's day
+				// (route_forecast.go). Open-Meteo, like the Conditions
+				// page's point forecast, but open to anyone on the trip.
+				r.Get("/routes/planned/forecast", s.getRouteForecast)
 
 				r.Get("/observations", s.listObservations)
 				r.Post("/observations", s.createObservation)

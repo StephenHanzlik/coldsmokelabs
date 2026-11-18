@@ -50,7 +50,7 @@ func TestShareTrip(t *testing.T) {
 		t.Fatalf("new trip's share: %d %s", rec.Code, rec.Body.String())
 	}
 
-	body := `{"zone":"","danger":"","party":3,"problems":[{"type":"Wind slab","cells":["NE:ALP","E:ALP"]}],"excerpt":"Turned at the bench."}`
+	body := `{"danger":"3 · Considerable","party":3,"problems":[{"type":"Wind slab","cells":["NE:ALP","E:ALP"]}],"excerpt":"Turned at the bench."}`
 
 	// Not until it's submitted.
 	if rec := owner.do(http.MethodPut, share, body); rec.Code != http.StatusConflict {
@@ -95,11 +95,12 @@ func TestShareTrip(t *testing.T) {
 	var first struct {
 		Code     string `json:"code"`
 		SharedAt string `json:"shared_at"`
+		Danger   string `json:"danger"`
 		Party    int    `json:"party"`
 		Excerpt  string `json:"excerpt"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &first)
-	if !strings.HasPrefix(first.Code, "C-") || first.Party != 3 || first.Excerpt != "Turned at the bench." {
+	if !strings.HasPrefix(first.Code, "C-") || first.Danger != "3 · Considerable" || first.Party != 3 || first.Excerpt != "Turned at the bench." {
 		t.Fatalf("share: %s", rec.Body.String())
 	}
 	if communityCount() != 1 {

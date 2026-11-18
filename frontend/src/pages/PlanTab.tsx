@@ -2,20 +2,17 @@ import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import {
   ASPECTS,
   AvalancheProblem,
+  DANGER_LEVELS,
   ELEVATION_BANDS,
   cellKey,
+  dangerLabel,
   GEAR_ITEMS,
-  GROUP_CHECKS,
-  GearKey,
-  GroupCheckKey,
-  GroupMember,
+  GROUP_TOPICS,
   PLAN_SECTIONS,
   PROBLEM_TYPES,
   PlanSectionId,
   PlanningForm,
-  STEP_C_ITEMS,
   SourceLink,
-  StepCKey,
   TERRAIN_EXPOSURE_FOOTNOTE,
   TERRAIN_MINDSETS,
   describedProblems,
@@ -41,6 +38,9 @@ import AreaList from '../components/AreaList'
 import type { MapTool, TripMapEdit } from '../components/TripMap'
 import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
 import { useTripRoutes } from '../api/useTripRoutes'
+import { useAuth } from '../api/auth'
+import { formatRoute } from '../api/route'
+import RouteForecastCard from '../components/RouteForecastCard'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const toggle = (list: string[], value: string) =>
@@ -56,14 +56,13 @@ function firstOpenSection(form: PlanningForm): PlanSectionId {
 
 function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
   switch (id) {
-    case 'group': {
-      const n = namedMembers(form).length
-      const agreed = GROUP_CHECKS.filter((c) => form.group_checks[c.key].checked).length
-      return n === 0 ? '' : `${n} ${n === 1 ? 'member' : 'members'} · ${agreed} of ${GROUP_CHECKS.length} discussed`
-    }
+    case 'group':
+      return namedMembers(form)
+        .map((m) => m.name.trim())
+        .join(', ')
     case 'hazard': {
       const names = describedProblems(form).map((p) => p.problem_type.trim())
-      return names.length ? names.join(', ') : ''
+      return [dangerLabel(form.forecast_danger), names.join(', ')].filter(Boolean).join(' · ')
     }
     case 'terrain': {
       const parts = [mindsetShort(form.terrain_mindset)]
@@ -72,10 +71,8 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
       if (form.turnaround_time) parts.push(`turn around ${form.turnaround_time}`)
       return parts.filter(Boolean).join(' · ')
     }
-    case 'emergency': {
-      const gear = GEAR_ITEMS.filter((g) => form.gear[g.key].checked).length
-      return gear ? `${gear} of ${GEAR_ITEMS.length} gear items covered` : ''
-    }
+    case 'emergency':
+      return form.itinerary_shared_with.trim() ? `Itinerary with ${form.itinerary_shared_with.trim()}` : ''
     case 'confidence':
       return form.confidence_statement.trim().slice(0, 80)
   }
@@ -106,6 +103,8 @@ function MapLink({
 export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const [draft, setDraft] = useState<PlanDraft>(() => loadPlanDraft(trip.id))
   const routes = useTripRoutes(trip.id)
+  const { state: authState } = useAuth()
+  const canSeeConditions = authState.status === 'signed-in' && authState.user.can_see_conditions
   const [open, setOpen] = useState<PlanSectionId | null>(() => firstOpenSection(loadPlanDraft(trip.id).form))
   const [saveFailed, setSaveFailed] = useState(false)
   const [signing, setSigning] = useState(false)
@@ -139,12 +138,18 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     setDraft((d) => ({ ...d, form: { ...d.form, [key]: value } }))
   }
 
-  // Group
-  const setMember = (i: number, patch: Partial<GroupMember>) =>
-    update('group', form.group.map((m, idx) => (idx === i ? { ...m, ...patch } : m)))
+  // Group: a list of names. Enter in a name adds the next one.
+  const memberList = useRef<HTMLUListElement>(null)
+  const setMemberName = (i: number, name: string) =>
+    update('group', form.group.map((m, idx) => (idx === i ? { ...m, name } : m)))
   const removeMember = (i: number) => update('group', form.group.filter((_, idx) => idx !== i))
-  const setCheck = (key: GroupCheckKey, patch: Partial<PlanningForm['group_checks'][GroupCheckKey]>) =>
-    update('group_checks', { ...form.group_checks, [key]: { ...form.group_checks[key], ...patch } })
+  function addMember() {
+    update('group', [...form.group, emptyMember()])
+    requestAnimationFrame(() => {
+      const inputs = memberList.current?.querySelectorAll('input')
+      inputs?.[inputs.length - 1]?.focus()
+    })
+  }
 
   // Problems
   const setProblem = (i: number, patch: Partial<AvalancheProblem>) =>
@@ -160,10 +165,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const bandCells = (band: string) => ASPECTS.map((a) => cellKey(a, band))
   const removeProblem = (i: number) =>
     update('avalanche_problems', form.avalanche_problems.filter((_, idx) => idx !== i))
-
-  const setStepC = (key: StepCKey, checked: boolean) => update('step_c_checks', { ...form.step_c_checks, [key]: checked })
-  const setGear = (key: GearKey, patch: Partial<PlanningForm['gear'][GearKey]>) =>
-    update('gear', { ...form.gear, [key]: { ...form.gear[key], ...patch } })
 
   const memberNames = namedMembers(form).map((m) => m.name.trim())
 
@@ -252,6 +253,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const centerSource: SourceLink[] = center ? [{ label: center.abbr, href: center.url, region: stateName(trip.state) ?? center.name }] : []
 
   const aside = (
+    <>
     <OverviewCard
       label="Plan overview"
       title={trip.title}
@@ -272,6 +274,11 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             label: 'Party',
             value: memberNames.length ? `${memberNames.length} ${memberNames.length === 1 ? 'member' : 'members'}` : 'Not set',
             empty: memberNames.length === 0,
+          },
+          {
+            label: 'Forecast danger',
+            value: dangerLabel(form.forecast_danger) || 'Not set',
+            empty: form.forecast_danger === null,
           },
           {
             label: 'Signed off',
@@ -314,8 +321,10 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
           { label: 'Itinerary shared', value: form.itinerary_shared_with || 'Not set', empty: !form.itinerary_shared_with },
         ]}
       />
-      <OvNote>From your plan entries. Not a hazard rating.</OvNote>
+      <OvNote>From your plan entries, not the forecast itself.</OvNote>
     </OverviewCard>
+    <RouteForecastCard tripId={trip.id} route={routes.planned} />
+    </>
   )
 
   const section = (id: PlanSectionId) => PLAN_SECTIONS.find((s) => s.id === id)!
@@ -342,83 +351,90 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
         {/* 1.0 Group */}
         <div id={`${ids}-group`} className="anchor">
           <SectionCard {...cardProps('group')}>
-            <h3 className="subhead">Group check-in</h3>
-            <div className="table-wrap">
-              <table className="table table-inputs">
-                <thead>
-                  <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Contact</th>
-                    <th scope="col">Emergency contact</th>
-                    <th scope="col">
-                      <span className="sr-only">Remove</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {form.group.map((m, i) => (
-                    <tr key={i}>
-                      <td>
-                        <input className="input" aria-label={`Member ${i + 1} name`} value={m.name} onChange={(e) => setMember(i, { name: e.target.value })} />
-                      </td>
-                      <td>
-                        <input className="input" aria-label={`Member ${i + 1} contact`} value={m.contact} onChange={(e) => setMember(i, { contact: e.target.value })} />
-                      </td>
-                      <td>
-                        <input
-                          className="input"
-                          aria-label={`Member ${i + 1} emergency contact`}
-                          value={m.emergency_contact}
-                          onChange={(e) => setMember(i, { emergency_contact: e.target.value })}
-                        />
-                      </td>
-                      <td className="cell-action">
-                        {form.group.length > 1 && (
-                          <button type="button" className="icon-btn" aria-label={`Remove ${m.name || `member ${i + 1}`}`} onClick={() => removeMember(i)}>
-                            <Icon name="x" size={15} />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="field">
+              <span className="field-label" id={`${ids}-who`}>
+                Who’s going
+              </span>
+              <ul className="member-list" ref={memberList} aria-labelledby={`${ids}-who`}>
+                {form.group.map((m, i) => (
+                  <li key={i} className="member-row">
+                    <input
+                      className="input"
+                      aria-label={`Person ${i + 1}`}
+                      placeholder={i === 0 ? 'Name' : undefined}
+                      value={m.name}
+                      onChange={(e) => setMemberName(i, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault()
+                          if (m.name.trim()) addMember()
+                        }
+                      }}
+                    />
+                    {form.group.length > 1 && (
+                      <button type="button" className="icon-btn" aria-label={`Remove ${m.name || `person ${i + 1}`}`} onClick={() => removeMember(i)}>
+                        <Icon name="x" size={15} />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="btn btn-dashed" onClick={addMember}>
+                <Icon name="plus" size={14} />
+                Add person
+              </button>
             </div>
-            <button type="button" className="btn btn-dashed" onClick={() => update('group', [...form.group, emptyMember()])}>
-              <Icon name="plus" size={14} />
-              Add member
-            </button>
 
-            <h3 className="subhead">Group discussion</h3>
-            <ul className="checklist">
-              {GROUP_CHECKS.map((c) => (
-                <li key={c.key} className="checklist-row">
-                  <label className="check">
-                    <input type="checkbox" checked={form.group_checks[c.key].checked} onChange={(e) => setCheck(c.key, { checked: e.target.checked })} />
-                    <span>
-                      {c.label}
-                      {'help' in c && <span className="check-help">{c.help}</span>}
-                    </span>
-                  </label>
-                  <input
-                    className="input input-sm"
-                    placeholder="Notes"
-                    aria-label={`Notes: ${c.label}`}
-                    value={form.group_checks[c.key].notes}
-                    onChange={(e) => setCheck(c.key, { notes: e.target.value })}
-                  />
-                </li>
-              ))}
-            </ul>
+            <Field label="Talk it through" help="— optional" htmlFor={`${ids}-talk`}>
+              <Guide title="What to talk about">
+                <ul>
+                  {GROUP_TOPICS.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </Guide>
+              <textarea
+                id={`${ids}-talk`}
+                className="input"
+                rows={2}
+                placeholder="Anything worth remembering, e.g. Sam’s knee is sore, so we’ll keep the climb moderate."
+                value={form.group_notes}
+                onChange={(e) => update('group_notes', e.target.value)}
+              />
+            </Field>
           </SectionCard>
         </div>
 
         {/* 2.0 Hazard */}
         <div id={`${ids}-hazard`} className="anchor">
           <SectionCard {...cardProps('hazard')}>
-            <Field label="Weather factors" help="— snowfall, wind, drifting snow, warming" htmlFor={`${ids}-wx`}>
-              <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
-            </Field>
+            <fieldset className="field">
+              <legend className="field-label">Forecast danger for the day</legend>
+              <Guide>
+                <p>
+                  Where the forecast rates each elevation band, pick the highest rating in the terrain you plan to
+                  travel through. Click the chosen rating again to clear it.
+                </p>
+              </Guide>
+              <div className="chip-row danger-row">
+                {DANGER_LEVELS.map((d) => (
+                  <label key={d.level} className="chip-radio">
+                    <input
+                      type="radio"
+                      name={`${ids}-danger`}
+                      value={d.level}
+                      checked={form.forecast_danger === d.level}
+                      onChange={() => update('forecast_danger', d.level)}
+                      onClick={() => form.forecast_danger === d.level && update('forecast_danger', null)}
+                    />
+                    <span>
+                      <i className="danger-swatch" style={{ background: d.color }} aria-hidden="true" />
+                      {d.level} · {d.name}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             <div className="field-label-row">
               <h3 className="field-label">Avalanche problems</h3>
@@ -536,6 +552,28 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             <Field label="Advisory key message" help="— recent avalanches and travel advice" htmlFor={`${ids}-km`} className="field-gap">
               <textarea id={`${ids}-km`} className="input" rows={3} value={form.advisory_key_message} onChange={(e) => update('advisory_key_message', e.target.value)} />
             </Field>
+
+            {/* The center covers the problems and key message above; the
+                weather is ours, on the Conditions map, opened on this trip. */}
+            <div className="field-gap">
+              {canSeeConditions && (
+                <p className="source-invite">
+                  <Icon name="phase-plan" size={15} />
+                  <span>
+                    Explore current weather forecasts and SNOTEL stations on the{' '}
+                    <a className="source-link" href={formatRoute({ view: 'conditions', tripId: trip.id })} target="_blank" rel="noopener noreferrer">
+                      conditions map
+                      <Icon name="external" size={11} />
+                      <span className="sr-only"> (opens in a new window)</span>
+                    </a>
+                    .
+                  </span>
+                </p>
+              )}
+              <Field label="Weather factors" help="— snowfall, wind, drifting snow, warming" htmlFor={`${ids}-wx`}>
+                <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
+              </Field>
+            </div>
           </SectionCard>
         </div>
 
@@ -616,7 +654,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 )
               )}
             </Field>
-            <Field label="Alternative route" htmlFor={`${ids}-alt`}>
+            <Field label="Alternative route" help="— a realistic, less exposed option" htmlFor={`${ids}-alt`}>
               <textarea id={`${ids}-alt`} className="input" rows={2} value={form.alternative_route} onChange={(e) => update('alternative_route', e.target.value)} />
             </Field>
             <div className="grid-2">
@@ -648,65 +686,38 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
               )
             )}
 
-            <h3 className="subhead">Choose your terrain</h3>
-            <p className="help">Acknowledge consequences. Have an alternative plan.</p>
-            <ul className="checklist">
-              {STEP_C_ITEMS.map((c) => (
-                <li key={c.key} className="checklist-row checklist-row-single">
-                  <label className="check">
-                    <input type="checkbox" checked={form.step_c_checks[c.key]} onChange={(e) => setStepC(c.key, e.target.checked)} />
-                    <span>{c.label}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
           </SectionCard>
         </div>
 
         {/* 4.0 Emergency */}
         <div id={`${ids}-emergency`} className="anchor">
           <SectionCard {...cardProps('emergency')}>
-            <Field label="Who else has our itinerary?" htmlFor={`${ids}-itin`}>
-              <input id={`${ids}-itin`} className="input" value={form.itinerary_shared_with} onChange={(e) => update('itinerary_shared_with', e.target.value)} />
+            <Field label="Who else has our itinerary?" help="— and when to expect you back" htmlFor={`${ids}-itin`}>
+              <input
+                id={`${ids}-itin`}
+                className="input"
+                placeholder="e.g. Pat, back by 4 p.m."
+                value={form.itinerary_shared_with}
+                onChange={(e) => update('itinerary_shared_with', e.target.value)}
+              />
             </Field>
-            <h3 className="subhead">Group gear</h3>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col">Carried by</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <Field label="Group gear" help="— optional: who carries what" htmlFor={`${ids}-gear`}>
+              <Guide title="Gear to share out">
+                <ul>
                   {GEAR_ITEMS.map((g) => (
-                    <tr key={g.key}>
-                      <td>
-                        <label className="check">
-                          <input type="checkbox" checked={form.gear[g.key].checked} onChange={(e) => setGear(g.key, { checked: e.target.checked })} />
-                          <span>{g.label}</span>
-                        </label>
-                      </td>
-                      <td className="cell-select">
-                        <select
-                          className="input"
-                          aria-label={`Who carries: ${g.label}`}
-                          value={form.gear[g.key].carried_by}
-                          onChange={(e) => setGear(g.key, { carried_by: e.target.value })}
-                        >
-                          <option value="">{memberNames.length ? 'Choose a member' : 'Add members in 1.0'}</option>
-                          {memberNames.map((n) => (
-                            <option key={n} value={n}>
-                              {n}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                    </tr>
+                    <li key={g}>{g}</li>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </ul>
+              </Guide>
+              <textarea
+                id={`${ids}-gear`}
+                className="input"
+                rows={2}
+                placeholder="e.g. Sam has the first aid kit; Jordan has the repair kit and the satellite messenger."
+                value={form.gear_notes}
+                onChange={(e) => update('gear_notes', e.target.value)}
+              />
+            </Field>
           </SectionCard>
         </div>
 

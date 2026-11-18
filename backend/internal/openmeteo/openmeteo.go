@@ -64,6 +64,7 @@ type Client struct {
 	httpClient *http.Client
 	userAgent  string
 	points     *cache.TTL[string, *PointForecast]
+	days       *cache.TTL[string, *DayForecast]
 }
 
 func NewClient(userAgent string) *Client {
@@ -74,6 +75,7 @@ func NewClient(userAgent string) *Client {
 		httpClient: &http.Client{Timeout: 8 * time.Second},
 		userAgent:  userAgent,
 		points:     cache.NewTTL[string, *PointForecast](30*time.Minute, 2_000),
+		days:       cache.NewTTL[string, *DayForecast](30*time.Minute, 1_000),
 	}
 }
 
@@ -352,9 +354,10 @@ func (c *Client) elevation(ctx context.Context, lat, lon float64) (float64, erro
 // location is Open-Meteo's answer for one band. Values are metric (°C, cm
 // of snow, mm of rain, %, m) except wind, asked for in mph.
 type location struct {
-	Elevation *float64 `json:"elevation"`
-	Timezone  string   `json:"timezone"`
-	Hourly    struct {
+	Elevation        *float64 `json:"elevation"`
+	Timezone         string   `json:"timezone"`
+	UTCOffsetSeconds int      `json:"utc_offset_seconds"`
+	Hourly           struct {
 		Time                []string   `json:"time"`
 		Temperature2m       []*float64 `json:"temperature_2m"`
 		Snowfall            []*float64 `json:"snowfall"`

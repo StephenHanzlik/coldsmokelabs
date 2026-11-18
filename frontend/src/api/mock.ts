@@ -6,7 +6,7 @@ import { fromCommunityRow } from './community'
 import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 import { defaultCenter } from './avalancheCenters'
-import { samplePointForecast, sampleRoadWeather, sampleSnotel } from './sampleConditions'
+import { samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -246,15 +246,8 @@ function seed(): Db {
   // to show on first run.
   if (!hasPlanDraft(t5)) {
     const form: PlanningForm = emptyPlanningForm()
-    form.group = [
-      { name: 'Sam', contact: '555-0132', emergency_contact: 'Alex · 555-0177' },
-      { name: 'Jordan', contact: '555-0148', emergency_contact: 'Riley · 555-0109' },
-      { name: 'Casey', contact: '555-0161', emergency_contact: 'Morgan · 555-0120' },
-      { name: 'Taylor', contact: '555-0193', emergency_contact: 'Jamie · 555-0115' },
-    ]
-    for (const k of Object.keys(form.group_checks) as (keyof PlanningForm['group_checks'])[]) {
-      form.group_checks[k].checked = true
-    }
+    form.group = [{ name: 'Sam' }, { name: 'Jordan' }, { name: 'Casey' }, { name: 'Taylor' }]
+    form.group_notes = 'Taylor is newer to touring, so we’ll keep the pace easy.'
     form.weather_factors =
       '8–12 in. new since Thursday. W–NW winds 20–30 mph at ridgetop Friday night, easing Saturday afternoon.'
     form.avalanche_problems = [
@@ -273,6 +266,7 @@ function seed(): Db {
         danger_trend_timing: 'Steady; slow to heal',
       },
     ]
+    form.forecast_danger = 3
     form.advisory_key_message =
       'Two natural D2 avalanches on N aspects near treeline Tuesday. Avoid wind-loaded slopes steeper than 35°.'
     form.terrain_mindset = 'limit_exposure'
@@ -281,15 +275,12 @@ function seed(): Db {
   }
   if (!hasPlanDraft(t4)) {
     const form = emptyPlanningForm()
-    form.group = [
-      { name: 'Sam', contact: '', emergency_contact: '' },
-      { name: 'Casey', contact: '', emergency_contact: '' },
-      { name: 'Jordan', contact: '', emergency_contact: '' },
-    ]
+    form.group = [{ name: 'Sam' }, { name: 'Casey' }, { name: 'Jordan' }]
     form.avalanche_problems = [
       { problem_type: 'Wind slab', size: 'D1.5', cells: ['NE:ALP', 'E:ALP', 'SE:ALP', 'E:NTL'], terrain_features: '', danger_trend_timing: '' },
       { problem_type: 'Persistent slab', size: 'D2', cells: ['N:NTL', 'NE:NTL', 'N:BTL'], terrain_features: '', danger_trend_timing: '' },
     ]
+    form.forecast_danger = 2
     form.terrain_mindset = 'keep_it_simple'
     form.turnaround_point = 'Second bench'
     form.turnaround_time = '13:00'
@@ -521,6 +512,12 @@ export const mockApi: Api = {
   // Routes saved before kinds existed count as planned.
   getRoute: (tripId, kind) =>
     delay(getDb().routes.find((r) => r.trip_id === tripId && (r.kind ?? 'planned') === kind) ?? null),
+  getRouteForecast: (tripId) => {
+    const t = tripOr404(tripId)
+    if (!t) return notFound('trip')
+    const route = getDb().routes.find((r) => r.trip_id === tripId && (r.kind ?? 'planned') === 'planned')
+    return delay(route ? sampleRouteForecast(route.geojson, t.start_date) : null)
+  },
   saveRoute: (tripId, kind, input) => {
     if (!tripOr404(tripId)) return notFound('trip')
     const routes = getDb().routes

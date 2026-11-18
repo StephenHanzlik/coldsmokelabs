@@ -1,7 +1,7 @@
 import { Fragment, ReactNode } from 'react'
 import type { Trip } from '../api/types'
 import { placeName } from '../api/states'
-import { CenterAbbr } from './TripPlace'
+import { CenterAbbr, TripPlace } from './TripPlace'
 import { formatTripDay } from '../api/format'
 import { TripReport, communityReport, isEmptyReport } from '../api/tripReport'
 import {
@@ -244,13 +244,7 @@ export function CommunityTable({ f, open, showAuthor = true }: { f: CommunityLis
                   <td className="cell-main">
                     <span className="row-title">{t.title}</span>
                     <span className="row-sub">
-                      {[t.zone, placeName(t.state, t.state_other)].filter(Boolean).join(', ')}
-                      {t.avalanche_center && (
-                        <>
-                          {' · '}
-                          <CenterAbbr id={t.avalanche_center} />
-                        </>
-                      )}
+                      <TripPlace state={t.state} center={t.avalanche_center} other={t.state_other} empty="" />
                     </span>
                     {!wide && (showAuthor || t.party) ? (
                       <span className="row-sub">

@@ -1,5 +1,5 @@
 import { api } from './client'
-import { describedProblems, mindsetShort, namedMembers } from './planForm'
+import { dangerLabel, describedProblems, mindsetShort, namedMembers } from './planForm'
 import { loadPlanDraft, syncPlanDraft } from './planStore'
 import { FieldEntry, buildFieldRecord } from './records'
 import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
@@ -45,17 +45,20 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
   const summary = reflection?.summary?.trim()
   const party = namedMembers(form).length
   const mindset = mindsetShort(form.terrain_mindset)
+  const danger = dangerLabel(form.forecast_danger)
 
   return {
     problems: describedProblems(form).map((p) => ({ type: p.problem_type.trim(), cells: p.cells })),
     planned: planned?.geojson ?? null,
     recorded: recorded?.geojson ?? null,
     center: trip.avalanche_center ?? null,
-    side: mindset
-      ? { label: 'Terrain mindset', value: mindset }
-      : form.turnaround_time
-        ? { label: 'Turnaround', value: form.turnaround_time }
-        : null,
+    side: danger
+      ? { label: 'Forecast danger', value: danger }
+      : mindset
+        ? { label: 'Terrain mindset', value: mindset }
+        : form.turnaround_time
+          ? { label: 'Turnaround', value: form.turnaround_time }
+          : null,
     party: party > 0 ? party : null,
     records: {
       obs: record.filter((e) => e.kind === 'observation').length,
@@ -83,7 +86,7 @@ export function communityReport(t: CommunityTrip): TripReport {
     planned: t.planned_route,
     recorded: t.recorded_route,
     center: t.avalanche_center,
-    side: t.danger ? { label: 'Forecast', value: t.danger } : null,
+    side: t.danger ? { label: 'Forecast danger', value: t.danger } : null,
     party: t.party,
     records: t.records,
     record: t.field_record,

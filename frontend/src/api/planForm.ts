@@ -5,27 +5,22 @@
 
 import type { MapArea } from './types'
 
+// Who's going: names only. The form never asks for phone numbers or
+// emergency contacts; people keep those in their own phones.
 export interface GroupMember {
   name: string
-  contact: string
-  emergency_contact: string
 }
 
-export interface CheckItem {
-  checked: boolean
-  notes: string
-}
-
-export const GROUP_CHECKS = [
-  { key: 'goals', label: 'Goals are compatible' },
-  { key: 'skills', label: 'Skills, abilities, and equipment are compatible' },
-  { key: 'group_size', label: 'Group size discussed', help: 'Optimal group size is 3–5.' },
-  { key: 'risk', label: 'Risk tolerance is compatible' },
-  { key: 'health', label: 'Health issues discussed' },
-  { key: 'agree', label: 'All agree to travel and decide together' },
-] as const
-
-export type GroupCheckKey = (typeof GROUP_CHECKS)[number]['key']
+// What a group talks through before a tour. Shown as guidance under the
+// group's notes, not as boxes to tick.
+export const GROUP_TOPICS = [
+  'Goals for the day',
+  'Skills, experience, and equipment',
+  'Group size (3–5 works best)',
+  'Risk tolerance',
+  'Health and injuries',
+  'Traveling and deciding together',
+]
 
 // Clockwise from north. The compass picker lays these out on a 3×3 grid.
 export const ASPECTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
@@ -49,6 +44,25 @@ export const ELEVATION_BANDS = [
 ] as const
 
 // Suggestions for the problem type field. Free text is still allowed.
+// The North American avalanche danger scale, 1 to 5, with its standard colors.
+export const DANGER_LEVELS = [
+  { level: 1, name: 'Low', color: '#50b848' },
+  { level: 2, name: 'Moderate', color: '#fff200' },
+  { level: 3, name: 'Considerable', color: '#f7941e' },
+  { level: 4, name: 'High', color: '#ed1c24' },
+  { level: 5, name: 'Extreme', color: '#231f20' },
+] as const
+
+export type DangerLevel = (typeof DANGER_LEVELS)[number]['level']
+
+const isDangerLevel = (n: unknown): n is DangerLevel => DANGER_LEVELS.some((d) => d.level === n)
+
+// "3 · Considerable", as a shared trip carries it; '' for none.
+export const dangerLabel = (level: DangerLevel | null) => {
+  const d = DANGER_LEVELS.find((x) => x.level === level)
+  return d ? `${d.level} · ${d.name}` : ''
+}
+
 export const PROBLEM_TYPES = [
   'Dry loose',
   'Wet loose',
@@ -111,40 +125,26 @@ export const TERRAIN_MINDSETS = [
 export const TERRAIN_EXPOSURE_FOOTNOTE =
   'Based on the Avalanche Terrain Exposure Scale (Parks Canada).'
 
+// Group gear worth sharing out. Shown as guidance under the gear notes, not
+// as boxes to tick.
 export const GEAR_ITEMS = [
-  { key: 'food_water_layers', label: 'Food, water, warm layers' },
-  { key: 'sos_device', label: 'SOS device (cell or satellite) and emergency numbers' },
-  { key: 'evacuation_kit', label: 'Kit for evacuation and overnight emergency' },
-  { key: 'first_aid', label: 'First aid kit' },
-  { key: 'repair_kit', label: 'Repair and tool kit' },
-  { key: 'navigation', label: 'Navigation tools' },
-] as const
-
-export type GearKey = (typeof GEAR_ITEMS)[number]['key']
-
-export interface GearItem {
-  checked: boolean
-  // Name of the group member carrying the item, chosen from the group list.
-  carried_by: string
-}
-
-// "Choose your terrain" summary checklist, attached to section 3.
-export const STEP_C_ITEMS = [
-  { key: 'route_recorded', label: "Agree on and record today's route" },
-  { key: 'avoid_defined', label: 'Define slopes or areas to avoid' },
-  { key: 'stops_noted', label: 'Note where you will stop, check in, and reassess' },
-  { key: 'precautions', label: 'Discuss precautions and travel protocols for your terrain choices' },
-  { key: 'alternative', label: 'Pick a realistic, less exposed alternative route' },
-  { key: 'turnaround', label: 'Note turnaround point and time' },
-] as const
-
-export type StepCKey = (typeof STEP_C_ITEMS)[number]['key']
+  'Food, water, and warm layers',
+  'SOS device (cell or satellite)',
+  'Kit for an evacuation or a night out',
+  'First aid kit',
+  'Repair and tool kit',
+  'Navigation',
+]
 
 export interface PlanningForm {
   date: string
   group: GroupMember[]
-  group_checks: Record<GroupCheckKey, CheckItem>
+  // Anything the group talked through (GROUP_TOPICS). Optional.
+  group_notes: string
   weather_factors: string
+  // The forecast danger for the day, one rating. Where the forecast rates
+  // each elevation band, the planner picks the one for where they're going.
+  forecast_danger: DangerLevel | null
   avalanche_problems: AvalancheProblem[]
   advisory_key_message: string
   terrain_mindset: string
@@ -157,13 +157,13 @@ export interface PlanningForm {
   turnaround_time: string
   // The turnaround point on the trip map, [lon, lat].
   turnaround_at: [number, number] | null
-  step_c_checks: Record<StepCKey, boolean>
   itinerary_shared_with: string
-  gear: Record<GearKey, GearItem>
+  // Who carries what (GEAR_ITEMS). Optional.
+  gear_notes: string
   confidence_statement: string
 }
 
-export const emptyMember = (): GroupMember => ({ name: '', contact: '', emergency_contact: '' })
+export const emptyMember = (): GroupMember => ({ name: '' })
 
 export const emptyProblem = (): AvalancheProblem => ({
   problem_type: '',
@@ -176,10 +176,9 @@ export const emptyProblem = (): AvalancheProblem => ({
 export const emptyPlanningForm = (): PlanningForm => ({
   date: '',
   group: [emptyMember()],
-  group_checks: Object.fromEntries(
-    GROUP_CHECKS.map((c) => [c.key, { checked: false, notes: '' }]),
-  ) as Record<GroupCheckKey, CheckItem>,
+  group_notes: '',
   weather_factors: '',
+  forecast_danger: null,
   avalanche_problems: [emptyProblem()],
   advisory_key_message: '',
   terrain_mindset: '',
@@ -190,11 +189,8 @@ export const emptyPlanningForm = (): PlanningForm => ({
   turnaround_point: '',
   turnaround_time: '',
   turnaround_at: null,
-  step_c_checks: Object.fromEntries(STEP_C_ITEMS.map((c) => [c.key, false])) as Record<StepCKey, boolean>,
   itinerary_shared_with: '',
-  gear: Object.fromEntries(
-    GEAR_ITEMS.map((g) => [g.key, { checked: false, carried_by: '' }]),
-  ) as Record<GearKey, GearItem>,
+  gear_notes: '',
   confidence_statement: '',
 })
 
@@ -228,7 +224,7 @@ export const PLAN_SECTIONS: { id: PlanSectionId; no: string; title: string; rule
     title: 'Plan to manage avalanche terrain',
     rule: 'Decide by consensus. Voice all concerns. Respect any veto. Challenge assumptions.',
   },
-  { id: 'emergency', no: '4.0', title: 'Discuss your emergency plan', rule: 'Assign group gear.' },
+  { id: 'emergency', no: '4.0', title: 'Discuss your emergency plan' },
   { id: 'confidence', no: '5.0', title: 'Confidence and sign-off' },
 ]
 
@@ -240,15 +236,17 @@ export const namedMembers = (form: PlanningForm) => form.group.filter((m) => fil
 export const describedProblems = (form: PlanningForm) =>
   form.avalanche_problems.filter((p) => filled(p.problem_type) && p.cells.length > 0)
 
-// Each section's progress as items done out of items asked for. These mirror
-// the prompts in the section, one point each.
+// Each section's progress as items done out of items asked for, one point per
+// prompt. The optional notes (the group's talk, the gear) don't count, so
+// leaving them blank never reads as unfinished.
 export function sectionProgress(form: PlanningForm, id: PlanSectionId): { done: number; total: number } {
   const count = (xs: boolean[]) => ({ done: xs.filter(Boolean).length, total: xs.length })
   switch (id) {
     case 'group':
-      return count([namedMembers(form).length > 0, ...GROUP_CHECKS.map((c) => form.group_checks[c.key].checked)])
+      return count([namedMembers(form).length > 0])
     case 'hazard':
       return count([
+        form.forecast_danger !== null,
         filled(form.weather_factors),
         describedProblems(form).length > 0,
         filled(form.advisory_key_message),
@@ -261,10 +259,9 @@ export function sectionProgress(form: PlanningForm, id: PlanSectionId): { done: 
         filled(form.route),
         filled(form.alternative_route),
         (filled(form.turnaround_point) || form.turnaround_at !== null) && filled(form.turnaround_time),
-        ...STEP_C_ITEMS.map((c) => form.step_c_checks[c.key]),
       ])
     case 'emergency':
-      return count([filled(form.itinerary_shared_with), ...GEAR_ITEMS.map((g) => form.gear[g.key].checked)])
+      return count([filled(form.itinerary_shared_with)])
     case 'confidence':
       return count([filled(form.confidence_statement)])
   }
@@ -283,25 +280,73 @@ export function planProgress(form: PlanningForm): { done: number; total: number 
 export const mindsetShort = (value: string) => TERRAIN_MINDSETS.find((m) => m.value === value)?.short ?? ''
 
 // Bring a stored draft up to the current shape, so older drafts keep loading
-// as fields are added.
+// as fields are added or dropped. Fields are carried over as stored, so a
+// field added elsewhere survives here; the ones the form has dropped are
+// removed by name. A draft from before the form was simplified loses its
+// members' phone numbers and emergency contacts, and its checklists' notes
+// move into the new notes fields.
 export function normalizePlanningForm(raw: unknown): PlanningForm {
   const base = emptyPlanningForm()
   if (!raw || typeof raw !== 'object') return base
-  const r = raw as Partial<PlanningForm>
+  const { group_checks, step_c_checks: _stepC, gear, ...r } = raw as Partial<PlanningForm> & LegacyPlanFields
+  const group = Array.isArray(r.group)
+    ? r.group.map((m) => ({ name: m && typeof m === 'object' && typeof m.name === 'string' ? m.name : '' }))
+    : []
   return {
     ...base,
     ...r,
-    group: Array.isArray(r.group) && r.group.length > 0 ? r.group.map((m) => ({ ...emptyMember(), ...m })) : base.group,
-    group_checks: { ...base.group_checks, ...(r.group_checks ?? {}) },
+    group: group.length > 0 ? group : base.group,
+    group_notes: r.group_notes || legacyGroupNotes(group_checks),
+    gear_notes: r.gear_notes || legacyGearNotes(gear),
     avalanche_problems: Array.isArray(r.avalanche_problems)
       ? r.avalanche_problems.map(normalizeProblem)
       : base.avalanche_problems,
-    step_c_checks: { ...base.step_c_checks, ...(r.step_c_checks ?? {}) },
-    gear: { ...base.gear, ...(r.gear ?? {}) },
     avoid_map_areas: Array.isArray(r.avoid_map_areas) ? r.avoid_map_areas : [],
     turnaround_at: Array.isArray(r.turnaround_at) && r.turnaround_at.length === 2 ? r.turnaround_at : null,
+    forecast_danger: isDangerLevel(r.forecast_danger) ? r.forecast_danger : null,
   }
 }
+
+// The checklists older drafts kept: the group discussion (a box and a note
+// per topic), group gear (a box and who carried it), and section 3's
+// "Choose your terrain" boxes, which the fields themselves now stand for.
+interface LegacyPlanFields {
+  step_c_checks?: unknown
+  group_checks?: Record<string, { notes?: unknown } | undefined>
+  gear?: Record<string, { carried_by?: unknown } | undefined>
+}
+
+const LEGACY_GROUP_TOPICS: Record<string, string> = {
+  goals: 'Goals',
+  skills: 'Skills and equipment',
+  group_size: 'Group size',
+  risk: 'Risk tolerance',
+  health: 'Health',
+  agree: 'Deciding together',
+}
+
+const LEGACY_GEAR: Record<string, string> = {
+  food_water_layers: 'Food, water, and warm layers',
+  sos_device: 'SOS device',
+  evacuation_kit: 'Evacuation kit',
+  first_aid: 'First aid kit',
+  repair_kit: 'Repair kit',
+  navigation: 'Navigation',
+}
+
+function legacyLines(rec: Record<string, Record<string, unknown> | undefined> | undefined, labels: Record<string, string>, field: string): string {
+  if (!rec || typeof rec !== 'object') return ''
+  return Object.entries(labels)
+    .map(([k, label]) => {
+      const v = rec[k]?.[field]
+      return typeof v === 'string' && v.trim() ? `${label}: ${v.trim()}` : ''
+    })
+    .filter(Boolean)
+    .join('\n')
+}
+
+const legacyGroupNotes = (checks: LegacyPlanFields['group_checks']) => legacyLines(checks, LEGACY_GROUP_TOPICS, 'notes')
+const legacyGearNotes = (gear: LegacyPlanFields['gear']) => legacyLines(gear, LEGACY_GEAR, 'carried_by')
 
 // Older drafts stored aspects and elevations as two separate lists.
 function normalizeProblem(raw: unknown): AvalancheProblem {
