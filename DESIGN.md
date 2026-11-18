@@ -301,6 +301,7 @@ One link grammar: graphite text with a 1px field-stroke underline at a 3px offse
 - **Card:** white, 1px hairline border, 4px radius; head and foot bands at 14px x 20px separated by soft hairlines; body 20px.
 - **Section card (Plan):** a disclosure whose header row is mono section number, title, one-line summary, status count, and chevron. Closed: plain card. Open: graphite border, the open-section shadow, larger title, lime count chip while incomplete, a well-filled rule line under the header, and a body indented to the title edge. Completed sections show a green "Done" check.
 - **Grouped rows:** avalanche problems, decision-point reflections, and checklists sit inside a card as rows under a graphite top rule with hairline dividers between them.
+- **Phase foot:** every phase (Plan, Tour, and Reflect) ends on the same card, 14px under the work, with a 1px graphite top edge: a 15px bold title, one 13px ink-secondary line on what moving on does, a 12px muted status, and the actions at the right. Until the phase is done, the title names what comes next ("Next: Tour", "Next: Reflect", "Last step: submit") and the action is the lime primary CTA (Sign off plan, Go to Reflect, Submit). Once it's done, the title says so after a done-green check and the action turns ink (Go to Tour, Go to Reflect, Save changes). Moving between phases starts the page at the top.
 - **Folded card:** a `<details>` card (Field reminders) whose summary row is the card head with a chevron; open, a soft hairline separates it from the body.
 
 ### Dialog

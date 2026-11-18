@@ -52,11 +52,17 @@ export default function App() {
       // already scrolled to it, so don't send the page back to the top.
       const isAnchor = hash !== '' && !hash.startsWith('#/')
       setRoute((prev) => {
-        // Moving between screens starts at the top; switching tabs within a
-        // trip keeps the scroll position.
-        const sameTrip =
-          prev.view === 'trips' && next.view === 'trips' && prev.sub.kind === 'trip' && next.sub.kind === 'trip' && prev.sub.id === next.sub.id
-        if (!sameTrip && !isAnchor) window.scrollTo({ top: 0 })
+        // Moving between screens, or between a trip's phases, starts at the
+        // top: a phase is usually left from its foot, and the next one starts
+        // with its header. Only the same screen again keeps its place.
+        const sameScreen =
+          prev.view === 'trips' &&
+          next.view === 'trips' &&
+          prev.sub.kind === 'trip' &&
+          next.sub.kind === 'trip' &&
+          prev.sub.id === next.sub.id &&
+          (prev.sub.tab ?? null) === (next.sub.tab ?? null)
+        if (!sameScreen && !isAnchor) window.scrollTo({ top: 0 })
         return next
       })
     }
