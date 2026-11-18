@@ -146,10 +146,10 @@ export default function Landing({ onStartTrip }: Props) {
 
       <main className="lp-wrap" id="how-it-works">
         <div className="lp-intro">
-          <h2>Your field book stays in your pack. The depth lives here.</h2>
+          <h2>A trip planner with room to think, and a complete record of every tour.</h2>
           <p>
-            The framework taught in avalanche education fits on a few pages of a field book. ColdSmoke Labs gives each prompt room to be worked
-            through properly, with your group, before and after the tour.
+            Field book prompts are short by design. ColdSmoke Labs gives each one room to be worked through in depth, with your group, before
+            and after the tour.
           </p>
         </div>
 
