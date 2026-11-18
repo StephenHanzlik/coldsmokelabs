@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, ReactNode, useEffect, useId, useRef, useState } from 'react'
 import {
   AvalancheProblem,
   DANGER_LEVELS,
@@ -406,9 +406,9 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                   travel through. Click the chosen rating again to clear it.
                 </p>
               </Guide>
-              <div className="chip-row danger-row">
+              <div className="danger-scale">
                 {DANGER_LEVELS.map((d) => (
-                  <label key={d.level} className="chip-radio">
+                  <label key={d.level} className="danger-level" style={{ '--level': d.color } as CSSProperties}>
                     <input
                       type="radio"
                       name={`${ids}-danger`}
@@ -417,10 +417,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                       onChange={() => update('forecast_danger', d.level)}
                       onClick={() => form.forecast_danger === d.level && update('forecast_danger', null)}
                     />
-                    <span>
-                      <i className="danger-swatch" style={{ background: d.color }} aria-hidden="true" />
-                      {d.name}
-                    </span>
+                    <span>{d.name}</span>
                   </label>
                 ))}
               </div>

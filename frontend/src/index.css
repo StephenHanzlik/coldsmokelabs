@@ -573,22 +573,75 @@ legend {
   outline-offset: 2px;
 }
 
-/* Plan 2.0's forecast danger: the scale's own colors as small swatches */
-.danger-row {
+/* Plan 2.0's forecast danger: one segmented scale, hairline dividers, with
+   each level's color as a band along its foot so the five read as one ramp. */
+.danger-scale {
+  display: inline-flex;
+  max-width: 100%;
   margin-top: 10px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
-.danger-swatch {
-  width: 10px;
-  height: 10px;
-  margin-right: 8px;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
+.danger-level {
+  position: relative;
 }
 
-/* On the graphite pressed chip, a light edge keeps Extreme's near-black visible. */
-.chip-radio input:checked + span .danger-swatch {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+.danger-level + .danger-level {
+  border-left: 1px solid var(--line);
+}
+
+.danger-level input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.danger-level span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 16px 3px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.danger-level span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--level);
+}
+
+.danger-level:hover span {
+  background: var(--well);
+}
+
+.danger-level input:checked + span {
+  background: var(--ink);
+  color: #fff;
+}
+
+.danger-level input:checked + span::after {
+  height: 6px;
+}
+
+.danger-level input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+}
+
+.danger-level input:checked:focus-visible + span {
+  outline-color: var(--accent);
 }
 
 /* Compass and elevation pickers */
