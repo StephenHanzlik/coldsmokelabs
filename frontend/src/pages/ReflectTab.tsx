@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { Fragment, useEffect, useId, useMemo, useState } from 'react'
 import { api, isNotFound } from '../api/client'
 import type { Reflection, DecisionReflection, Observation, SnowProfileTest, TripShare } from '../api/types'
 import { shareSummary } from '../api/share'
@@ -217,7 +217,17 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
               <li key={r.id}>
                 <span>{r.decision}</span>
                 {r.entry_ids.length > 0 && (
-                  <span className="mono">{r.entry_ids.map((id) => codeOf.get(id)).filter(Boolean).join(' · ')}</span>
+                  <span className="mono">
+                    {r.entry_ids
+                      .map((id) => codeOf.get(id))
+                      .filter(Boolean)
+                      .map((code, i) => (
+                        <Fragment key={code}>
+                          {i > 0 && ' · '}
+                          <span>{code}</span>
+                        </Fragment>
+                      ))}
+                  </span>
                 )}
               </li>
             ))}
