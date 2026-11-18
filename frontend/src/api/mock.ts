@@ -5,7 +5,7 @@ import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
 import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
-import { defaultCenter } from './avalancheCenters'
+import { centersIn, defaultCenter } from './avalancheCenters'
 import { MAX_TRIP_TITLE } from './records'
 import { sampleHome, samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
 
@@ -452,6 +452,19 @@ export const mockApi: Api = {
     return delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, avatar_url: url } }))
   },
   deleteAvatar: () => delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, avatar_url: null } })),
+  // Signs out and clears the stored mock database; the sample trips come back
+  // fresh on the next sign-in.
+  deleteAccount: (input) => {
+    if (input.username.trim() !== getAuth().profile.username) return Promise.reject(new Error('type your username exactly to confirm'))
+    try {
+      localStorage.removeItem(STORE_KEY)
+    } catch {
+      // Storage unavailable: the in-memory copy is all there is.
+    }
+    db = null
+    saveAuth({ ...getAuth(), signedIn: false })
+    return delay(undefined)
+  },
 
   listTrips: () => delay([...getDb().trips].sort((a, b) => b.created_at.localeCompare(a.created_at))),
   listCommunityTrips: (author) =>
@@ -505,13 +518,36 @@ export const mockApi: Api = {
     persist(d)
     return delay(undefined)
   },
-  renameTrip: (tripId, title) => {
+  updateTrip: (tripId, input) => {
     const t = tripOr404(tripId)
     if (!t) return notFound('trip')
-    const name = title.trim()
-    if (!name || [...name].length > MAX_TRIP_TITLE) return Promise.reject(new Error('400 Bad Request: invalid title'))
-    t.title = name
-    t.updated_at = nowIso()
+    // As the API does: fields left out keep their values, then the whole is checked.
+    const d = {
+      title: t.title,
+      state: t.state,
+      state_other: t.state_other ?? null,
+      avalanche_center: t.avalanche_center ?? null,
+      start_date: t.start_date,
+      start_time: t.start_time ?? null,
+      ...input,
+    }
+    const title = d.title.trim()
+    const other = d.state_other?.trim() || null
+    const bad = (msg: string) => Promise.reject(new Error(`400 Bad Request: ${msg}`))
+    if (!title || [...title].length > MAX_TRIP_TITLE) return bad('invalid title')
+    if (d.state && other) return bad('give state or state_other, not both')
+    if (!d.state && !other) return bad('state is required')
+    if (d.avalanche_center && (!d.state || !centersIn(d.state).some((c) => c.id === d.avalanche_center)))
+      return bad('avalanche_center must be a center that covers the trip\'s state')
+    Object.assign(t, {
+      title,
+      state: d.state || null,
+      state_other: other,
+      avalanche_center: d.avalanche_center || null,
+      start_date: d.start_date || null,
+      start_time: d.start_time || null,
+      updated_at: nowIso(),
+    })
     persist(getDb())
     return delay(t)
   },

@@ -64,6 +64,19 @@ export function apiUrl(path: string): string {
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
 
+// A trip's details, as New trip and the trip header's edit send them. A trip
+// is in a state or somewhere typed as state_other, never both, and only a
+// state's trip has an avalanche center, one that covers the state. The name
+// is trimmed, and at most MAX_TRIP_TITLE characters.
+export interface TripDetailsInput {
+  title: string
+  state: string | null
+  state_other: string | null
+  avalanche_center: string | null
+  start_date: string | null // YYYY-MM-DD
+  start_time: string | null // HH:MM
+}
+
 const httpApi = {
   // null when nobody is signed in.
   me: () =>
@@ -95,6 +108,10 @@ const httpApi = {
     request<void>('/api/me/password', json('PUT', input)),
   uploadAvatar: (image: Blob) => request<Profile>('/api/me/avatar', { method: 'PUT', body: image }),
   deleteAvatar: () => request<Profile>('/api/me/avatar', { method: 'DELETE' }),
+  // Deletes the account and everything it holds, and signs out. The username
+  // is typed out to confirm; the backend checks it and the password.
+  deleteAccount: (input: { username: string; current_password: string }) =>
+    request<void>('/api/me', { ...json('DELETE', input), quiet401: true }),
 
   listTrips: () => request<Trip[]>('/api/trips'),
   // Shared, submitted trips, everyone's or one author's.
@@ -108,7 +125,7 @@ const httpApi = {
       if (e instanceof ApiError && e.status === 404) return null
       throw e
     }),
-  createTrip: (input: { title: string; state: string | null; state_other: string | null; avalanche_center: string | null; start_date?: string; start_time?: string }) =>
+  createTrip: (input: TripDetailsInput) =>
     request<Trip>('/api/trips', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -116,11 +133,12 @@ const httpApi = {
   getTrip: (tripId: string) => request<Trip>(`/api/trips/${tripId}`),
   // Takes the trip's plan, field record, routes, and reflection with it.
   deleteTrip: (tripId: string) => request<void>(`/api/trips/${tripId}`, { method: 'DELETE' }),
-  // The name is trimmed, and at most MAX_TRIP_TITLE characters.
-  renameTrip: (tripId: string, title: string) =>
+  // Fields left out keep their values. The result is checked as a new trip
+  // is, so a move to another state sends its center too.
+  updateTrip: (tripId: string, input: Partial<TripDetailsInput>) =>
     request<Trip>(`/api/trips/${tripId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ title }),
+      body: JSON.stringify(input),
     }),
   updateTripStatus: (tripId: string, status: string) =>
     request<Trip>(`/api/trips/${tripId}/status`, {

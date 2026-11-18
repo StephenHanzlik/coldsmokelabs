@@ -1,36 +1,23 @@
-import { FormEvent, useEffect, useId, useMemo, useState } from 'react'
-import { api } from '../api/client'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { TripDetailsInput, api } from '../api/client'
 import { clearPlanDraft } from '../api/planStore'
 import { clearProfileDraft } from '../api/snowProfile'
 import type { Trip, TripStatus } from '../api/types'
-import { CENTER_STATES, centersIn, defaultCenter } from '../api/avalancheCenters'
-import { MAX_TRIP_TITLE, phaseOf, sheetNumbers } from '../api/records'
+import { phaseOf, sheetNumbers } from '../api/records'
 import type { TripsRoute } from '../api/route'
-import { Card, Field } from '../components/Form'
+import { Card } from '../components/Form'
+import TripDetailsFields, { EMPTY_DETAILS, TripDetailsDraft, detailsInput, detailsReady } from '../components/TripDetailsFields'
 import Icon from '../components/Icon'
 import { OverviewCard } from '../components/Overview'
 import TripWorkspace, { PhaseFrame } from './TripWorkspace'
 import TripsHome from './TripsHome'
 
-const NONE = 'none'
-// The State list's last choice: somewhere with no avalanche center, typed in.
-const OTHER = 'other'
-
 function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; onCreated: (t: Trip) => void; onCancel: () => void }) {
-  const id = useId()
-  const [title, setTitle] = useState('')
-  const [state, setState] = useState('')
-  // A center id, or NONE once the planner picks N/A. Choosing a state fills
-  // in its first center; the planner can change it or pick N/A after.
-  const [center, setCenter] = useState('')
-  const [other, setOther] = useState('')
-  const isOther = state === OTHER
-  const [startDate, setStartDate] = useState('')
-  const [startTime, setStartTime] = useState('')
+  const [details, setDetails] = useState<TripDetailsDraft>(EMPTY_DETAILS)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const ready = title.trim().length > 0 && state !== '' && (!isOther || other.trim() !== '') && !saving
+  const ready = detailsReady(details) && !saving
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
@@ -38,15 +25,7 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
     setSaving(true)
     setError(null)
     try {
-      const t = await api.createTrip({
-        title: title.trim(),
-        state: isOther ? null : state,
-        state_other: isOther ? other.trim() : null,
-        avalanche_center: !isOther && center && center !== NONE ? center : null,
-        start_date: startDate || undefined,
-        start_time: startTime || undefined,
-      })
-      onCreated(t)
+      onCreated(await api.createTrip(detailsInput(details)))
     } catch (err) {
       setError(`Couldn’t create the trip: ${String(err)}`)
       setSaving(false)
@@ -73,7 +52,7 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
       <ol className="ov-steps">
         <li>
           <strong>Plan</strong>
-          <span>Work through your group, the hazard, terrain, and emergency plan at your desk.</span>
+          <span>Work through the party, the conditions, the route, and what happens if it goes wrong, at your desk.</span>
         </li>
         <li>
           <strong>Tour</strong>
@@ -91,73 +70,7 @@ function NewTripForm({ nextSheet, onCreated, onCancel }: { nextSheet: string; on
     <PhaseFrame header={header} aside={aside}>
       <Card title="Trip details" className="card-form">
         <form onSubmit={handleCreate} className="card-body">
-          <Field label="Name" help="— area and objective" htmlFor={`${id}-title`}>
-            <input
-              id={`${id}-title`}
-              className="input"
-              placeholder="e.g. Berthoud Pass — Current Creek"
-              maxLength={MAX_TRIP_TITLE}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              autoFocus
-            />
-          </Field>
-          <div className="grid-2">
-            <Field label="State" help="— or Other, if it isn’t listed" htmlFor={`${id}-state`}>
-              <select
-                id={`${id}-state`}
-                className="input"
-                value={state}
-                onChange={(e) => {
-                  setState(e.target.value)
-                  setCenter(e.target.value === OTHER ? NONE : (defaultCenter(e.target.value) ?? NONE))
-                }}
-                required
-              >
-                <option value="">Choose a state</option>
-                {CENTER_STATES.map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
-                <option disabled>──────────</option>
-                <option value={OTHER}>Other</option>
-              </select>
-            </Field>
-            <Field label="Avalanche center" help={isOther ? '— none outside the listed states' : '— filled in from the state'} htmlFor={`${id}-center`}>
-              <select id={`${id}-center`} className="input" value={center} onChange={(e) => setCenter(e.target.value)} disabled={!state || isOther}>
-                {!state && <option value="">Choose a state first</option>}
-                {centersIn(state).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.abbr} — {c.name}
-                  </option>
-                ))}
-                {state && <option value={NONE}>N/A: no avalanche center</option>}
-              </select>
-            </Field>
-          </div>
-          {isOther && (
-            <Field label="Where" help="— a state, province, or country" htmlFor={`${id}-other`}>
-              <input
-                id={`${id}-other`}
-                className="input"
-                placeholder="e.g. Vermont, or British Columbia"
-                maxLength={100}
-                value={other}
-                onChange={(e) => setOther(e.target.value)}
-                autoFocus
-                required
-              />
-            </Field>
-          )}
-          <div className="grid-2">
-            <Field label="Date" help="— one trip per day" htmlFor={`${id}-start`}>
-              <input id={`${id}-start`} className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-            </Field>
-            <Field label="Start time" help="— optional" htmlFor={`${id}-time`}>
-              <input id={`${id}-time`} className="input" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-            </Field>
-          </div>
+          <TripDetailsFields value={details} onChange={setDetails} autoFocus />
           {error && <p className="callout callout-error">{error}</p>}
           <div className="form-foot">
             <span className="help">You can change the plan any time before you sign it off.</span>
@@ -217,8 +130,8 @@ export default function TripsPage({
     setTrips((ts) => ts.map((t) => (t.id === tripId ? updated : t)))
   }
 
-  async function renameTrip(tripId: string, title: string) {
-    const updated = await api.renameTrip(tripId, title)
+  async function updateTrip(tripId: string, input: TripDetailsInput) {
+    const updated = await api.updateTrip(tripId, input)
     setTrips((ts) => ts.map((t) => (t.id === tripId ? updated : t)))
   }
 
@@ -262,7 +175,7 @@ export default function TripsPage({
             tab={route.tab ?? phaseOf(selected.status)}
             onTab={(tab) => onNavigate({ kind: 'trip', id: selected.id, tab })}
             onStatusChange={(s) => changeStatus(selected.id, s)}
-            onRename={(title) => renameTrip(selected.id, title)}
+            onUpdate={(input) => updateTrip(selected.id, input)}
             onDelete={() => deleteTrip(selected.id)}
             onBack={home}
           />

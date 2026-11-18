@@ -10,6 +10,8 @@ import PublicProfilePage from './pages/PublicProfilePage'
 import TripsPage from './pages/TripsPage'
 import ConditionsPage from './pages/ConditionsPage'
 import TopBar, { View } from './components/TopBar'
+import SiteFooter from './components/SiteFooter'
+import { PrivacyPage, TermsPage } from './pages/LegalPage'
 
 // `?capture` hides the mock banner, for product screenshots taken in mock mode.
 const SHOW_MOCK_BANNER = USING_MOCK_API && !new URLSearchParams(window.location.search).has('capture')
@@ -52,11 +54,17 @@ export default function App() {
       // already scrolled to it, so don't send the page back to the top.
       const isAnchor = hash !== '' && !hash.startsWith('#/')
       setRoute((prev) => {
-        // Moving between screens starts at the top; switching tabs within a
-        // trip keeps the scroll position.
-        const sameTrip =
-          prev.view === 'trips' && next.view === 'trips' && prev.sub.kind === 'trip' && next.sub.kind === 'trip' && prev.sub.id === next.sub.id
-        if (!sameTrip && !isAnchor) window.scrollTo({ top: 0 })
+        // Moving between screens, or between a trip's phases, starts at the
+        // top: a phase is usually left from its foot, and the next one starts
+        // with its header. Only the same screen again keeps its place.
+        const sameScreen =
+          prev.view === 'trips' &&
+          next.view === 'trips' &&
+          prev.sub.kind === 'trip' &&
+          next.sub.kind === 'trip' &&
+          prev.sub.id === next.sub.id &&
+          (prev.sub.tab ?? null) === (next.sub.tab ?? null)
+        if (!sameScreen && !isAnchor) window.scrollTo({ top: 0 })
         return next
       })
     }
@@ -114,6 +122,10 @@ export default function App() {
         onNavigate={(sub, opts) => navigate({ view: 'trips', sub }, opts)}
       />
     )
+  } else if (route.view === 'terms') {
+    page = <TermsPage />
+  } else if (route.view === 'privacy') {
+    page = <PrivacyPage />
   } else if (route.view === 'profile') {
     page = <ProfilePage />
   } else if (route.view === 'user') {
@@ -138,6 +150,7 @@ export default function App() {
           </p>
         )}
         {page}
+        {route.view !== 'home' && <SiteFooter />}
       </div>
     </AuthContext.Provider>
   )

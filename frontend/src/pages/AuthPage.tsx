@@ -1,6 +1,7 @@
 import { FormEvent, ReactNode, useEffect, useId, useState } from 'react'
 import { USING_MOCK_API, api } from '../api/client'
 import { useAuth } from '../api/auth'
+import { formatRoute } from '../api/route'
 import { MOCK_CODE } from '../api/mock'
 import type { AuthOptions } from '../api/types'
 import { Field } from '../components/Form'
@@ -267,6 +268,13 @@ export default function AuthPage({
           <button type="submit" className="btn btn-accent btn-block" disabled={!ready}>
             {submitLabel}
           </button>
+          {shown !== 'reset' && step !== 'code' && (
+            <p className="auth-terms">
+              By {shown === 'signup' ? 'creating an account' : 'signing in'}, you agree to the{' '}
+              <a href={formatRoute({ view: 'terms' })}>Terms of Service</a>, including that backcountry travel is at your own risk, and
+              the <a href={formatRoute({ view: 'privacy' })}>Privacy Policy</a>.
+            </p>
+          )}
           {step === 'code' && (
             // A new sending domain's first emails can be slow or land in
             // spam, so the hint comes before the resend, which unlocks once

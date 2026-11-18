@@ -30,6 +30,7 @@ import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
 import Icon from '../components/Icon'
 import WeatherIcon from '../components/WeatherIcon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
+import { PhaseFoot } from '../components/PhaseFoot'
 import Rose, { problemColor } from '../components/Rose'
 import RouteMapField from '../components/RouteMapField'
 import AreaList from '../components/AreaList'
@@ -64,12 +65,12 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
     case 'terrain': {
       const parts = [exposureShort(form.terrain_exposure)]
       const n = form.avoid_map_areas.length
-      if (n) parts.push(`${n} ${n === 1 ? 'slope' : 'slopes'} to avoid`)
+      if (n) parts.push(`${n} ${n === 1 ? 'slope' : 'slopes'} to stay off`)
       if (form.turnaround_time) parts.push(`turn around ${form.turnaround_time}`)
       return parts.filter(Boolean).join(' · ')
     }
     case 'emergency':
-      return form.itinerary_shared_with.trim() ? `Itinerary with ${form.itinerary_shared_with.trim()}` : ''
+      return form.itinerary_shared_with.trim() ? `Plan left with ${form.itinerary_shared_with.trim()}` : ''
     case 'confidence':
       return form.confidence_statement.trim().slice(0, 80)
   }
@@ -219,7 +220,9 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
           <SavedAt at={draft.savedAt} where="this browser" />
         )}
         <div className="btn-row">
-          {prev && (
+          {/* Sign-off (05) is the last section, and its button sits right under it:
+              a Back button there only competes with it. */}
+          {prev && next && (
             <button type="button" className="btn btn-quiet" onClick={() => go(prev)}>
               Back
             </button>
@@ -240,7 +243,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     .filter(({ p }) => p.problem_type.trim() && p.cells.length > 0)
 
   const center = avalancheCenter(trip.avalanche_center)
-  // 2.0's prompt sends you to the trip's own center, or to avalanche.org
+  // Conditions' prompt sends you to the trip's own center, or to avalanche.org
   // when the trip has none.
   const centerSource: SourceLink[] = center ? [{ label: center.abbr, href: center.url, region: stateName(trip.state) ?? center.name }] : []
 
@@ -287,7 +290,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
           </p>
         )}
         {problems.length === 0 ? (
-          <p className="ov-empty">Avalanche problems from 2.0 appear here by aspect and elevation.</p>
+          <p className="ov-empty">Avalanche problems from Conditions appear here by aspect and elevation.</p>
         ) : (
           <div className="ov-rose-grid">
             {problems.map(({ p, color }, i) => (
@@ -304,13 +307,13 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       </div>
       <OvList
         rows={[
-          { label: 'Terrain exposure', value: exposureShort(form.terrain_exposure) || 'Not set', empty: !form.terrain_exposure },
+          { label: 'Terrain', value: exposureShort(form.terrain_exposure) || 'Not set', empty: !form.terrain_exposure },
           {
             label: 'Turnaround',
             value: [form.turnaround_time, form.turnaround_point].filter(Boolean).join(' · ') || 'Not set',
             empty: !form.turnaround_time && !form.turnaround_point,
           },
-          { label: 'Itinerary shared', value: form.itinerary_shared_with || 'Not set', empty: !form.itinerary_shared_with },
+          { label: 'Plan left with', value: form.itinerary_shared_with || 'Not set', empty: !form.itinerary_shared_with },
         ]}
       />
       <OvNote>From your plan entries, not the forecast itself.</OvNote>
@@ -338,12 +341,12 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   return (
     <PhaseFrame header={header} aside={aside}>
       <div className="stack">
-        {/* 1.0 Group */}
+        {/* 01 The party */}
         <div id={`${ids}-group`} className="anchor">
           <SectionCard {...cardProps('group')}>
             <div className="field">
               <span className="field-label" id={`${ids}-who`}>
-                Who’s going
+                Names
               </span>
               <ul className="member-list" ref={memberList} aria-labelledby={`${ids}-who`}>
                 {form.group.map((m, i) => (
@@ -395,7 +398,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
           </SectionCard>
         </div>
 
-        {/* 2.0 Hazard */}
+        {/* 02 Conditions */}
         <div id={`${ids}-hazard`} className="anchor">
           <SectionCard {...cardProps('hazard')}>
             <fieldset className="field">
@@ -471,7 +474,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                         onChange={(e) => setProblem(i, { terrain_features: e.target.value })}
                       />
                     </Field>
-                    <Field label="Trend & timing" htmlFor={`${ids}-pd-${i}`} className="span-2">
+                    <Field label="Through the day" htmlFor={`${ids}-pd-${i}`} className="span-2">
                       <input
                         id={`${ids}-pd-${i}`}
                         className="input"
@@ -514,7 +517,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
               Add problem
             </button>
 
-            <Field label="Advisory key message" help="— recent avalanches and travel advice" htmlFor={`${ids}-km`} className="field-gap">
+            <Field label="Forecast summary" help="— the headline, recent avalanches, and the travel advice" htmlFor={`${ids}-km`} className="field-gap">
               <textarea id={`${ids}-km`} className="input" rows={3} value={form.advisory_key_message} onChange={(e) => update('advisory_key_message', e.target.value)} />
             </Field>
 
@@ -536,24 +539,23 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                   .
                 </span>
               </p>
-              <Field label="Weather factors" help="— snowfall, wind, drifting snow, warming" htmlFor={`${ids}-wx`}>
+              <Field label="Weather that matters today" help="— new snow, wind, warming" htmlFor={`${ids}-wx`}>
                 <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
               </Field>
             </div>
           </SectionCard>
         </div>
 
-        {/* 3.0 Terrain */}
+        {/* 03 Route and terrain */}
         <div id={`${ids}-terrain`} className="anchor">
           <SectionCard {...cardProps('terrain')}>
             <fieldset className="field">
-              <legend className="field-label">Today’s terrain exposure</legend>
+              <legend className="field-label">How much avalanche terrain today?</legend>
               <Guide>
-                <p>How much avalanche terrain will the group take on today?</p>
+                <p>Pick the most the group will take on, then hold the route to it.</p>
                 <ul>
-                  <li>Take on less when the danger is up, the terrain or snow is new to you, or anyone in the group is unsure.</li>
-                  <li>More exposure asks for more: a stable snowpack, the experience to manage it, and a way back out.</li>
-                  <li>A professional guide can open up terrain the group wouldn’t take on alone.</li>
+                  <li>Doubt is a reason to pick less: a higher rating, a new place, a snowpack you haven’t watched, or anyone uneasy.</li>
+                  <li>Picking more takes a snowpack you trust, the skill to move through that terrain, and an easy way back out.</li>
                 </ul>
               </Guide>
               <div className="options">
@@ -575,13 +577,13 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
               </div>
             </fieldset>
 
-            <Field label="Route, with check-in stops" help="— note important precautions" htmlFor={`${ids}-route`}>
-              <Guide title="Discuss route options">
-                <p>Discuss route options for today’s group, weather, and avalanche concerns.</p>
+            <Field label="Route" help="— where you’ll regroup, and how you’ll handle each slope" htmlFor={`${ids}-route`}>
+              <Guide title="Working out the route">
+                <p>Weigh a few lines against today’s conditions before settling on one.</p>
                 <ul>
-                  <li>Use maps, photos, and guidebooks to find avalanche slopes on the route.</li>
-                  <li>Find terrain with less exposure and less consequence.</li>
-                  <li>Think about your time plan in relation to the hazard.</li>
+                  <li>Look for slopes steep enough to slide that the route crosses or runs beneath.</li>
+                  <li>Prefer the line that misses them, or gets past them quickly.</li>
+                  <li>Time the day around warming, wind, and daylight.</li>
                 </ul>
               </Guide>
               <textarea id={`${ids}-route`} className="input" rows={3} value={form.route} onChange={(e) => update('route', e.target.value)} />
@@ -592,14 +594,14 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 turnaround={turnaroundPin}
                 edit={mapEdit}
                 id={mapId}
-                plannedProfile={(r) => <RouteWeather tripId={trip.id} route={r} />}
+                plannedProfile={(r) => <RouteWeather tripId={trip.id} day={trip.start_date} route={r} />}
               />
             </Field>
-            <Field label="Slopes and areas to avoid" htmlFor={`${ids}-avoid`}>
+            <Field label="Slopes to stay off" htmlFor={`${ids}-avoid`}>
               <textarea id={`${ids}-avoid`} className="input" rows={2} value={form.avoid_areas} onChange={(e) => update('avoid_areas', e.target.value)} />
               {form.avoid_map_areas.length > 0 ? (
                 <div className="plan-map-list">
-                  <AreaList areas={form.avoid_map_areas} onChange={(areas) => update('avoid_map_areas', areas)} label="Slopes to avoid on the trip map" />
+                  <AreaList areas={form.avoid_map_areas} onChange={(areas) => update('avoid_map_areas', areas)} label="Slopes to stay off, on the trip map" />
                   <div className="map-links">
                     <MapLink icon="plus" busy={mapTool === 'draw'} busyLabel="Drawing on the map…" onClick={() => startMapTool('draw')}>
                       Draw another area
@@ -621,7 +623,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 )
               )}
             </Field>
-            <Field label="Alternative route" help="— a realistic, less exposed option" htmlFor={`${ids}-alt`}>
+            <Field label="Backup route" help="— a tamer line, in case the day isn’t what you expected" htmlFor={`${ids}-alt`}>
               <textarea id={`${ids}-alt`} className="input" rows={2} value={form.alternative_route} onChange={(e) => update('alternative_route', e.target.value)} />
             </Field>
             <div className="grid-2">
@@ -656,10 +658,10 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
           </SectionCard>
         </div>
 
-        {/* 4.0 Emergency */}
+        {/* 04 If something goes wrong */}
         <div id={`${ids}-emergency`} className="anchor">
           <SectionCard {...cardProps('emergency')}>
-            <Field label="Who else has our itinerary?" help="— and when to expect you back" htmlFor={`${ids}-itin`}>
+            <Field label="Who has your plan at home?" help="— and when they should raise the alarm" htmlFor={`${ids}-itin`}>
               <input
                 id={`${ids}-itin`}
                 className="input"
@@ -688,29 +690,10 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
           </SectionCard>
         </div>
 
-        {/* 5.0 Confidence and sign-off */}
+        {/* 05 Sign-off */}
         <div id={`${ids}-confidence`} className="anchor">
-          <SectionCard
-            {...cardProps('confidence')}
-            footer={
-              <>
-                <SavedAt at={draft.savedAt} where="this browser" />
-                <div className="btn-row">
-                  {draft.signedOffAt ? (
-                    <button type="button" className="btn btn-primary" onClick={() => onGoTo('tour')}>
-                      Go to Tour
-                      <Icon name="arrow-right" size={14} />
-                    </button>
-                  ) : (
-                    <button type="button" className="btn btn-accent" onClick={signOff} disabled={signing}>
-                      {signing ? 'Signing off…' : 'Sign off plan'}
-                    </button>
-                  )}
-                </div>
-              </>
-            }
-          >
-            <Field label="What gives us the confidence to carry out this plan?" htmlFor={`${ids}-conf`}>
+          <SectionCard {...cardProps('confidence')}>
+            <Field label="Why is this plan right for this group today?" htmlFor={`${ids}-conf`}>
               <textarea
                 id={`${ids}-conf`}
                 className="input"
@@ -719,20 +702,45 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 onChange={(e) => update('confidence_statement', e.target.value)}
               />
             </Field>
-            {draft.signedOffAt ? (
-              <p className="callout callout-ok">
-                <Icon name="check" size={15} />
-                Signed off {formatDate(draft.signedOffAt.slice(0, 10))}. Copy the essentials into your field book before you leave.
-              </p>
-            ) : (
-              <p className="help">
-                Signing off moves the trip to Tour. You can keep editing the plan afterwards.
-                {total.done < total.total && ` ${total.total - total.done} items are still open.`}
-              </p>
-            )}
-            {signError && <p className="callout callout-error">{signError}</p>}
           </SectionCard>
         </div>
+
+        {/* Under every section, not inside Sign-off, so it's there whichever is open. */}
+        {draft.signedOffAt ? (
+          <PhaseFoot
+            done
+            title={`Signed off ${formatDate(draft.signedOffAt.slice(0, 10))}`}
+            error={signError}
+            actions={
+              <button type="button" className="btn btn-primary" onClick={() => onGoTo('tour')}>
+                Go to Tour
+                <Icon name="arrow-right" size={14} />
+              </button>
+            }
+          >
+            Copy the essentials into your field book before you leave. You can keep editing the plan.
+          </PhaseFoot>
+        ) : (
+          <PhaseFoot
+            title="Next: Tour"
+            error={signError}
+            status={
+              total.done === 0
+                ? `None of the ${total.total} items is filled in yet.`
+                : total.done < total.total
+                  ? `${total.total - total.done} of ${total.total} items are still open.`
+                  : 'Every item is filled in.'
+            }
+            actions={
+              <button type="button" className="btn btn-accent" onClick={signOff} disabled={signing}>
+                {signing ? 'Signing off…' : 'Sign off plan'}
+              </button>
+            }
+          >
+            Signing off moves the trip to Tour, where you write up the day from your field book. You can keep editing the plan
+            afterwards.
+          </PhaseFoot>
+        )}
       </div>
     </PhaseFrame>
   )

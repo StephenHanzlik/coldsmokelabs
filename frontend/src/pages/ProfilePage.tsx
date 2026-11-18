@@ -298,6 +298,73 @@ function PasswordCard() {
   )
 }
 
+function DeleteAccountCard() {
+  const id = useId()
+  const user = useUser()
+  const { signOut } = useAuth()
+  const [typed, setTyped] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const ready = typed.trim() === user.username && password !== '' && !busy
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!ready) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.deleteAccount({ username: typed.trim(), current_password: password })
+      // The session is gone with the account; this resets the app and goes home.
+      await signOut()
+    } catch (err) {
+      setError(message(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card title="Delete account" className="card-danger">
+      <form className="card-body" onSubmit={submit}>
+        <p className="delete-account-what">
+          This deletes your account and everything in it: your trips with their plans, field records, routes, and reflections,
+          your Community shares, your photo, and the entries you wrote on other people’s trips. <strong>It can’t be undone.</strong>
+        </p>
+        <div className="grid-2">
+          <Field label={<>Type <span className="mono">{user.username}</span> to confirm</>} htmlFor={`${id}-confirm`}>
+            <input
+              id={`${id}-confirm`}
+              className="input"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+            />
+          </Field>
+          <Field label="Current password" htmlFor={`${id}-pw`}>
+            <input
+              id={`${id}-pw`}
+              className="input"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </Field>
+        </div>
+        <Status error={error} saved={null} />
+        <div className="form-foot">
+          <span className="help">You’ll be signed out once it’s done.</span>
+          <button type="submit" className="btn btn-danger" disabled={!ready}>
+            {busy ? 'Deleting…' : 'Delete account'}
+          </button>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
 export default function ProfilePage() {
   const user = useUser()
   const { signOut } = useAuth()
@@ -332,6 +399,7 @@ export default function ProfilePage() {
       <PhotoAndDetails />
       <EmailCard />
       <PasswordCard />
+      <DeleteAccountCard />
     </div>
   )
 }

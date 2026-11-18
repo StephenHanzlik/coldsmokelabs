@@ -10,11 +10,12 @@ import { avalancheCenter } from './avalancheCenters'
 //   #/conditions            Conditions (an old #/weather or
 //                           #/conditions/<tripId> link lands here too)
 //   #/conditions/<center>   Conditions, opened on an avalanche center's
-//                           zones (Plan 2.0's link, from the trip's center)
+//                           zones (Plan's Conditions section's link, from the trip's center)
 //   #/signin                sign in (or reset a forgotten password)
 //   #/signup                create an account (sign-in when sign-up is closed)
 //   #/profile               your profile
 //   #/u/<username>          someone's public profile
+//   #/terms, #/privacy      the Terms of Service and the Privacy Policy
 
 export type TripsRoute = { kind: 'home' } | { kind: 'community' } | { kind: 'new' } | { kind: 'trip'; id: string; tab?: Phase }
 
@@ -24,6 +25,8 @@ export type Route =
   | { view: 'signin' }
   | { view: 'signup' }
   | { view: 'profile' }
+  | { view: 'terms' }
+  | { view: 'privacy' }
   | { view: 'user'; username: string }
   | { view: 'trips'; sub: TripsRoute }
 
@@ -33,7 +36,8 @@ export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
   // Only a known center counts; anything else (an old trip id) is the plain page.
   if (parts[0] === 'conditions') return avalancheCenter(parts[1]) ? { view: 'conditions', center: parts[1] } : { view: 'conditions' }
-  if (parts[0] === 'signin' || parts[0] === 'signup' || parts[0] === 'profile') return { view: parts[0] }
+  if (parts[0] === 'signin' || parts[0] === 'signup' || parts[0] === 'profile' || parts[0] === 'terms' || parts[0] === 'privacy')
+    return { view: parts[0] }
   if (parts[0] === 'weather') return { view: 'conditions' }
   if (parts[0] === 'u' && parts[1]) return { view: 'user', username: parts[1] }
   if (parts[0] !== 'trips') return { view: 'home' }

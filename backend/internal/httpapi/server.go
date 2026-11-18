@@ -92,6 +92,7 @@ func (s *Server) routes() http.Handler {
 		r.Route("/api/me", func(r chi.Router) {
 			r.Get("/", s.getMe)
 			r.Put("/", s.updateMe)
+			r.Delete("/", s.deleteMe)
 			r.Put("/email", s.changeEmail)
 			r.Put("/password", s.changePassword)
 			r.Get("/avatar", s.getAvatar)

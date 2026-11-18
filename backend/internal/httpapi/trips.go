@@ -74,57 +74,68 @@ func parseDate(s *string) (pgtype.Date, error) {
 	return pgtype.Date{Time: t, Valid: true}, nil
 }
 
-func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
-	var req createTripRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
+// tripDetails is a request's details checked and tidied, or the 400 message
+// when they don't hold together. Creating a trip and editing one check them
+// the same way.
+func tripDetails(req createTripRequest) (db.UpdateTripDetailsParams, string) {
+	var d db.UpdateTripDetailsParams
 	title, msg := tripTitle(req.Title)
 	if msg != "" {
-		writeError(w, http.StatusBadRequest, msg)
-		return
+		return d, msg
 	}
 	state, other, center := nonEmpty(req.State), nonEmpty(req.StateOther), nonEmpty(req.AvalancheCenter)
 	switch {
 	case state != nil && other != nil:
-		writeError(w, http.StatusBadRequest, "give state or state_other, not both")
-		return
+		return d, "give state or state_other, not both"
 	case other != nil:
 		if utf8.RuneCountInString(*other) > 100 {
-			writeError(w, http.StatusBadRequest, "state_other must be at most 100 characters")
-			return
+			return d, "state_other must be at most 100 characters"
 		}
 		if center != nil {
-			writeError(w, http.StatusBadRequest, "a trip with state_other has no avalanche_center")
-			return
+			return d, "a trip with state_other has no avalanche_center"
 		}
 	case state == nil || !usStates[*state]:
-		writeError(w, http.StatusBadRequest, "state must be a two-letter US state code, or give state_other")
-		return
+		return d, "state must be a two-letter US state code, or give state_other"
 	case center != nil && !centerCovers(*center, *state):
-		writeError(w, http.StatusBadRequest, "avalanche_center must be a center that covers the trip's state")
-		return
+		return d, "avalanche_center must be a center that covers the trip's state"
 	}
 	startDate, err := parseDate(req.StartDate)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid start_date")
-		return
+		return d, "invalid start_date"
 	}
 	startTime := nonEmpty(req.StartTime)
 	if startTime != nil && !clockTime.MatchString(*startTime) {
-		writeError(w, http.StatusBadRequest, "start_time must be HH:MM")
-		return
+		return d, "start_time must be HH:MM"
 	}
-
-	trip, err := s.q.CreateTrip(r.Context(), db.CreateTripParams{
-		OwnerID:         currentUserID(r),
+	return db.UpdateTripDetailsParams{
 		Title:           title,
 		State:           state,
 		StateOther:      other,
 		StartDate:       startDate,
 		StartTime:       startTime,
 		AvalancheCenter: center,
+	}, ""
+}
+
+func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
+	var req createTripRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	d, msg := tripDetails(req)
+	if msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return
+	}
+	trip, err := s.q.CreateTrip(r.Context(), db.CreateTripParams{
+		OwnerID:         currentUserID(r),
+		Title:           d.Title,
+		State:           d.State,
+		StateOther:      d.StateOther,
+		StartDate:       d.StartDate,
+		StartTime:       d.StartTime,
+		AvalancheCenter: d.AvalancheCenter,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create trip")
@@ -149,36 +160,44 @@ func (s *Server) getTrip(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, currentTrip(r))
 }
 
-// Only the name can change so far; the place and the day are set when the
-// trip is created.
-type updateTripRequest struct {
-	Title *string `json:"title"`
-}
-
-// updateTrip renames a trip. Anyone on the trip can, as they can edit its
-// plan; a shared trip's new name shows on Community straight away, since
-// Community reads it from the trip.
+// updateTrip edits a trip's details: its name, place, avalanche center, day,
+// and start time. The body has createTrip's fields; any left out keep the
+// trip's current values, and null clears one. The result is checked whole,
+// as createTrip checks a new trip, so moving a trip to another state sends
+// the center with it (or null), and moving it to Other sends state: null.
+// Anyone on the trip can, as they can edit its plan; a shared trip's new
+// details show on Community straight away, since Community reads them from
+// the trip.
 func (s *Server) updateTrip(w http.ResponseWriter, r *http.Request) {
-	var req updateTripRequest
+	trip := currentTrip(r)
+	req := createTripRequest{
+		Title:           trip.Title,
+		State:           trip.State,
+		StateOther:      trip.StateOther,
+		StartTime:       trip.StartTime,
+		AvalancheCenter: trip.AvalancheCenter,
+	}
+	if trip.StartDate.Valid {
+		day := trip.StartDate.Time.Format("2006-01-02")
+		req.StartDate = &day
+	}
+	// Decoding over the current values replaces only the fields the body has.
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	if req.Title == nil {
-		writeError(w, http.StatusBadRequest, "title is required")
-		return
-	}
-	title, msg := tripTitle(*req.Title)
+	d, msg := tripDetails(req)
 	if msg != "" {
 		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
-	trip, err := s.q.UpdateTripTitle(r.Context(), db.UpdateTripTitleParams{ID: currentTrip(r).ID, Title: title})
+	d.ID = trip.ID
+	updated, err := s.q.UpdateTripDetails(r.Context(), d)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to rename trip")
+		writeError(w, http.StatusInternalServerError, "failed to update trip")
 		return
 	}
-	writeJSON(w, http.StatusOK, trip)
+	writeJSON(w, http.StatusOK, updated)
 }
 
 type updateTripStatusRequest struct {

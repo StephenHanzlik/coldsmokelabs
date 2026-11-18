@@ -33,6 +33,25 @@ structure is inspired by their field book model. Use generic language ("a
 structured backcountry trip planning framework," "avalanche education
 programs") instead.
 
+The same goes for wording, not just the name. That organization's handbook and
+field book are copyrighted, and the Plan form once echoed their checklist's
+headings, rules, and prompts nearly word for word. Write new copy in the app's
+own voice: cover the same topics (every avalanche course does), but don't
+reuse a curriculum's headings, slogans, checklist phrasing, or terrain-level
+names.
+
+## Legal pages
+
+The Terms of Service and Privacy Policy are `#/terms` and `#/privacy`
+(`frontend/src/pages/LegalPage.tsx`), open to anyone. The LLC, trade name,
+contact email, and the pages' "last updated" dates live in
+`frontend/src/api/legal.ts`; `SiteFooter` (under every page but the landing,
+which has its own fine print) and the landing read the copyright line from
+there. Sign-in and sign-up say that continuing accepts both. When the app
+starts collecting something new, or sends data to a new provider, update the
+Privacy Policy and bump `PRIVACY_UPDATED`. The repo's `LICENSE` is
+proprietary (all rights reserved).
+
 ## Writing style
 
 Use the Oxford (serial) comma in every list of three or more: "Plan, Tour,
@@ -183,8 +202,14 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   problem colors, picked from the user ID so it survives a rename. The seeded demo user
   (`00000000-0000-0000-0000-000000000001`) has no password and owns the
   pre-account trips; `make dev-claim-demo-trips EMAIL=...` (or
-  `backend/db/claim_demo_trips.sql`) moves them to a real account. Not built
-  yet: confirming a changed email address by code.
+  `backend/db/claim_demo_trips.sql`) moves them to a real account. Profile's
+  last card deletes the account (`DELETE /api/me`, with the username typed
+  out and the current password): the `DeleteUser` query removes its trips,
+  its entries and memberships on other people's trips, its pending codes, and
+  the user in one statement, so it can't half-finish. Any new table that
+  references `users` needs adding there (or `ON DELETE CASCADE`), or deleting
+  an account starts failing; `TestDeleteAccount` covers it. Not built yet:
+  confirming a changed email address by code.
 - **Trip status: four values, three tabs.** `trips.status` is `plan`,
   `tour`, `reflect`, or `submitted` (`STATUSES` in
   `frontend/src/api/records.ts`; `PHASES` is the three tabs, whose ids match
@@ -213,7 +238,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   `normalizePlanningForm` keeps only the current fields, so a dropped field
   leaves a draft the next time it loads. Mock mode keeps drafts in the browser
   only. The exception is the route maps: the planned route
-  under Plan 3.0's "Route, with check-in stops" and the recorded track under
+  under the Route field in Plan's Route and terrain section and the recorded track under
   Reflect's summary. Both use `RouteMapField` (with `useTripRoutes`, which
   Tour uses too) and are saved through
   `GET/PUT/DELETE /api/trips/{id}/routes/{planned|recorded}` into
@@ -259,9 +284,9 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   `DEFAULT_LAB` (Winter, all layers on). The Red Lady Bowl samples in
   `frontend/public/samples/` (the user's own track recorded 2/20/2022 over a
   made-up plan, both CalTopo GeoJSON exports stripped to geometry and title)
-  stay for the terrain tests. The page isn't tied to a trip: Plan 2.0 links
+  stay for the terrain tests. The page isn't tied to a trip: Plan's Conditions section links
   to `#/conditions/<center>` (the trip's avalanche center id, or plain
-  `#/conditions` without one) in a new tab, above Weather factors, and the
+  `#/conditions` without one) in a new tab, above the weather field, and the
   map opens fitted to that center's zones, no closer than zoom 9 (a
   statewide center like CAIC comes in near 6). The box comes from
   `CENTER_BOUNDS` in `api/avalancheCenters.ts`, measured once from the
@@ -296,7 +321,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   `hourly` series (columnar arrays, local times, `openmeteo.Hourly`) for
   it, and the head's sentence is summed from those same hours so the two
   always agree. Change the card in one place and both follow.
-- **Plan's weather on the route sits under 3.0's map**
+- **Plan's weather on the route sits under Route and terrain's map**
   (`frontend/src/components/RouteWeather.tsx`, in place of the plain
   profile through `RouteMapField`'s `plannedProfile`): the route's distance,
   climb, and high point, its profile, then the forecast card at one of three
@@ -392,10 +417,13 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   reads "Avalanche center CAIC", the abbreviation linked to the center's own
   site. Nothing calls the center a forecast: the app carries no center's
   forecast, and "CAIC forecast" beside the roses would suggest they came from
-  one. Plan 2.0's prompt links the trip's center ("See what expert
-  forecasters are saying at CAIC."), or avalanche.org when the trip has none. A trip's center
-  can't be changed after it's created yet, and trips from before 0008 have
-  none. The State list ends with **Other**: the planner types the place
+  one. Plan's Conditions section's prompt links the trip's center ("Start with
+  today’s avalanche forecast at CAIC."), or avalanche.org when the trip has none. Trips from
+  before 0008 have none. Everything New trip asks (name, place, center,
+  date, and start time) stays editable: "Edit details" in the trip header
+  opens the same fields (`components/TripDetailsFields.tsx`) and sends
+  them all to `PATCH /api/trips/{id}`, which keeps any field a body leaves
+  out and checks the result whole, as `createTrip` checks a new trip. The State list ends with **Other**: the planner types the place
   (a state with no center, a province, a country) into `trips.state_other`
   (migration 0010), which is shown wherever a state would be (`placeName` in
   `api/states.ts`). Such a trip has no state and no center; the API refuses
@@ -417,19 +445,21 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   are submitted (status `submitted`; trips in Plan, Tour, or Reflect stay
   private even with one),
   with their routes and raw field record, and the browser builds the field
-  record (`frontend/src/api/community.ts`). Reflect ends with a "Share to
-  Community" card: a Private / Shared switch. The switch is part of the
-  form: it saves nothing itself, and Reflect's "Save draft" button (or "Submit", once
-  submitted) saves the
-  reflection and then applies it through `PUT`/`DELETE /api/trips/{id}/share`
-  (`internal/httpapi/share.go`). Only
+  record (`frontend/src/api/community.ts`). Every phase ends on the same
+  phase foot (`frontend/src/components/PhaseFoot.tsx`: what moving on does,
+  and Sign off plan, Go to Reflect, or Submit), and Reflect's holds a
+  Private / Shared switch. Before Submit the switch is only the choice
+  ("Submit and share"), since the API refuses to share an unsubmitted trip;
+  after it, the switch shares or unshares at once through
+  `PUT`/`DELETE /api/trips/{id}/share` (`internal/httpapi/share.go`), and
+  saving the reflection refreshes a shared trip's summary. Only
   the owner can change it (a member gets 403), sharing needs the trip
   submitted (409 otherwise), and making it private deletes the row, so a
   later re-share gets a new C-number. A share row holds the summary the
   browser assembles (`frontend/src/api/share.ts`): the plan's forecast
   danger, described problems, party size (never names), and the lesson
   learned. The forecast danger is one 1 to 5 rating for the day, picked in
-  Plan 2.0 (`forecast_danger` in the draft, `DANGER_LEVELS` in
+  Plan's Conditions section (`forecast_danger` in the draft, `DANGER_LEVELS` in
   `api/planForm.ts`) and shared as its name ("Considerable"; the app shows no danger numbers, and older shares' "3 · Considerable" is read as the name); a plan without
   one shares a blank, which the table shows as a dash. Per-band ratings are
   a possible next step. A shared trip's place is its state and center, as on
@@ -506,9 +536,9 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   count the record, so deleting OBS-01 renumbers the rest; Reflect links
   entries by ID and drops deleted ones. Elevation is stored to a tenth of a
   metre so whole feet read back as entered.
-- **Plan draws on the trip map too.** Section 3.0 leads with the Route field,
+- **Plan draws on the trip map too.** Route and terrain leads with the Route field,
   where the planned route goes in and the trip map sits. Once the map has
-  something on it, quiet links under "Slopes and areas to avoid" and the
+  something on it, quiet links under "Slopes to stay off" and the
   turnaround fields jump up to it to draw slopes to avoid (red areas, coded
   AREA-01, AREA-02, ... and named in a list under that field) and to place
   the turnaround (a solid TURN pin labelled with the point and time). Both are stored in the Plan draft (`avoid_map_areas`,

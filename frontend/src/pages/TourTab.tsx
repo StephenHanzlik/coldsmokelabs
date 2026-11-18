@@ -34,7 +34,8 @@ import LocationPicker, { PlaceValue, EntryMap } from '../components/LocationPick
 import { CompassPicker } from '../components/AspectPicker'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
-import { OverviewCard, OvList, OvNote } from '../components/Overview'
+import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
+import { PhaseFoot } from '../components/PhaseFoot'
 import SnowProfileEditor from '../components/SnowProfileEditor'
 import FieldEntryRow from '../components/FieldEntryRow'
 import type { TripMapLayers } from '../components/TripMap'
@@ -368,6 +369,10 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const notesOf = (kind: string) => observations.filter((o) => (o.data as { kind?: string } | null)?.kind === kind).length
   const testInfo = SNOW_TEST_TYPES.find((t) => t.value === testType)
   const profileCount = tests.filter(isSnowProfile).length
+  // Tour's steps, as Plan's sections and Reflect's cards are theirs: entries
+  // written up, each placed on the map, the GPS track in, and moving on.
+  const movedOn = trip.status === 'reflect' || trip.status === 'submitted'
+  const steps = [record.length > 0, record.length > 0 && pins.length === record.length, !!recorded, movedOn]
 
   const aside = (
     <OverviewCard
@@ -375,6 +380,11 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
       title={trip.title}
       meta={<><span className="mono">Sheet {sheet}</span> · {placeName(trip.state, trip.state_other) ?? 'No state'} · {trip.start_date ? formatTripDay(trip.start_date, trip.start_time) : 'No date'}</>}
     >
+      <Progress
+        steps={steps.map((s, i) => (s ? 'done' : i === steps.findIndex((x) => !x) ? 'current' : 'ahead'))}
+        label="Tour"
+        value={movedOn ? 'Moved to Reflect' : record.length ? `${record.length} ${record.length === 1 ? 'entry' : 'entries'}` : 'Not started'}
+      />
       <OvList
         rows={[
           {
@@ -632,21 +642,25 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
               ))}
             </ol>
           )}
-          {!loading && !loadError && (
-            <div className="card-foot">
-              {advanceError ? (
-                <span className="help saved-error">{advanceError}</span>
-              ) : (
-                <span className="help">{record.length > 0 ? 'Finished writing up the day?' : 'Nothing to record? You can still move on.'}</span>
-              )}
-              <button type="button" className="btn btn-quiet" onClick={goToReflect} disabled={advancing}>
+        </Card>
+
+        {!loading && !loadError && (
+          <PhaseFoot
+            done={movedOn}
+            title={movedOn ? 'Moved to Reflect' : 'Next: Reflect'}
+            error={advanceError}
+            actions={
+              <button type="button" className={`btn ${movedOn ? 'btn-primary' : 'btn-accent'}`} onClick={goToReflect} disabled={advancing}>
                 {advancing ? 'Moving to Reflect…' : 'Go to Reflect'}
                 <Icon name="arrow-right" size={14} />
               </button>
-            </div>
-          )}
-        </Card>
-
+            }
+          >
+            {movedOn
+              ? 'You can keep adding to the field record. Reflect links its decisions to these entries.'
+              : `${record.length > 0 ? 'Finished writing up the day?' : 'Nothing to record? You can still move on.'} Reflect is next: a summary of the day, your decision points, and the lessons learned.`}
+          </PhaseFoot>
+        )}
       </div>
     </PhaseFrame>
   )

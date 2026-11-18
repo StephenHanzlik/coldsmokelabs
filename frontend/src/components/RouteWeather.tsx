@@ -11,9 +11,9 @@ import ForecastChart from './ForecastChart'
 import { RouteStats } from './RouteMapField'
 import RouteProfile, { ProfileMark } from './RouteProfile'
 
-// The planned route under Plan 3.0's map: its distance, climb, and high
-// point, its profile, and the weather around the trip's day at three points
-// on it: the summit, mid-route, and the trailhead. The points and their
+// The planned route under Plan's Route and terrain map: its distance,
+// climb, and high point, its profile, and the weather around the trip's day
+// at three points on it: the summit, mid-route, and the trailhead. The points and their
 // weather come from the backend (GET /api/trips/{id}/routes/planned/forecast);
 // the profile is drawn from the route itself, with the freezing level across
 // it and each point marked. The chart (ForecastChart, shared with the map's
@@ -45,7 +45,8 @@ function Chips({ points, value, onChange }: { points: RouteForecastPoint[]; valu
   )
 }
 
-export default function RouteWeather({ tripId, route }: { tripId: string; route: TripRoute }) {
+// day is the trip's date: the backend forecasts that day, so a new date asks again.
+export default function RouteWeather({ tripId, day, route }: { tripId: string; day: string | null; route: TripRoute }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [role, setRole] = useState<RouteForecastRole>('mid_route')
@@ -62,7 +63,7 @@ export default function RouteWeather({ tripId, route }: { tripId: string; route:
     return () => {
       live = false
     }
-  }, [tripId, routeKey, attempt])
+  }, [tripId, day, routeKey, attempt])
 
   const profile = useMemo(() => routeProfile(route.geojson), [route])
   const f = state.status === 'loaded' ? state.forecast : null

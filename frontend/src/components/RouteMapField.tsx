@@ -9,7 +9,7 @@ import TripMap, { MapTool, TripMapEdit, TripMapLegend } from './TripMap'
 import type { MapPin } from '../map/useRecordPins'
 import type { TurnaroundPin } from '../map/useTurnaroundPin'
 
-// A trip's route map in a phase form: Plan 3.0 shows the planned route,
+// A trip's route map in a phase form: Plan's Route and terrain section shows the planned route,
 // Reflect's Summary the GPS track over the plan, both with the field record's
 // pins. Above it, the prompt for the routes this phase expects and the trip
 // lacks; below, the route's profile and figures, then each file in a small

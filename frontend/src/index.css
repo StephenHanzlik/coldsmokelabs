@@ -573,7 +573,7 @@ legend {
   outline-offset: 2px;
 }
 
-/* Plan 2.0's forecast danger: one segmented scale, hairline dividers, with
+/* Plan's Conditions section's forecast danger: one segmented scale, hairline dividers, with
    each level's color as a band along its foot so the five read as one ramp. */
 .danger-scale {
   display: inline-flex;
@@ -1512,7 +1512,7 @@ legend {
 /* "Delete trip" sits quietly at the end of the meta line; the confirm opens
    under the whole header. */
 .trip-delete-link,
-.trip-rename-link {
+.trip-edit-link {
   padding: 0;
   border: 0;
   background: none;
@@ -1520,38 +1520,31 @@ legend {
   color: var(--ink-3);
 }
 
-.trip-rename-link:hover:not(:disabled) {
+.trip-edit-link:hover:not(:disabled) {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.trip-rename-link:disabled {
+.trip-edit-link:disabled {
   color: var(--ink);
 }
 
-/* The name in its input keeps the heading's size, so the header doesn't jump. */
-.trip-rename {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-}
-
-.trip-rename-input {
-  flex: 1 1 22rem;
-  min-width: 0;
-  max-width: 36rem;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.trip-rename-error {
+/* The trip's details, edited under the whole header as New trip asks them. */
+.trip-edit {
   flex-basis: 100%;
-  color: var(--danger);
-  font-size: 14px;
-  font-weight: 600;
+  display: grid;
+  gap: 14px;
+  max-width: 44rem;
+  padding: 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: inset 0 3px 0 var(--ink);
+}
+
+.trip-edit .form-foot {
+  justify-content: flex-end;
 }
 
 .trip-delete-link:hover,
@@ -1725,21 +1718,71 @@ legend {
   width: 230px;
 }
 
-.action-bar {
+/* The foot every phase ends on (components/PhaseFoot.tsx): set apart from
+   the work above it, the same on Plan, Tour, and Reflect. */
+.phase-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
+  gap: 14px 24px;
   flex-wrap: wrap;
-  padding: 14px 20px;
+  margin-top: 14px;
+  padding: 18px 20px;
+  border-top: 1px solid var(--ink);
 }
 
-/* Share to Community (Reflect) */
+.phase-foot-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.phase-foot-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.phase-foot.is-done .phase-foot-title svg {
+  color: var(--ok);
+}
+
+.phase-foot-help {
+  max-width: 68ch;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.phase-foot-status {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.phase-foot .saved-error {
+  font-size: 13px;
+}
+
+/* Share to Community, in Reflect's phase foot: the switch and one line. */
 .share-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 16px;
+  gap: 8px 14px;
+  margin: 10px 0 2px;
+}
+
+.share-row .saved {
+  max-width: 60ch;
+  font-size: 12px;
+}
+
+.share-row .saved a {
+  font-weight: 600;
 }
 
 .segmented button:disabled:not([aria-checked='true']) {
@@ -1755,37 +1798,6 @@ legend {
 
 .segmented button:disabled:not([aria-checked='true']):hover {
   background: none;
-}
-
-.share-scope {
-  display: grid;
-  gap: 6px;
-  margin: 16px 0 0;
-  max-width: 70ch;
-  font-size: 13px;
-  color: var(--ink-3);
-}
-
-.share-scope div {
-  display: grid;
-  grid-template-columns: 7.5em 1fr;
-  gap: 12px;
-}
-
-.share-scope dt {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.share-scope dd {
-  margin: 0;
-}
-
-@media (max-width: 560px) {
-  .share-scope div {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
 }
 
 /* Section cards (Plan) */
@@ -2223,8 +2235,23 @@ legend {
   font: 10px/1.4 var(--mono);
 }
 
-.topo-map .maplibregl-ctrl-attrib {
-  font: 10px/1.4 var(--font);
+.topo-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  margin: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm) 0 0 0;
+  background: rgb(255 255 255 / 0.72);
+  color: var(--ink-3);
+  font: 9px/1.35 var(--font);
+}
+
+.topo-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+/* Room to read them in full screen and on the Conditions page's big map. */
+.topo-map.is-full .maplibregl-ctrl-attrib,
+.app-conditions .topo-map .maplibregl-ctrl-attrib {
+  font-size: 10px;
 }
 
 .topo-slope {
@@ -2456,7 +2483,7 @@ legend {
   font-size: 12px;
 }
 
-/* Imported route maps: the planned route under Plan 3.0's route field, the
+/* Imported route maps: the planned route under Plan's Route field, the
    recorded track under Reflection's summary. */
 .route-map {
   display: grid;
@@ -3418,7 +3445,7 @@ button.link-pick:hover {
   box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.6);
 }
 
-/* The Conditions map's invite, above Weather factors: the voice of the
+/* The Conditions map's invite, above the weather field: the voice of the
    center's line in the section's rule (well fill, 13px, the same bold link),
    framed solid and led by the snow glyph so it reads as a place to go. */
 .source-invite {
@@ -4358,7 +4385,7 @@ button.link-pick:hover {
   .card-head,
   .card-foot,
   .card-pad,
-  .action-bar {
+  .phase-foot {
     padding-left: 16px;
     padding-right: 16px;
   }
@@ -5789,4 +5816,99 @@ button.link-pick:hover {
 
 .fc-foot .source-link {
   font-size: inherit;
+}
+
+/* --- Profile: Delete account, the last card, edged in the danger red ----- */
+
+.card-danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+}
+
+.card-danger .card-title {
+  color: var(--danger);
+}
+
+.delete-account-what {
+  margin: 0 0 16px;
+  max-width: 68ch;
+  color: var(--ink-2);
+}
+
+/* --- Legal: the footer under every page, and the Terms and Privacy pages -- */
+
+.site-footer {
+  margin: 0 32px;
+  padding: 18px 0 28px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.site-footer-note,
+.lp-fine-note {
+  flex-basis: 100%;
+}
+
+.legal-links {
+  display: inline-flex;
+  gap: 16px;
+}
+
+.auth-terms {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.legal {
+  max-width: 72ch;
+}
+
+.legal-updated {
+  margin: -4px 0 24px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.legal h2 {
+  margin: 28px 0 8px;
+  font-size: 17px;
+}
+
+.legal p,
+.legal li {
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.legal p + p {
+  margin-top: 10px;
+}
+
+.legal ul {
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+
+.legal-callout {
+  margin: 24px 0;
+  padding: 16px 20px;
+  border-left: 3px solid var(--ink);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+}
+
+.legal-callout h2 {
+  margin-top: 0;
+}
+
+/* Disclaimers set conspicuously, as such clauses are expected to be. */
+.legal-caps {
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.01em;
 }
