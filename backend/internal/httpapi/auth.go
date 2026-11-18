@@ -23,11 +23,18 @@ import (
 // guessing run against one account even from many addresses. The per-email
 // limit counts only failures and clears on success, so it can lock an
 // account's sign-in for at most one window.
+//
+// The emailed codes have their own: per address, a cap on codes sent (so no
+// one can flood an inbox), and per IP, caps on reset requests and on codes
+// tried (each code also allows only five tries).
 type authLimits struct {
 	signupByIP    *auth.Limiter
 	loginByIP     *auth.Limiter
 	loginByEmail  *auth.Limiter
 	passwordByUID *auth.Limiter
+	codesByEmail  *auth.Limiter
+	resetByIP     *auth.Limiter
+	codeByIP      *auth.Limiter
 }
 
 func newAuthLimits() authLimits {
@@ -36,6 +43,9 @@ func newAuthLimits() authLimits {
 		loginByIP:     auth.NewLimiter(30, 15*time.Minute),
 		loginByEmail:  auth.NewLimiter(10, 15*time.Minute),
 		passwordByUID: auth.NewLimiter(10, 15*time.Minute),
+		codesByEmail:  auth.NewLimiter(5, time.Hour),
+		resetByIP:     auth.NewLimiter(10, time.Hour),
+		codeByIP:      auth.NewLimiter(30, 15*time.Minute),
 	}
 }
 
@@ -123,6 +133,9 @@ type signupRequest struct {
 	Password string `json:"password"`
 }
 
+// signup checks the new account and emails a code to its address; the
+// account is created only when the code comes back (verifySignup). The
+// email and username must both be free.
 func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
 	if !s.limits.signupByIP.Allow(clientIP(r)) {
 		writeError(w, http.StatusTooManyRequests, "too many new accounts from this network; try again later")
@@ -146,24 +159,45 @@ func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
+	if s.opts.Mailer == nil {
+		writeError(w, http.StatusServiceUnavailable, "sign-up isn't available yet")
+		return
+	}
+	if _, err := s.q.GetUserByEmail(r.Context(), email); err == nil {
+		writeDuplicate(w, "users_email_key")
+		return
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusInternalServerError, "failed to create account")
+		return
+	}
+	if taken, err := s.q.UsernameTaken(r.Context(), username); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to create account")
+		return
+	} else if taken {
+		writeDuplicate(w, "users_username_key")
+		return
+	}
 	hash, err := auth.HashPassword(req.Password)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create account")
 		return
 	}
-	user, err := s.q.CreateUser(r.Context(), db.CreateUserParams{Email: email, Username: username, PasswordHash: &hash})
-	if err != nil {
-		if writeDuplicate(w, uniqueViolation(err)) {
-			return
-		}
+	switch err := s.issueCode(r.Context(), purposeSignup, email, &username, &hash); {
+	case err == nil:
+	case errors.Is(err, errCodeTooSoon):
+		writeError(w, http.StatusTooManyRequests, "a code was just sent; wait a minute before asking for another")
+		return
+	case errors.Is(err, errTooManyCodes):
+		writeError(w, http.StatusTooManyRequests, "too many codes sent to that address; try again in an hour")
+		return
+	case errors.Is(err, errSendFailed):
+		writeError(w, http.StatusBadGateway, "couldn't send the code email; try again")
+		return
+	default:
 		writeError(w, http.StatusInternalServerError, "failed to create account")
 		return
 	}
-	if err := s.startSession(r.Context(), w, user.ID); err != nil {
-		writeError(w, http.StatusInternalServerError, "account created, but signing in failed; try signing in")
-		return
-	}
-	s.writeProfile(w, r, user.ID, http.StatusCreated)
+	writeJSON(w, http.StatusAccepted, map[string]string{"email": email})
 }
 
 type loginRequest struct {

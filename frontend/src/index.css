@@ -1088,6 +1088,37 @@ legend {
   height: 40px;
 }
 
+.auth-aside {
+  margin: -4px 0 16px;
+  font-size: 13px;
+}
+
+.auth-code-actions {
+  margin: 14px 0 0;
+  color: var(--ink-3);
+  font-size: 13px;
+  text-align: center;
+}
+
+.auth-code-actions .link-btn:disabled {
+  color: var(--ink-3);
+  text-decoration: none;
+  cursor: default;
+}
+
+.code-input {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.field-note {
+  margin: 6px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
 .auth-switch {
   margin: 0;
   padding: 14px 20px;

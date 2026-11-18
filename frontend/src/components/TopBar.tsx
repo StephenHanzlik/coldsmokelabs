@@ -2,7 +2,7 @@ import { useAuth } from '../api/auth'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
-export type View = 'home' | 'trips' | 'conditions' | 'signin' | 'profile'
+export type View = 'home' | 'trips' | 'conditions' | 'signin' | 'signup' | 'profile'
 
 // The signed-in user's avatar and name (just the avatar on the landing page),
 // opening their profile; or a sign-in link. Nothing while the session is still
@@ -11,7 +11,7 @@ function Account({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: Vi
   const { state } = useAuth()
   if (state.status === 'loading') return null
   if (state.status === 'signed-out') {
-    if (view === 'signin') return null
+    if (view === 'signin' || view === 'signup') return null
     return (
       <button className="topbar-link" onClick={() => onNavigate('signin')}>
         Sign in

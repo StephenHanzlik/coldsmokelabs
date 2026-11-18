@@ -1,6 +1,13 @@
 import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import type { FieldEntry } from './records'
 
+// What the sign-in page offers (GET /api/auth/options): sign-up when it's
+// open and the server can email codes, and password reset when it can.
+export interface AuthOptions {
+  signup: boolean
+  password_reset: boolean
+}
+
 // The signed-in user's own profile (GET /api/me).
 export interface Profile {
   id: string

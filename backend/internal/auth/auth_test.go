@@ -90,3 +90,34 @@ func TestLimiter(t *testing.T) {
 		t.Fatal("reset didn't clear")
 	}
 }
+
+func TestEmailCodes(t *testing.T) {
+	seen := map[string]bool{}
+	for i := 0; i < 50; i++ {
+		c, err := NewEmailCode()
+		if err != nil || len(c) != CodeDigits {
+			t.Fatalf("code %q, %v", c, err)
+		}
+		if n, ok := NormalizeCode(c); !ok || n != c {
+			t.Fatalf("a fresh code doesn't normalize: %q", c)
+		}
+		seen[c] = true
+	}
+	if len(seen) < 45 {
+		t.Errorf("only %d distinct codes in 50", len(seen))
+	}
+	for raw, want := range map[string]string{"012345": "012345", " 012 345 ": "012345", "012-345": "012345"} {
+		if got, ok := NormalizeCode(raw); !ok || got != want {
+			t.Errorf("NormalizeCode(%q) = %q, %v", raw, got, ok)
+		}
+	}
+	for _, bad := range []string{"", "12345", "1234567", "12a456", "１２３４５６"} {
+		if _, ok := NormalizeCode(bad); ok {
+			t.Errorf("NormalizeCode(%q) accepted", bad)
+		}
+	}
+	a := HashEmailCode("signup", "a@b.co", "123456")
+	if string(a) == string(HashEmailCode("password_reset", "a@b.co", "123456")) || string(a) == string(HashEmailCode("signup", "c@b.co", "123456")) {
+		t.Error("a code's hash should depend on its purpose and address")
+	}
+}

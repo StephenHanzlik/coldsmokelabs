@@ -17,6 +17,7 @@ func TestConditionsOnlyForListedUsers(t *testing.T) {
 	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
 		AllowedOrigins:  []string{"http://localhost:5173"},
 		AllowSignup:     true,
+		Mailer:          inbox,
 		ConditionsUsers: []string{"gnarls_von_powderborne"},
 	})
 

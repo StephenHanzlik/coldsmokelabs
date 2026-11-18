@@ -92,11 +92,16 @@ export default function App() {
       ) : (
         <AuthPage onDone={() => {}} reason={sessionEnded ? 'Your session ended. Sign in again to pick up where you were.' : undefined} />
       )
-  } else if (route.view === 'signin') {
+  } else if (route.view === 'signin' || route.view === 'signup') {
     page = signedIn ? (
       <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
     ) : (
-      <AuthPage onDone={() => navigate({ view: 'trips', sub: { kind: 'home' } }, { replace: true })} />
+      <AuthPage
+        initialMode={route.view}
+        // Keeps the address on #/signin or #/signup; reset stays on #/signin.
+        onMode={(m) => navigate({ view: m === 'signup' ? 'signup' : 'signin' }, { replace: true })}
+        onDone={() => navigate({ view: 'trips', sub: { kind: 'home' } }, { replace: true })}
+      />
     )
   } else if (route.view === 'home') {
     page = <Landing onStartTrip={() => navigate({ view: 'trips', sub: { kind: 'new' } })} />

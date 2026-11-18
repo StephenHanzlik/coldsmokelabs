@@ -74,11 +74,14 @@ Run `dev-db` once, then `dev-backend` and `dev-frontend` in separate terminals.
 ### Accounts
 
 Trips are private to the account that made them, so the first thing the app
-asks is that you sign in. There's no sign-up: accounts come from the test
-data below, so run `make test-data` and sign in as `gnarls_von_powderborne`
-(ask for the password; it isn't in the repo). Mock mode (`:5174`) starts
-signed in, with no backend. To open sign-ups, start the backend with
-`SIGNUP_ENABLED=true`.
+asks is that you sign in. Run `make test-data` and sign in as
+`gnarls_von_powderborne` (ask for the password; it isn't in the repo), or
+create an account: sign-up emails a six-digit code to confirm the address,
+and "Forgot your password?" resets a password the same way. Locally nothing
+is emailed; the code is written to the backend's log
+(`docker compose logs backend`, or the `make dev-backend` terminal). Mock
+mode (`:5174`) starts signed in, with no backend, and accepts the code
+000000.
 
 Trips made before accounts existed belong to the seeded demo user
 (`00000000-0000-0000-0000-000000000001`), which has no password. To move them
@@ -113,7 +116,10 @@ The backend reads these access settings from the environment:
 | ----------------- | ----------------------- | ----------------------------------------------------------------------- |
 | `COOKIE_SECURE`   | `true`                  | HTTPS-only session cookie. Local dev (`make up`, `make dev-backend`) sets `false`. |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | Origins that may call the API with the cookie, comma-separated. `none` in production, where the app and API share one origin. |
-| `SIGNUP_ENABLED`  | `false`                 | `true` opens sign-up (`POST /api/auth/signup`). Off, accounts come only from the seed. |
+| `SIGNUP_ENABLED`  | `false`                 | `true` opens sign-up (`POST /api/auth/signup`), if email is set up too. Off, accounts come only from the seed. Local dev sets `true`. |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | (none) | Send the sign-up and password reset codes through Cloudflare Email Service. The token needs Email Sending's send permission. Without them, sign-up and reset are off (unless `EMAIL_LOG` is set). |
+| `EMAIL_FROM`      | `no-reply@coldsmokelabs.io` | The codes' sender, on a domain onboarded to Email Sending. `EMAIL_FROM_NAME` defaults to `ColdSmoke Labs`. |
+| `EMAIL_LOG`       | `false`                 | `true` writes each email to the log instead of sending it. Local dev only: the codes would sit in production logs. |
 | `CONDITIONS_USERS` | `gnarls_von_powderborne` | Usernames that see the Conditions page (its `GET /api/conditions/avalanche-zones`), comma-separated. Everyone else gets a 404 there and no link. `none` closes it to everyone. |
 
 ## Data model
@@ -159,8 +165,8 @@ Makefile                   up/down/build/sqlc/test/logs (Docker) + dev-* (native
 
 ## Status / what's deliberately deferred
 
-- No email verification or password reset by email yet (both need an email
-  sender). A forgotten password is reset by hand in the database for now.
+- Changing the email on the profile doesn't confirm the new address by code
+  yet (sign-up and password reset do).
 - No offline-first sync for field capture — worth revisiting if this ever leaves
   the trailhead parking lot with no signal; that's a client-side sync-layer problem,
   not a backend one.

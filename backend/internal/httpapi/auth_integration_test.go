@@ -10,20 +10,78 @@ import (
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/httpapi"
+	"coldsmokelabs/internal/mailer"
 )
 
 const testPassword = "long enough passphrase"
 
-// newRouter opens sign-ups, since the tests make their accounts that way.
+// newRouter opens sign-ups, since the tests make their accounts that way,
+// and sends the codes to the test inbox.
 func newRouter(q *db.Queries) http.Handler {
-	return httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true})
+	inbox.clear()
+	return httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true, Mailer: inbox})
+}
+
+// testInbox stands in for email: it keeps each code sent, by address.
+type testInbox struct {
+	mu    sync.Mutex
+	codes map[string][]string
+	sent  []mailer.Message
+}
+
+var inbox = &testInbox{}
+
+var codePattern = regexp.MustCompile(`\b\d{6}\b`)
+
+func (b *testInbox) Send(_ context.Context, m mailer.Message) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.codes == nil {
+		b.codes = map[string][]string{}
+	}
+	b.codes[m.To] = append(b.codes[m.To], codePattern.FindString(m.Text))
+	b.sent = append(b.sent, m)
+	return nil
+}
+
+func (b *testInbox) clear() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.codes, b.sent = nil, nil
+}
+
+// take waits briefly for a code to the address (password reset sends after
+// answering) and removes it.
+func (b *testInbox) take(t *testing.T, email string) string {
+	t.Helper()
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		b.mu.Lock()
+		if c := b.codes[email]; len(c) > 0 {
+			b.codes[email] = c[1:]
+			b.mu.Unlock()
+			return c[0]
+		}
+		b.mu.Unlock()
+	}
+	t.Fatalf("no code was emailed to %s", email)
+	return ""
+}
+
+// count is how many emails the address has been sent and not taken.
+func (b *testInbox) count(email string) int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return len(b.codes[email])
 }
 
 func TestSignupClosedByDefault(t *testing.T) {
@@ -86,12 +144,22 @@ func decodeProfile(t *testing.T, rec *httptest.ResponseRecorder) profile {
 	return p
 }
 
+// signUp creates an account the way the app does: sign up, then enter the
+// emailed code.
 func signUp(t *testing.T, h http.Handler, email, username string) (*client, profile) {
 	t.Helper()
 	c := &client{t: t, h: h}
 	rec := c.do(http.MethodPost, "/api/auth/signup", fmt.Sprintf(`{"email":%q,"username":%q,"password":%q}`, email, username, testPassword))
-	if rec.Code != http.StatusCreated {
+	if rec.Code != http.StatusAccepted {
 		t.Fatalf("signup %s: got %d %s", email, rec.Code, rec.Body.String())
+	}
+	if c.cookie != nil {
+		t.Fatal("signup signed in before the code was entered")
+	}
+	normalized := strings.ToLower(strings.TrimSpace(email))
+	rec = c.do(http.MethodPost, "/api/auth/signup/verify", fmt.Sprintf(`{"email":%q,"code":%q}`, normalized, inbox.take(t, normalized)))
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("signup verify %s: got %d %s", email, rec.Code, rec.Body.String())
 	}
 	if c.cookie == nil {
 		t.Fatal("signup set no session cookie")

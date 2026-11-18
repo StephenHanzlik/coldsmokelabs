@@ -27,6 +27,7 @@ func TestRouteForecast(t *testing.T) {
 	h := httpapi.NewRouter(q, nil, httpapi.Layers{Forecast: forecast}, httpapi.Options{
 		AllowedOrigins: []string{"http://localhost:5173"},
 		AllowSignup:    true,
+		Mailer:         inbox,
 	})
 	owner, p := signUp(t, h, "planner@example.com", "planner")
 	day := time.Now().UTC().AddDate(0, 0, 40)

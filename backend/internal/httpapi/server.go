@@ -9,6 +9,7 @@ import (
 
 	"coldsmokelabs/internal/avalanche"
 	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/mailer"
 	"coldsmokelabs/internal/terrain"
 )
 
@@ -21,9 +22,13 @@ type Options struct {
 	// cookie: the local Vite dev servers. Empty in production, where the app
 	// and API share one origin.
 	AllowedOrigins []string
-	// AllowSignup opens POST /api/auth/signup. Off by default: accounts are
-	// the seeded ones (db/seed/test_data.sql), and new ones are added there.
+	// AllowSignup opens POST /api/auth/signup and /signup/verify. Off by
+	// default: accounts are the seeded ones (db/seed/test_data.sql). Sign-up
+	// also needs a Mailer, to send the code that proves the address.
 	AllowSignup bool
+	// Mailer sends the sign-up and password reset codes. Nil turns both off
+	// (they answer 503).
+	Mailer mailer.Sender
 	// ConditionsUsers are the usernames that may open the Conditions page
 	// (GET /api/conditions/...). Everyone else gets a 404 there.
 	ConditionsUsers []string
@@ -75,9 +80,13 @@ func (s *Server) routes() http.Handler {
 	r.Get("/healthz", s.healthz)
 
 	r.Route("/api/auth", func(r chi.Router) {
+		r.Get("/options", s.authOptions)
 		r.Post("/signup", s.signupIfOpen)
+		r.Post("/signup/verify", s.verifySignup)
 		r.Post("/login", s.login)
 		r.Post("/logout", s.logout)
+		r.Post("/password-reset", s.requestPasswordReset)
+		r.Post("/password-reset/confirm", s.confirmPasswordReset)
 	})
 
 	r.Group(func(r chi.Router) {

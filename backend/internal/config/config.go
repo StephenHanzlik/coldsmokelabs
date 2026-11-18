@@ -17,8 +17,19 @@ type Config struct {
 	// dev server.
 	AllowedOrigins []string
 	// SignupEnabled (SIGNUP_ENABLED=true) opens sign-up. Off by default:
-	// accounts come from the seed.
+	// accounts come from the seed. Sign-up also needs email (below).
 	SignupEnabled bool
+	// Email for the sign-up and password reset codes, through Cloudflare
+	// Email Service: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_EMAIL_TOKEN (an API
+	// token with Email Sending's send permission), and EMAIL_FROM, an address
+	// on a domain onboarded to Email Sending. Without a token, EMAIL_LOG=true
+	// writes each email to the log instead (local dev only); with neither,
+	// sign-up and password reset are off.
+	CloudflareAccountID  string
+	CloudflareEmailToken string
+	EmailFrom            string
+	EmailFromName        string
+	EmailLog             bool
 	// ConditionsUsers (comma-separated CONDITIONS_USERS) are the usernames
 	// that may open the Conditions page. "none" closes it to everyone.
 	ConditionsUsers []string
@@ -26,12 +37,17 @@ type Config struct {
 
 func Load() Config {
 	return Config{
-		Port:            getEnv("PORT", "8080"),
-		DatabaseURL:     getEnv("DATABASE_URL", "postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable"),
-		CookieSecure:    getEnv("COOKIE_SECURE", "true") != "false",
-		AllowedOrigins:  splitList(getEnv("ALLOWED_ORIGINS", "http://localhost:5173")),
-		SignupEnabled:   getEnv("SIGNUP_ENABLED", "false") == "true",
-		ConditionsUsers: splitList(getEnv("CONDITIONS_USERS", "gnarls_von_powderborne")),
+		Port:                 getEnv("PORT", "8080"),
+		DatabaseURL:          getEnv("DATABASE_URL", "postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable"),
+		CookieSecure:         getEnv("COOKIE_SECURE", "true") != "false",
+		AllowedOrigins:       splitList(getEnv("ALLOWED_ORIGINS", "http://localhost:5173")),
+		SignupEnabled:        getEnv("SIGNUP_ENABLED", "false") == "true",
+		CloudflareAccountID:  getEnv("CLOUDFLARE_ACCOUNT_ID", ""),
+		CloudflareEmailToken: getEnv("CLOUDFLARE_EMAIL_TOKEN", ""),
+		EmailFrom:            getEnv("EMAIL_FROM", "no-reply@coldsmokelabs.io"),
+		EmailFromName:        getEnv("EMAIL_FROM_NAME", "ColdSmoke Labs"),
+		EmailLog:             getEnv("EMAIL_LOG", "false") == "true",
+		ConditionsUsers:      splitList(getEnv("CONDITIONS_USERS", "gnarls_von_powderborne")),
 	}
 }
 

@@ -1,4 +1,4 @@
-import type { BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
+import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -73,6 +73,19 @@ const httpApi = {
     }),
   login: (input: { email: string; password: string }) =>
     request<Profile>('/api/auth/login', { ...json('POST', input), quiet401: true }),
+  // What the sign-in page can offer: sign-up, and password reset by email.
+  authOptions: () => request<AuthOptions>('/api/auth/options'),
+  // Sign-up and password reset each email a six-digit code to the address;
+  // the second call, with the code, creates the account or sets the
+  // password, and signs in.
+  signup: (input: { email: string; username: string; password: string }) =>
+    request<{ email: string }>('/api/auth/signup', json('POST', input)),
+  verifySignup: (input: { email: string; code: string }) =>
+    request<Profile>('/api/auth/signup/verify', { ...json('POST', input), quiet401: true }),
+  requestPasswordReset: (input: { email: string }) =>
+    request<{ email: string }>('/api/auth/password-reset', json('POST', input)),
+  resetPassword: (input: { email: string; code: string; password: string }) =>
+    request<Profile>('/api/auth/password-reset/confirm', { ...json('POST', input), quiet401: true }),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   updateProfile: (input: { username: string; city: string; state: string }) =>
     request<Profile>('/api/me', json('PUT', input)),
