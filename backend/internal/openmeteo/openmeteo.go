@@ -6,13 +6,12 @@
 // same model cell. The adjustment is for temperature; precipitation totals
 // stay the model cell's, so big storms read light on summits.
 //
-// Point answers a clicked point as a stack of elevation bands, ridge to
-// valley around the ground there: the point's own elevation (the caller's,
-// from the same terrain tiles the maps use, or Open-Meteo's elevation
-// lookup), and two bands 1,500 and 3,000 ft above and below it, each
-// summarised over the next 24 and 72 hours. One request asks for every band.
-// Answers are cached, since the free tier counts each band against a daily
-// limit.
+// Point answers a clicked point at its own elevation (the caller's, from
+// the same terrain tiles the maps use, or Open-Meteo's elevation lookup):
+// the temperature now, and each 24 hours from 48 hours ago to 72 hours
+// ahead summarised, from one request. The past hours are the model's own run, not measurements.
+// Answers are cached, since the free tier counts requests against a daily
+// limit. Plan's route forecast (day.go) asks for a trip's day instead.
 package openmeteo
 
 import (
@@ -25,7 +24,6 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"sort"
 	"strings"
 	"time"
 
@@ -39,8 +37,9 @@ const (
 	Attribution = "Weather data by Open-Meteo.com (CC BY 4.0)"
 	// The model choice: Open-Meteo's own blend of the best models for each place.
 	Model = "best_match"
-	// Hours each band summarises.
-	hours = 72
+	// The hours a point forecast looks back over and ahead to.
+	pastHours = 48
+	nextHours = 72
 )
 
 // Elevations a caller can ask for, in metres: below the Dead Sea to above
@@ -49,10 +48,6 @@ const (
 	MinElevationM = -450
 	MaxElevationM = 6200
 )
-
-// The other bands, in feet from the point, rounded to the nearest 500 ft so
-// they read as round numbers.
-var bandOffsetsFt = []float64{3000, 1500, -1500, -3000}
 
 var (
 	ErrUpstream     = errors.New("open-meteo request failed")
@@ -79,8 +74,8 @@ func NewClient(userAgent string) *Client {
 	}
 }
 
-// Sky is one band's weather over the next 24 hours, for its icon: the
-// most notable of what the model has there.
+// Sky is the weather over 24 hours, for an icon: the most notable of what
+// the model has there.
 type Sky string
 
 const (
@@ -94,28 +89,21 @@ const (
 	SkyThunder Sky = "thunder"
 )
 
-// Band is one elevation's next 24 and 72 hours.
-type Band struct {
-	ElevationFt float64 `json:"elevation_ft"`
-	// The clicked point's own elevation, rather than one around it.
-	IsPoint       bool     `json:"is_point"`
-	Sky           Sky      `json:"sky"`
-	TempNowF      *float64 `json:"temp_now_f"`
-	High24hF      *float64 `json:"high_24h_f"`
-	Low24hF       *float64 `json:"low_24h_f"`
-	Snow24hIn     float64  `json:"snow_24h_in"`
-	Snow72hIn     float64  `json:"snow_72h_in"`
-	Rain24hIn     float64  `json:"rain_24h_in"`
-	Rain72hIn     float64  `json:"rain_72h_in"`
-	GustMax24hMph *float64 `json:"gust_max_24h_mph"`
-}
-
-// Wind at the point over the next 24 hours.
-type Wind struct {
-	NowMph        *float64 `json:"now_mph"`
-	GustMax24hMph *float64 `json:"gust_max_24h_mph"`
-	// Where it mostly blows from, averaged by strength.
-	FromDeg *float64 `json:"from_deg"`
+// Period is the point's weather over 24 hours, from FromHour to ToHour
+// relative to now: -48 to -24 is the day before yesterday's 24 hours.
+type Period struct {
+	FromHour   int      `json:"from_hour"`
+	ToHour     int      `json:"to_hour"`
+	SnowIn     float64  `json:"snow_in"`
+	RainIn     float64  `json:"rain_in"`
+	HighF      *float64 `json:"high_f"`
+	LowF       *float64 `json:"low_f"`
+	Sky        Sky      `json:"sky"`
+	GustMaxMph *float64 `json:"gust_max_mph"`
+	// Where the wind mostly blows from, averaged by strength.
+	WindFromDeg *float64 `json:"wind_from_deg"`
+	// The highest freezing level.
+	FreezingLevelFt *float64 `json:"freezing_level_ft"`
 }
 
 type PointForecast struct {
@@ -124,39 +112,19 @@ type PointForecast struct {
 	Latitude    float64 `json:"latitude"`
 	Longitude   float64 `json:"longitude"`
 	Timezone    string  `json:"timezone"`
-	// First hour the bands cover, local time.
+	// The current hour, local time, where the periods split into past and next.
 	ValidFrom string `json:"valid_from"`
 	// The point's elevation, and where it came from: "point" (the caller's,
 	// for the ground at the clicked point) or "model" (Open-Meteo's lookup).
 	ElevationFt     float64  `json:"elevation_ft"`
 	ElevationSource string   `json:"elevation_source"`
-	FreezingLevelFt *float64 `json:"freezing_level_ft"`
-	Wind            Wind     `json:"wind"`
-	// Highest first.
-	Bands []Band `json:"bands"`
+	TempNowF        *float64 `json:"temp_now_f"`
+	// Every 24 hours from pastHours ago to nextHours ahead, oldest first.
+	Periods []Period `json:"periods"`
 }
 
-// bandElevations lists the bands' elevations in metres, highest first: the
-// point's, and the round-numbered ones around it that are in range and not
-// within 300 ft of it.
-func bandElevations(pointM float64) []float64 {
-	pointFt := pointM * geo.FeetPerMeter
-	out := []float64{pointM}
-	for _, off := range bandOffsetsFt {
-		ft := math.Round((pointFt+off)/500) * 500
-		m := ft / geo.FeetPerMeter
-		if math.Abs(ft-pointFt) < 300 || m < MinElevationM || m > MaxElevationM || ft < 0 {
-			continue
-		}
-		out = append(out, m)
-	}
-	sort.Sort(sort.Reverse(sort.Float64Slice(out)))
-	return out
-}
-
-// Point returns the forecast bands around a point. elevationM, when given,
-// is the ground elevation there in metres; nil asks Open-Meteo's elevation
-// lookup.
+// Point returns the forecast at a point. elevationM, when given, is the
+// ground elevation there in metres; nil asks Open-Meteo's elevation lookup.
 func (c *Client) Point(ctx context.Context, lat, lon float64, elevationM *float64) (*PointForecast, error) {
 	source := "point"
 	if elevationM != nil {
@@ -180,21 +148,13 @@ func (c *Client) Point(ctx context.Context, lat, lon float64, elevationM *float6
 		return &cp, nil
 	}
 
-	elevations := bandElevations(pointM)
-	lats := make([]string, len(elevations))
-	lons := make([]string, len(elevations))
-	eles := make([]string, len(elevations))
-	for i, e := range elevations {
-		lats[i] = fmt.Sprintf("%.4f", lat)
-		lons[i] = fmt.Sprintf("%.4f", lon)
-		eles[i] = fmt.Sprintf("%.0f", e)
-	}
 	q := url.Values{}
-	q.Set("latitude", strings.Join(lats, ","))
-	q.Set("longitude", strings.Join(lons, ","))
-	q.Set("elevation", strings.Join(eles, ","))
+	q.Set("latitude", fmt.Sprintf("%.4f", lat))
+	q.Set("longitude", fmt.Sprintf("%.4f", lon))
+	q.Set("elevation", fmt.Sprintf("%.0f", pointM))
 	q.Set("hourly", "temperature_2m,snowfall,rain,showers,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height")
-	q.Set("forecast_hours", fmt.Sprint(hours))
+	q.Set("past_hours", fmt.Sprint(pastHours))
+	q.Set("forecast_hours", fmt.Sprint(nextHours))
 	// Metric throughout, converted here, except wind: asking for inches also
 	// turns the freezing level into feet, which is easy to convert twice.
 	q.Set("wind_speed_unit", "mph")
@@ -205,68 +165,71 @@ func (c *Client) Point(ctx context.Context, lat, lon float64, elevationM *float6
 	if err := c.get(ctx, "/forecast", q, &locs); err != nil {
 		return nil, err
 	}
-	if len(locs) != len(elevations) {
-		return nil, fmt.Errorf("%w: %d bands back for %d asked", ErrUpstream, len(locs), len(elevations))
+	if len(locs) != 1 {
+		return nil, fmt.Errorf("%w: %d locations back for 1 asked", ErrUpstream, len(locs))
 	}
-
-	f := &PointForecast{
-		Model:           Model,
-		Attribution:     Attribution,
-		Latitude:        lat,
-		Longitude:       lon,
-		Timezone:        locs[0].Timezone,
-		ElevationFt:     math.Round(pointM * geo.FeetPerMeter),
-		ElevationSource: source,
-		Bands:           make([]Band, len(locs)),
-	}
-	for i, loc := range locs {
-		isPoint := elevations[i] == pointM
-		f.Bands[i] = summarise(elevations[i], isPoint, loc)
-		if !isPoint {
-			continue
-		}
-		h := loc.Hourly
-		if len(h.Time) > 0 {
-			f.ValidFrom = h.Time[0]
-		}
-		if v := firstOf(h.FreezingLevelHeight); v != nil {
-			f.FreezingLevelFt = ptr(math.Round(*v * geo.FeetPerMeter))
-		}
-		f.Wind = Wind{
-			NowMph:        roundPtr(firstOf(h.WindSpeed10m)),
-			GustMax24hMph: roundPtr(maxOf(h.WindGusts10m, 24)),
-			FromDeg:       meanDirection(h.WindDirection10m, h.WindSpeed10m, 24),
-		}
-	}
+	f := summarisePoint(locs[0])
+	f.Model = Model
+	f.Attribution = Attribution
+	f.Latitude = lat
+	f.Longitude = lon
+	f.ElevationFt = math.Round(pointM * geo.FeetPerMeter)
+	f.ElevationSource = source
 	c.points.Set(key, f)
 	return f, nil
 }
 
-// summarise turns one band's hourly series into its summary. Hours run from
-// the current one; missing values (null) are skipped.
-func summarise(elevationM float64, isPoint bool, loc location) Band {
+// summarisePoint splits the hourly series at the current hour: the series
+// starts pastHours before it and runs nextHours from it, so the split is
+// nextHours from the end. Missing values (null) are skipped.
+func summarisePoint(loc location) *PointForecast {
 	h := loc.Hourly
-	b := Band{ElevationFt: math.Round(elevationM * geo.FeetPerMeter), IsPoint: isPoint}
+	now := max(len(h.Time)-nextHours, 0)
+	// The hours from a to b relative to now, as far as the series has them.
+	span := func(vs []*float64, a, b int) []*float64 {
+		lo, hi := min(max(now+a, 0), len(vs)), min(max(now+b, 0), len(vs))
+		return vs[lo:hi]
+	}
 	toF := func(v *float64) *float64 {
 		if v == nil {
 			return nil
 		}
 		return ptr(math.Round(geo.CToF(*v)))
 	}
-	b.TempNowF = toF(firstOf(h.Temperature2m))
-	b.High24hF = toF(maxOf(h.Temperature2m, 24))
-	b.Low24hF = toF(minOf(h.Temperature2m, 24))
-	// Snowfall in cm; rain and showers in mm.
-	b.Snow24hIn = geo.Round1(sum(h.Snowfall, 24) / 2.54)
-	b.Snow72hIn = geo.Round1(sum(h.Snowfall, hours) / 2.54)
-	b.Rain24hIn = math.Round((sum(h.Rain, 24)+sum(h.Showers, 24))/25.4*100) / 100
-	b.Rain72hIn = math.Round((sum(h.Rain, hours)+sum(h.Showers, hours))/25.4*100) / 100
-	b.GustMax24hMph = roundPtr(maxOf(h.WindGusts10m, 24))
-	b.Sky = skyOf(h.WeatherCode, h.CloudCover, b.Snow24hIn, b.Rain24hIn)
-	return b
+	period := func(a, b int) Period {
+		cut := func(vs []*float64) []*float64 { return span(vs, a, b) }
+		n := b - a
+		p := Period{
+			FromHour: a,
+			ToHour:   b,
+			// Snowfall in cm; rain and showers in mm.
+			SnowIn:      geo.Round1(sum(cut(h.Snowfall), n) / 2.54),
+			RainIn:      math.Round((sum(cut(h.Rain), n)+sum(cut(h.Showers), n))/25.4*100) / 100,
+			HighF:       toF(maxOf(cut(h.Temperature2m), n)),
+			LowF:        toF(minOf(cut(h.Temperature2m), n)),
+			GustMaxMph:  roundPtr(maxOf(cut(h.WindGusts10m), n)),
+			WindFromDeg: meanDirection(cut(h.WindDirection10m), cut(h.WindSpeed10m), n),
+		}
+		if v := maxOf(cut(h.FreezingLevelHeight), n); v != nil {
+			p.FreezingLevelFt = ptr(math.Round(*v * geo.FeetPerMeter))
+		}
+		p.Sky = skyOf(cut(h.WeatherCode), cut(h.CloudCover), p.SnowIn, p.RainIn)
+		return p
+	}
+	f := &PointForecast{
+		Timezone: loc.Timezone,
+		TempNowF: toF(firstOf(span(h.Temperature2m, 0, nextHours))),
+	}
+	for a := -pastHours; a < nextHours; a += 24 {
+		f.Periods = append(f.Periods, period(a, a+24))
+	}
+	if now < len(h.Time) {
+		f.ValidFrom = h.Time[now]
+	}
+	return f
 }
 
-// skyOf picks a band's icon for the next 24 hours: thunder if the model has
+// skyOf picks the icon for the first 24 hours of a series: thunder if the model has
 // any, then what falls (snow, rain, or both), then fog if it lingers (six
 // hours or more), then how cloudy it is on average.
 func skyOf(codes, cloud []*float64, snowIn, rainIn float64) Sky {
@@ -351,7 +314,7 @@ func (c *Client) elevation(ctx context.Context, lat, lon float64) (float64, erro
 	return math.Max(MinElevationM, math.Min(MaxElevationM, resp.Elevation[0])), nil
 }
 
-// location is Open-Meteo's answer for one band. Values are metric (°C, cm
+// location is Open-Meteo's answer for one place. Values are metric (°C, cm
 // of snow, mm of rain, %, m) except wind, asked for in mph.
 type location struct {
 	Elevation        *float64 `json:"elevation"`

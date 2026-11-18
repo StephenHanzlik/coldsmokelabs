@@ -2194,8 +2194,8 @@ legend {
   font: 600 11px/1.5 var(--font);
 }
 
-/* The Conditions map's station layers: chips in the toggle row, a key under it,
-   and station popups. Snow stations are a deep snow blue, road stations a
+/* The Conditions map's station layers: chips in the toggle row, and station
+   popups. Snow stations are a deep snow blue, road stations a
    slate square; neither is a record pin (white with a graphite ring). */
 .cx-toggle-square {
   width: 9px;
@@ -2206,52 +2206,6 @@ legend {
 
 .topo-toggle[aria-pressed='true'] .cx-toggle-square {
   background: currentColor;
-}
-
-.cx-key {
-  display: grid;
-  gap: 6px;
-  width: 248px;
-  max-width: 100%;
-  padding: 6px 8px 7px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 0.92);
-  color: var(--ink);
-  font: 400 11px/1.45 var(--font);
-}
-
-.cx-key-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 0;
-}
-
-.cx-key-row + .cx-key-row {
-  padding-top: 6px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.cx-key-note {
-  margin: 0;
-  color: var(--ink-3);
-}
-
-.cx-key-square {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border: 1.5px solid #fff;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px var(--line);
-  transform: translateY(1px);
-}
-
-/* The SNOTEL marker itself, in the key. */
-.cx-key .snotel-mark {
-  flex: none;
-  transform: translateY(2px);
 }
 
 /* Station popups: a white card with a graphite edge, no lift. */
@@ -2344,7 +2298,7 @@ legend {
 
 .pf {
   --snow: #2f6aa3;
-  width: 312px;
+  width: 400px;
   max-width: 100%;
 }
 
@@ -2386,83 +2340,85 @@ legend {
   font-size: 12px;
 }
 
-.pf-wind {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 0;
-  color: var(--ink-2);
-  font-size: 12px;
-}
-
-.pf-wind svg {
-  flex: none;
-  color: var(--ink);
-}
-
-.pf-bands {
+/* A column for each 24 hours, past to next, with a rule where now falls,
+   and a row for each measure. */
+.pf-periods {
   width: 100%;
   margin: 9px 0 6px;
   border-collapse: collapse;
   font-size: 12px;
 }
 
-.pf-bands thead th {
-  padding: 0 4px 3px 0;
-  border-bottom: 1px solid var(--ink);
+.pf-periods thead th {
+  padding: 0 3px 3px;
   color: var(--ink-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pf-periods thead tr:last-child th,
+.pf-periods thead tr:last-child td {
+  border-bottom: 1px solid var(--ink);
+}
+
+/* "Past" and "Next" over their columns. */
+.pf-periods .pf-groups th {
+  padding-bottom: 1px;
+  color: var(--ink-2);
   font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pf-periods tbody th,
+.pf-periods tbody td {
+  padding: 4px 3px;
+  border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+
+.pf-periods tbody th {
+  padding-left: 0;
+  color: var(--ink-2);
   font-weight: 600;
   text-align: left;
 }
 
-.pf-bands tbody th,
-.pf-bands td {
-  padding: 3px 4px 3px 0;
-  border-bottom: 1px solid var(--line-soft);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.pf-bands tbody th {
-  font: 600 12px/1.4 var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.pf-bands td {
+.pf-periods tbody td {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
-.pf-bands td.pf-sky {
-  width: 22px;
-  padding-top: 1px;
-  padding-bottom: 0;
+/* Now: between the last past column and the first next one. */
+.pf-periods .is-split {
+  border-left: 1px dashed var(--ink-3);
 }
 
-.pf-bands tr.is-point th,
-.pf-bands tr.is-point td {
-  background: var(--well);
-  font-weight: 700;
+.pf-periods .pf-skies td {
+  padding: 5px 3px 2px;
+  line-height: 0;
 }
 
-.pf-bands tr.is-point th {
-  box-shadow: inset 2px 0 0 var(--ink);
-  padding-left: 5px;
+.pf-periods .pf-skies .wx-icon {
+  display: inline-block;
 }
 
-.pf-bands td.pf-amt {
-  white-space: nowrap;
-}
-
-.pf-bands td.is-snow,
-.pf-bands td.is-mixed {
+.pf-periods td.is-snow {
   color: var(--snow);
   font-weight: 700;
 }
 
-.pf-bands td.is-none {
+.pf-periods td.is-none {
   color: var(--ink-3);
+}
+
+.pf-periods .pf-wind-cell svg {
+  margin-right: 3px;
+  vertical-align: -1px;
+  color: var(--ink-2);
 }
 
 .pf-glyph {
@@ -2474,42 +2430,15 @@ legend {
   color: var(--ink-3);
 }
 
-/* The drop after a snow amount: some of it falls as rain. */
-.pf-bands td.is-mixed .pf-glyph.is-rain {
-  margin: 0 0 0 3px;
-}
-
-/* The freezing level, a dashed rule between the bands it falls between. */
-.pf-bands tr.pf-freeze td {
-  position: relative;
-  height: 14px;
-  padding: 0;
-  border-bottom: none;
-}
-
-.pf-bands tr.pf-freeze td::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  border-top: 1px dashed var(--snow);
-}
-
-.pf-bands tr.pf-freeze span {
-  position: relative;
-  margin-left: 30%;
-  padding: 0 5px;
-  background: var(--surface);
-  color: var(--snow);
-  font: 600 10.5px/1 var(--font);
-}
-
 .pf-note {
   margin: 0;
   color: var(--ink-3);
   font-size: 11px;
   line-height: 1.45;
+}
+
+.pf-source {
+  text-align: right;
 }
 
 .pf-note .source-link {
@@ -5669,167 +5598,48 @@ button.link-pick:hover {
   }
 }
 
-/* Conditions, opened on a trip: the trip's name and day over the lab. */
-.cx-trip {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0 0 12px;
-  padding: 10px 14px;
+/* Conditions: one large map, as tall as the window leaves room for, with the
+   avalanche forecast's source under it. */
+.app-conditions .page {
+  max-width: 1600px;
+  padding-bottom: 24px;
+}
+
+.cx-map {
+  height: max(480px, calc(100dvh - var(--topbar) - 170px));
   border: 1px solid var(--ink);
   border-radius: var(--radius);
-  background: var(--surface);
 }
 
-.cx-trip-name {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  font-size: 15px;
+.cx-zones-note {
+  margin: 8px 2px 0;
 }
 
-.cx-trip-kind {
-  font: 600 11px var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+/* With the point forecast on, the cursor is the chip's own target, its
+   centre on the point a click picks. Dragging still shows the grab hand. */
+.cx-map.is-pick .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='-1 -1 18 18'><g fill='none' stroke-linecap='round'><g stroke='white' stroke-width='3.4'><circle cx='8' cy='8' r='5'/><path d='M8 0.5v4M8 11.5v4M0.5 8h4M11.5 8h4'/></g><g stroke='%231c1f22' stroke-width='1.6'><circle cx='8' cy='8' r='5'/><path d='M8 0.5v4M8 11.5v4M0.5 8h4M11.5 8h4'/></g></g></svg>") 12 12, crosshair;
 }
 
-.cx-trip-meta {
-  font-size: 13px;
-  color: var(--ink-3);
+/* The point forecast chip stands out: lime when on, so it's plain whether a
+   click will open a forecast. */
+.topo-toggle.cx-forecast-toggle {
+  padding: 0 11px;
 }
 
-.cx-trip-close {
-  margin-left: auto;
+.topo-toggle.cx-forecast-toggle[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--ink);
 }
 
-.cx-trip-error {
-  margin-bottom: 12px;
-}
-
-/* Conditions: the map lab. A band of controls over a tall map, then the loaded
-   route's profile and figures. */
-.map-lab {
-  margin-bottom: 16px;
-  overflow: hidden;
-}
-
-.map-lab-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 28px;
-  padding: 14px 20px 16px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.lab-group {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.lab-group legend {
-  margin-bottom: 8px;
-  padding: 0;
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.lab-group:disabled .lab-checks {
-  opacity: 0.45;
-}
-
-.lab-checks,
-.lab-route {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  min-height: 32px;
-}
-
-.lab-checks .check,
-.lab-route .check {
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-
-.lab-checks .check input,
-.lab-route .check input {
-  margin: 0;
-}
-
-.lab-route {
-  gap: 8px 12px;
-  font-size: 13px;
-}
-
-/* A link that doesn't apply yet, holding its place. */
-.lab-route .is-held {
-  visibility: hidden;
-}
-
-.lab-range {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 32px;
-  font-size: 13px;
-}
-
-.lab-range input {
-  width: 120px;
-  accent-color: var(--ink);
-}
-
-.lab-range output {
-  min-width: 4ch;
-  color: var(--ink-2);
-  font-size: 12px;
-}
-
-.map-lab-map {
-  height: 540px;
-}
-
-.map-lab-note {
-  margin: 12px 20px;
-}
-
-.map-lab-route {
-  display: grid;
-  gap: 10px;
-  padding: 16px 20px 20px;
-  border-top: 1px solid var(--line-soft);
+.topo-toggle.cx-forecast-toggle[aria-pressed='true']:hover {
+  background: var(--accent-hover);
 }
 
 @media (max-width: 640px) {
-  .map-lab-controls {
-    padding: 12px 16px 14px;
+  .cx-map {
+    height: max(420px, calc(100dvh - var(--topbar) - 140px));
   }
-
-  .map-lab-map {
-    height: 420px;
-  }
-}
-
-/* Map lab: drawn areas (proof of concept). */
-.map-lab-areas {
-  display: grid;
-  gap: 10px;
-  padding: 12px 20px 16px;
-  border-top: 1px solid var(--line-soft);
 }
 
 .area-list {
@@ -5901,10 +5711,6 @@ button.link-pick:hover {
 }
 
 @media (max-width: 640px) {
-  .map-lab-areas {
-    padding: 12px 16px 14px;
-  }
-
   .area-row {
     grid-template-columns: auto auto minmax(0, 1fr) auto;
   }

@@ -379,13 +379,7 @@ const sampleProfile = (): Profile => ({
   state: 'CO',
   avatar_url: null,
   created_at: '2026-01-04T17:00:00Z',
-  can_see_conditions: false,
 })
-// Who sees the Conditions page, as the backend's CONDITIONS_USERS default.
-// Worked out from the username each time, like the backend, so a rename in
-// the profile form moves access with it.
-const MOCK_CONDITIONS_USERS = ['gnarls_von_powderborne']
-const withAccess = (p: Profile): Profile => ({ ...p, can_see_conditions: MOCK_CONDITIONS_USERS.includes(p.username) })
 function loadAuth(): MockAuth {
   try {
     const raw = localStorage.getItem(AUTH_KEY)
@@ -402,7 +396,7 @@ function saveAuth(next: MockAuth): Profile {
     // Storage unavailable: lasts this page load.
   }
   auth = next
-  return withAccess(next.profile)
+  return next.profile
 }
 let auth: MockAuth | null = null
 const getAuth = () => (auth ??= loadAuth())
@@ -420,7 +414,7 @@ const checkMockCode = (code: string) =>
   code.replace(/[\s-]/g, '') === MOCK_CODE ? delay(undefined) : Promise.reject(new Error('incorrect code'))
 
 export const mockApi: Api = {
-  me: () => delay(getAuth().signedIn ? withAccess(getAuth().profile) : null),
+  me: () => delay(getAuth().signedIn ? getAuth().profile : null),
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
   // No email in mock mode: every code is MOCK_CODE, and the form says so.
   authOptions: () => delay({ signup: true, password_reset: true }),

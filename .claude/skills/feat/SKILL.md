@@ -50,8 +50,8 @@ Before showing anything, check that these pass:
   asking the user first.
 - Tell the user the URL, deep-linked to the screen that shows the feature
   (for example `http://localhost:5191/#/trips/mock-trip-berthoud/plan`),
-  what to look at there, and any account caveats. For example, in mock mode
-  only `gnarls_von_powderborne` sees Conditions.
+  what to look at there, and any account caveats (for example, a feature
+  that only shows for a trip in a particular phase).
 - Look at it yourself in the browser before handing it over, if the session
   can.
 

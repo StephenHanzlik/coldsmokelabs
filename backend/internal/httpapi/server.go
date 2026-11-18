@@ -29,9 +29,6 @@ type Options struct {
 	// Mailer sends the sign-up and password reset codes. Nil turns both off
 	// (they answer 503).
 	Mailer mailer.Sender
-	// ConditionsUsers are the usernames that may open the Conditions page
-	// (GET /api/conditions/...). Everyone else gets a 404 there.
-	ConditionsUsers []string
 }
 
 type Server struct {
@@ -104,15 +101,12 @@ func (s *Server) routes() http.Handler {
 
 		// The Conditions page's data: Avalanche.org's forecast zones, the
 		// forecast for a clicked point, and the map's station layers. Open to
-		// the Conditions users only, like the page, and each read spends a
-		// free upstream's daily allowance.
-		r.Group(func(r chi.Router) {
-			r.Use(s.requireConditionsAccess)
-			r.Get("/api/conditions/avalanche-zones", s.getAvalancheZones)
-			r.Get("/api/conditions/forecast", s.getPointForecast)
-			r.Get("/api/conditions/snotel", s.getSnotelStations)
-			r.Get("/api/conditions/road", s.getRoadWeather)
-		})
+		// anyone signed in, like the page; each read spends a free upstream's
+		// daily allowance, which the backend's caches stretch.
+		r.Get("/api/conditions/avalanche-zones", s.getAvalancheZones)
+		r.Get("/api/conditions/forecast", s.getPointForecast)
+		r.Get("/api/conditions/snotel", s.getSnotelStations)
+		r.Get("/api/conditions/road", s.getRoadWeather)
 
 		r.Get("/api/community/trips", s.listCommunityTrips)
 		r.Get("/api/users/{username}", s.getPublicProfile)

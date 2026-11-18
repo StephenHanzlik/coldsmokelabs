@@ -33,10 +33,9 @@ function Account({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: Vi
 
 // view is the current page; a public profile (user) highlights nothing.
 export default function TopBar({ view, onNavigate }: { view: View | 'user'; onNavigate: (v: View) => void }) {
-  // Conditions never shows on the landing page; elsewhere only once signed
-  // in, and only to the users it's open to.
+  // Conditions never shows on the landing page; elsewhere only once signed in.
   const { state } = useAuth()
-  const conditions = state.status === 'signed-in' && state.user.can_see_conditions
+  const conditions = state.status === 'signed-in'
   return (
     <header className="topbar">
       <button className="wordmark" onClick={() => onNavigate('home')} aria-label="ColdSmoke Labs home">

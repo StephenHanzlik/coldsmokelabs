@@ -26,8 +26,8 @@ const upstreamUserAgent = "coldsmokelabs (personal backcountry trip planner)"
 
 func main() {
 	cfg := config.Load()
-	log.Printf("startup: port=%q database_url_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v conditions_users=%q",
-		cfg.Port, len(cfg.DatabaseURL), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled, cfg.ConditionsUsers)
+	log.Printf("startup: port=%q database_url_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v",
+		cfg.Port, len(cfg.DatabaseURL), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -67,11 +67,10 @@ func main() {
 		Road:     roadweather.NewService(roadweather.NewCaltrans(upstreamUserAgent)),
 	}
 	router := httpapi.NewRouter(queries, terrain.NewHTTPSource(), layers, httpapi.Options{
-		CookieSecure:    cfg.CookieSecure,
-		AllowedOrigins:  cfg.AllowedOrigins,
-		AllowSignup:     cfg.SignupEnabled,
-		Mailer:          mail,
-		ConditionsUsers: cfg.ConditionsUsers,
+		CookieSecure:   cfg.CookieSecure,
+		AllowedOrigins: cfg.AllowedOrigins,
+		AllowSignup:    cfg.SignupEnabled,
+		Mailer:         mail,
 	})
 
 	// Timeouts so slow or stalled clients can't hold connections open

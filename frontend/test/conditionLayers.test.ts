@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ForecastBand, RoadStation, SnotelStation } from '../src/api/types'
+import type { RoadStation, SnotelStation } from '../src/api/types'
 import { ageText, compassPoint, isStale, roadLabel, snotelLabel, stationFeatures } from '../src/map/conditionLayers'
 import { pointElevation } from '../src/map/terrainElevation'
-import { freezingLineAfter, localHour, precip, precipWords } from '../src/map/pointForecast'
+import { precip, precipWords } from '../src/map/pointForecast'
 import { samplePointForecast, sampleRoadWeather, sampleSnotel } from '../src/api/sampleConditions'
 
 // A flat tile of one elevation, the shape the terrain reader hands back.
@@ -14,24 +14,16 @@ describe('point forecast', () => {
     expect(await pointElevation(-105.7756, 39.7975, async () => null)).toBeNull()
   })
 
-  it('samples bands around the point, as the backend builds them', () => {
+  it('samples the point at its own elevation, each 24 hours from 48 ago to 72 ahead', () => {
     const f = samplePointForecast(38.8763, -107.0379, 3250)
     expect(f.elevation_source).toBe('point')
-    expect(f.bands.map((b) => b.elevation_ft)).toEqual([13500, 12000, 10663, 9000, 7500])
-    expect(f.bands.filter((b) => b.is_point).map((b) => b.elevation_ft)).toEqual([10663])
-    // Colder higher up: snow on top, rain at the bottom.
-    expect(f.bands[0].high_24h_f!).toBeLessThan(f.bands[4].high_24h_f!)
-    expect(f.bands[0].sky).toBe('snow')
-    expect(f.bands[4].sky).toBe('rain')
+    expect(f.elevation_ft).toBe(10663)
+    expect(f.periods.map((p) => [p.from_hour, p.to_hour])).toEqual([[-48, -24], [-24, 0], [0, 24], [24, 48], [48, 72]])
+    expect(f.periods[2].snow_in).toBeGreaterThan(0)
+    // Colder higher up: snow on a summit, rain on a valley floor.
+    expect(samplePointForecast(38.8763, -107.0379, 4000).periods[2].sky).toBe('snow')
+    expect(samplePointForecast(38.8763, -107.0379, 1500).periods[2].sky).toBe('rain')
     expect(samplePointForecast(38.8763, -107.0379).elevation_source).toBe('model')
-  })
-
-  it('draws the freezing level between the bands it falls between', () => {
-    const bands = [13500, 12000, 10663, 9000, 7500].map((elevation_ft) => ({ elevation_ft }) as ForecastBand)
-    expect(freezingLineAfter(bands, 10039)).toBe(2) // under 10,663 ft
-    expect(freezingLineAfter(bands, 14200)).toBe(-1) // above them all
-    expect(freezingLineAfter(bands, 6000)).toBe(4) // below them all
-    expect(freezingLineAfter(bands, null)).toBeNull()
   })
 
   it('reads snow, rain, both, or a trace', () => {
@@ -42,8 +34,6 @@ describe('point forecast', () => {
     expect(precip(0.05, 0.01).kind).toBe('none')
     expect(precipWords(1.7, 0.08)).toBe('1.7″ snow, 0.08″ rain')
     expect(precipWords(0, 0)).toBeNull()
-    expect(localHour('2026-11-16T21:00')).toBe('9 PM')
-    expect(localHour('2026-11-17T00:00')).toBe('12 AM')
   })
 
   it('serves sample stations only in view', () => {

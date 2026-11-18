@@ -37,7 +37,6 @@ import AreaList from '../components/AreaList'
 import type { MapTool, TripMapEdit } from '../components/TripMap'
 import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
 import { useTripRoutes } from '../api/useTripRoutes'
-import { useAuth } from '../api/auth'
 import { formatRoute } from '../api/route'
 import RouteForecastCard from '../components/RouteForecastCard'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
@@ -102,8 +101,6 @@ function MapLink({
 export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const [draft, setDraft] = useState<PlanDraft>(() => loadPlanDraft(trip.id))
   const routes = useTripRoutes(trip.id)
-  const { state: authState } = useAuth()
-  const canSeeConditions = authState.status === 'signed-in' && authState.user.can_see_conditions
   const [open, setOpen] = useState<PlanSectionId | null>(() => firstOpenSection(loadPlanDraft(trip.id).form))
   const [saveFailed, setSaveFailed] = useState(false)
   const [signing, setSigning] = useState(false)
@@ -553,22 +550,21 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             </Field>
 
             {/* The center covers the problems and key message above; the
-                weather is ours, on the Conditions map, opened on this trip. */}
+                weather is ours, on the Conditions map, in a new tab, opened on the
+                trip's center's zones. */}
             <div className="field-gap">
-              {canSeeConditions && (
-                <p className="source-invite">
-                  <Icon name="phase-plan" size={15} />
-                  <span>
-                    Explore current weather forecasts and SNOTEL stations on the{' '}
-                    <a className="source-link" href={formatRoute({ view: 'conditions', tripId: trip.id })} target="_blank" rel="noopener noreferrer">
-                      conditions map
-                      <Icon name="external" size={11} />
-                      <span className="sr-only"> (opens in a new window)</span>
-                    </a>
-                    .
-                  </span>
-                </p>
-              )}
+              <p className="source-invite">
+                <Icon name="phase-plan" size={15} />
+                <span>
+                  Explore current weather forecasts and SNOTEL stations on the{' '}
+                  <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
+                    conditions map
+                    <Icon name="external" size={11} />
+                    <span className="sr-only"> (opens in a new window)</span>
+                  </a>
+                  .
+                </span>
+              </p>
               <Field label="Weather factors" help="— snowfall, wind, drifting snow, warming" htmlFor={`${ids}-wx`}>
                 <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
               </Field>

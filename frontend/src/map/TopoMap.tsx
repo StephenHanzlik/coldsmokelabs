@@ -10,7 +10,8 @@ import { setSlopeShading, useSlopeShading } from './slopePref'
 // own things (a route, a picked point) on the map handed to `onReady`; lines
 // and markers follow the ground in 3D. A page can add toggles of its own to
 // the row (Reflect's Plan, the Conditions page's data layers) and a key under
-// it, so they're there in full screen too.
+// it, so they're there in full screen too, and can leave out Slope angle and
+// 3D (the Conditions page does).
 
 /** Tilt when 3D turns on: steep enough to read the relief, low enough to keep the route in view. */
 const TILT_3D = 60
@@ -27,6 +28,8 @@ export interface MapToggle {
   pressed: boolean
   onToggle: () => void
   icon?: ReactNode
+  /** An extra class on the chip, for a toggle that should stand out. */
+  className?: string
 }
 
 export type TopoView =
@@ -109,6 +112,8 @@ export default function TopoMap({
   style,
   lab: labProp,
   slopeKey = 'full-screen',
+  slopeToggle = true,
+  reliefToggle = true,
   fit = FIT,
   toggles = [],
   overlay,
@@ -129,10 +134,14 @@ export default function TopoMap({
    * only in full screen (embedded maps, where it would crowd a small box).
    */
   slopeKey?: 'always' | 'full-screen'
+  /** Offer Slope angle. Without it the map shows no shading, whatever the shared preference says. */
+  slopeToggle?: boolean
+  /** Offer 3D. */
+  reliefToggle?: boolean
   /** How a map opened on bounds fits them, then and when its box resizes. */
   fit?: FitOptions
   toggles?: MapToggle[]
-  /** A page's own key or panel, under the toggles and slope key (the Conditions page's layers key). */
+  /** A page's own key or panel, under the toggles and slope key. */
   overlay?: ReactNode
 }) {
   const lab: MapLab = { ...DEFAULT_LAB, ...labProp }
@@ -152,7 +161,8 @@ export default function TopoMap({
   viewRef.current = view
   const fitRef = useRef(fit)
   fitRef.current = fit
-  const slopeOn = useSlopeShading()
+  const slopePref = useSlopeShading()
+  const slopeOn = slopeToggle && slopePref
   const slopeRef = useRef(slopeOn)
   slopeRef.current = slopeOn
   const [tooFar, setTooFar] = useState(false)
@@ -295,26 +305,36 @@ export default function TopoMap({
       <div ref={container} className="topo-map-canvas" role="region" aria-label={label} />
       <div className="topo-slope">
         <div className="topo-toggles">
-          <button
-            type="button"
-            className="topo-toggle"
-            aria-pressed={slopeOn}
-            onClick={() => setSlopeShading(!slopeOn)}
-          >
-            <i className="topo-slope-swatch" aria-hidden="true" />
-            Slope angle
-          </button>
-          <button
-            type="button"
-            className="topo-toggle"
-            aria-pressed={is3d}
-            onClick={toggle3d}
-          >
-            <MountainIcon />
-            3D
-          </button>
+          {slopeToggle && (
+            <button
+              type="button"
+              className="topo-toggle"
+              aria-pressed={slopeOn}
+              onClick={() => setSlopeShading(!slopeOn)}
+            >
+              <i className="topo-slope-swatch" aria-hidden="true" />
+              Slope angle
+            </button>
+          )}
+          {reliefToggle && (
+            <button
+              type="button"
+              className="topo-toggle"
+              aria-pressed={is3d}
+              onClick={toggle3d}
+            >
+              <MountainIcon />
+              3D
+            </button>
+          )}
           {toggles.map((t) => (
-            <button key={t.label} type="button" className="topo-toggle" aria-pressed={t.pressed} onClick={t.onToggle}>
+            <button
+              key={t.label}
+              type="button"
+              className={`topo-toggle${t.className ? ` ${t.className}` : ''}`}
+              aria-pressed={t.pressed}
+              onClick={t.onToggle}
+            >
               {t.icon}
               {t.label}
             </button>

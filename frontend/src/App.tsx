@@ -118,16 +118,12 @@ export default function App() {
     page = <ProfilePage />
   } else if (route.view === 'user') {
     page = <PublicProfilePage key={route.username} username={route.username} />
-  } else if (authState.status !== 'signed-in' || !authState.user.can_see_conditions) {
-    // Conditions is open only to the users the backend allows; anyone else
-    // signed in lands on their trips, as if it weren't there.
-    page = <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
   } else {
     page = (
       <div className="page">
         <h1 className="page-title">Conditions</h1>
-        {/* Keyed by trip, so opening another trip's link starts fresh. */}
-        <ConditionsPage key={route.tripId ?? 'lab'} tripId={route.tripId} />
+        {/* Keyed by center, so another trip's link opens on its own center. */}
+        <ConditionsPage key={route.center ?? 'all'} center={route.center} />
       </div>
     )
   }
