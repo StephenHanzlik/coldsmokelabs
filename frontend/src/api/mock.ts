@@ -269,7 +269,7 @@ function seed(): Db {
     form.forecast_danger = 3
     form.advisory_key_message =
       'Two natural D2 avalanches on N aspects near treeline Tuesday. Avoid wind-loaded slopes steeper than 35°.'
-    form.terrain_mindset = 'limit_exposure'
+    form.terrain_exposure = 'limited'
     form.route = 'Skin the Current Creek trail to the second bench. Check in at the first bench.'
     savePlanDraft(t5, { form, savedAt: '2026-11-13T04:14:00Z', signedOffAt: null })
   }
@@ -281,7 +281,7 @@ function seed(): Db {
       { problem_type: 'Persistent slab', size: 'D2', cells: ['N:NTL', 'NE:NTL', 'N:BTL'], terrain_features: '', danger_trend_timing: '' },
     ]
     form.forecast_danger = 2
-    form.terrain_mindset = 'keep_it_simple'
+    form.terrain_exposure = 'avoid'
     form.turnaround_point = 'Second bench'
     form.turnaround_time = '13:00'
     savePlanDraft(t4, { form, savedAt: '2026-11-07T03:00:00Z', signedOffAt: '2026-11-07T03:05:00Z' })
