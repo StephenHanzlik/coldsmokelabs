@@ -207,7 +207,8 @@ CREATE TABLE trip_shares (
     number INT GENERATED ALWAYS AS IDENTITY UNIQUE,
     shared_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     -- The forecast danger for the day as the planner recorded it in Plan 2.0,
-    -- e.g. "3 · Considerable"; blank when the plan has none.
+    -- e.g. "Considerable"; blank when the plan has none. Shares saved before
+    -- the number was dropped read "3 · Considerable".
     danger TEXT NOT NULL DEFAULT '' CHECK (char_length(danger) <= 60),
     party INT CHECK (party BETWEEN 1 AND 50),
     problems JSONB NOT NULL DEFAULT '[]',
