@@ -1,4 +1,5 @@
 import type { Phase } from './records'
+import { avalancheCenter } from './avalancheCenters'
 
 // Hash routes, so a refresh or a shared link lands on the same screen:
 //   #/                      landing
@@ -6,10 +7,10 @@ import type { Phase } from './records'
 //   #/trips/community       trips other tourers have shared
 //   #/trips/new             new trip
 //   #/trips/<id>[/<phase>]  a trip, optionally on a phase tab
-//   #/conditions            Conditions (only for the users the backend allows;
-//                           an old #/weather link lands here too)
-//   #/conditions/<tripId>   Conditions, opened on a trip's routes (Plan 2.0's
-//                           link, in a new window)
+//   #/conditions            Conditions (an old #/weather or
+//                           #/conditions/<tripId> link lands here too)
+//   #/conditions/<center>   Conditions, opened on an avalanche center's
+//                           zones (Plan 2.0's link, from the trip's center)
 //   #/signin                sign in (or reset a forgotten password)
 //   #/signup                create an account (sign-in when sign-up is closed)
 //   #/profile               your profile
@@ -19,7 +20,7 @@ export type TripsRoute = { kind: 'home' } | { kind: 'community' } | { kind: 'new
 
 export type Route =
   | { view: 'home' }
-  | { view: 'conditions'; tripId?: string }
+  | { view: 'conditions'; center?: string }
   | { view: 'signin' }
   | { view: 'signup' }
   | { view: 'profile' }
@@ -30,7 +31,8 @@ const PHASE_IDS: Phase[] = ['plan', 'tour', 'reflect']
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
-  if (parts[0] === 'conditions') return parts[1] ? { view: 'conditions', tripId: parts[1] } : { view: 'conditions' }
+  // Only a known center counts; anything else (an old trip id) is the plain page.
+  if (parts[0] === 'conditions') return avalancheCenter(parts[1]) ? { view: 'conditions', center: parts[1] } : { view: 'conditions' }
   if (parts[0] === 'signin' || parts[0] === 'signup' || parts[0] === 'profile') return { view: parts[0] }
   if (parts[0] === 'weather') return { view: 'conditions' }
   if (parts[0] === 'u' && parts[1]) return { view: 'user', username: parts[1] }
@@ -45,7 +47,7 @@ export function parseRoute(hash: string): Route {
 export function formatRoute(r: Route): string {
   if (r.view === 'home') return '#/'
   if (r.view === 'user') return `#/u/${encodeURIComponent(r.username)}`
-  if (r.view === 'conditions') return r.tripId ? `#/conditions/${encodeURIComponent(r.tripId)}` : '#/conditions'
+  if (r.view === 'conditions') return r.center ? `#/conditions/${encodeURIComponent(r.center)}` : '#/conditions'
   if (r.view !== 'trips') return `#/${r.view}`
   const s = r.sub
   if (s.kind === 'home') return '#/trips'

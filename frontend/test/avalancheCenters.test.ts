@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { AVALANCHE_CENTERS, CENTER_STATES, centersIn, defaultCenter } from '../src/api/avalancheCenters'
+import { AVALANCHE_CENTERS, CENTER_BOUNDS, CENTER_STATES, centersIn, defaultCenter } from '../src/api/avalancheCenters'
 import { US_STATES } from '../src/api/states'
 
 // The backend checks a trip's center against its own copy of the list. The
@@ -10,6 +10,14 @@ const BACKEND = new URL('../../backend/internal/httpapi/avalanche_centers.json',
 describe('avalanche centers', () => {
   it('match the backend list', () => {
     expect(JSON.parse(readFileSync(BACKEND, 'utf8'))).toEqual(AVALANCHE_CENTERS)
+  })
+
+  it('has a box for every center, west of east and south of north', () => {
+    expect(Object.keys(CENTER_BOUNDS).sort()).toEqual(AVALANCHE_CENTERS.map((c) => c.id).sort())
+    for (const [w, s, e, n] of Object.values(CENTER_BOUNDS)) {
+      expect(w).toBeLessThan(e)
+      expect(s).toBeLessThan(n)
+    }
   })
 
   it('have unique, id-shaped ids and real states', () => {

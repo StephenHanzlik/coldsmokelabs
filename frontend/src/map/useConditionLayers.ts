@@ -205,25 +205,32 @@ export function useStationLayer(
 ) {
   const popupRef = useRef(popup)
   popupRef.current = popup
+  const openRef = useRef<Popup | null>(null)
 
   useEffect(() => {
     if (!map) return
     if (!map.getSource(`cx-${kind}`)) addStationLayers(map, kind)
     ;(map.getSource(`cx-${kind}`) as GeoJSONSource).setData(features ?? empty())
     setVisible(map, stationLayerIds(kind), !!features)
+    // A layer that goes away takes its popup, and a pointer left over its
+    // marks, with it.
+    if (!features) {
+      openRef.current?.remove()
+      openRef.current = null
+      map.getCanvas().style.cursor = ''
+    }
   }, [map, kind, features])
 
 
   useEffect(() => {
     if (!map) return
     const [markId] = stationLayerIds(kind)
-    let open: Popup | null = null
     const click = (e: MapLayerMouseEvent) => {
       const id = e.features?.[0]?.properties?.id
       const el = typeof id === 'string' ? popupRef.current(id) : null
       if (!el) return
-      open?.remove()
-      open = new maplibregl.Popup({ className: 'cx-popup', maxWidth: '280px', offset: 10 })
+      openRef.current?.remove()
+      openRef.current = new maplibregl.Popup({ className: 'cx-popup', maxWidth: '280px', offset: 10 })
         .setLngLat(e.lngLat)
         .setDOMContent(el)
         .addTo(map)
@@ -234,23 +241,11 @@ export function useStationLayer(
     map.on('mouseenter', markId, enter)
     map.on('mouseleave', markId, leave)
     return () => {
-      open?.remove()
+      openRef.current?.remove()
+      openRef.current = null
       map.off('click', markId, click)
       map.off('mouseenter', markId, enter)
       map.off('mouseleave', markId, leave)
     }
   }, [map, kind])
-}
-
-/** Whether a click at this point landed on a station, so the page can leave it to the popup. */
-export function stationAt(map: MapLibreMap, lat: number, lon: number): boolean {
-  const layers = (['snotel', 'road'] as const).map((k) => stationLayerIds(k)[0]).filter((id) => map.getLayer(id))
-  if (!layers.length) return false
-  const p = map.project([lon, lat])
-  // A few pixels of slack: the marks are small.
-  const box: [[number, number], [number, number]] = [
-    [p.x - 4, p.y - 4],
-    [p.x + 4, p.y + 4],
-  ]
-  return map.queryRenderedFeatures(box, { layers }).length > 0
 }

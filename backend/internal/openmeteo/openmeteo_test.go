@@ -15,11 +15,13 @@ import (
 	"time"
 )
 
-// fakeOpenMeteo answers /forecast for any number of bands at one point, and
-// /elevation with 3,000 m. Each band is 10 °C at sea level, cooling 6.5 °C
-// per km, with 1 mm of precipitation an hour for the first 24 hours: snow
-// (1 cm) where it's below freezing, rain where it isn't. Wind blows from the
-// west, gusting to 40 mph at hour 10.
+// fakeOpenMeteo answers /forecast at one point, and /elevation with 3,000 m.
+// The series runs past_hours before now to forecast_hours after, from
+// 2026-11-15T00:00 local. It's 10 °C at sea level, cooling 6.5 °C per km,
+// with 1 mm of precipitation an hour from 24 hours before now to 12 hours
+// after: snow (1 cm) where it's below freezing, rain where it isn't. Wind
+// blows from the west at 20 mph, gusting to 40 mph ten hours from now and
+// 50 mph five hours ago.
 type fakeOpenMeteo struct {
 	srv       *httptest.Server
 	forecasts atomic.Int32
@@ -43,17 +45,12 @@ func newFake(t *testing.T) *fakeOpenMeteo {
 				return
 			}
 			f.forecasts.Add(1)
-			f.last.Store(r.URL.Query())
-			var locs []map[string]any
-			for _, s := range strings.Split(r.URL.Query().Get("elevation"), ",") {
-				ele, _ := strconv.ParseFloat(s, 64)
-				locs = append(locs, band(ele))
-			}
-			if len(locs) == 1 {
-				_ = json.NewEncoder(w).Encode(locs[0])
-				return
-			}
-			_ = json.NewEncoder(w).Encode(locs)
+			q := r.URL.Query()
+			f.last.Store(q)
+			ele, _ := strconv.ParseFloat(q.Get("elevation"), 64)
+			past, _ := strconv.Atoi(q.Get("past_hours"))
+			next, _ := strconv.Atoi(q.Get("forecast_hours"))
+			_ = json.NewEncoder(w).Encode(place(ele, past, next))
 		default:
 			http.NotFound(w, r)
 		}
@@ -62,36 +59,38 @@ func newFake(t *testing.T) *fakeOpenMeteo {
 	return f
 }
 
-func band(ele float64) map[string]any {
+func place(ele float64, past, next int) map[string]any {
 	temp := 10 - 6.5*ele/1000
+	start := time.Date(2026, 11, 15, 0, 0, 0, 0, time.UTC)
 	series := func(v func(h int) any) []any {
-		out := make([]any, hours)
-		for h := range out {
-			out[h] = v(h)
+		out := make([]any, past+next)
+		for i := range out {
+			out[i] = v(i - past) // hours from now
 		}
 		return out
 	}
+	wet := func(h int) bool { return h >= -24 && h < 12 }
 	frozen := temp < 0
 	return map[string]any{
 		"elevation": ele, "timezone": "America/Denver",
 		"hourly": map[string]any{
-			"time":           series(func(h int) any { return fmt.Sprintf("2026-11-17T%02d:00", h%24) }),
-			"temperature_2m": series(func(h int) any { return temp + float64(h%24)/10 }),
+			"time":           series(func(h int) any { return start.Add(time.Duration(h+past) * time.Hour).Format("2006-01-02T15:04") }),
+			"temperature_2m": series(func(h int) any { return temp + float64((h+past)%24)/10 }),
 			"snowfall": series(func(h int) any {
-				if h < 24 && frozen {
+				if wet(h) && frozen {
 					return 1.0
 				}
 				return 0.0
 			}),
 			"rain": series(func(h int) any {
-				if h < 24 && !frozen {
+				if wet(h) && !frozen {
 					return 1.0
 				}
 				return 0.0
 			}),
 			"showers": series(func(int) any { return 0.0 }),
 			"weather_code": series(func(h int) any {
-				if h >= 24 {
+				if !wet(h) {
 					return 0
 				}
 				if frozen {
@@ -102,8 +101,11 @@ func band(ele float64) map[string]any {
 			"cloud_cover":    series(func(int) any { return 90.0 }),
 			"wind_speed_10m": series(func(int) any { return 20.0 }),
 			"wind_gusts_10m": series(func(h int) any {
-				if h == 10 {
+				switch h {
+				case 10:
 					return 40.0
+				case -5:
+					return 50.0
 				}
 				return 25.0
 			}),
@@ -120,43 +122,50 @@ func newTest(t *testing.T) (*Client, *fakeOpenMeteo) {
 	return c, f
 }
 
-func TestBandsAroundThePoint(t *testing.T) {
+func TestPastAndNextAtThePoint(t *testing.T) {
 	c, f := newTest(t)
-	ele := 3250.0 // 10,663 ft
+	ele := 3250.0 // 10,663 ft: below freezing all day
 	p, err := c.Point(context.Background(), 39.8, -105.78, &ele)
 	if err != nil {
 		t.Fatal(err)
 	}
 	q := f.last.Load().(url.Values)
-	if q.Get("latitude") != "39.8000,39.8000,39.8000,39.8000,39.8000" || q.Has("precipitation_unit") || q.Get("models") != Model {
+	if q.Get("latitude") != "39.8000" || q.Get("elevation") != "3250" || q.Get("past_hours") != "48" ||
+		q.Get("forecast_hours") != "72" || q.Has("precipitation_unit") || q.Get("models") != Model {
 		t.Fatalf("query %v", q)
 	}
-	var feet []float64
-	for _, b := range p.Bands {
-		feet = append(feet, b.ElevationFt)
+	if p.ElevationFt != 10663 || p.ElevationSource != "point" {
+		t.Fatalf("%v ft from %q", p.ElevationFt, p.ElevationSource)
 	}
-	// Round numbers 1,500 and 3,000 ft either side, highest first, and the point itself.
-	if fmt.Sprint(feet) != "[13500 12000 10663 9000 7500]" {
-		t.Fatalf("bands %v", feet)
+	// Five 24-hour periods split at now: snow the 24 hours before it and the
+	// 12 after, the gusts in the periods they fall in.
+	var spans, snow, gusts, skies []string
+	for _, pd := range p.Periods {
+		spans = append(spans, fmt.Sprintf("%d..%d", pd.FromHour, pd.ToHour))
+		snow = append(snow, fmt.Sprint(pd.SnowIn))
+		gusts = append(gusts, fmt.Sprint(*pd.GustMaxMph))
+		skies = append(skies, string(pd.Sky))
 	}
-	if !p.Bands[2].IsPoint || p.Bands[0].IsPoint || p.ElevationFt != 10663 || p.ElevationSource != "point" {
-		t.Fatalf("point band: %+v, %v ft from %q", p.Bands[2], p.ElevationFt, p.ElevationSource)
+	if strings.Join(spans, " ") != "-48..-24 -24..0 0..24 24..48 48..72" {
+		t.Fatalf("periods %v", spans)
 	}
-
-	// Colder higher up: snow above freezing (5,046 ft here), rain below.
-	top, pt, bottom := p.Bands[0], p.Bands[2], p.Bands[4]
-	if *top.High24hF >= *bottom.High24hF || *top.TempNowF >= *pt.TempNowF {
-		t.Fatalf("temperatures don't fall with height: %+v / %+v / %+v", top, pt, bottom)
+	if strings.Join(snow, " ") != "0 9.4 4.7 0 0" || strings.Join(skies, " ") != "cloudy snow snow cloudy cloudy" {
+		t.Fatalf("snow %v, skies %v", snow, skies)
 	}
-	if top.Sky != SkySnow || top.Snow24hIn != 9.4 || top.Snow72hIn != 9.4 || top.Rain24hIn != 0 {
-		t.Fatalf("top band: %+v", top)
+	if strings.Join(gusts, " ") != "25 50 40 25 25" {
+		t.Fatalf("gusts %v", gusts)
 	}
-	if *pt.GustMax24hMph != 40 || *pt.Low24hF != *pt.TempNowF {
-		t.Fatalf("point band: %+v", pt)
+	// Now is midnight in the fake: the coldest hour of the 24 ahead.
+	if *p.TempNowF != *p.Periods[2].LowF {
+		t.Fatalf("now %v, next 24 h low %v", *p.TempNowF, *p.Periods[2].LowF)
 	}
-	if *p.Wind.FromDeg != 270 || *p.Wind.GustMax24hMph != 40 || *p.Wind.NowMph != 20 || *p.FreezingLevelFt != 5046 {
-		t.Fatalf("wind %+v, freezing level %v", p.Wind, *p.FreezingLevelFt)
+	// The fake warms 0.1 °C an hour through each day, so each 24 hours runs 2.3 °C (4 °F) from low to high.
+	for _, pd := range p.Periods {
+		if *pd.HighF-*pd.LowF != 4 || *pd.WindFromDeg != 270 || *pd.FreezingLevelFt != 5046 {
+			t.Fatalf("period %+v", pd)
+		}
 	}
+	// Now is 48 hours into the series.
 	if p.ValidFrom != "2026-11-17T00:00" || p.Timezone != "America/Denver" {
 		t.Fatalf("valid from %q in %q", p.ValidFrom, p.Timezone)
 	}
@@ -173,20 +182,13 @@ func TestBandsAroundThePoint(t *testing.T) {
 
 func TestRainBelowTheFreezingLevel(t *testing.T) {
 	c, _ := newTest(t)
-	ele := 600.0 // a valley floor: every band but the top is above freezing
+	ele := 600.0 // a valley floor, above freezing
 	p, err := c.Point(context.Background(), 39.8, -105.78, &ele)
 	if err != nil {
 		t.Fatal(err)
 	}
-	low := p.Bands[len(p.Bands)-1]
-	if low.Sky != SkyRain || low.Rain24hIn != 0.94 || low.Snow24hIn != 0 {
-		t.Fatalf("valley band: %+v", low)
-	}
-	// Nothing below sea level: 1,968 ft less 3,000 is dropped.
-	for _, b := range p.Bands {
-		if b.ElevationFt < 0 {
-			t.Fatalf("band below sea level: %v", b.ElevationFt)
-		}
+	if p.Periods[2].Sky != SkyRain || p.Periods[1].RainIn != 0.94 || p.Periods[2].RainIn != 0.47 || p.Periods[1].SnowIn != 0 {
+		t.Fatalf("valley: periods %+v", p.Periods)
 	}
 }
 

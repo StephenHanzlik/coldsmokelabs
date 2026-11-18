@@ -3,6 +3,10 @@
 // danger rating for the day. The backend fetches it so the browser gets it
 // from the same origin, and caches it: centers publish once a morning, so an
 // hour-old copy is never out of date by more than a fraction of a day.
+//
+// The Crested Butte Avalanche Center keeps itself off that national layer,
+// so its own layer (same shape) is fetched too and its zones added. If it
+// doesn't answer, the national layer is served without it.
 package avalanche
 
 import (
@@ -11,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"sync"
 	"time"
@@ -18,6 +23,9 @@ import (
 
 // DefaultURL is the all-centers map layer (Avalanche.org Public API docs).
 const DefaultURL = "https://api.avalanche.org/v2/public/products/map-layer"
+
+// ExtraURLs are centers' own layers, for centers that aren't on DefaultURL.
+var ExtraURLs = []string{DefaultURL + "/CBAC"}
 
 const cacheTTL = time.Hour
 
@@ -27,6 +35,7 @@ const maxBytes = 8 << 20
 type Client struct {
 	httpClient *http.Client
 	url        string
+	extraURLs  []string
 	userAgent  string
 
 	mu      sync.Mutex
@@ -38,6 +47,7 @@ func NewClient() *Client {
 	return &Client{
 		httpClient: &http.Client{Timeout: 10 * time.Second},
 		url:        DefaultURL,
+		extraURLs:  ExtraURLs,
 		userAgent:  "coldsmokelabs",
 	}
 }
@@ -51,7 +61,7 @@ func (c *Client) Layer(ctx context.Context) ([]byte, error) {
 	if c.body != nil && time.Since(c.fetched) < cacheTTL {
 		return c.body, nil
 	}
-	body, err := c.fetch(ctx)
+	body, err := c.fetchAll(ctx)
 	if err != nil {
 		if c.body != nil {
 			return c.body, nil
@@ -63,8 +73,62 @@ func (c *Client) Layer(ctx context.Context) ([]byte, error) {
 	return body, nil
 }
 
-func (c *Client) fetch(ctx context.Context) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url, nil)
+// featureCollection keeps each feature as it came, to pass through untouched.
+type featureCollection struct {
+	Type     string            `json:"type"`
+	Features []json.RawMessage `json:"features"`
+}
+
+// fetchAll is the national layer with the extra centers' zones added. A
+// zone already on the national layer (by id) isn't added twice, in case a
+// center joins it.
+func (c *Client) fetchAll(ctx context.Context) ([]byte, error) {
+	body, err := c.fetch(ctx, c.url)
+	if err != nil || len(c.extraURLs) == 0 {
+		return body, err
+	}
+	var all featureCollection
+	if err := json.Unmarshal(body, &all); err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	for _, f := range all.Features {
+		seen[featureID(f)] = true
+	}
+	for _, u := range c.extraURLs {
+		extra, err := c.fetch(ctx, u)
+		if err != nil {
+			log.Printf("avalanche.org layer %s: %v (served without it)", u, err)
+			continue
+		}
+		var fc featureCollection
+		if err := json.Unmarshal(extra, &fc); err != nil {
+			log.Printf("avalanche.org layer %s: %v (served without it)", u, err)
+			continue
+		}
+		for _, f := range fc.Features {
+			if id := featureID(f); id == "" || !seen[id] {
+				seen[id] = true
+				all.Features = append(all.Features, f)
+			}
+		}
+	}
+	return json.Marshal(all)
+}
+
+// featureID is a feature's id as text (the feed's are numbers), or "" without one.
+func featureID(f json.RawMessage) string {
+	var v struct {
+		ID json.RawMessage `json:"id"`
+	}
+	if json.Unmarshal(f, &v) != nil {
+		return ""
+	}
+	return string(v.ID)
+}
+
+func (c *Client) fetch(ctx context.Context, url string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}

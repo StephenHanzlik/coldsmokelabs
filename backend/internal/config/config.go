@@ -30,9 +30,6 @@ type Config struct {
 	EmailFrom            string
 	EmailFromName        string
 	EmailLog             bool
-	// ConditionsUsers (comma-separated CONDITIONS_USERS) are the usernames
-	// that may open the Conditions page. "none" closes it to everyone.
-	ConditionsUsers []string
 }
 
 func Load() Config {
@@ -47,7 +44,6 @@ func Load() Config {
 		EmailFrom:            getEnv("EMAIL_FROM", "no-reply@coldsmokelabs.io"),
 		EmailFromName:        getEnv("EMAIL_FROM_NAME", "ColdSmoke Labs"),
 		EmailLog:             getEnv("EMAIL_LOG", "false") == "true",
-		ConditionsUsers:      splitList(getEnv("CONDITIONS_USERS", "gnarls_von_powderborne")),
 	}
 }
 

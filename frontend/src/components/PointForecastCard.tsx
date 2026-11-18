@@ -1,60 +1,40 @@
-import { Fragment } from 'react'
-import type { PointForecast } from '../api/types'
-import { compassPoint, feet, freezingLineAfter, localHour, precip, precipWords } from '../map/pointForecast'
+import type { ForecastPeriod, PointForecast } from '../api/types'
+import { compassPoint, feet, precip, precipWords } from '../map/pointForecast'
 import Icon from './Icon'
 import WeatherIcon, { AmountGlyph, SKY_LABELS, WindArrow } from './WeatherIcon'
 
-// The forecast for a clicked point, in a popup on the Conditions map: the point
-// itself up top (its elevation, the sky, the temperature now, and the wind),
-// then the bands from ridge to valley around it over the next 24 and 72
-// hours, with the freezing level drawn where it falls among them. All from
-// Open-Meteo, adjusted to each band's elevation.
+// The forecast for a clicked point, in a popup on the Conditions map, at the
+// ground's elevation there: the point up top (its elevation, the temperature
+// now, and the next 24 hours' weather in words), then a column for each 24 hours from 48 hours ago to
+// 72 ahead, each with its weather icon, snow, rain, high and low, wind, and
+// freezing level. All from Open-Meteo, adjusted to the point's elevation.
 
 export type PointForecastState =
   | { status: 'loading'; elevationFt: number | null }
   | { status: 'error'; message: string }
   | { status: 'ready'; forecast: PointForecast }
 
-function FreezingLine({ ft, where }: { ft: number; where?: 'above' | 'below' }) {
+/** A period's snow or rain with its glyph, or a dash for none (traces included). */
+function Amount({ kind, inches, split }: { kind: 'snow' | 'rain'; inches: number; split: boolean }) {
+  const p = precip(kind === 'snow' ? inches : 0, kind === 'rain' ? inches : 0)
+  const text = kind === 'snow' ? p.snow : p.rain
+  const at = split ? 'is-split ' : ''
+  if (!text) return <td className={`${at}is-none`}>–</td>
   return (
-    <tr className="pf-freeze" aria-label={`Freezing level ${feet(ft)}`}>
-      <td colSpan={5}>
-        <span>
-          {where === 'above' ? 'Freezing level above, ' : where === 'below' ? 'Freezing level below, ' : 'Freezing level '}
-          {feet(ft)}
-        </span>
-      </td>
-    </tr>
-  )
-}
-
-/**
- * One band's snow and rain for a period, as glyphs and figures: the snow
- * amount with a flake, or the rain amount with a drop, and a lone drop
- * after the snow when some falls as rain too (the point's line has both
- * figures).
- */
-function Amount({ snowIn, rainIn }: { snowIn: number; rainIn: number }) {
-  const p = precip(snowIn, rainIn)
-  if (p.kind === 'none') return <td className="pf-amt is-none">–</td>
-  const label = precipWords(snowIn, rainIn) ?? ''
-  return (
-    <td className={`pf-amt is-${p.kind}`} aria-label={label} title={label}>
-      {p.snow ? (
-        <>
-          <AmountGlyph kind="snow" />
-          {p.snow}
-          {p.rain && <AmountGlyph kind="rain" />}
-        </>
-      ) : (
-        <>
-          <AmountGlyph kind="rain" />
-          {p.rain}
-        </>
-      )}
+    <td className={`${at}is-${kind}`}>
+      <AmountGlyph kind={kind} />
+      {text}
     </td>
   )
 }
+
+const deg = (v: number | null) => (v == null ? '–' : `${v}°`)
+
+/** "48–24 h" for -48 to -24, "0–24 h" for 0 to 24. */
+const spanLabel = (p: ForecastPeriod) => `${Math.abs(p.from_hour)}–${Math.abs(p.to_hour)} h`
+
+/** A freezing level as thousands of feet, "9.4k", to fit the column. */
+const kft = (v: number | null) => (v == null ? '–' : `${(v / 1000).toFixed(1)}k`)
 
 export default function PointForecastCard({ state }: { state: PointForecastState }) {
   if (state.status === 'loading') {
@@ -78,93 +58,129 @@ export default function PointForecastCard({ state }: { state: PointForecastState
   }
 
   const f = state.forecast
-  const point = f.bands.find((b) => b.is_point) ?? f.bands[0]
-  const line = freezingLineAfter(f.bands, f.freezing_level_ft)
-  const next24 = precipWords(point.snow_24h_in, point.rain_24h_in)
-  const w = f.wind
+  const periods = f.periods
+  const pastCount = periods.filter((p) => p.to_hour <= 0).length
+  // The first column of the next periods gets a rule on its left, where now falls.
+  const cls = (p: ForecastPeriod, extra = '') => `${p.from_hour === 0 ? 'is-split ' : ''}${extra}`.trim() || undefined
+  // The next 24 hours, for the line up top.
+  const next24 = periods.find((p) => p.from_hour === 0)
+  const next24Words = next24 && precipWords(next24.snow_in, next24.rain_in)
 
   return (
     <div className="pf">
       <div className="pf-head">
-        <WeatherIcon sky={point.sky} size={34} />
+        {next24 && <WeatherIcon sky={next24.sky} size={34} />}
         <div>
           <p className="pf-kind">Forecast at this point</p>
           <p className="pf-title">
             {feet(f.elevation_ft)}
-            {point.temp_now_f != null && <span className="pf-now"> · {point.temp_now_f}°F now</span>}
+            {f.temp_now_f != null && <span className="pf-now"> · {f.temp_now_f}°F now</span>}
           </p>
-          <p className="pf-sub">
-            {SKY_LABELS[point.sky]}
-            {next24 ? `: ${next24} in the next 24 h` : ' for the next 24 h'}
-          </p>
+          {next24 && (
+            <p className="pf-sub">
+              {SKY_LABELS[next24.sky]}
+              {next24Words ? `: ${next24Words} in the next 24 h` : ' for the next 24 h'}
+            </p>
+          )}
         </div>
       </div>
 
-      {(w.now_mph != null || w.gust_max_24h_mph != null) && (
-        <p className="pf-wind">
-          {w.from_deg != null && <WindArrow fromDeg={w.from_deg} />}
-          <span>
-            Wind{w.from_deg != null && ` from ${compassPoint(w.from_deg)}`}
-            {w.now_mph != null && `, ${w.now_mph} mph`}
-            {w.gust_max_24h_mph != null && `, gusts to ${w.gust_max_24h_mph}`}
-          </span>
-        </p>
-      )}
-
-      <table className="pf-bands">
+      <table className="pf-periods">
         <thead>
+          <tr className="pf-groups">
+            <td />
+            {pastCount > 0 && (
+              <th scope="colgroup" colSpan={pastCount}>
+                Past
+              </th>
+            )}
+            {periods.length > pastCount && (
+              <th scope="colgroup" colSpan={periods.length - pastCount} className="is-split">
+                Next
+              </th>
+            )}
+          </tr>
           <tr>
-            <th scope="col">Elevation</th>
-            <th scope="col">
-              <span className="sr-only">Sky</span>
-            </th>
-            <th scope="col">Hi / Lo</th>
-            <th scope="col">24 h</th>
-            <th scope="col">72 h</th>
+            <td />
+            {periods.map((p) => (
+              <th key={p.from_hour} scope="col" className={cls(p)}>
+                {spanLabel(p)}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {line === -1 && f.freezing_level_ft != null && <FreezingLine ft={f.freezing_level_ft} where="above" />}
-          {f.bands.map((b, i) => {
-            return (
-              <Fragment key={b.elevation_ft}>
-                <tr className={b.is_point ? 'is-point' : ''}>
-                  <th scope="row">
-                    {feet(b.elevation_ft)}
-                    {b.is_point && <span className="sr-only"> (this point)</span>}
-                  </th>
-                  <td className="pf-sky">
-                    <WeatherIcon sky={b.sky} size={18} />
-                  </td>
-                  <td>
-                    {b.high_24h_f ?? '–'}° / {b.low_24h_f ?? '–'}°
-                  </td>
-                  <Amount snowIn={b.snow_24h_in} rainIn={b.rain_24h_in} />
-                  <Amount snowIn={b.snow_72h_in} rainIn={b.rain_72h_in} />
-                </tr>
-                {line === i && f.freezing_level_ft != null && (
-                  <FreezingLine ft={f.freezing_level_ft} where={i === f.bands.length - 1 ? 'below' : undefined} />
-                )}
-              </Fragment>
-            )
-          })}
+          <tr className="pf-skies">
+            <th scope="row">
+              <span className="sr-only">Weather</span>
+            </th>
+            {periods.map((p) => (
+              <td key={p.from_hour} className={cls(p)}>
+                <WeatherIcon sky={p.sky} size={22} />
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">Snow</th>
+            {periods.map((p) => (
+              <Amount key={p.from_hour} kind="snow" inches={p.snow_in} split={p.from_hour === 0} />
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">Rain</th>
+            {periods.map((p) => (
+              <Amount key={p.from_hour} kind="rain" inches={p.rain_in} split={p.from_hour === 0} />
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">High</th>
+            {periods.map((p) => (
+              <td key={p.from_hour} className={cls(p)}>
+                {deg(p.high_f)}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">Low</th>
+            {periods.map((p) => (
+              <td key={p.from_hour} className={cls(p)}>
+                {deg(p.low_f)}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">Gusts</th>
+            {periods.map((p) => (
+              <td
+                key={p.from_hour}
+                className={cls(p, 'pf-wind-cell')}
+                title={p.wind_from_deg != null ? `From ${compassPoint(p.wind_from_deg)}` : undefined}
+              >
+                {p.wind_from_deg != null && <WindArrow fromDeg={p.wind_from_deg} size={11} />}
+                {p.gust_max_mph ?? '–'}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">Freezing</th>
+            {periods.map((p) => (
+              <td key={p.from_hour} className={cls(p)}>
+                {kft(p.freezing_level_ft)}
+              </td>
+            ))}
+          </tr>
         </tbody>
       </table>
 
-      <p className="pf-note">
-        {f.model === 'sample' ? (
-          f.attribution
-        ) : (
-          <>
-            From {localHour(f.valid_from)}, adjusted to each elevation; storm totals can read light up high.{' '}
-            <a className="source-link" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
-              Open-Meteo
-              <Icon name="external" size={11} />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </>
-        )}
-      </p>
+      {f.model !== 'sample' && (
+        <p className="pf-note pf-source">
+          <a className="source-link" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
+            Open-Meteo
+            <Icon name="external" size={11} />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </p>
+      )}
     </div>
   )
 }

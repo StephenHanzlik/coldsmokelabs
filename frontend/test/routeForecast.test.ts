@@ -53,9 +53,10 @@ describe('route forecast points', () => {
 })
 
 describe('conditions routes', () => {
-  it('round-trips with and without a trip', () => {
+  it('round-trips, and old trip and weather links land on the page', () => {
     expect(parseRoute(formatRoute({ view: 'conditions' }))).toEqual({ view: 'conditions' })
-    expect(parseRoute(formatRoute({ view: 'conditions', tripId: 'abc-123' }))).toEqual({ view: 'conditions', tripId: 'abc-123' })
+    expect(parseRoute('#/conditions/abc-123')).toEqual({ view: 'conditions' })
+    expect(parseRoute(formatRoute({ view: 'conditions', center: 'cbac' }))).toEqual({ view: 'conditions', center: 'cbac' })
     expect(parseRoute('#/weather')).toEqual({ view: 'conditions' })
   })
 })
