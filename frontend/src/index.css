@@ -24,6 +24,8 @@
   --ok: #3d6a12;
   --danger: #a3321b;
   --danger-bg: #fbeae5;
+  --snow-ink: #2f6aa3;
+  --snow-bg: #f1f6fb;
 
   /* Graphite overview card and top bar */
   --ov: #1c1f22;
@@ -2586,6 +2588,50 @@ legend {
   fill: #fff;
 }
 
+/* Plan's weather on the route: the freezing level across the profile, the
+   ground above it tinted, and a mark for each band. */
+.rp-snow {
+  fill: var(--snow-ink);
+  fill-opacity: 0.16;
+}
+
+.rp-freeze {
+  stroke: var(--snow-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.rp-freeze-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--snow-ink);
+}
+
+.rp-freeze-chip {
+  fill: var(--surface);
+  stroke: var(--snow-ink);
+  stroke-width: 1;
+}
+
+/* Trailhead hollow, freezing level blue, summit solid. */
+.rp-mark {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.rp-mark.is-freezing {
+  fill: var(--snow-ink);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.rp-mark.is-summit {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
 /* Route facts: label over value, under a graphite rule. */
 .route-stats {
   display: grid;
@@ -3578,188 +3624,6 @@ button.link-pick:hover {
   background: var(--ov);
   color: var(--ov-ink);
   box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.6);
-}
-
-/* --- Route forecast: under Plan's overview card ---------------------------
-   A white card: the planned route's profile with the freezing level drawn
-   across it and the three forecast points marked, then a row per point. */
-
-.route-forecast {
-  --snow: #2f6aa3;
-  padding: 14px 16px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-}
-
-.rf-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.rf-title {
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.rf-date {
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.rf-note {
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.rf-error {
-  color: var(--danger);
-}
-
-.rf-profile {
-  width: 100%;
-  min-width: 0;
-  margin: 0 -4px 4px;
-}
-
-.rf-profile svg {
-  display: block;
-}
-
-.rf-tick {
-  font: 600 10px var(--mono);
-  fill: var(--ink-3);
-}
-
-.rf-snow {
-  fill: var(--snow);
-  fill-opacity: 0.16;
-}
-
-.rf-freeze {
-  stroke: var(--snow);
-  stroke-width: 1.5;
-  stroke-dasharray: 5 4;
-}
-
-.rf-freeze-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  fill: var(--snow);
-  paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 3px;
-}
-
-/* Trailhead and middle hollow, the high point solid. */
-.rf-mark {
-  fill: var(--surface);
-  stroke: var(--ink);
-  stroke-width: 2.5;
-}
-
-.rf-mark.is-middle {
-  stroke: var(--ink-3);
-}
-
-.rf-mark.is-high_point {
-  fill: var(--ink);
-}
-
-.rf-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--line-soft);
-}
-
-.rf-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 2px 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.rf-key {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  font-weight: 700;
-  min-width: 0;
-}
-
-.rf-dot {
-  width: 9px;
-  height: 9px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--surface);
-  flex: none;
-  align-self: center;
-}
-
-.rf-dot.is-middle {
-  border-color: var(--ink-3);
-}
-
-.rf-dot.is-high_point {
-  background: var(--ink);
-}
-
-.rf-ele {
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.rf-sky {
-  display: inline-flex;
-}
-
-.rf-temp {
-  font-size: 13px;
-  font-weight: 600;
-  text-align: right;
-}
-
-.rf-detail {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 1px;
-  font-size: 12px;
-  color: var(--ink-2);
-}
-
-.rf-freeze-note {
-  margin: 2px 4px 6px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--snow);
-}
-
-.rf-amt.is-snow,
-.rf-amt.is-mixed {
-  color: var(--snow);
-  font-weight: 700;
-}
-
-.rf-wind {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.rf-foot {
-  margin-top: 8px;
-  font-size: 11.5px;
-  color: var(--ink-3);
 }
 
 /* The Conditions map's invite, above Weather factors: the voice of the
@@ -5778,4 +5642,183 @@ button.link-pick:hover {
   border-color: #fff;
   background: var(--ink);
   box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+
+/* --- Weather on the route: under Plan 3.0's map ---------------------------
+   The route's figures, its profile, then the trip day's weather in bands
+   from the summit down, the freezing level row dashed like its line. */
+
+.route-weather {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rw-section {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.rw-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rw-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rw-date {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rw-note {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.rw-error {
+  color: var(--danger);
+}
+
+.rw-foot {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rw-dot {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  flex: none;
+}
+
+.rw-dot.is-freezing {
+  border-color: var(--snow-ink);
+  background: var(--snow-ink);
+}
+
+.rw-dot.is-summit {
+  background: var(--ink);
+}
+
+.rw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.rw-table thead th {
+  padding: 4px 6px 6px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.rw-table tbody th,
+.rw-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.rw-table tbody th {
+  font-weight: 700;
+}
+
+.rw-row-key {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rw-row-key small {
+  display: block;
+  font: 600 11px var(--mono);
+  color: var(--ink-3);
+}
+
+/* The freezing level row reads as the dashed line on the profile. */
+.rw-table tr.is-freezing th,
+.rw-table tr.is-freezing td {
+  border-top: 1.5px dashed var(--snow-ink);
+  border-bottom: 1.5px dashed var(--snow-ink);
+  background: var(--snow-bg);
+}
+
+.rw-table tr.is-freezing th {
+  color: var(--snow-ink);
+}
+
+.rw-table td.rw-sky {
+  width: 24px;
+}
+
+.rw-temp {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rw-row-note {
+  font-weight: 700;
+  color: var(--snow-ink);
+}
+
+.rw-amt {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rw-amt.is-snow,
+.rw-amt.is-mixed {
+  color: var(--snow-ink);
+}
+
+.rw-amt.is-rain {
+  color: var(--ink-2);
+}
+
+.rw-amt .pf-glyph.is-rain {
+  margin-left: 2px;
+}
+
+/* The 72 hours before: context, so quieter than the day itself. */
+.rw-before .rw-amt {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.rw-none {
+  color: var(--ink-3);
+}
+
+.rw-wind {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .rw-table thead th:nth-child(5),
+  .rw-table td:nth-child(5) {
+    display: none;
+  }
 }

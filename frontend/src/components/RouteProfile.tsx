@@ -1,10 +1,12 @@
-import { PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { PointerEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FT_PER_M, ProfilePoint } from '../api/routeFile'
 
 // The route's elevation profile: distance along the foot in miles, elevation
 // up the left in feet. Hovering reads off the distance and elevation. An
 // overlay profile (the planned route under a recorded track, in Reflect) is
-// drawn dashed behind it on the same scales.
+// drawn dashed behind it on the same scales. Plan's weather on the route adds
+// the freezing level (a dashed line, with the ground above it tinted snow
+// blue) and marks for its bands; a freezing level off the chart isn't drawn.
 
 const HEIGHT = 156
 const PAD = { left: 52, right: 12, top: 10, bottom: 24 }
@@ -40,8 +42,27 @@ function extent(points: ProfilePoint[], overlay: ProfilePoint[]) {
   return { minFt, maxFt, totalMi: Math.max(lastMi(points), lastMi(overlay)) }
 }
 
-export default function RouteProfile({ points, overlay = [] }: { points: ProfilePoint[]; overlay?: ProfilePoint[] }) {
+/** A point marked on the profile, such as a forecast band's place on the route. */
+export interface ProfileMark {
+  key: string
+  distM: number
+  ft: number
+  className: string
+}
+
+export default function RouteProfile({
+  points,
+  overlay = [],
+  freezingFt = null,
+  marks = [],
+}: {
+  points: ProfilePoint[]
+  overlay?: ProfilePoint[]
+  freezingFt?: number | null
+  marks?: ProfileMark[]
+}) {
   const [wrapRef, width] = useWidth<HTMLDivElement>()
+  const clipId = useId()
   const [hover, setHover] = useState<number | null>(null)
 
   const geo = useMemo(() => {
@@ -93,7 +114,15 @@ export default function RouteProfile({ points, overlay = [] }: { points: Profile
   const readoutW = readout.length * 6.6 + 14
   const readoutX = Math.min(Math.max(hx - readoutW / 2, PAD.left), PAD.left + innerW - readoutW)
 
-  const label = `Elevation profile: ${geo.totalMi.toFixed(1)} miles, from ${fmtFt(geo.minFt)} to ${fmtFt(geo.maxFt)} feet.`
+  const fl = freezingFt != null && freezingFt > geo.lo && freezingFt < geo.hi ? freezingFt : null
+  // The label sits above the line at an end where the ground is below it, so
+  // it reads in open sky rather than over the profile: the right end if it can.
+  const flRight = fl == null || geo.ft[geo.ft.length - 1] < fl || geo.ft[0] >= fl
+  const flLabel = fl != null ? `Freezing level ${fmtFt(fl)} ft` : ''
+  const flLabelW = flLabel.length * 6.4
+  const label =
+    `Elevation profile: ${geo.totalMi.toFixed(1)} miles, from ${fmtFt(geo.minFt)} to ${fmtFt(geo.maxFt)} feet` +
+    (fl != null ? `, freezing level ${fmtFt(fl)} feet.` : '.')
 
   return (
     <div className="route-profile" ref={wrapRef}>
@@ -115,8 +144,43 @@ export default function RouteProfile({ points, overlay = [] }: { points: Profile
           ))}
           {overlayLine && <path d={overlayLine} className="rp-overlay" />}
           <path d={area} className="rp-area" />
+          {fl != null && (
+            <>
+              <defs>
+                <clipPath id={clipId}>
+                  <rect x={PAD.left} y={PAD.top} width={innerW} height={Math.max(0, y(fl) - PAD.top)} />
+                </clipPath>
+              </defs>
+              <path d={area} className="rp-snow" clipPath={`url(#${clipId})`} />
+            </>
+          )}
           <path d={line} className="rp-line" />
+          {fl != null && (
+            <g>
+              <line x1={PAD.left} x2={PAD.left + innerW} y1={y(fl)} y2={y(fl)} className="rp-freeze" />
+              {/* A chip behind the label, so the ground line never runs through it. */}
+              <rect
+                x={flRight ? PAD.left + innerW - 10 - flLabelW : PAD.left + 2}
+                y={y(fl) - 18}
+                width={flLabelW + 8}
+                height={15}
+                rx={2}
+                className="rp-freeze-chip"
+              />
+              <text
+                x={flRight ? PAD.left + innerW - 6 : PAD.left + 6}
+                y={y(fl) - 5}
+                textAnchor={flRight ? 'end' : 'start'}
+                className="rp-freeze-label"
+              >
+                {flLabel}
+              </text>
+            </g>
+          )}
           <rect x={PAD.left} y={PAD.top} width={innerW} height={innerH} className="rp-frame" />
+          {marks.map((m) => (
+            <circle key={m.key} cx={x(m.distM / MI)} cy={y(m.ft)} r={4.5} className={`rp-mark ${m.className}`} />
+          ))}
           {hp && (
             <g pointerEvents="none">
               <line x1={hx} x2={hx} y1={PAD.top} y2={PAD.top + innerH} className="rp-cursor" />
