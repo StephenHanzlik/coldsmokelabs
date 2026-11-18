@@ -5436,6 +5436,11 @@ button.link-pick:hover {
   margin: 8px 2px 0;
 }
 
+/* SNOTEL's zoom-in hint pops in where the slope key would sit. */
+.cx-zoom-hint {
+  animation: dialog-in 200ms var(--ease);
+}
+
 /* With the point forecast on, the cursor is the chip's own target, its
    centre on the point a click picks. Dragging still shows the grab hand. */
 .cx-map.is-pick .maplibregl-canvas-container.maplibregl-interactive {
