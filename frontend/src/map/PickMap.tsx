@@ -3,7 +3,7 @@ import type { MapMouseEvent, Map as MapLibreMap, Marker } from 'maplibre-gl'
 import { maplibregl } from './maplibre'
 
 // Picking a point on a map: click it, and a graphite pin marks the spot. Used
-// by the trip map under Tour's Where fields and by the Conditions page's map.
+// by the trip map in Tour's entry form and by the Conditions page's map.
 
 // Roughly Berthoud Pass, CO: backcountry-relevant.
 export const DEFAULT_CENTER: [number, number] = [-105.7756, 39.7975] // [lon, lat]

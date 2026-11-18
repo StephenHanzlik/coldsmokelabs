@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import Icon from '../components/Icon'
 import { OvList, OverviewCard, Progress } from '../components/Overview'
 import Rose, { problemColor } from '../components/Rose'
 import { CenterLink } from '../components/TripPlace'
@@ -203,10 +202,6 @@ export default function Landing({ onStartTrip }: Props) {
                     <span className="badge">Red flag</span>
                   </div>
                   <h3 className="entry-title">Shooting cracks on a wind-loaded rollover</h3>
-                  <p className="entry-where">
-                    <Icon name="pin" size={14} />
-                    Below the ridge, NE side, about 11,400 ft
-                  </p>
                 </div>
               </li>
               <li className="entry">
@@ -242,11 +237,6 @@ export default function Landing({ onStartTrip }: Props) {
                           <dd>115 cm</dd>
                         </div>
                       </dl>
-                      <p className="entry-why">
-                        <span>Why it matters</span>
-                        The facets at 40–44 cm are the persistent slab from the plan, now buried under this week’s wind slab. The ECT
-                        propagated on them.
-                      </p>
                     </div>
                   </div>
                 </div>

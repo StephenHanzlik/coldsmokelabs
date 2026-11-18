@@ -165,14 +165,8 @@ function seed(): Db {
   ]
 
   const observations: Observation[] = [
-    obs(t4, 'weather', '2026-11-08T15:40:00Z', 'Light snow, W wind moving snow at ridgetop', {
-      location_name: 'Trailhead, 11,990 ft',
-      relevance: 'Active loading on east-facing slopes through the morning.',
-    }),
-    obs(t4, 'red_flag', '2026-11-08T17:42:00Z', 'Shooting cracks on a wind-loaded rollover', {
-      location_name: 'Below the ridge, NE side of Dry Gulch, about 11,400 ft',
-      relevance: 'Matches the wind slab problem. We avoided similar slopes for the rest of the day.',
-    }),
+    obs(t4, 'weather', '2026-11-08T15:40:00Z', 'Light snow, W wind moving snow at ridgetop', {}),
+    obs(t4, 'red_flag', '2026-11-08T17:42:00Z', 'Shooting cracks on a wind-loaded rollover', {}),
     obs(t4, 'general', '2026-11-08T19:05:00Z', 'Turned around at the first bench\nGroup consensus after the test result. Took the treed alternative down.', {
       kind: 'plan_change',
     }),
@@ -190,7 +184,7 @@ function seed(): Db {
       elevation_m: 3429,
       aspect: 'NE',
       slope_angle_deg: 32,
-      results: { result: 'ECTP 14 down 40 cm', location_name: 'Test slope above the first bench', relevance: 'Propagation on the early-season facets.' },
+      results: { result: 'ECTP 14 down 40 cm' },
       notes: 'Clean, planar failure on facets above the November crust.',
       created_at: '2026-11-08T18:20:00Z',
     },
@@ -218,8 +212,6 @@ function seed(): Db {
             { top: 43, bottom: 68, hardness: '4F', grain_form: 'DHcp', grain_size_mm: 3, wetness: 'D', comment: 'Early-season base, to the ground' },
           ],
         },
-        location_name: 'Test slope above the first bench',
-        relevance: 'A stiff slab over weak facets on a crust: the structure for the persistent slab problem.',
       },
       notes: 'Wind slab over facets on the November crust\nDug to the ground beside the test slope.',
       created_at: '2026-11-08T18:05:00Z',

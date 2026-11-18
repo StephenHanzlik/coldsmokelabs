@@ -54,7 +54,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
 - **Frontend**: React + Vite + TypeScript, plain `fetch`, no router library
   (state-based view switching is enough at this scale) and no query-caching
   library yet.
-- **Mapping**: MapLibre GL JS, used by every map (Conditions, Tour's "Where"
+- **Mapping**: MapLibre GL JS, used by every map (Conditions, Tour's entry
   points, Plan's planned route, Reflect's recorded track, and the Trips
   reports) through `frontend/src/map/TopoMap.tsx`, all on the Winter base
   (`frontend/src/map/winterStyle.ts`: OpenFreeMap vector tiles, blue-grey
@@ -450,8 +450,12 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   points stored on the entries themselves (`observations.latitude/longitude`,
   `snow_profile_tests.latitude/longitude`). Nothing is written into the route
   GeoJSON, so replacing a route keeps every pin, and each phase adds its own
-  layer. On Tour, the map under the entry form's Where field
-  (`frontend/src/components/TripMap.tsx`) is the trip map. It's open when
+  layer. On Tour, the map in the entry form
+  (`frontend/src/components/TripMap.tsx`) is the trip map, and an entry's
+  place is only its point: the form has no place name or "why it matters"
+  (both were dropped as redundant with the map and the entry's own text;
+  older entries may still hold `location_name` and `relevance` in their
+  JSON, which nothing reads). It's open when
   there's something to draw, and folded behind "Place this entry on a map"
   when there isn't (no arbitrary empty map by default), with each route
   file in a small row below it (Replace, Remove). It
@@ -492,7 +496,7 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   trip's state and region are meant to choose the spot later.
 - **One route prompt, one rule.** `RoutePrompt` (the boxed invite above the
   map) asks for the routes a phase expects that the trip lacks: Plan expects
-  the planned route; Tour (inside the Where field, above its map) and Reflect
+  the planned route; Tour (in the entry form, above its map) and Reflect
   expect both, so normally Tour asks only
   for the GPS track and Reflect asks for nothing. With neither in, Tour and
   Reflect ask for both. Once a route is in, its file sits in a small row

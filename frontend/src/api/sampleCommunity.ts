@@ -203,7 +203,6 @@ export const RECORDS: Record<string, FieldEntry[]> = {
       at: '2026-11-09T14:55:00Z',
       badges: [{ label: 'Weather' }],
       title: 'Clear and cold, NW wind moving snow off the ridge',
-      where: 'Butler Gulch trailhead, 10,400 ft',
     },
     {
       id: 'c-0218-obs-2',
@@ -212,8 +211,6 @@ export const RECORDS: Record<string, FieldEntry[]> = {
       at: '2026-11-09T16:10:00Z',
       badges: [{ label: 'Red flag', tone: 'flag' }],
       title: 'Whumpf on the approach, below the mine ruins',
-      where: 'Skin track, NE aspect, 11,050 ft',
-      why: 'Collapsing means the buried facets are reactive. It matched the persistent slab problem.',
     },
     {
       id: 'c-0218-pit-1',
@@ -222,13 +219,11 @@ export const RECORDS: Record<string, FieldEntry[]> = {
       at: '2026-11-09T16:45:00Z',
       badges: [{ label: 'Snow profile' }],
       title: 'ECTP 12 on facets above the October crust',
-      where: 'Test slope below the bench, 11,300 ft',
       facts: [
         { label: 'Aspect', value: 'NE' },
         { label: 'Slope', value: '31°' },
         { label: 'Snow depth', value: '74 cm' },
       ],
-      why: 'Propagation at moderate force. The plan hadn’t allowed for this slope near treeline.',
       profile: {
         version: 1,
         snow_depth_cm: 74,
@@ -259,7 +254,6 @@ export const RECORDS: Record<string, FieldEntry[]> = {
       at: '2026-11-07T15:40:00Z',
       badges: [{ label: 'Weather' }],
       title: 'Strong W wind, plumes off the Nokhu Crags',
-      where: 'Montgomery Pass trail, 10,500 ft',
     },
     {
       id: 'c-0215-test-1',
@@ -268,7 +262,6 @@ export const RECORDS: Record<string, FieldEntry[]> = {
       at: '2026-11-07T16:30:00Z',
       badges: [{ label: 'Compression test' }],
       title: 'CT 21 Q2, down 30 cm',
-      where: 'Below the pass, N aspect',
       facts: [
         { label: 'Aspect', value: 'N' },
         { label: 'Slope', value: '28°' },
@@ -281,7 +274,6 @@ export const RECORDS: Record<string, FieldEntry[]> = {
       at: '2026-11-07T17:00:00Z',
       badges: [{ label: 'Avalanche' }],
       title: 'Small natural wind slab, D1, on an east gully',
-      where: 'Seen from the pass',
     },
     {
       id: 'c-0215-obs-3',
@@ -290,8 +282,6 @@ export const RECORDS: Record<string, FieldEntry[]> = {
       at: '2026-11-07T17:25:00Z',
       badges: [{ label: 'Red flag', tone: 'flag' }],
       title: 'Shooting cracks on the ridge',
-      where: 'Ridge crest, NE side, 11,250 ft',
-      why: 'The only sign all day, but it matched the forecast wind slab. We stayed off loaded slopes.',
     },
   ],
   'c-0211': [
@@ -302,7 +292,6 @@ export const RECORDS: Record<string, FieldEntry[]> = {
       at: '2026-11-06T14:30:00Z',
       badges: [{ label: 'Weather' }],
       title: '30 cm of new snow overnight, light wind',
-      where: 'Grizzly Gulch trailhead',
     },
     {
       id: 'c-0211-pit-1',
@@ -311,7 +300,6 @@ export const RECORDS: Record<string, FieldEntry[]> = {
       at: '2026-11-06T16:20:00Z',
       badges: [{ label: 'Snow profile' }],
       title: 'ECTN 18 in the storm snow',
-      where: 'Low-angle bench, N aspect, 9,800 ft',
       facts: [
         { label: 'Aspect', value: 'N' },
         { label: 'Slope', value: '24°' },

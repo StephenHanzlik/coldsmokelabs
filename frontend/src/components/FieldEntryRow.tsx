@@ -1,10 +1,9 @@
 import type { FieldEntry } from '../api/records'
 import { formatTime } from '../api/records'
-import Icon from './Icon'
 import { SnowProfileFigure } from './SnowProfileEditor'
 
 // One entry in a trip's field record: code and time on the left, then its
-// badges, title, facts, place, text, snow profile, and why it matters. Used
+// badges, title, facts, text, and snow profile. Used
 // on the Tour tab and inside a trip report.
 export default function FieldEntryRow({ e, plotHeight }: { e: FieldEntry; plotHeight?: number }) {
   return (
@@ -32,20 +31,8 @@ export default function FieldEntryRow({ e, plotHeight }: { e: FieldEntry; plotHe
             ))}
           </dl>
         )}
-        {e.where && (
-          <p className="entry-where">
-            <Icon name="pin" size={14} />
-            {e.where}
-          </p>
-        )}
         {e.body && <p className="entry-text">{e.body}</p>}
         {e.profile && <SnowProfileFigure profile={e.profile} plotHeight={plotHeight} />}
-        {e.why && (
-          <p className="entry-why">
-            <span>Why it matters</span>
-            {e.why}
-          </p>
-        )}
       </div>
     </li>
   )
