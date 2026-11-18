@@ -1512,7 +1512,7 @@ legend {
 /* "Delete trip" sits quietly at the end of the meta line; the confirm opens
    under the whole header. */
 .trip-delete-link,
-.trip-rename-link {
+.trip-edit-link {
   padding: 0;
   border: 0;
   background: none;
@@ -1520,38 +1520,31 @@ legend {
   color: var(--ink-3);
 }
 
-.trip-rename-link:hover:not(:disabled) {
+.trip-edit-link:hover:not(:disabled) {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.trip-rename-link:disabled {
+.trip-edit-link:disabled {
   color: var(--ink);
 }
 
-/* The name in its input keeps the heading's size, so the header doesn't jump. */
-.trip-rename {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-}
-
-.trip-rename-input {
-  flex: 1 1 22rem;
-  min-width: 0;
-  max-width: 36rem;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.trip-rename-error {
+/* The trip's details, edited under the whole header as New trip asks them. */
+.trip-edit {
   flex-basis: 100%;
-  color: var(--danger);
-  font-size: 14px;
-  font-weight: 600;
+  display: grid;
+  gap: 14px;
+  max-width: 44rem;
+  padding: 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: inset 0 3px 0 var(--ink);
+}
+
+.trip-edit .form-foot {
+  justify-content: flex-end;
 }
 
 .trip-delete-link:hover,

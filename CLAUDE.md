@@ -372,9 +372,12 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   site. Nothing calls the center a forecast: the app carries no center's
   forecast, and "CAIC forecast" beside the roses would suggest they came from
   one. Plan 2.0's prompt links the trip's center ("See what expert
-  forecasters are saying at CAIC."), or avalanche.org when the trip has none. A trip's center
-  can't be changed after it's created yet, and trips from before 0008 have
-  none. The State list ends with **Other**: the planner types the place
+  forecasters are saying at CAIC."), or avalanche.org when the trip has none. Trips from
+  before 0008 have none. Everything New trip asks (name, place, center,
+  date, and start time) stays editable: "Edit details" in the trip header
+  opens the same fields (`components/TripDetailsFields.tsx`) and sends
+  them all to `PATCH /api/trips/{id}`, which keeps any field a body leaves
+  out and checks the result whole, as `createTrip` checks a new trip. The State list ends with **Other**: the planner types the place
   (a state with no center, a province, a country) into `trips.state_other`
   (migration 0010), which is shown wherever a state would be (`placeName` in
   `api/states.ts`). Such a trip has no state and no center; the API refuses

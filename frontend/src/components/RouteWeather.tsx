@@ -137,7 +137,8 @@ function BandTable({ points }: { points: RouteForecastPoint[] }) {
   )
 }
 
-export default function RouteWeather({ tripId, route }: { tripId: string; route: TripRoute }) {
+// day is the trip's date: the backend forecasts that day, so a new date asks again.
+export default function RouteWeather({ tripId, day, route }: { tripId: string; day: string | null; route: TripRoute }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   // Asked again whenever the route is replaced or its elevations come in.
@@ -153,7 +154,7 @@ export default function RouteWeather({ tripId, route }: { tripId: string; route:
     return () => {
       live = false
     }
-  }, [tripId, routeKey, attempt])
+  }, [tripId, day, routeKey, attempt])
 
   const profile = useMemo(() => routeProfile(route.geojson), [route])
   const f = state.status === 'loaded' ? state.forecast : null

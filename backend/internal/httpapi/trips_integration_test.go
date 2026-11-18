@@ -304,7 +304,6 @@ func TestRenameTrip(t *testing.T) {
 	}
 
 	for _, body := range []string{
-		`{}`,
 		`{"title":""}`,
 		`{"title":"   "}`,
 		`{"title":"` + strings.Repeat("x", 121) + `"}`,
@@ -329,5 +328,101 @@ func TestRenameTrip(t *testing.T) {
 	_ = json.Unmarshal(rec.Body.Bytes(), &after)
 	if after.Title != strings.Repeat("é", 120) || after.State == nil || *after.State != "CO" || after.Status != trip.Status {
 		t.Errorf("after rename: %+v", after)
+	}
+}
+
+func TestEditTripDetails(t *testing.T) {
+	q, _ := setupSeededDB(t)
+	h := newRouter(q)
+	owner, _ := signUp(t, h, "details@example.com", "detailer")
+	stranger, _ := signUp(t, h, "details-stranger@example.com", "detailstranger")
+
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Berthoud Pass","state":"CO","avalanche_center":"caic","start_date":"2026-12-05","start_time":"06:30"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
+	}
+	type details struct {
+		ID              string  `json:"id"`
+		Title           string  `json:"title"`
+		State           *string `json:"state"`
+		StateOther      *string `json:"state_other"`
+		AvalancheCenter *string `json:"avalanche_center"`
+		StartDate       *string `json:"start_date"`
+		StartTime       *string `json:"start_time"`
+		Status          string  `json:"status"`
+	}
+	var trip details
+	_ = json.Unmarshal(rec.Body.Bytes(), &trip)
+	base := "/api/trips/" + trip.ID
+
+	patch := func(c *client, body string) (int, details) {
+		t.Helper()
+		rec := c.do(http.MethodPatch, base, body)
+		var got details
+		_ = json.Unmarshal(rec.Body.Bytes(), &got)
+		return rec.Code, got
+	}
+	str := func(p *string) string {
+		if p == nil {
+			return "<nil>"
+		}
+		return *p
+	}
+	same := func(label string, got details, title, state, other, center, date, start string) {
+		t.Helper()
+		if got.Title != title || str(got.State) != state || str(got.StateOther) != other ||
+			str(got.AvalancheCenter) != center || str(got.StartDate) != date || str(got.StartTime) != start {
+			t.Errorf("%s: got %q %s %s %s %s %s", label, got.Title, str(got.State), str(got.StateOther),
+				str(got.AvalancheCenter), str(got.StartDate), str(got.StartTime))
+		}
+	}
+
+	// Everything at once, as the edit form sends it.
+	code, got := patch(owner, `{"title":"Alta","state":"UT","state_other":null,"avalanche_center":"uac","start_date":"2026-12-12","start_time":"07:15"}`)
+	if code != http.StatusOK {
+		t.Fatalf("edit all: %d", code)
+	}
+	same("edit all", got, "Alta", "UT", "<nil>", "uac", "2026-12-12", "07:15")
+
+	// Fields left out keep their values; null clears an optional one.
+	_, got = patch(owner, `{"start_time":null}`)
+	same("clear start time", got, "Alta", "UT", "<nil>", "uac", "2026-12-12", "<nil>")
+	_, got = patch(owner, `{"avalanche_center":null,"start_date":""}`)
+	same("no center, no date", got, "Alta", "UT", "<nil>", "<nil>", "<nil>", "<nil>")
+
+	// To Other and back.
+	code, got = patch(owner, `{"state":null,"state_other":"British Columbia"}`)
+	if code != http.StatusOK {
+		t.Fatalf("to Other: %d", code)
+	}
+	same("to Other", got, "Alta", "<nil>", "British Columbia", "<nil>", "<nil>", "<nil>")
+	_, got = patch(owner, `{"state":"CO","state_other":null,"avalanche_center":"caic"}`)
+	same("back to CO", got, "Alta", "CO", "<nil>", "caic", "<nil>", "<nil>")
+
+	// The whole result is checked, as a new trip is: refused edits change nothing.
+	for _, body := range []string{
+		`{"state":"UT"}`,             // caic doesn't cover Utah
+		`{"state_other":"Vermont"}`,  // a state and an Other place
+		`{"avalanche_center":"uac"}`, // uac doesn't cover Colorado
+		`{"state":"ZZ"}`,
+		`{"state":null}`,
+		`{"start_date":"12/05/2026"}`,
+		`{"start_time":"6:30am"}`,
+		`{"state":null,"state_other":"Vermont","avalanche_center":"caic"}`,
+	} {
+		if code, _ := patch(owner, body); code != http.StatusBadRequest {
+			t.Errorf("%s: got %d, want 400", body, code)
+		}
+	}
+	if code, _ := patch(stranger, `{"start_date":"2027-01-01"}`); code != http.StatusNotFound {
+		t.Errorf("stranger edit: got %d, want 404", code)
+	}
+
+	rec = owner.do(http.MethodGet, base, "")
+	var after details
+	_ = json.Unmarshal(rec.Body.Bytes(), &after)
+	same("after", after, "Alta", "CO", "<nil>", "caic", "<nil>", "<nil>")
+	if after.Status != trip.Status {
+		t.Errorf("status changed: %q", after.Status)
 	}
 }
