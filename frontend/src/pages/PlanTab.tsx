@@ -40,7 +40,7 @@ import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
 import { useTripRoutes } from '../api/useTripRoutes'
 import { useAuth } from '../api/auth'
 import { formatRoute } from '../api/route'
-import RouteForecastCard from '../components/RouteForecastCard'
+import RouteWeather from '../components/RouteWeather'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const toggle = (list: string[], value: string) =>
@@ -323,7 +323,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       />
       <OvNote>From your plan entries, not the forecast itself.</OvNote>
     </OverviewCard>
-    <RouteForecastCard tripId={trip.id} route={routes.planned} />
     </>
   )
 
@@ -626,6 +625,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 turnaround={turnaroundPin}
                 edit={mapEdit}
                 id={mapId}
+                plannedProfile={(r) => <RouteWeather tripId={trip.id} route={r} />}
               />
             </Field>
             <Field label="Slopes and areas to avoid" htmlFor={`${ids}-avoid`}>

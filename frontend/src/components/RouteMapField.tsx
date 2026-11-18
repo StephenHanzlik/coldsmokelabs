@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { ChangeEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { FT_PER_M, ROUTE_FILE_ACCEPT, routeProfile, routeStats, routeToGpx } from '../api/routeFile'
 import { isDrawnRoute } from '../api/drawnRoute'
 import type { ElevationLookup, MapArea, RouteGeoJSON, RouteKind, RouteLineFeature, TripRoute } from '../api/types'
@@ -47,6 +47,7 @@ export default function RouteMapField({
   edit,
   id,
   planToggle = false,
+  plannedProfile,
 }: {
   routes: TripRoutes
   // The routes this phase draws and prompts for.
@@ -59,6 +60,8 @@ export default function RouteMapField({
   id?: string
   /** A Plan toggle on the map, to hide the planned route, slopes to avoid, and turnaround. */
   planToggle?: boolean
+  /** In place of the planned route's plain profile and figures (Plan's weather on the route). */
+  plannedProfile?: (route: TripRoute) => ReactNode
 }) {
   const [showPlan, setShowPlan] = useState(true)
   const planned = expects.includes('planned') || expects.includes('recorded') ? routes.planned : null
@@ -147,6 +150,7 @@ export default function RouteMapField({
               overlay={recorded && planShown ? planned?.geojson : null}
               lookup={main.elevation_lookup}
               drawn={!recorded && isDrawnRoute(main)}
+              profile={main === planned && plannedProfile ? plannedProfile(main) : undefined}
             />
           )}
           {files.map((r) => (
@@ -250,14 +254,16 @@ export function RouteDetails({
   overlay,
   lookup = null,
   drawn = false,
+  profile,
 }: {
   geojson: RouteGeoJSON
   overlay?: RouteGeoJSON | null
   lookup?: ElevationLookup | null
   /** A line drawn on the map rather than read from a file. */
   drawn?: boolean
+  /** Drawn instead of the plain profile and figures when the route has elevations. */
+  profile?: ReactNode
 }) {
-  const stats = useMemo(() => routeStats(geojson), [geojson])
   const points = useMemo(() => routeProfile(geojson), [geojson])
   const overlayPoints = useMemo(() => (overlay ? routeProfile(overlay) : []), [overlay])
   const fromTerrain = geojson.features.some(
@@ -267,7 +273,7 @@ export function RouteDetails({
   return (
     <>
       {points.length >= 2 ? (
-        <RouteProfile points={points} overlay={overlayPoints} />
+        (profile ?? <RouteProfile points={points} overlay={overlayPoints} />)
       ) : lookup === 'pending' ? (
         <p className="help" role="status">
           Looking up elevations from terrain data. The profile, climb, and high point will appear here.
@@ -277,25 +283,34 @@ export function RouteDetails({
       ) : (
         <p className="help">This file has no elevations, so there’s no profile.</p>
       )}
-      <dl className="route-stats">
-        <div>
-          <dt>Distance</dt>
-          <dd>{(stats.distanceM / MI).toFixed(1)} mi</dd>
-        </div>
-        <div>
-          <dt>Climb</dt>
-          <dd>{stats.gainM !== null ? `+${fmtFt(stats.gainM)} ft` : '—'}</dd>
-        </div>
-        <div>
-          <dt>High point</dt>
-          <dd>{stats.highM !== null ? `${fmtFt(stats.highM)} ft` : '—'}</dd>
-        </div>
-      </dl>
+      {/* A custom profile lays out the figures itself. */}
+      {!(profile && points.length >= 2) && <RouteStats geojson={geojson} />}
       {fromTerrain && (
         <p className="route-source">
           {drawn ? 'Elevations from terrain data.' : 'Elevations from terrain data. The file didn’t include them.'}
         </p>
       )}
     </>
+  )
+}
+
+/** A route's distance, climb, and high point, under a graphite rule. */
+export function RouteStats({ geojson }: { geojson: RouteGeoJSON }) {
+  const stats = useMemo(() => routeStats(geojson), [geojson])
+  return (
+    <dl className="route-stats">
+      <div>
+        <dt>Distance</dt>
+        <dd>{(stats.distanceM / MI).toFixed(1)} mi</dd>
+      </div>
+      <div>
+        <dt>Climb</dt>
+        <dd>{stats.gainM !== null ? `+${fmtFt(stats.gainM)} ft` : '—'}</dd>
+      </div>
+      <div>
+        <dt>High point</dt>
+        <dd>{stats.highM !== null ? `${fmtFt(stats.highM)} ft` : '—'}</dd>
+      </div>
+    </dl>
   )
 }

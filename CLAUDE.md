@@ -262,23 +262,30 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   `can_see_conditions` accounts. `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns) are still unused: saving the route
   forecast into the plan at sign-off is the natural next step.
-- **Plan's route forecast sits under the graphite overview card**
-  (`frontend/src/components/RouteForecastCard.tsx`). Once the trip has a
-  planned route, `GET /api/trips/{id}/routes/planned/forecast`
-  (`internal/httpapi/route_forecast.go`, `internal/openmeteo/day.go`) picks
-  three points from the stored route's elevations (the trailhead, the first
-  point at the route's median elevation, and the high point) and asks
-  Open-Meteo for the trip's day (`trips.start_date`, or today) at all three
-  in one request: the day's high and low, snow and rain on the day and in
-  the 72 hours before, and the wind and freezing level through touring hours
-  (06:00 to 18:00). The card draws the profile from the route itself, with
-  the freezing level across it and the points marked, so the backend's
-  distances must match `routeProfile`'s (same haversine radius; the Go and
-  Vitest tests pick points from the same route). It needs trip access only,
-  not `CONDITIONS_USERS`. Past 16 days out it answers `too_far` with the
-  date the day comes into range, without calling Open-Meteo. Mock mode picks
-  the points with `api/routeForecast.ts` and makes up the weather. The
-  overview column scrolls on its own when the card runs past the window.
+- **Plan's weather on the route sits under 3.0's map**
+  (`frontend/src/components/RouteWeather.tsx`, in place of the plain
+  profile through `RouteMapField`'s `plannedProfile`): the route's distance,
+  climb, and high point, then its profile, then the trip day's weather in
+  bands from the top down (Summit, Freezing level, and Trailhead). Once the
+  trip has a planned route, `GET /api/trips/{id}/routes/planned/forecast`
+  (`internal/httpapi/route_forecast.go`, `internal/openmeteo/day.go`) asks
+  Open-Meteo for the trip's day (`trips.start_date`, or today) at the
+  trailhead (the first position with an elevation) and the summit (the
+  highest) in one request: the day's high and low, snow and rain on the day
+  and in the 72 hours before, and the wind and freezing level through
+  touring hours (06:00 to 18:00). The higher of the two freezing levels is
+  then placed where the route first crosses it (interpolated between the two
+  positions either side) and forecast there, at that elevation, in a second
+  request; if that one fails, the band shows without weather. A freezing
+  level above or below the whole route has no distance and no weather, and
+  its row says so. The profile is drawn from the route itself, with the
+  freezing level across it and each band marked, so the backend's distances
+  must match `routeProfile`'s (same haversine radius; the Go and Vitest tests
+  place the bands on the same route). It needs trip access only, not
+  `CONDITIONS_USERS`. Past 16 days out it answers `too_far` with the date the
+  day comes into range, without calling Open-Meteo. Mock mode places the
+  bands with `api/routeForecast.ts` and makes up the weather. Nothing sits
+  under the graphite overview card any more.
 - **No trips rail.** The lists and a trip each take the full width; a
   trip's header links back to the table (All trips).
 - **The Conditions page adds Open-Meteo at a clicked point and two station
