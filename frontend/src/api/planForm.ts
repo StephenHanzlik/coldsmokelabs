@@ -97,27 +97,24 @@ export interface AvalancheProblem {
 // Every aspect × band combination, for drafts saved before cells existed.
 export const cellsFrom = (aspects: string[], bands: string[]) => aspects.flatMap((a) => bands.map((b) => cellKey(a, b)))
 
-// How much avalanche terrain the group will take on today, from none to a
-// lot. The wording is the app's own, written to fit whatever program or field
+// How much avalanche terrain the group will take on today, from none to
+// committing. `short` is the option's name on the form and on the cards. The wording is the app's own, written to fit whatever program or field
 // book the planner learned from, so no level uses any one curriculum's terms.
 export const TERRAIN_EXPOSURES = [
   {
     value: 'avoid',
-    label: 'None',
     short: 'No avalanche terrain',
     description:
       'Low-angle slopes with nothing steep above the route. The plan for days when the snow, the place, or the group leaves you unsure.',
   },
   {
     value: 'limited',
-    label: 'Some, chosen slope by slope',
     short: 'Some avalanche terrain',
     description:
       'A few avalanche slopes, each chosen before you leave, with the rest of the route kept clear of them. Stay off the big paths and the start zones, and watch for terrain traps, cornices overhead, and small slopes that are easy to overlook. Takes experience and careful route finding.',
   },
   {
     value: 'committing',
-    label: 'A lot',
     short: 'Committing avalanche terrain',
     description:
       'Steep, open, or complex terrain with few ways around the exposure. Only for days when avalanches are unlikely, and even then, pick slopes where a mistake costs less.',
