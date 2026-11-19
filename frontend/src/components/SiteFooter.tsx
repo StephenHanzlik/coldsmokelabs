@@ -1,14 +1,15 @@
-import { COPYRIGHT_LINE } from '../api/legal'
+import { COPYRIGHT_LINE, FEEDBACK_HREF } from '../api/legal'
 import { formatRoute } from '../api/route'
 
 // The fine print under every page but the landing, which carries its own in
-// its graphite close: the copyright, the Terms and Privacy links, and the
+// its graphite close: the copyright, the Terms, Privacy, and Feedback links, and the
 // reminder that the app is no forecast and no one's affiliate.
 export function LegalLinks() {
   return (
     <span className="legal-links">
       <a href={formatRoute({ view: 'terms' })}>Terms</a>
       <a href={formatRoute({ view: 'privacy' })}>Privacy</a>
+      <a href={FEEDBACK_HREF}>Feedback</a>
     </span>
   )
 }

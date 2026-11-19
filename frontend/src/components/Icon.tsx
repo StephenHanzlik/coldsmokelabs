@@ -13,6 +13,7 @@ export type IconName =
   | 'mark'
   | 'route'
   | 'external'
+  | 'mail'
   | 'phase-plan'
   | 'phase-tour'
   | 'phase-reflect'
@@ -30,6 +31,7 @@ const PATHS: Record<IconName, string> = {
   mark: 'M1.5 20.5L9 7.5l4 6 3-4 6.5 11z',
   route: 'M4 19.5l5.5-7 4 3 6.5-9',
   external: 'M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4',
+  mail: 'M3.5 6.5h17v11h-17zM3.5 6.5l8.5 6.5 8.5-6.5',
   // The three trip phases: a folded map, a slope with a skin track, and a field notebook.
   'phase-plan': 'M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13',
   'phase-tour': 'M2.5 17.5L9.5 4.5l3.6 6.4 2.4-3.4 6 10zM6.5 16l3-1.6-1.4-1.4 2.6-1.4',

@@ -50,7 +50,11 @@ which has its own fine print) and the landing read the copyright line from
 there. Sign-in and sign-up say that continuing accepts both. When the app
 starts collecting something new, or sends data to a new provider, update the
 Privacy Policy and bump `PRIVACY_UPDATED`. The repo's `LICENSE` is
-proprietary (all rights reserved).
+proprietary (all rights reserved). Feedback, feature requests, and bug
+reports go to the same contact email: `FEEDBACK_HREF` (a mailto with the
+subject "ColdSmoke Labs feedback") is the Feedback link beside Terms and
+Privacy in every footer, and the Feedback card on the Profile page, above
+Delete account.
 
 ## Writing style
 
@@ -463,8 +467,11 @@ messages. The Oxford comma rule above still applies to STE text.
   and `/api/me`'s `features.community` (`useCommunity` in `api/auth.ts`)
   hides the Community tab, public profiles, Reflect's Private / Shared
   switch, and the copy that mentions them. Local dev and mock mode turn it
-  on; `VITE_MOCK_COMMUNITY=0` shows mock mode with it off. The legal pages
-  still describe Community. The
+  on; `VITE_MOCK_COMMUNITY=0` shows mock mode with it off. The Terms and
+  Privacy Policy describe Community and public profiles only while it's on;
+  since they're open to anyone, they read the flag from the public
+  `GET /api/auth/options` (`community`) when no one is signed in, and read
+  as if it's off until that answers. The
   Trips page has Your trips and Community tabs (`#/trips`,
   `#/trips/community`), each one sortable, filterable table whose rows open
   into a trip report. `GET /api/community/trips`
