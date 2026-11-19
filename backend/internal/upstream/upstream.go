@@ -114,7 +114,7 @@ func (t *Transport) log(req *http.Request, status int, headers time.Duration, n 
 	level := slog.LevelInfo
 	if err != nil {
 		level = slog.LevelWarn
-		attrs = append(attrs, slog.String("error", describe(err)), slog.Bool("timeout", isTimeout(err)), slog.Bool("over_budget", errors.Is(err, ErrOverBudget)))
+		attrs = append(attrs, slog.String("error", describe(err)), slog.Bool("timeout", isTimeout(req, err)), slog.Bool("over_budget", errors.Is(err, ErrOverBudget)))
 	} else if status >= 400 {
 		level = slog.LevelWarn
 	}
@@ -132,8 +132,16 @@ func describe(err error) string {
 	return err.Error()
 }
 
-func isTimeout(err error) bool {
+// isTimeout also asks the request's deadline. When http.Client's Timeout
+// fires, its timer can cancel the request just before the context's own
+// deadline does, so the error reads "request canceled" and the context says
+// Canceled. The client decides it timed out by whether the deadline passed,
+// and so does this.
+func isTimeout(req *http.Request, err error) bool {
 	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	if deadline, ok := req.Context().Deadline(); ok && !time.Now().Before(deadline) {
 		return true
 	}
 	var ne net.Error
