@@ -275,11 +275,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             value: dangerLabel(form.forecast_danger) || 'Not set',
             empty: form.forecast_danger === null,
           },
-          {
-            label: 'Signed off',
-            value: draft.signedOffAt ? formatDate(draft.signedOffAt.slice(0, 10)) : 'Not yet',
-            empty: !draft.signedOffAt,
-          },
         ]}
       />
       <div className="ov-roses">
@@ -314,6 +309,11 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             empty: !form.turnaround_time && !form.turnaround_point,
           },
           { label: 'Plan left with', value: form.itinerary_shared_with || 'Not set', empty: !form.itinerary_shared_with },
+          {
+            label: 'Signed off',
+            value: draft.signedOffAt ? formatDate(draft.signedOffAt.slice(0, 10)) : 'Not yet',
+            empty: !draft.signedOffAt,
+          },
         ]}
       />
       <OvNote>From your plan entries, not the forecast itself.</OvNote>
