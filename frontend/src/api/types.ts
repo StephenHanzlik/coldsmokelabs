@@ -93,6 +93,16 @@ export interface MapArea {
   rings: [number, number][][]
 }
 
+/**
+ * A named point on a trip map: a check-in, a spot on the route where the
+ * group stops and looks again. [lon, lat].
+ */
+export interface MapPoint {
+  id: string
+  title: string
+  at: [number, number]
+}
+
 // 'planned' is drawn in a mapping tool before the tour (Plan); 'recorded' is
 // the GPS track from the tour itself (Reflect).
 export type RouteKind = 'planned' | 'recorded'

@@ -1,6 +1,7 @@
 import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
+import { placeRoutePoints, plannerForecastQuery } from './routeForecast'
 
 // In dev the API runs on localhost:8080. In a production build the Worker
 // serves both the app and /api, so calls go to the same origin.
@@ -160,6 +161,17 @@ const httpApi = {
     request<TripRoute>(`/api/trips/${tripId}/routes/${kind}`, { method: 'PUT', body: JSON.stringify(input) }),
   // Open to anyone on the trip, unlike the Conditions page's point forecast.
   getRouteForecast: (tripId: string) => request<RouteForecast | null>(`/api/trips/${tripId}/routes/planned/forecast`),
+  // The Route planner's route, before it's a trip's, around a day
+  // (YYYY-MM-DD). The browser places the three points, as the backend places
+  // a trip's, and keeps their distances along the line.
+  getPlannerRouteForecast: (geojson: RouteGeoJSON, date: string): Promise<RouteForecast> => {
+    const placed = placeRoutePoints(geojson)
+    if (!placed) return Promise.resolve({ status: 'no_elevations', freezing_level_ft: null, points: [] })
+    return request<RouteForecast>(`/api/conditions/route-forecast?${plannerForecastQuery(placed, date)}`).then((f) => ({
+      ...f,
+      points: f.points.map((p) => ({ ...p, distance_m: placed.find((q) => q.role === p.role)?.distance_m ?? null })),
+    }))
+  },
   deleteRoute: (tripId: string, kind: RouteKind) =>
     request<void>(`/api/trips/${tripId}/routes/${kind}`, { method: 'DELETE' }),
 

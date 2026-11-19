@@ -80,3 +80,23 @@ export function midPoint(samples: RouteSample[], trailhead: Placed, high: Placed
   }
   return place('mid_route', high.latitude, high.longitude, ft, high.distance_m)
 }
+
+/** The trailhead, mid-route, and summit, in that order, or null for a route with no elevations. */
+export function placeRoutePoints(geojson: RouteGeoJSON): [Placed, Placed, Placed] | null {
+  const samples = routeSamples(geojson)
+  if (samples.length === 0) return null
+  const [th, top] = routeEnds(samples)
+  return [th, midPoint(samples, th, top), top]
+}
+
+/**
+ * The Route planner's forecast request (GET /api/conditions/route-forecast):
+ * the day, and each point under its role as "lat,lon,elevation_m", which the
+ * backend's parseRoutePoints reads.
+ */
+export function plannerForecastQuery(placed: Placed[], date: string): string {
+  const points = placed.map(
+    (p) => `${p.role}=${p.latitude.toFixed(5)},${p.longitude.toFixed(5)},${(p.elevation_ft / FT_PER_M).toFixed(1)}`,
+  )
+  return [`date=${date}`, ...points].join('&')
+}

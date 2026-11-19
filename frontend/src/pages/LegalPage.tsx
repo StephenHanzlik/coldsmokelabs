@@ -78,10 +78,11 @@ export function TermsPage() {
       <h2>2. Information from others may be wrong</h2>
       <p>
         The Service shows information we don’t produce or check, including avalanche forecast zones from Avalanche.org, weather from
-        Open-Meteo, snow data from USDA NRCS SNOTEL, road weather from state transportation departments, and maps and elevation data from
-        OpenStreetMap, OpenFreeMap, OpenTopoMap, and the AWS Terrain Tiles. Any of it can be wrong, out of date, or missing. Slope-angle
-        shading, elevations, route profiles, and forecasts at a point are computed from coarse elevation and model data and are
-        approximations: real slopes can be steeper or gentler than shown, and small but deadly terrain features may not appear at all.
+        Open-Meteo, snow data from USDA NRCS SNOTEL, road weather from state transportation departments, and maps, aerial imagery, and
+        elevation data from OpenStreetMap, OpenFreeMap, OpenTopoMap, the USGS National Map, and the AWS Terrain Tiles. Any of it can be
+        wrong, out of date, or missing. Slope-angle shading, elevations, route profiles, and forecasts at a point or along a route are
+        computed from coarse elevation and model data and are approximations: real slopes can be steeper or gentler than shown, and small
+        but deadly terrain features may not appear at all. Aerial imagery is mostly summer photography and can be years old.
         {community && ' Community trip reports are written by other users and may be inaccurate.'}
       </p>
 
@@ -208,8 +209,10 @@ export function PrivacyPage() {
 
       <h2>Stored in your browser</h2>
       <p>
-        The Service keeps a copy of your plan drafts and a few display preferences (such as map settings) in your browser’s local
-        storage, so the app opens quickly. Clearing your browser’s site data removes them from that browser.
+        The Service keeps a copy of your plan drafts, the route you’re working on in the Route planner, and a few display preferences
+        (such as map settings) in your browser’s local storage, so the app opens quickly. The Route planner’s route is saved to your
+        account only when you start a trip with it; until then, only the three points on it that are forecast reach our server. Clearing
+        your browser’s site data removes all of these from that browser.
       </p>
 
       <h2>Who can see it</h2>
@@ -244,7 +247,8 @@ export function PrivacyPage() {
           Open-Meteo, for weather forecasts. Our server sends it the coordinates and elevations being forecast, never who you are.
         </li>
         <li>
-          Map and elevation tile providers (OpenFreeMap, OpenTopoMap, and the AWS Terrain Tiles). Your browser loads map tiles directly
+          Map, imagery, and elevation tile providers (OpenFreeMap, OpenTopoMap, the USGS National Map, and the AWS Terrain Tiles). Your
+          browser loads map tiles directly
           from them, so they receive your IP address and the map area you view, as with any online map.
         </li>
       </ul>

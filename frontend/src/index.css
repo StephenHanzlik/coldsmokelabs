@@ -1110,6 +1110,36 @@ legend {
   outline-color: var(--accent);
 }
 
+/* Phones: the three links (Trips, Conditions, and Route planner) and the
+   account fit beside the mark only without the wordmark's name, which the
+   button still says to screen readers. The landing keeps its wordmark. */
+@media (max-width: 520px) {
+  .app:not(.app-home) .wordmark > span {
+    display: none;
+  }
+
+  .app:not(.app-home) .topbar {
+    gap: 10px;
+  }
+
+  .app:not(.app-home) .topbar-link {
+    padding: 0 7px;
+    white-space: nowrap;
+  }
+}
+
+/* The smallest phones (320px): a step smaller again. */
+@media (max-width: 359px) {
+  .app:not(.app-home) .topbar-link {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+
+  .app:not(.app-home) .topbar-account {
+    padding: 0;
+  }
+}
+
 .auth-page {
   display: grid;
   place-items: start center;
@@ -5294,6 +5324,238 @@ button.link-pick:hover {
   }
 }
 
+/* The Route planner: the Conditions page's frame, with a tool bar over the
+   map that says what a click does, and the route under the map at full
+   width: its figures and actions, then its profile and what's on the map
+   beside the forecast. */
+.app-route-planner .page {
+  max-width: 1600px;
+  padding-bottom: 24px;
+}
+
+.app-route-planner .topo-map .maplibregl-ctrl-attrib {
+  font-size: 10px;
+}
+
+.planner-frame {
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.planner-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.planner-tool-hint {
+  flex: 1 1 280px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.planner-tool-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+}
+
+.planner-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* Tall enough to draw on, short enough that the route's figures and Start a
+   trip show under it on a laptop screen. */
+.planner-map {
+  height: clamp(420px, calc(100dvh - var(--topbar) - 250px), 820px);
+}
+
+.planner-details {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.planner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.planner-head .help {
+  margin: 0;
+}
+
+/* The figures sit in the head band on one line, without their rules. */
+.planner-head .route-stats {
+  flex: 1 1 420px;
+  max-width: 560px;
+  border-top: 0;
+}
+
+.planner-head .route-stats > div {
+  padding: 0 16px 0 0;
+  border-bottom: 0;
+}
+
+.planner-head .route-stats dd {
+  font-size: 15px;
+}
+
+.planner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.planner-trip h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.planner-trip .help {
+  margin: 2px 0 0;
+}
+
+.planner-body {
+  padding: 18px 20px 20px;
+}
+
+/* Two columns once there's room: the route (profile, then what's on the
+   map) beside its weather (the day, then the forecast card). */
+.route-weather > .rw-route,
+.route-weather > .rw-weather {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .planner-body .route-weather {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 32px;
+    align-items: start;
+  }
+}
+
+.planner-day {
+  margin: 0;
+}
+
+.planner-day .input {
+  max-width: 220px;
+}
+
+.planner-body .rw-forecast {
+  margin-top: 4px;
+}
+
+.planner-lists {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.planner-lists .subhead {
+  margin: 0 0 8px;
+}
+
+.planner-turnaround {
+  margin-bottom: 6px;
+}
+
+.turnaround-plan-row {
+  grid-template-columns: auto auto minmax(0, 240px) auto auto;
+}
+
+.planner-time {
+  width: 112px;
+}
+
+.planner-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--well);
+}
+
+.planner-foot .help {
+  margin: 0;
+}
+
+/* New trip from the planner: the route it starts with, under the fields. */
+.nt-route {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.nt-route strong {
+  color: var(--ink);
+}
+
+/* Phones: the four tools sit two by two, as Tour's entry types do. */
+@media (max-width: 560px) {
+  .planner-tools .segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .planner-tools .segmented button {
+    justify-content: center;
+  }
+
+  .planner-tools .segmented button:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .planner-tools .segmented button:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--ink);
+  }
+}
+
+@media (max-width: 640px) {
+  .planner-map {
+    height: clamp(380px, 62dvh, 560px);
+  }
+
+  .planner-head,
+  .planner-body,
+  .planner-foot {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
 .area-list {
   display: grid;
   gap: 6px;
@@ -5473,6 +5735,41 @@ button.link-pick:hover {
   border-color: #fff;
   background: var(--ink);
   box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+/* A check-in: a white diamond with a graphite ring, where the field
+   record's pins are round and square and the turnaround is solid. Drawn on
+   a pseudo-element, since the map positions the pin itself by transform. */
+.record-pin.is-check-in {
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+
+.record-pin.is-check-in::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 1px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+
+.pin-key.pin-key-check-in {
+  width: 9px;
+  height: 9px;
+  margin: 0 7px 0 1px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: 1px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+
+.check-in-row {
+  grid-template-columns: auto auto minmax(0, 320px) auto;
 }
 
 /* --- Forecast card: Plan's weather on the route and the map's point popup ---

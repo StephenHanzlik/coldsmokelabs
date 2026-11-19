@@ -91,6 +91,10 @@ export function useDrawLine(
   onFinish?: () => void,
 ) {
   const drawRef = useRef<TerraDraw | null>(null)
+  // Set while the caller's own line is put on the map or taken off it: Terra
+  // Draw reports those as changes too, and removing a selected line first
+  // removes its handles, while the line is still there to report back.
+  const syncing = useRef(false)
   const [drawing, setDrawing] = useState(false)
   const [canUndo, setCanUndo] = useState(false)
   const latest = useRef({ line, mode, onChange, onCommit, onFinish })
@@ -140,7 +144,7 @@ export function useDrawLine(
     draw.on('change', (_ids, type) => {
       setDrawing(draw.getModeState() === 'drawing')
       setCanUndo(draw.getModeState() === 'drawing' && draw.canUndo())
-      if (type !== 'styling') emit()
+      if (type !== 'styling' && !syncing.current) emit()
     })
     draw.on('finish', (id, context) => {
       setDrawing(false)
@@ -154,6 +158,16 @@ export function useDrawLine(
       latest.current.onChange(next)
       latest.current.onCommit(next)
       if (context.action === 'draw') latest.current.onFinish?.()
+    })
+    // Edit keeps the one line's points showing: a click elsewhere on the map
+    // would hide them, though the hint still says to drag them.
+    draw.on('deselect', () => {
+      if (latest.current.mode !== 'edit') return
+      setTimeout(() => {
+        const d = drawRef.current
+        const id = d ? lineFeatures(d)[0]?.id : undefined
+        if (d && id !== undefined && latest.current.mode === 'edit') d.selectFeature(id)
+      }, 0)
     })
     drawRef.current = draw
 
@@ -174,10 +188,15 @@ export function useDrawLine(
     const current = lineFeatures(draw).filter((f) => !f.properties.currentlyDrawing)
     const have = current.length ? coordsOf(current[current.length - 1]) : null
     if (same(have, line)) return
-    if (!line) {
-      if (current.length) draw.removeFeatures(current.map((f) => f.id!))
-    } else if (!have) {
-      draw.addFeatures([toFeature(line)])
+    syncing.current = true
+    try {
+      if (!line) {
+        if (current.length) draw.removeFeatures(current.map((f) => f.id!))
+      } else if (!have) {
+        draw.addFeatures([toFeature(line)])
+      }
+    } finally {
+      syncing.current = false
     }
     // A shape that differs is mid-edit on the map; pushing it back would pull the point back a step.
   }, [line, map])

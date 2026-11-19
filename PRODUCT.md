@@ -37,9 +37,14 @@ well beyond what the brief prompts in a paper field book have room for.
 
 ## Positioning
 
-It's the in-depth desk companion to a paper field book, not a replacement for
-it, and not a forecast app or a route planner. The field book's concepts are
-all here, but with much more room to work through each one. The paper book
+It's a trip planner and logbook first: the in-depth desk companion to a paper
+field book, not a replacement for it. It also covers the weather and route
+tools tourers otherwise open other apps for (forecasts at a point and along a
+route, SNOTEL, slope angle, satellite imagery, 3D, profiles, and GPX), so a
+trip can be planned without leaving it. Those tools feed a trip rather than
+stand alone: the Route planner starts a trip, and Plan links back to it. The
+field book's concepts are all here, but with much more room to work through
+each one. The paper book
 still goes on the tour. The three phases are linked records in one trip. A
 reflection refers to the specific observations it reflects on. Field reminders, such as
 the departure check and the "Stay aware" loop, sit next to the data, so the
@@ -66,6 +71,10 @@ is no offline sync, and building one would be a deliberate future decision.
 - The Conditions page is one large map: Avalanche.org's forecast zones,
   SNOTEL stations, and a point forecast on click. It's open to anyone
   signed in, and nothing on it is saved to a trip.
+- The Route planner is the same frame for one route: draw or import it, read
+  its terrain and its forecast for a day, then start a trip with it. The route
+  stays in the browser until then. Opened from Plan, it shows the trip's own
+  route and trip-day forecast. Plan records the weather; the map pages show it.
 - Deployed at `coldsmokelabs.io`.
 
 ## Capabilities and Constraints
@@ -86,8 +95,10 @@ is no offline sync, and building one would be a deliberate future decision.
 - Terminology: **Plan, Tour, and Reflect** are the phase names. A **trip** is the
   unit, and the field terms (avalanche problem, ECT, PST, red flag) are
   standard avalanche-education vocabulary.
-- **Possible direction:** more weather features in the Plan phase. Today the
-  app has no weather lookup, and `Plan.weather_forecast` is an unused JSONB column. This is under consideration, not committed.
+- **Weather lives on the map pages, not in Plan.** Plan asks the group to read
+  the sources and write down what matters; it links to the Route planner and
+  the Conditions map for the forecasts. `Plan.weather_forecast` is still an
+  unused JSONB column.
 - **Future action:** a short Plan summary sized for copying into the paper
   field book before the tour. This is noted for later and isn't scheduled.
 - **Open decision:** whether ColdSmoke Labs will ever flag concerns, for example a

@@ -4,9 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"math"
 	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -15,13 +20,14 @@ import (
 	"coldsmokelabs/internal/openmeteo"
 )
 
-// The weather on a trip's planned route around the trip's day, for Plan
-// 3.0's forecast chart under the route map, at three elevations: the
-// trailhead, the summit (the route's high point), and mid-route (halfway
-// between them in elevation, where the route first reaches it). All three
-// come from the route's own elevations and are forecast in one request. It
-// needs only trip access, not the Conditions list: it's part of planning the
-// trip. Nothing is stored.
+// The weather on a trip's planned route around the trip's day, for the
+// Route planner's view of a trip (#/route-planner/<tripId>, which Plan's
+// Conditions section links to), at three elevations: the trailhead, the
+// summit (the route's high point), and mid-route (halfway between them in
+// elevation, where the route first reaches it). All three come from the
+// route's own elevations and are forecast in one request. It needs trip
+// access. Nothing is stored. A route that isn't a trip's yet, in the Route
+// planner, is forecast by getPlannerRouteForecast below.
 
 // Roles of the points, in the order they're answered.
 const (
@@ -185,6 +191,13 @@ func spotOf(p routeForecastPoint) openmeteo.Spot {
 func buildRouteForecast(ctx context.Context, samples []routeSample, date string, day dayFunc) (routeForecast, error) {
 	th, top := routeEnds(samples)
 	mid := midPoint(samples, th, top)
+	return forecastRoutePoints(ctx, [3]routeForecastPoint{th, mid, top}, date, day)
+}
+
+// forecastRoutePoints forecasts three placed points (trailhead, mid-route,
+// and summit, in that order) around date, in one request.
+func forecastRoutePoints(ctx context.Context, pts [3]routeForecastPoint, date string, day dayFunc) (routeForecast, error) {
+	th, mid, top := pts[0], pts[1], pts[2]
 	f, err := day(ctx, []openmeteo.Spot{spotOf(th), spotOf(mid), spotOf(top)}, date)
 	if err != nil {
 		return routeForecast{}, err
@@ -258,4 +271,71 @@ func (s *Server) getRouteForecast(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// The Route planner's route, before it's a trip's: the same forecast, for a
+// day the planner picks. The browser places the three points itself, exactly
+// as routeEnds and midPoint do (frontend/src/api/routeForecast.ts, kept in
+// step by both sides' tests), and sends each as "lat,lon,elevation_m" under
+// its role: trailhead, mid_route, and high_point. date is "" for today. It
+// sits under /api/conditions, so the same per-user limits apply, and nothing
+// is stored. Distances stay with the browser, which has the line.
+func (s *Server) getPlannerRouteForecast(w http.ResponseWriter, r *http.Request) {
+	if s.layers.Forecast == nil {
+		writeError(w, http.StatusServiceUnavailable, "the model forecast isn't set up on this server")
+		return
+	}
+	q := r.URL.Query()
+	pts, err := parseRoutePoints(q)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	date := q.Get("date")
+	if date != "" {
+		if _, err := time.Parse("2006-01-02", date); err != nil {
+			writeError(w, http.StatusBadRequest, "date must be YYYY-MM-DD")
+			return
+		}
+	}
+	out, err := forecastRoutePoints(r.Context(), pts, date, s.layers.Forecast.Day)
+	if errors.Is(err, openmeteo.ErrBadElevation) {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err != nil {
+		log.Printf("planner route forecast: %v", err)
+		writeUpstreamError(w, err, "Open-Meteo didn't answer; try again shortly")
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// parseRoutePoints reads the planner's three points, each "lat,lon,elevation_m"
+// under its role.
+func parseRoutePoints(q url.Values) ([3]routeForecastPoint, error) {
+	var out [3]routeForecastPoint
+	for i, role := range [3]string{roleTrailhead, roleMidRoute, roleHighPoint} {
+		f := strings.Split(q.Get(role), ",")
+		if len(f) != 3 {
+			return out, fmt.Errorf("%s must be lat,lon,elevation_m", role)
+		}
+		var n [3]float64
+		for j, v := range f {
+			x, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+			if err != nil || math.IsNaN(x) || math.IsInf(x, 0) {
+				return out, fmt.Errorf("%s must be lat,lon,elevation_m", role)
+			}
+			n[j] = x
+		}
+		lat, lon, ele := n[0], n[1], n[2]
+		if lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+			return out, fmt.Errorf("%s is off the globe", role)
+		}
+		if ele < openmeteo.MinElevationM || ele > openmeteo.MaxElevationM {
+			return out, openmeteo.ErrBadElevation
+		}
+		out[i] = routePoint(role, lat, lon, ele*geo.FeetPerMeter, nil)
+	}
+	return out, nil
 }

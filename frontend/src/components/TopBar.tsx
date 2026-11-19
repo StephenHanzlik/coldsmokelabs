@@ -2,7 +2,7 @@ import { useAuth } from '../api/auth'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
-export type View = 'home' | 'trips' | 'conditions' | 'signin' | 'signup' | 'profile'
+export type View = 'home' | 'trips' | 'conditions' | 'route-planner' | 'signin' | 'signup' | 'profile'
 
 // The signed-in user's avatar and name (just the avatar on the landing page),
 // opening their profile; or a sign-in link. Nothing while the session is still
@@ -35,7 +35,8 @@ function Account({ view, onNavigate }: { view: Current; onNavigate: (v: View) =>
 type Current = View | 'user' | 'terms' | 'privacy'
 
 export default function TopBar({ view, onNavigate }: { view: Current; onNavigate: (v: View) => void }) {
-  // Conditions never shows on the landing page; elsewhere only once signed in.
+  // Conditions and the Route planner never show on the landing page;
+  // elsewhere only once signed in.
   const { state } = useAuth()
   const conditions = state.status === 'signed-in'
   // Sign in and sign up show no Trips link: the trips need an account first.
@@ -71,6 +72,15 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
               {conditions && (
                 <button className="topbar-link" aria-current={view === 'conditions' ? 'page' : undefined} onClick={() => onNavigate('conditions')}>
                   Conditions
+                </button>
+              )}
+              {conditions && (
+                <button
+                  className="topbar-link"
+                  aria-current={view === 'route-planner' ? 'page' : undefined}
+                  onClick={() => onNavigate('route-planner')}
+                >
+                  Route planner
                 </button>
               )}
             </nav>

@@ -552,6 +552,8 @@ export const mockApi: Api = {
     const route = getDb().routes.find((r) => r.trip_id === tripId && r.kind === 'planned')
     return delay(route ? sampleRouteForecast(route.geojson, t.start_date) : null)
   },
+  // The Route planner's route: the same made-up storm, around its day.
+  getPlannerRouteForecast: (geojson, date) => delay(sampleRouteForecast(geojson, date)),
   saveRoute: (tripId, kind, input) => {
     if (!tripOr404(tripId)) return notFound('trip')
     const routes = getDb().routes

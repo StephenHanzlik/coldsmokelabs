@@ -34,11 +34,11 @@ import { PhaseFoot } from '../components/PhaseFoot'
 import Rose, { problemColor } from '../components/Rose'
 import RouteMapField from '../components/RouteMapField'
 import AreaList from '../components/AreaList'
+import CheckInList from '../components/CheckInList'
 import type { MapTool, TripMapEdit } from '../components/TripMap'
 import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
 import { useTripRoutes } from '../api/useTripRoutes'
 import { formatRoute } from '../api/route'
-import RouteWeather from '../components/RouteWeather'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const toggle = (list: string[], value: string) =>
@@ -174,11 +174,13 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     setTool: setMapTool,
     onAreas: (areas) => update('avoid_map_areas', areas),
     onTurnaround: (at) => update('turnaround_at', at),
+    onCheckIns: (points) => update('check_ins', points),
     onLine: routes.saveDrawn,
   }
   // The prompts to draw on the map show once it has something on it: the
   // planned route, normally, which the Route field above asks for first.
-  const mapReady = !!routes.planned || form.avoid_map_areas.length > 0 || form.turnaround_at !== null
+  const mapReady =
+    !!routes.planned || form.avoid_map_areas.length > 0 || form.turnaround_at !== null || form.check_ins.length > 0
   const turnaroundTitle = [form.turnaround_point.trim(), form.turnaround_time].filter(Boolean).join(' · ')
   const turnaroundPin: TurnaroundPin | null = form.turnaround_at ? { at: form.turnaround_at, title: turnaroundTitle } : null
 
@@ -521,22 +523,43 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             </Field>
 
             {/* The center covers the problems and key message above; the
-                weather is ours, on the Conditions map, in a new tab, opened on the
-                trip's center's zones. */}
+                weather is ours, and Plan records it rather than shows it: the
+                weather along the planned route, for the trip day, on the Route
+                planner, and current forecasts and SNOTEL stations on the
+                Conditions map, opened on the trip's center's zones. Both open
+                in a new tab. */}
             <div className="field-gap">
               <p className="source-invite">
                 <span className="source-invite-glyph" aria-hidden="true">
                   <WeatherIcon sky="snow" size={20} />
                 </span>
-                <span>
-                  Explore current weather forecasts and SNOTEL stations on the{' '}
-                  <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
-                    conditions map
-                    <Icon name="external" size={11} />
-                    <span className="sr-only"> (opens in a new window)</span>
-                  </a>
-                  .
-                </span>
+                {routes.planned ? (
+                  <span>
+                    See the weather along your route for the trip day in the{' '}
+                    <a className="source-link" href={formatRoute({ view: 'route-planner', tripId: trip.id })} target="_blank" rel="noopener noreferrer">
+                      route planner
+                      <Icon name="external" size={11} />
+                      <span className="sr-only"> (opens in a new window)</span>
+                    </a>
+                    , and current forecasts and SNOTEL stations on the{' '}
+                    <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
+                      conditions map
+                      <Icon name="external" size={11} />
+                      <span className="sr-only"> (opens in a new window)</span>
+                    </a>
+                    .
+                  </span>
+                ) : (
+                  <span>
+                    Explore current weather forecasts and SNOTEL stations on the{' '}
+                    <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
+                      conditions map
+                      <Icon name="external" size={11} />
+                      <span className="sr-only"> (opens in a new window)</span>
+                    </a>
+                    .
+                  </span>
+                )}
               </p>
               <Field label="Weather that matters today" help="— new snow, wind, warming" htmlFor={`${ids}-wx`}>
                 <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
@@ -591,11 +614,23 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 expects={['planned']}
                 areas={form.avoid_map_areas}
                 turnaround={turnaroundPin}
+                checkIns={form.check_ins}
                 edit={mapEdit}
                 id={mapId}
-                plannedProfile={(r) => <RouteWeather tripId={trip.id} day={trip.start_date} route={r} />}
               />
             </Field>
+            {mapReady && (
+              <Field label="Check-ins" help="— optional: where the group will stop and look again">
+                {form.check_ins.length > 0 && (
+                  <div className="plan-map-list">
+                    <CheckInList points={form.check_ins} onChange={(points) => update('check_ins', points)} label="Check-ins, on the trip map" />
+                  </div>
+                )}
+                <MapLink icon="pin" busy={mapTool === 'check-in'} busyLabel="Click the map…" onClick={() => startMapTool('check-in')}>
+                  {form.check_ins.length > 0 ? 'Add another check-in' : 'Place check-ins on the trip map'}
+                </MapLink>
+              </Field>
+            )}
             <Field label="Slopes to stay off" htmlFor={`${ids}-avoid`}>
               <textarea id={`${ids}-avoid`} className="input" rows={2} value={form.avoid_areas} onChange={(e) => update('avoid_areas', e.target.value)} />
               {form.avoid_map_areas.length > 0 ? (

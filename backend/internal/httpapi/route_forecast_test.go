@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"testing"
 
 	"coldsmokelabs/internal/openmeteo"
@@ -121,5 +122,80 @@ func TestBuildRouteForecast(t *testing.T) {
 	}
 	if _, err := buildRouteForecast(context.Background(), samples, "", failing); err == nil {
 		t.Fatal("no error from a failed request")
+	}
+}
+
+// The Route planner sends its three points; they come back in order, with
+// their elevations in feet and no distances (the browser keeps those).
+func TestParseRoutePoints(t *testing.T) {
+	q := func(th, mid, top string) url.Values {
+		v := url.Values{}
+		for k, x := range map[string]string{"trailhead": th, "mid_route": mid, "high_point": top} {
+			if x != "" {
+				v.Set(k, x)
+			}
+		}
+		return v
+	}
+	pts, err := parseRoutePoints(q(" 38.86,-107.02,2800", "38.88, -107.02 ,3285.1", "38.9,-107.02,3770"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	roles := []string{}
+	for _, p := range pts {
+		roles = append(roles, p.Role)
+		if p.DistanceM != nil || p.Forecast != nil {
+			t.Fatalf("%s came with %v, %v", p.Role, p.DistanceM, p.Forecast)
+		}
+	}
+	if fmt.Sprint(roles) != "[trailhead mid_route high_point]" || pts[1].ElevationFt != 10778 || pts[2].Latitude != 38.9 {
+		t.Fatalf("got %+v", pts)
+	}
+	ok := "38.88,-107.02,3285"
+	for _, bad := range []url.Values{
+		{},
+		q("38.86,-107.02,2800", "", "38.9,-107.02,3770"),
+		q("38.86,-107.02", ok, "38.9,-107.02,3770"),
+		q("38.86,-107.02,2800,1", ok, "38.9,-107.02,3770"),
+		q("38.86,-107.02,high", ok, "38.9,-107.02,3770"),
+		q("38.86,-107.02,NaN", ok, "38.9,-107.02,3770"),
+		q("98.86,-107.02,2800", ok, "38.9,-107.02,3770"),
+		q("38.86,-207.02,2800", ok, "38.9,-107.02,3770"),
+		q("38.86,-107.02,2800", ok, "38.9,-107.02,12370"),
+	} {
+		if _, err := parseRoutePoints(bad); err == nil {
+			t.Errorf("%v: no error", bad)
+		}
+	}
+}
+
+// Placed points are forecast as they are, in one request.
+func TestForecastRoutePoints(t *testing.T) {
+	pts, err := parseRoutePoints(url.Values{
+		"trailhead":  {"38.86,-107.02,2800"},
+		"mid_route":  {"38.88,-107.02,3285"},
+		"high_point": {"38.9,-107.02,3770"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var asked []openmeteo.Spot
+	day := func(_ context.Context, spots []openmeteo.Spot, date string) (*openmeteo.DayForecast, error) {
+		asked = spots
+		f := &openmeteo.DayForecast{Status: openmeteo.DayReady, Date: date}
+		for range spots {
+			f.Spots = append(f.Spots, openmeteo.DaySummary{Sky: "clear"})
+		}
+		return f, nil
+	}
+	out, err := forecastRoutePoints(context.Background(), pts, "2026-11-21", day)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Status != openmeteo.DayReady || out.Date != "2026-11-21" || len(out.Points) != 3 || out.Points[2].Forecast == nil {
+		t.Fatalf("got %+v", out)
+	}
+	if len(asked) != 3 || asked[0].Lat != 38.86 || asked[2].ElevationM < 3769.9 || asked[2].ElevationM > 3770.1 {
+		t.Fatalf("asked %+v", asked)
 	}
 }

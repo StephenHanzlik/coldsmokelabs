@@ -24,6 +24,7 @@ func TestConditionsForSignedInUsers(t *testing.T) {
 
 	layers := []string{
 		"/api/conditions/forecast?lat=39.8&lon=-105.8",
+		"/api/conditions/route-forecast?trailhead=38.86,-107.02,2800&mid_route=38.88,-107.02,3285&high_point=38.9,-107.02,3770",
 		"/api/conditions/snotel?bbox=-106,39,-105,40",
 		"/api/conditions/road?bbox=-106,39,-105,40",
 	}

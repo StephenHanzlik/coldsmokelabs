@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
-import type { MapArea, RouteGeoJSON } from '../api/types'
+import type { MapArea, MapPoint, RouteGeoJSON } from '../api/types'
 import { drawnPoints, drawnRouteGeoJSON } from '../api/drawnRoute'
 import { LinePoint, useDrawLine } from '../map/useDrawLine'
 import TopoMap, { FIT, FIT_PINS, MapToggle } from '../map/TopoMap'
@@ -9,15 +9,16 @@ import { boundsOf, routeParts, useRouteLayers } from '../map/useRouteLayers'
 import { MapPin, useRecordPins } from '../map/useRecordPins'
 import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
 import { TurnaroundPin, useTurnaroundPin } from '../map/useTurnaroundPin'
+import { useCheckInPins } from '../map/useCheckInPins'
 
 // One trip on one map, built up through the phases: the planned route, the
 // recorded track once there is one (with the plan dashed beneath it), and the
 // trip's own entries as labelled pins (see useRecordPins). With `pick`, a click
 // places a point for the entry being written, shown as a graphite pin among
-// the others. Plan adds its slopes to avoid (red areas) and its turnaround
-// point; with `edit`, its tools draw and reshape the areas, place the
-// turnaround, and draw or reshape the planned route itself when it was drawn
-// here rather than imported.
+// the others. Plan adds its slopes to avoid (red areas), its turnaround
+// point, and its check-ins (diamonds); with `edit`, its tools draw and
+// reshape the areas, place the turnaround and check-ins, and draw or reshape
+// the planned route itself when it was drawn here rather than imported.
 
 export interface TripMapLayers {
   planned: RouteGeoJSON | null
@@ -25,19 +26,23 @@ export interface TripMapLayers {
   pins: MapPin[]
   areas?: MapArea[]
   turnaround?: TurnaroundPin | null
+  checkIns?: MapPoint[]
 }
 
 /**
  * What a click on Plan's map does: nothing special, draw an area, reshape
- * areas, place the turnaround, draw the planned route, or reshape it.
+ * areas, place the turnaround, add a check-in, draw the planned route, or
+ * reshape it.
  */
-export type MapTool = 'off' | 'draw' | 'edit' | 'turnaround' | 'line' | 'line-edit'
+export type MapTool = 'off' | 'draw' | 'edit' | 'turnaround' | 'check-in' | 'line' | 'line-edit'
 
 export interface TripMapEdit {
   tool: MapTool
   setTool: (tool: MapTool) => void
   onAreas: (areas: MapArea[]) => void
   onTurnaround: (at: [number, number]) => void
+  /** The check-ins, after one is added or dragged. */
+  onCheckIns?: (points: MapPoint[]) => void
   /** Saves the planned route as drawn, once it's finished and after each reshape. */
   onLine?: (points: LinePoint[]) => void
 }
@@ -50,6 +55,7 @@ export interface LineDrawing {
 }
 
 const NO_AREAS: MapArea[] = []
+const NO_POINTS: MapPoint[] = []
 const drawMode = (tool: MapTool | undefined): DrawMode => (tool === 'draw' ? 'draw' : tool === 'edit' ? 'edit' : 'off')
 const lineMode = (tool: MapTool | undefined): DrawMode => (tool === 'line' ? 'draw' : tool === 'line-edit' ? 'edit' : 'off')
 const sameLine = (a: LinePoint[] | null, b: LinePoint[] | null) => JSON.stringify(a) === JSON.stringify(b)
@@ -77,6 +83,7 @@ export default function TripMap({
   const { recorded, pins } = layers
   const areas = layers.areas ?? NO_AREAS
   const turnaround = layers.turnaround ?? null
+  const checkIns = layers.checkIns ?? NO_POINTS
 
   // A planned route drawn here: its points as saved, and as they move on the
   // map. The map follows the moving line, until the save catches up.
@@ -116,6 +123,20 @@ export default function TripMap({
       : undefined,
   )
 
+  const onCheckIns = edit?.onCheckIns
+  useCheckInPins(
+    map,
+    checkIns,
+    edit?.tool === 'check-in',
+    onCheckIns
+      ? (at) => {
+          onCheckIns([...checkIns, { id: crypto.randomUUID(), title: '', at }])
+          edit?.setTool('off')
+        }
+      : undefined,
+    onCheckIns ? (id, at) => onCheckIns(checkIns.map((p) => (p.id === id ? { ...p, at } : p))) : undefined,
+  )
+
   // The routes and pins, which the view follows as they change...
   const drawnPlan = saved !== null || liveLine !== null
   const recordBounds = useMemo(() => {
@@ -139,9 +160,10 @@ export default function TripMap({
         ...(recordBounds ? (recordBounds as [[number, number], [number, number]]) : []),
         ...areas.flatMap((a) => a.rings[0] ?? []),
         ...(turnaround ? [turnaround.at] : []),
+        ...checkIns.map((p) => p.at),
         ...(saved ?? []),
       ]),
-    [recordBounds, areas, turnaround, saved],
+    [recordBounds, areas, turnaround, checkIns, saved],
   )
 
   // Pins' labels run right of them, so leave room there.
@@ -185,7 +207,7 @@ function noop() {}
 
 /** The keys under a trip map: its lines, and its pins when there are any. */
 export function TripMapLegend({ layers }: { layers: TripMapLayers }) {
-  const { planned, recorded, pins, areas, turnaround } = layers
+  const { planned, recorded, pins, areas, turnaround, checkIns } = layers
   const hasObs = pins.some((p) => p.kind === 'observation')
   const hasTests = pins.some((p) => p.kind === 'test' || p.kind === 'profile')
   return (
@@ -224,6 +246,12 @@ export function TripMapLegend({ layers }: { layers: TripMapLayers }) {
         <span>
           <i className="pin-key pin-key-turnaround" aria-hidden="true" />
           Turnaround
+        </span>
+      )}
+      {checkIns && checkIns.length > 0 && (
+        <span>
+          <i className="pin-key pin-key-check-in" aria-hidden="true" />
+          Check-in
         </span>
       )}
     </p>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Map as MapLibreMap, Popup } from 'maplibre-gl'
 import { api } from '../api/client'
-import type { ForecastZones, Place } from '../api/types'
+import type { ForecastZones } from '../api/types'
 import { maplibregl } from '../map/maplibre'
 import { pointElevation } from '../map/terrainElevation'
 import { DEFAULT_CENTER, usePickMarker } from '../map/PickMap'
@@ -14,6 +14,7 @@ import PointForecastCard, { PointForecastState } from '../components/PointForeca
 import { snotelLabel, stationFeatures } from '../map/conditionLayers'
 import { snotelPopup } from '../map/conditionPopups'
 import { useLayerData, useMapView, useStationLayer } from '../map/useConditionLayers'
+import { useHome } from '../map/useHome'
 
 // Conditions page: one large map with three layers, each a chip in the map's
 // control row: a point forecast, Avalanche.org's forecast zones, and SNOTEL
@@ -24,7 +25,7 @@ import { useLayerData, useMapView, useStationLayer } from '../map/useConditionLa
 // others off; picking the lit one again leaves just the map. It always opens
 // on the point forecast.
 //
-// Road weather, Slope angle, 3D, and the map lab's controls (base maps,
+// Road weather, Slope angle, 3D, Satellite, and the map lab's controls (base maps,
 // sample routes, drawing) are hidden here for now; the code behind them
 // stays (`internal/roadweather`, `MapLab` in map/maplibre.ts).
 //
@@ -68,33 +69,6 @@ const SNOTEL_MIN_ZOOM = 8.5
 
 /** How close the map opens on the profile's city: the town and the mountains around it. */
 const HOME_ZOOM = 10
-
-/**
- * How long the map waits for the city before opening on DEFAULT_CENTER. The
- * backend caches the answer, so it's usually back at once; a later one
- * still moves the map, unless someone has moved it first.
- */
-const HOME_WAIT_MS = 1500
-
-/** The profile's city, when the page isn't opened on a center: undefined while it's looked up. */
-function useHome(skip: boolean): { home: Place | null | undefined; waited: boolean } {
-  const [home, setHome] = useState<Place | null | undefined>(skip ? null : undefined)
-  const [waited, setWaited] = useState(skip)
-  useEffect(() => {
-    if (skip) return
-    let live = true
-    api.getConditionsHome().then(
-      (p) => live && setHome(p),
-      () => live && setHome(null),
-    )
-    const t = setTimeout(() => live && setWaited(true), HOME_WAIT_MS)
-    return () => {
-      live = false
-      clearTimeout(t)
-    }
-  }, [skip])
-  return { home, waited }
-}
 
 export default function ConditionsPage({ center }: { center?: string }) {
   // Opened on a center: its zones' box, from the center list, so the map
@@ -248,6 +222,7 @@ export default function ConditionsPage({ center }: { center?: string }) {
           fit={CENTER_FIT}
           slopeToggle={false}
           reliefToggle={false}
+          imageryToggle={false}
           onReady={setMap}
           toggles={[
             {
