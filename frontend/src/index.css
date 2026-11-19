@@ -5761,6 +5761,11 @@ button.link-pick:hover {
   scroll-margin-top: 72px;
 }
 
+/* The invite to draw the trip map in the Route planner, under Plan's map. */
+.plan-map-invite {
+  margin-top: 12px;
+}
+
 /* The slopes to avoid listed under their field, with the buttons to add and reshape them. */
 .plan-map-list {
   display: grid;

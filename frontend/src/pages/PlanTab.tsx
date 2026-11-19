@@ -578,11 +578,20 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 checkIns={form.check_ins}
                 onDraw={() => navigate({ view: 'route-planner', tripId: trip.id })}
               />
+              {/* Framed like Conditions' source line: a place to go, not a field. */}
               {mapReady && (
-                <a className="map-link" href={plannerUrl}>
-                  <Icon name="route" size={13} />
-                  Draw the route, slopes to avoid, turnaround, and check-ins in the route planner
-                </a>
+                <p className="source-invite plan-map-invite">
+                  <span className="source-invite-glyph" aria-hidden="true">
+                    <Icon name="route" size={18} />
+                  </span>
+                  <span>
+                    Draw the route, slopes to avoid, turnaround, and check-ins in the{' '}
+                    <a className="source-link" href={plannerUrl}>
+                      route planner
+                    </a>
+                    .
+                  </span>
+                </p>
               )}
             </Field>
             {form.check_ins.length > 0 && (
