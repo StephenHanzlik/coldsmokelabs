@@ -232,6 +232,21 @@ export default function ConditionsPage({ center }: { center?: string }) {
   }, [layers.zones, zones])
 
 
+  // A layer on its way greys the map and spins: the zones' first fetch, and
+  // SNOTEL's while it has no stations to show (AWDB is slow to answer). A
+  // fetch for a moved view keeps the stations it has on the map and says
+  // nothing, or every pan and zoom would flash the veil. Zoomed out
+  // past SNOTEL_MIN_ZOOM (or a view the backend calls too big), SNOTEL draws
+  // nothing, and the same veil says why rather than look broken.
+  const veil =
+    layers.zones && !zones && !zonesError
+      ? { label: 'Loading the avalanche forecast', spinner: true }
+      : snotel.status === 'loading' && !snotel.data
+        ? { label: 'Loading SNOTEL stations', spinner: true }
+        : snotel.status === 'zoom'
+          ? { label: 'Zoom in to see SNOTEL stations' }
+          : null
+
   // The forecast's issue date, from the first zone that has one.
   const zonesIssued = zones?.features.map((f) => f.properties.start_date).find((d) => d) ?? null
 
@@ -249,6 +264,7 @@ export default function ConditionsPage({ center }: { center?: string }) {
           slopeToggle={false}
           reliefToggle={false}
           onReady={setMap}
+          veil={veil}
           toggles={[
             {
               label: 'Point forecast',
@@ -270,15 +286,6 @@ export default function ConditionsPage({ center }: { center?: string }) {
               icon: <SnotelFlake />,
             },
           ]}
-          overlay={
-            // Zoomed out past SNOTEL_MIN_ZOOM (or a view the backend calls too
-            // big), SNOTEL draws nothing; say why rather than look broken.
-            snotel.status === 'zoom' && (
-              <div className="topo-slope-key cx-zoom-hint" role="status">
-                <p>Zoom in to see SNOTEL stations</p>
-              </div>
-            )
-          }
         />
       )}
       {layers.zones && (zonesError || zones) && (

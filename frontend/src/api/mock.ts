@@ -701,11 +701,14 @@ export const mockApi: Api = {
     const { city, state } = getAuth().profile
     return delay(city ? sampleHome(city, state) : null, 150)
   },
+  // Slow, as the real upstreams are, so the map's loading veil shows.
   getAvalancheZones: (): Promise<ForecastZones> =>
-    Promise.reject(new Error('The avalanche forecast needs the backend; the mock API does not fake it.')),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('The avalanche forecast needs the backend; the mock API does not fake it.')), 900),
+    ),
 
   // The point forecast and the map's station layers, from made-up sample data (sampleConditions.ts).
   getPointForecast: (lat, lon, elevationM) => delay(samplePointForecast(lat, lon, elevationM)),
-  getSnotel: (bbox) => delay(sampleSnotel(bbox), 200),
+  getSnotel: (bbox) => delay(sampleSnotel(bbox), 1200),
   getRoadWeather: (bbox) => delay(sampleRoadWeather(bbox), 200),
 }

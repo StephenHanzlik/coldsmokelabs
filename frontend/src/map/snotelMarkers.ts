@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 
-// The SNOTEL station marker on the Conditions map: an 18 px snow-blue dot
+// The SNOTEL station marker on the Conditions map: a 22 px snow-blue dot
 // with a 2 px white ring and a white snowflake inside. It's drawn on a
 // canvas at twice its size and added to the map as an image; the key and
 // the toggle chip draw the same flake as SVG (SnotelGlyph.tsx), from the
@@ -32,9 +32,9 @@ export function flakePath(cx: number, cy: number, r: number): string {
   return d
 }
 
-/** The marker image: 22 px across, the ring included. */
+/** The marker image: 26 px across, the ring included. */
 function markerImage(): ImageData {
-  const size = 22
+  const size = 26
   const c = size / 2
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size * RATIO
@@ -42,22 +42,22 @@ function markerImage(): ImageData {
   ctx.scale(RATIO, RATIO)
   ctx.fillStyle = '#fff'
   ctx.beginPath()
-  ctx.arc(c, c, 11, 0, Math.PI * 2)
+  ctx.arc(c, c, 13, 0, Math.PI * 2)
   ctx.fill()
   ctx.fillStyle = SNOW_BLUE
   ctx.beginPath()
-  ctx.arc(c, c, 9, 0, Math.PI * 2)
+  ctx.arc(c, c, 11, 0, Math.PI * 2)
   ctx.fill()
   ctx.strokeStyle = '#fff'
-  ctx.lineWidth = 1.3
+  ctx.lineWidth = 1.5
   ctx.lineCap = 'round'
-  ctx.stroke(new Path2D(flakePath(c, c, 5.6)))
+  ctx.stroke(new Path2D(flakePath(c, c, 6.8)))
   return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }
 
 export const SNOTEL_MARKER_IMAGE = 'cx-snotel-marker'
 /** How far right of the marker its label starts, in ems of the label's text. */
-export const SNOTEL_LABEL_OFFSET_EM = 1.15
+export const SNOTEL_LABEL_OFFSET_EM = 1.35
 
 /** Adds the marker image, once per map. */
 export function addSnotelImage(map: MapLibreMap) {

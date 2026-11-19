@@ -117,6 +117,7 @@ export default function TopoMap({
   fit = FIT,
   toggles = [],
   overlay,
+  veil,
 }: {
   /** Where the map opens. Read once; move the map through `onReady`'s map after that. */
   view: TopoView
@@ -143,6 +144,14 @@ export default function TopoMap({
   toggles?: MapToggle[]
   /** A page's own key or panel, under the toggles and slope key. */
   overlay?: ReactNode
+  /**
+   * A word over the whole map, said in a few words ("Loading SNOTEL
+   * stations", "Zoom in to see SNOTEL stations"). While it's set, a light
+   * grey veil covers the map, under the controls, with the words in a pill
+   * in the middle, and a spinner beside them when `spinner` is set. The map
+   * still pans and zooms through it.
+   */
+  veil?: { label: string; spinner?: boolean } | null
 }) {
   const lab: MapLab = { ...DEFAULT_LAB, ...labProp }
   const labRef = useRef(lab)
@@ -304,7 +313,15 @@ export default function TopoMap({
 
   return (
     <div ref={root} className={`topo-map${is3d ? ' is-3d' : ''}${full ? ' is-full' : ''} ${className}`} style={style}>
-      <div ref={container} className="topo-map-canvas" role="region" aria-label={label} />
+      <div ref={container} className="topo-map-canvas" role="region" aria-label={label} aria-busy={veil?.spinner ? true : undefined} />
+      {veil && (
+        <div className="topo-veil" role="status">
+          <span className="topo-veil-label">
+            {veil.spinner && <i className="topo-spinner" aria-hidden="true" />}
+            {veil.label}
+          </span>
+        </div>
+      )}
       <div className="topo-slope">
         <div className="topo-toggles">
           {slopeToggle && (
