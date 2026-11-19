@@ -1,6 +1,6 @@
 import { ChangeEvent, FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { api } from '../api/client'
-import { useAuth, useUser } from '../api/auth'
+import { useAuth, useCommunity, useUser } from '../api/auth'
 import { prepareAvatar } from '../api/avatarImage'
 import { US_STATES, stateName } from '../api/states'
 import Avatar from '../components/Avatar'
@@ -402,6 +402,7 @@ function DeleteAccountCard() {
 
 export default function ProfilePage() {
   const user = useUser()
+  const community = useCommunity()
   const { signOut } = useAuth()
   const [signingOut, setSigningOut] = useState(false)
   const where = [user.city, stateName(user.state)].filter(Boolean).join(', ')
@@ -416,7 +417,7 @@ export default function ProfilePage() {
           <p className="account-meta">
             {where && <span>{where}</span>}
             <span>Member since {since}</span>
-            <a href={profileHref(user.username)}>See your public profile</a>
+            {community && <a href={profileHref(user.username)}>See your public profile</a>}
           </p>
         </div>
         <button

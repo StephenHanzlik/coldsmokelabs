@@ -18,6 +18,14 @@ export interface Profile {
   // Relative to the API; null shows the default avatar.
   avatar_url: string | null
   created_at: string
+  // The deployment's feature flags. Community (the shared trips list, public
+  // profiles, and sharing from Reflect) is off unless the backend sets
+  // COMMUNITY_ENABLED.
+  features?: Features
+}
+
+export interface Features {
+  community: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'

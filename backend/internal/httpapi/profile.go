@@ -26,6 +26,13 @@ type profileResponse struct {
 	State     *string   `json:"state"`
 	AvatarURL *string   `json:"avatar_url"`
 	CreatedAt string    `json:"created_at"`
+	Features  features  `json:"features"`
+}
+
+// features are the deployment's feature flags that the app needs to know,
+// sent with the profile so the app has them as soon as someone signs in.
+type features struct {
+	Community bool `json:"community"`
 }
 
 func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uuid.UUID, status int) {
@@ -41,6 +48,7 @@ func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uui
 		City:      p.City,
 		State:     p.State,
 		CreatedAt: p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
+		Features:  features{Community: s.opts.Community},
 	}
 	if p.AvatarUpdatedAt.Valid {
 		// The version changes with each upload, so browsers can cache an

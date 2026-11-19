@@ -456,7 +456,15 @@ messages. The Oxford comma rule above still applies to STE text.
   database but nothing sets or shows it, and the test data has none. A
   "Plan the next day" action that copies the group, place, center, and route
   into a new trip is the intended follow-up.
-- **Community reads from the database; owners share from Reflect.** The
+- **Community reads from the database; owners share from Reflect.** It's
+  behind `COMMUNITY_ENABLED` (off by default, and unset in production until
+  it's ready). Off, `requireCommunity` answers 404 for
+  `/api/community/trips`, `/api/users/...`, and `/api/trips/{id}/share`,
+  and `/api/me`'s `features.community` (`useCommunity` in `api/auth.ts`)
+  hides the Community tab, public profiles, Reflect's Private / Shared
+  switch, and the copy that mentions them. Local dev and mock mode turn it
+  on; `VITE_MOCK_COMMUNITY=0` shows mock mode with it off. The legal pages
+  still describe Community. The
   Trips page has Your trips and Community tabs (`#/trips`,
   `#/trips/community`), each one sortable, filterable table whose rows open
   into a trip report. `GET /api/community/trips`

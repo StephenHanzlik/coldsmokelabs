@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useId, useMemo, useState } from 'react'
 import { api, isNotFound } from '../api/client'
+import { useCommunity } from '../api/auth'
 import type { Reflection, DecisionReflection, Observation, SnowProfileTest, TripShare } from '../api/types'
 import { shareSummary } from '../api/share'
 import { buildFieldRecord, formatTime } from '../api/records'
@@ -36,6 +37,9 @@ function readReflections(raw: unknown): DecisionReflection[] {
 
 export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const ids = useId()
+  // With Community off, Reflect has no Private / Shared switch and never
+  // asks for the share (its route answers 404).
+  const community = useCommunity()
   const [stored, setStored] = useState<Reflection | null>(null)
   const [observations, setObservations] = useState<Observation[]>([])
   const [tests, setTests] = useState<SnowProfileTest[]>([])
@@ -82,7 +86,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
       }),
       api.listObservations(trip.id),
       api.listSnowTests(trip.id),
-      api.getShare(trip.id).catch(() => null),
+      community ? api.getShare(trip.id).catch(() => null) : Promise.resolve(null),
     ])
       .then(([d, o, t, sh]) => {
         if (!alive) return
@@ -100,7 +104,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
     return () => {
       alive = false
     }
-  }, [trip.id])
+  }, [trip.id, community])
 
   const record = useMemo(() => buildFieldRecord(observations, tests), [observations, tests])
   const codeOf = useMemo(() => new Map(record.map((e) => [e.id, e.code])), [record])
@@ -232,7 +236,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
             value: stored?.submitted_at ? formatDate(stored.submitted_at.slice(0, 10)) : 'Not yet',
             empty: !stored?.submitted_at,
           },
-          { label: 'Community', value: share ? `Shared · ${share.code}` : 'Private', empty: !share },
+          ...(community ? [{ label: 'Community', value: share ? `Shared · ${share.code}` : 'Private', empty: !share }] : []),
         ]}
       />
       {filledReflections.length > 0 && (
@@ -277,7 +281,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
   }
 
   const busy = saving || submitting || sharing
-  const shareControl = (
+  const shareControl = community && (
     <div className="share-row">
       <div className="segmented segmented-sm" role="radiogroup" aria-label="Community" aria-describedby={`${ids}-share`}>
         <button type="button" role="radio" aria-checked={!wantShared} disabled={busy} onClick={() => chooseShared(false)}>
@@ -431,7 +435,8 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
 
         {/* Until it's submitted, the reflection can be saved as a draft. Once
             submitted, Save changes saves the submitted trip. The Community
-            switch sits in the foot, as part of finishing the trip. */}
+            switch, when Community is on, sits in the foot, as part of
+            finishing the trip. */}
         {stored?.submitted_at ? (
           <PhaseFoot
             done

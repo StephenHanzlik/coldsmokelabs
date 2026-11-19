@@ -26,8 +26,8 @@ const upstreamUserAgent = "coldsmokelabs (personal backcountry trip planner)"
 
 func main() {
 	cfg := config.Load()
-	log.Printf("startup: port=%q database_url_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v",
-		cfg.Port, len(cfg.DatabaseURL), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled)
+	log.Printf("startup: port=%q database_url_len=%d cookie_secure=%v allowed_origins=%q signup_enabled=%v community_enabled=%v",
+		cfg.Port, len(cfg.DatabaseURL), cfg.CookieSecure, cfg.AllowedOrigins, cfg.SignupEnabled, cfg.CommunityEnabled)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -70,6 +70,7 @@ func main() {
 		CookieSecure:   cfg.CookieSecure,
 		AllowedOrigins: cfg.AllowedOrigins,
 		AllowSignup:    cfg.SignupEnabled,
+		Community:      cfg.CommunityEnabled,
 		Mailer:         mail,
 	})
 
