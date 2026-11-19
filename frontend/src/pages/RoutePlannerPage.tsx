@@ -9,7 +9,7 @@ import { formatRoute, navigate } from '../api/route'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile } from '../api/routeFile'
 import { placeRoutePoints } from '../api/routeForecast'
 import { PlannerDraft, hasPlannerWork, loadPlannerDraft, localDay, savePlannerDraft } from '../api/routePlanner'
-import type { MapArea, MapPoint, RouteGeoJSON, Trip, TripRoute } from '../api/types'
+import type { MapArea, MapPoint, RouteGeoJSON, RouteLineFeature, RoutePosition, Trip, TripRoute } from '../api/types'
 import AreaList from '../components/AreaList'
 import CheckInList from '../components/CheckInList'
 import { Field } from '../components/Form'
@@ -77,6 +77,23 @@ function draftBounds(d: PlannerDraft) {
 }
 
 /** The turnaround's label: its time first, which the pin is for, then its name. */
+/**
+ * The planner holds one line: a file's lines (a GPX's tracks and segments)
+ * are joined end to end in file order, and its own waypoints are left out,
+ * since the planner's waypoints are its check-ins and turnaround.
+ */
+function oneLine(geojson: RouteGeoJSON): RouteGeoJSON {
+  const lines = geojson.features.filter((f): f is RouteLineFeature => f.geometry.type === 'LineString')
+  if (lines.length === 1) return { type: 'FeatureCollection', features: [lines[0]] }
+  // A line keeps its elevations only if every part has them.
+  const withEle = lines.every((l) => l.geometry.coordinates.every((c) => c.length === 3))
+  const coordinates = lines.flatMap((l) => l.geometry.coordinates.map((c) => (withEle ? c : ([c[0], c[1]] as RoutePosition))))
+  return {
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', properties: { ...lines[0].properties, coordTimes: undefined }, geometry: { type: 'LineString', coordinates } }],
+  }
+}
+
 const turnaroundTitle = (title: string, time: string) => [time, title.trim()].filter(Boolean).join(' · ')
 
 export default function RoutePlannerPage({ tripId }: { tripId?: string }) {
@@ -265,7 +282,7 @@ function Planner() {
     setError(null)
     let geojson: RouteGeoJSON
     try {
-      geojson = parseRouteFile(f.name, await f.text())
+      geojson = oneLine(parseRouteFile(f.name, await f.text()))
     } catch (err) {
       setError(err instanceof RouteFileError ? err.message : 'That file couldn’t be read. Choose a GPX, KML, or GeoJSON file.')
       return
@@ -338,7 +355,7 @@ function Planner() {
       ? coarse
         ? 'Drag a point, or the dot between two points (which adds one).'
         : 'Drag a point, or the dot between two points (which adds one). Right-click a point to remove it.'
-      : `Imported from ${draft.file_name}. To change it, draw a new route or add another file.`
+      : `Imported from ${draft.file_name}. To change it, draw a new route or replace it with a file.`
     links = [
       ...undoLinks,
       ...(coarse && savedLine ? [link('Remove a point', () => setRemoving(true))] : []),
@@ -346,7 +363,7 @@ function Planner() {
         setRemoving(false)
         setRedrawing(true)
       }),
-      link('Add another file', () => file.current?.click()),
+      link('Replace with a file', () => file.current?.click()),
       link('Delete route', deleteRoute),
     ]
   } else if (tool === 'areas') {
