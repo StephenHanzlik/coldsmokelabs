@@ -130,8 +130,9 @@ pooled connections keep statements prepared against the old tables.
 
 Staging (staging.coldsmokelabs.io) is configured but not deployed yet:
 `env.staging` in `cloudflare/wrangler.jsonc` is its own Worker, container,
-and database, with sign-up closed so it runs on the test accounts, and every
-response marked `noindex` so search engines leave it out. To bring it up:
+and database, with sign-up closed so it runs on the test accounts,
+Community on (production keeps it off until it's ready), and every response
+marked `noindex` so search engines leave it out. To bring it up:
 create its database on PostgreSQL 18 (a Neon project, or a branch of
 production's, which the reset below empties of production's data), then
 
@@ -149,6 +150,7 @@ The backend reads these access settings from the environment:
 | `COOKIE_SECURE`   | `true`                  | HTTPS-only session cookie. Local dev (`make up`, `make dev-backend`) sets `false`. |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | Origins that may call the API with the cookie, comma-separated. `none` in production, where the app and API share one origin. |
 | `SIGNUP_ENABLED`  | `false`                 | `true` opens sign-up (`POST /api/auth/signup`), if email is set up too. Off, accounts come only from the seed. Local dev sets `true`. |
+| `COMMUNITY_ENABLED` | `false`              | `true` turns on Community: the shared trips list, public profiles, and sharing from Reflect. Off, those routes answer 404 and the app hides them. Local dev and mock mode set `true`; `VITE_MOCK_COMMUNITY=0` turns it off in mock mode. |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | (none) | Send the sign-up and password reset codes through Cloudflare Email Service. The token needs Email Sending's send permission. Without them, sign-up and reset are off (unless `EMAIL_LOG` is set). |
 | `EMAIL_FROM`      | `no-reply@coldsmokelabs.io` | The codes' sender, on a domain onboarded to Email Sending. `EMAIL_FROM_NAME` defaults to `ColdSmoke Labs`. |
 | `EMAIL_LOG`       | `false`                 | `true` writes each email to the log instead of sending it. Local dev only: the codes would sit in production logs. |

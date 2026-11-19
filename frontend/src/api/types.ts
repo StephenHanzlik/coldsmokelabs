@@ -2,10 +2,12 @@ import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import type { FieldEntry } from './records'
 
 // What the sign-in page offers (GET /api/auth/options): sign-up when it's
-// open and the server can email codes, and password reset when it can.
+// open and the server can email codes, and password reset when it can. Also
+// whether Community is on, for the legal pages, which anyone can read.
 export interface AuthOptions {
   signup: boolean
   password_reset: boolean
+  community?: boolean
 }
 
 // The signed-in user's own profile (GET /api/me).
@@ -18,6 +20,14 @@ export interface Profile {
   // Relative to the API; null shows the default avatar.
   avatar_url: string | null
   created_at: string
+  // The deployment's feature flags. Community (the shared trips list, public
+  // profiles, and sharing from Reflect) is off unless the backend sets
+  // COMMUNITY_ENABLED.
+  features?: Features
+}
+
+export interface Features {
+  community: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'

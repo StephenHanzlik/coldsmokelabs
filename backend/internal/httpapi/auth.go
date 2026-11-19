@@ -16,6 +16,7 @@ import (
 
 	"coldsmokelabs/internal/auth"
 	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/telemetry"
 )
 
 // Rate limits on the endpoints that check passwords or create accounts. Per
@@ -207,6 +208,7 @@ func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to create account")
 		return
 	}
+	telemetry.Signup(telemetry.SignupCodeSent)
 	writeJSON(w, http.StatusAccepted, map[string]string{"email": email})
 }
 

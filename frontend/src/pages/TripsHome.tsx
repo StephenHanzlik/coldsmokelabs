@@ -21,9 +21,9 @@ import { CommunityTable, ExpandAll, YoursTable } from '../components/TripsTable'
 // filters in a single toolbar row; a row opens its trip report in place, and
 // in Your trips the name opens the trip. The tab names are the page title.
 //
-// Only submitted trips are shared, and sharing isn't built yet, so against
-// the real API Community is empty; mock mode shows sample shared trips
-// (api/sampleCommunity.ts).
+// Only submitted trips are shared. Community shows only when the backend turns
+// it on (COMMUNITY_ENABLED); without it, Your trips is the page's only title.
+// Mock mode shows sample shared trips (api/sampleCommunity.ts).
 
 export type TripsScope = 'yours' | 'community'
 
@@ -224,7 +224,7 @@ function CommunityTrips() {
         <p className="empty-title">No shared trips yet</p>
         <p>
           When tourers share a trip, it shows up here with its route, the avalanche problems they planned for, and what they
-          learned. Sharing your own trips is coming later.
+          learned. To share one of yours, submit it from Reflect and choose Shared.
         </p>
       </div>
     )
@@ -262,6 +262,7 @@ function CommunityTrips() {
 export default function TripsHome({
   scope,
   onScope,
+  community,
   trips,
   sheets,
   loading,
@@ -272,6 +273,7 @@ export default function TripsHome({
 }: {
   scope: TripsScope
   onScope: (s: TripsScope) => void
+  community: boolean
   trips: Trip[]
   sheets: Map<string, string>
   loading: boolean
@@ -284,15 +286,21 @@ export default function TripsHome({
   return (
     <div className="trips-home">
       <header className="trips-head">
-        <h1 className="sr-only">Trips</h1>
-        <div className="title-tabs" role="tablist" aria-label="Whose trips">
-          <button role="tab" aria-selected={scope === 'yours'} onClick={() => onScope('yours')}>
-            Your trips
-          </button>
-          <button role="tab" aria-selected={scope === 'community'} onClick={() => onScope('community')}>
-            Community
-          </button>
-        </div>
+        {community ? (
+          <>
+            <h1 className="sr-only">Trips</h1>
+            <div className="title-tabs" role="tablist" aria-label="Whose trips">
+              <button role="tab" aria-selected={scope === 'yours'} onClick={() => onScope('yours')}>
+                Your trips
+              </button>
+              <button role="tab" aria-selected={scope === 'community'} onClick={() => onScope('community')}>
+                Community
+              </button>
+            </div>
+          </>
+        ) : (
+          <h1 className="title-tabs title-tabs-one">Your trips</h1>
+        )}
         {scope === 'yours' && (
           <button className="btn btn-accent" onClick={onNew}>
             <Icon name="plus" size={14} />

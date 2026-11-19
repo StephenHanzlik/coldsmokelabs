@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"coldsmokelabs/internal/geo"
+	"coldsmokelabs/internal/upstream"
 )
 
 var now = time.Date(2026, 11, 17, 3, 0, 0, 0, time.UTC)
@@ -149,5 +150,31 @@ func TestEveryFeedDown(t *testing.T) {
 	s := newTestService(srv, 9, 10)
 	if _, err := s.Stations(context.Background(), sierra); !errors.Is(err, ErrUpstream) {
 		t.Fatalf("want ErrUpstream, got %v", err)
+	}
+}
+
+// A spent request budget is an error, not the last answer: the API answers
+// 503 rather than serve old readings.
+func TestOverBudgetServesNoStaleCopy(t *testing.T) {
+	var calls atomic.Int32
+	srv := fakeCWWP2(t, &calls)
+	defer srv.Close()
+	ct := NewCaltrans("test")
+	ct.BaseURL = srv.URL
+	ct.Districts = []int{9}
+	ct.httpClient = upstream.Client("caltrans", time.Second, upstream.WithBudget(upstream.NewBudget(upstream.Limit{Max: 1, Per: time.Hour})))
+	s := NewService(ct)
+	s.now = func() time.Time { return now }
+	if _, err := s.Stations(context.Background(), sierra); err != nil {
+		t.Fatal(err)
+	}
+
+	s.cache.SetNow(func() time.Time { return time.Now().Add(20 * time.Minute) })
+	_, err := s.Stations(context.Background(), sierra)
+	if !errors.Is(err, upstream.ErrOverBudget) || !errors.Is(err, ErrUpstream) {
+		t.Fatalf("over budget: %v, want ErrOverBudget", err)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("%d upstream calls, want 1", calls.Load())
 	}
 }

@@ -363,6 +363,9 @@ interface MockAuth {
   signedIn: boolean
   profile: Profile
 }
+// Community is on in mock mode; VITE_MOCK_COMMUNITY=0 turns it off, to see
+// the app as production shows it while COMMUNITY_ENABLED is unset.
+const MOCK_FEATURES = { community: import.meta.env.VITE_MOCK_COMMUNITY !== '0' }
 const sampleProfile = (): Profile => ({
   id: USER,
   email: 'demo@coldsmokelabs.local',
@@ -371,11 +374,15 @@ const sampleProfile = (): Profile => ({
   state: 'CO',
   avatar_url: null,
   created_at: '2026-01-04T17:00:00Z',
+  features: MOCK_FEATURES,
 })
 function loadAuth(): MockAuth {
   try {
     const raw = localStorage.getItem(AUTH_KEY)
-    if (raw) return JSON.parse(raw) as MockAuth
+    if (raw) {
+      const stored = JSON.parse(raw) as MockAuth
+      return { ...stored, profile: { ...stored.profile, features: MOCK_FEATURES } }
+    }
   } catch {
     // fall through
   }
@@ -409,7 +416,7 @@ export const mockApi: Api = {
   me: () => delay(getAuth().signedIn ? getAuth().profile : null),
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
   // No email in mock mode: every code is MOCK_CODE, and the form says so.
-  authOptions: () => delay({ signup: true, password_reset: true }),
+  authOptions: () => delay({ signup: true, password_reset: true, community: MOCK_FEATURES.community }),
   signup: (input) => delay({ email: input.email.trim().toLowerCase() }),
   verifySignup: (input) => checkMockCode(input.code).then(() => saveAuth({ ...getAuth(), signedIn: true })),
   requestPasswordReset: (input) => delay({ email: input.email.trim().toLowerCase() }),

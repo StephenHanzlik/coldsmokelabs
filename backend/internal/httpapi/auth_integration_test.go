@@ -29,7 +29,7 @@ const testPassword = "long enough passphrase"
 // and sends the codes to the test inbox.
 func newRouter(q *db.Queries) http.Handler {
 	inbox.clear()
-	return httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true, Mailer: inbox})
+	return httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true, Community: true, Mailer: inbox})
 }
 
 // testInbox stands in for email: it keeps each code sent, by address.

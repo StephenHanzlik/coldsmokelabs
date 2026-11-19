@@ -5,6 +5,7 @@ import { TripPlace } from '../components/TripPlace'
 import { formatTripDay } from '../api/format'
 import { PHASES, Phase, phaseOf } from '../api/records'
 import type { TripDetailsInput } from '../api/client'
+import { useCommunity } from '../api/auth'
 import TripDetailsFields, { TripDetailsDraft, detailsInput, detailsOf, detailsReady } from '../components/TripDetailsFields'
 import Icon from '../components/Icon'
 import PlanTab from './PlanTab'
@@ -213,6 +214,7 @@ function DeleteTripConfirm({ title, onDelete, onCancel }: { title: string; onDel
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const keepRef = useRef<HTMLButtonElement>(null)
+  const community = useCommunity()
 
   useEffect(() => keepRef.current?.focus(), [])
 
@@ -235,8 +237,8 @@ function DeleteTripConfirm({ title, onDelete, onCancel }: { title: string; onDel
       onKeyDown={(e) => e.key === 'Escape' && !deleting && onCancel()}
     >
       <p>
-        <strong>Delete “{title}”?</strong> Its plan, field record, routes, and reflection go with it, and it comes off
-        Community if it’s shared. This can’t be undone.
+        <strong>Delete “{title}”?</strong> Its plan, field record, routes, and reflection go with it
+        {community ? ', and it comes off Community if it’s shared' : ''}. This can’t be undone.
       </p>
       {error && <p className="trip-delete-error">{error}</p>}
       <div className="btn-row">

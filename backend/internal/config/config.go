@@ -19,6 +19,10 @@ type Config struct {
 	// SignupEnabled (SIGNUP_ENABLED=true) opens sign-up. Off by default:
 	// accounts come from the seed. Sign-up also needs email (below).
 	SignupEnabled bool
+	// CommunityEnabled (COMMUNITY_ENABLED=true) turns on Community: the
+	// shared trips list, public profiles, and sharing from Reflect. Off by
+	// default, so production keeps it hidden until it's ready.
+	CommunityEnabled bool
 	// Email for the sign-up and password reset codes, through Cloudflare
 	// Email Service: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_EMAIL_TOKEN (an API
 	// token with Email Sending's send permission), and EMAIL_FROM, an address
@@ -39,6 +43,7 @@ func Load() Config {
 		CookieSecure:         getEnv("COOKIE_SECURE", "true") != "false",
 		AllowedOrigins:       splitList(getEnv("ALLOWED_ORIGINS", "http://localhost:5173")),
 		SignupEnabled:        getEnv("SIGNUP_ENABLED", "false") == "true",
+		CommunityEnabled:     getEnv("COMMUNITY_ENABLED", "false") == "true",
 		CloudflareAccountID:  getEnv("CLOUDFLARE_ACCOUNT_ID", ""),
 		CloudflareEmailToken: getEnv("CLOUDFLARE_EMAIL_TOKEN", ""),
 		EmailFrom:            getEnv("EMAIL_FROM", "no-reply@coldsmokelabs.io"),

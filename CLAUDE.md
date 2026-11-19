@@ -50,13 +50,36 @@ which has its own fine print) and the landing read the copyright line from
 there. Sign-in and sign-up say that continuing accepts both. When the app
 starts collecting something new, or sends data to a new provider, update the
 Privacy Policy and bump `PRIVACY_UPDATED`. The repo's `LICENSE` is
-proprietary (all rights reserved).
+proprietary (all rights reserved). Feedback, feature requests, and bug
+reports go to the same contact email: `FEEDBACK_HREF` (a mailto with the
+subject "ColdSmoke Labs feedback") is the Feedback link beside Terms and
+Privacy in every footer, and the Feedback card on the Profile page, above
+Delete account.
 
 ## Writing style
 
 Use the Oxford (serial) comma in every list of three or more: "Plan, Tour,
 and Reflect," not "Plan, Tour and Reflect." This applies everywhere text is
 written: UI copy, code comments, docs, commit messages, and PR descriptions.
+
+Write all replies to the user and all PR descriptions in Simplified
+Technical English (ASD-STE100). Use these rules:
+
+- Keep sentences short: 20 words maximum for instructions, 25 words maximum
+  for descriptions.
+- Write one instruction in each sentence. Put the instructions in the
+  sequence that the user must do them.
+- Use the active voice. Use the imperative for instructions.
+- Use only simple verb tenses: present, past, and future.
+- Use one word for one meaning. Do not use synonyms for variety.
+- Use approved STE words where possible. Technical names (function names,
+  file paths, product names, and project terms) are permitted.
+- Do not use idioms, slang, or phrasal verbs when a single verb is clear.
+- Use articles ("the," "a") and do not omit words to make text shorter.
+- Use lists and tables when they make the text clearer.
+
+This rule does not apply to UI copy, code comments, docs, or commit
+messages. The Oxford comma rule above still applies to STE text.
 
 ## Stack and why
 
@@ -227,13 +250,14 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   EXIF and GPS). Without a photo, `frontend/src/components/Avatar.tsx` shows
   a monogram: the username's first letter on one of the forecast roses'
   problem colors, picked from the user ID so it survives a rename. Profile's
-  last card deletes the account (`DELETE /api/me`, with the username typed
-  out and the current password): the `DeleteUser` query deletes its pending
-  codes and the user in one statement, so it can't half-finish, and the
-  schema's cascades take its trips (and everything under them), its entries
-  and memberships on other people's trips, its sessions, and its avatar.
-  Any new table that references `users` must be `ON DELETE CASCADE` too, or
-  deleting an account starts failing; `TestDeleteAccount` covers it. Not built yet:
+  last card, folded until its red Delete button opens it, deletes the account
+  (`DELETE /api/me`, with the username typed out and the current password):
+  the `DeleteUser` query deletes its pending codes and the user in one
+  statement, so it can't half-finish, and the schema's cascades take its trips
+  (and everything under them), its entries and memberships on other people's
+  trips, its sessions, and its avatar. Any new table that references `users`
+  must be `ON DELETE CASCADE` too, or deleting an account starts failing;
+  `TestDeleteAccount` covers it. Not built yet:
   confirming a changed email address by code.
 - **Trip status: four values, three tabs.** `trips.status` is `plan`,
   `tour`, `reflect`, or `submitted` (`STATUSES` in
@@ -462,7 +486,18 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   (`formatTripDay` in `api/format.ts`). There's no end date. A
   "Plan the next day" action that copies the group, place, center, and route
   into a new trip is the intended follow-up.
-- **Community reads from the database; owners share from Reflect.** The
+- **Community reads from the database; owners share from Reflect.** It's
+  behind `COMMUNITY_ENABLED` (off by default, and unset in production until
+  it's ready). Off, `requireCommunity` answers 404 for
+  `/api/community/trips`, `/api/users/...`, and `/api/trips/{id}/share`,
+  and `/api/me`'s `features.community` (`useCommunity` in `api/auth.ts`)
+  hides the Community tab, public profiles, Reflect's Private / Shared
+  switch, and the copy that mentions them. Local dev and mock mode turn it
+  on; `VITE_MOCK_COMMUNITY=0` shows mock mode with it off. The Terms and
+  Privacy Policy describe Community and public profiles only while it's on;
+  since they're open to anyone, they read the flag from the public
+  `GET /api/auth/options` (`community`) when no one is signed in, and read
+  as if it's off until that answers. The
   Trips page has Your trips and Community tabs (`#/trips`,
   `#/trips/community`), each one sortable, filterable table whose rows open
   into a trip report. `GET /api/community/trips`
@@ -512,8 +547,9 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   wipes a remote database and rebuilds it from the migrations and the test
   data: how staging is meant to be refreshed. Staging is planned at
   staging.coldsmokelabs.io: `env.staging` in `cloudflare/wrangler.jsonc`
-  (its own Worker, container, and database URL secret, sign-up closed),
-  not deployed yet. Its Worker also serves the static files, so it can mark
+  (its own Worker, container, and database URL secret, sign-up closed, and
+  `COMMUNITY_ENABLED` on, which the Worker passes through and production
+  leaves unset), not deployed yet. Its Worker also serves the static files, so it can mark
   every response `X-Robots-Tag: noindex` (`NOINDEX`) and keep staging out
   of search results. Their monograms all read "T", from the prefix. A personal test
   account, `gnarls_von_powderborne` (`frontend/src/api/personalTestData.ts`),
@@ -623,18 +659,53 @@ written: UI copy, code comments, docs, commit messages, and PR descriptions.
   next layer. Mock mode places the Loveland Tour trip's entries
   on its track (`sampleTrackPoint`); other sample trips still bake their
   field record into the track as waypoints.
-- **Every third-party call is logged.** Each upstream client is built with
-  `upstream.Client(name, timeout)` (`backend/internal/upstream`), whose
-  transport writes one JSON line per request (`msg: "upstream"`, the
-  upstream's name, endpoint, status, `duration_ms`, bytes, and `ok`) to
-  stdout, which Workers Logs collects from the container. It never logs a
-  query string, headers, or body; a path holding an ID gets a
-  `FixedEndpoint`. A new upstream client should use it too.
-  `docs/upstream-telemetry.md` has the Query Builder queries and when to
-  add caching or a scheduled job.
+- **Telemetry is JSON lines on stdout**, which Workers Logs collects from
+  the container (`backend/internal/telemetry`; `msg` names the event). Each
+  upstream client is built with `upstream.Client(name, timeout)`
+  (`backend/internal/upstream`), whose transport writes one `upstream` line
+  per request (the upstream's name, endpoint, status, `duration_ms`, bytes,
+  and `ok`). It never logs a query string, headers, or body; a path holding
+  an ID gets a `FixedEndpoint`. A new upstream client should use it too.
+  Sign-up writes a `signup` line at `code_sent` and `created`. No event
+  carries an email, a username, or a user ID. `docs/telemetry.md` has the
+  Query Builder queries, the SQL for sign-ups past Workers Logs' seven days,
+  and when to add caching or a scheduled job.
+- **Rate limits on the free upstreams, two layers, both in memory** (which
+  assumes the single backend instance, as the auth limits do). Each
+  signed-in user gets 60 requests a minute and 600 an hour across
+  `/api/conditions/*` and the planned route's forecast, cached answers
+  included; past that, 429 with Retry-After (`limitUpstreamReads` in
+  `internal/httpapi/upstream_limits.go`). Each upstream client also has a
+  `Budget` for the whole backend (`upstream.WithBudget`, fixed clock
+  windows): Open-Meteo at 90% of its free tier (540 a minute, 4,500 an
+  hour, and 9,000 a day, forecasts and place search together), and NRCS AWDB,
+  Caltrans, and Avalanche.org at limits they don't publish. A spent budget
+  fails the request before it's sent (`upstream.ErrOverBudget`), and
+  `writeUpstreamError` answers 503 with Retry-After. **Over budget is never
+  answered from a stale cache**, by the user's choice: the SNOTEL station
+  list, road weather, and the avalanche zones still serve their last good
+  copy when an upstream is down, but not when the budget is spent. Keep
+  `%w` (not `%v`) when wrapping an upstream error, or the 503 turns into a
+  502. The AWS Terrain Tiles and the email API have no budget: the tiles
+  have no quota, and email sits behind the auth limits.
 - No offline-first sync for field capture. Worth revisiting if this ever
   leaves cell coverage with real users — that's a client-side sync-layer
   problem, not a backend one.
+
+## Git workflow
+
+- The main checkout (`/Users/stephenhanzlik/ws/companion`) is the user's IDE.
+  It stays on `main`. Never check out another branch there, and never commit
+  there.
+- Do all work in a git worktree, on a new branch from `origin/main`. The
+  `/feat` skill (`.claude/skills/feat/SKILL.md`) has the steps.
+- When the user says a `/feat` is "all done," finish it:
+  1. Check that the PR merged (`gh pr view <number> --json state` reads
+     `MERGED`).
+  2. Check that its merge commit is on `origin/main` after a `git fetch`.
+  3. Delete the worktree and the local branch.
+  If a check fails, keep the worktree and the branch, and tell the user what
+  you found.
 
 ## Where to look first
 

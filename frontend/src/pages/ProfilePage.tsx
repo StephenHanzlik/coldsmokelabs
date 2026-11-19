@@ -1,12 +1,13 @@
-import { ChangeEvent, FormEvent, useId, useRef, useState } from 'react'
+import { ChangeEvent, FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { api } from '../api/client'
-import { useAuth, useUser } from '../api/auth'
+import { useAuth, useCommunity, useUser } from '../api/auth'
 import { prepareAvatar } from '../api/avatarImage'
 import { US_STATES, stateName } from '../api/states'
 import Avatar from '../components/Avatar'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { profileHref } from '../api/community'
+import { CONTACT_EMAIL, FEEDBACK_HREF } from '../api/legal'
 import { sentence } from './AuthPage'
 
 const MIN_PASSWORD = 12
@@ -218,7 +219,6 @@ function EmailCard() {
         )}
         <Status error={error} saved={saved} />
         <div className="form-foot">
-          <span className="help">You sign in with this address.</span>
           <button type="submit" className="btn btn-accent" disabled={!changed || !password || busy}>
             {busy ? 'Saving…' : 'Change email'}
           </button>
@@ -288,7 +288,6 @@ function PasswordCard() {
         </div>
         <Status error={error} saved={saved} />
         <div className="form-foot">
-          <span className="help">Changing it signs you out everywhere else.</span>
           <button type="submit" className="btn btn-accent" disabled={!ready}>
             {busy ? 'Saving…' : 'Change password'}
           </button>
@@ -306,7 +305,24 @@ function DeleteAccountCard() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Folded by default, so the page's last card isn't a red form waiting under
+  // every visit. Folding it again clears what was typed.
+  const [open, setOpen] = useState(false)
+  const confirmRef = useRef<HTMLInputElement>(null)
+  // The Delete button goes once the form opens, so focus moves to the form.
+  useEffect(() => {
+    if (open) confirmRef.current?.focus()
+  }, [open])
   const ready = typed.trim() === user.username && password !== '' && !busy
+
+  function toggle() {
+    if (open) {
+      setTyped('')
+      setPassword('')
+      setError(null)
+    }
+    setOpen(!open)
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -324,16 +340,32 @@ function DeleteAccountCard() {
   }
 
   return (
-    <Card title="Delete account" className="card-danger">
-      <form className="card-body" onSubmit={submit}>
+    <Card
+      title="Delete account"
+      className={`card-fold ${open ? 'card-danger is-open' : ''}`}
+      aside={
+        !open && (
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            aria-expanded={false}
+            aria-controls={`${id}-body`}
+            onClick={toggle}
+          >
+            Delete
+          </button>
+        )
+      }
+    >
+      <form className="card-body" id={`${id}-body`} hidden={!open} onSubmit={submit}>
         <p className="delete-account-what">
-          This deletes your account and everything in it: your trips with their plans, field records, routes, and reflections,
-          your Community shares, your photo, and the entries you wrote on other people’s trips. <strong>It can’t be undone.</strong>
+          This deletes your account and everything in it. <strong>It can’t be undone.</strong>
         </p>
         <div className="grid-2">
           <Field label={<>Type <span className="mono">{user.username}</span> to confirm</>} htmlFor={`${id}-confirm`}>
             <input
               id={`${id}-confirm`}
+            ref={confirmRef}
               className="input"
               autoComplete="off"
               autoCapitalize="none"
@@ -355,18 +387,42 @@ function DeleteAccountCard() {
         </div>
         <Status error={error} saved={null} />
         <div className="form-foot">
-          <span className="help">You’ll be signed out once it’s done.</span>
-          <button type="submit" className="btn btn-danger" disabled={!ready}>
-            {busy ? 'Deleting…' : 'Delete account'}
-          </button>
+          <div className="btn-row">
+            <button type="button" className="btn btn-quiet" disabled={busy} onClick={toggle}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-danger" disabled={!ready}>
+              {busy ? 'Deleting…' : 'Delete account'}
+            </button>
+          </div>
         </div>
       </form>
     </Card>
   )
 }
 
+// Where to send a bug, a feature idea, or any other feedback. The address is
+// shown as well as linked, for anyone without a mail app set up.
+function FeedbackCard() {
+  return (
+    <Card title="Feedback">
+      <div className="card-body feedback-card">
+        <p>
+          Found a bug, want a feature, or have a thought on how the app works? Email{' '}
+          <a href={FEEDBACK_HREF}>{CONTACT_EMAIL}</a>.
+        </p>
+        <a className="btn btn-quiet" href={FEEDBACK_HREF}>
+          <Icon name="mail" size={14} />
+          Email feedback
+        </a>
+      </div>
+    </Card>
+  )
+}
+
 export default function ProfilePage() {
   const user = useUser()
+  const community = useCommunity()
   const { signOut } = useAuth()
   const [signingOut, setSigningOut] = useState(false)
   const where = [user.city, stateName(user.state)].filter(Boolean).join(', ')
@@ -381,7 +437,7 @@ export default function ProfilePage() {
           <p className="account-meta">
             {where && <span>{where}</span>}
             <span>Member since {since}</span>
-            <a href={profileHref(user.username)}>See your public profile</a>
+            {community && <a href={profileHref(user.username)}>See your public profile</a>}
           </p>
         </div>
         <button
@@ -399,6 +455,7 @@ export default function ProfilePage() {
       <PhotoAndDetails />
       <EmailCard />
       <PasswordCard />
+      <FeedbackCard />
       <DeleteAccountCard />
     </div>
   )

@@ -29,6 +29,13 @@ func NewLimiter(max int, window time.Duration) *Limiter {
 
 // Allow records an event for key and reports whether it's within the limit.
 func (l *Limiter) Allow(key string) bool {
+	ok, _ := l.Take(key)
+	return ok
+}
+
+// Take is Allow that also says, when key is over the limit, how long until
+// its window starts over (for a Retry-After header).
+func (l *Limiter) Take(key string) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
@@ -39,7 +46,10 @@ func (l *Limiter) Allow(key string) bool {
 		l.counts[key] = c
 	}
 	c.n++
-	return c.n <= l.max
+	if c.n <= l.max {
+		return true, 0
+	}
+	return false, c.start.Add(l.window).Sub(now)
 }
 
 // Blocked reports whether key has used up its limit, without recording an

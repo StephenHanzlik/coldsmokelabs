@@ -1,9 +1,11 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
@@ -11,30 +13,34 @@ import (
 
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/httpapi"
+	"coldsmokelabs/internal/telemetry"
 )
 
 func TestAuthOptions(t *testing.T) {
 	q := setupTestDB(t)
 	for name, tc := range map[string]struct {
-		opts       httpapi.Options
-		wantSignup bool
-		wantReset  bool
+		opts          httpapi.Options
+		wantSignup    bool
+		wantReset     bool
+		wantCommunity bool
 	}{
-		"closed, no email":   {httpapi.Options{}, false, false},
-		"open, no email":     {httpapi.Options{AllowSignup: true}, false, false},
-		"closed, with email": {httpapi.Options{Mailer: inbox}, false, true},
-		"open, with email":   {httpapi.Options{AllowSignup: true, Mailer: inbox}, true, true},
+		"closed, no email":   {httpapi.Options{}, false, false, false},
+		"open, no email":     {httpapi.Options{AllowSignup: true}, false, false, false},
+		"closed, with email": {httpapi.Options{Mailer: inbox}, false, true, false},
+		"open, with email":   {httpapi.Options{AllowSignup: true, Mailer: inbox}, true, true, false},
+		"community on":       {httpapi.Options{Community: true}, false, false, true},
 	} {
 		c := &client{t: t, h: httpapi.NewRouter(q, nil, httpapi.Layers{}, tc.opts)}
 		rec := c.do(http.MethodGet, "/api/auth/options", "")
 		var got struct {
 			Signup        bool `json:"signup"`
 			PasswordReset bool `json:"password_reset"`
+			Community     bool `json:"community"`
 		}
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
 			t.Fatalf("%s: %d %s", name, rec.Code, rec.Body.String())
 		}
-		if got.Signup != tc.wantSignup || got.PasswordReset != tc.wantReset {
+		if got.Signup != tc.wantSignup || got.PasswordReset != tc.wantReset || got.Community != tc.wantCommunity {
 			t.Errorf("%s: got %+v", name, got)
 		}
 	}
@@ -49,8 +55,31 @@ func TestAuthOptions(t *testing.T) {
 	}
 }
 
+// signupEvents captures the "signup" lines written during a test.
+func signupEvents(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	prev := telemetry.Logger
+	telemetry.Logger = slog.New(slog.NewJSONHandler(&buf, nil))
+	t.Cleanup(func() { telemetry.Logger = prev })
+	return &buf
+}
+
+func stagesLogged(t *testing.T, buf *bytes.Buffer) []string {
+	t.Helper()
+	var stages []string
+	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+		var e struct{ Msg, Stage string }
+		if json.Unmarshal([]byte(line), &e) == nil && e.Msg == "signup" {
+			stages = append(stages, e.Stage)
+		}
+	}
+	return stages
+}
+
 func TestSignupNeedsTheEmailedCode(t *testing.T) {
 	q := setupTestDB(t)
+	events := signupEvents(t)
 	ctx := context.Background()
 	h := newRouter(q)
 	anon := &client{t: t, h: h}
@@ -95,6 +124,14 @@ func TestSignupNeedsTheEmailedCode(t *testing.T) {
 	}
 	if rec := (&client{t: t, h: h}).do(http.MethodPost, "/api/auth/signup/verify", fmt.Sprintf(`{"email":"new@example.com","code":%q}`, code)); rec.Code != http.StatusBadRequest {
 		t.Errorf("the code worked twice: %d", rec.Code)
+	}
+	// One code sent (the refused resend isn't counted) and one account made,
+	// with nothing that says whose.
+	if got := strings.Join(stagesLogged(t, events), ","); got != "code_sent,created" {
+		t.Errorf("signup events: %q", got)
+	}
+	if strings.Contains(events.String(), "example.com") || strings.Contains(events.String(), "newbie") {
+		t.Errorf("signup event names the person: %s", events.String())
 	}
 	login := &client{t: t, h: h}
 	if rec := login.do(http.MethodPost, "/api/auth/login", `{"email":"new@example.com","password":"`+testPassword+`"}`); rec.Code != http.StatusOK {

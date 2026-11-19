@@ -24,7 +24,10 @@ const webp = { quality: 72, effort: 6 }
 for (const w of [1280, 1920, 2560]) {
   await sharp(src('hero-pine-trees.jpg')).resize({ width: w }).webp(webp).toFile(join(images, `hero-pine-trees-${w}.webp`))
 }
-await sharp(src('plan-preview.png')).webp({ quality: 82, effort: 6 }).toFile(join(images, 'plan-preview.webp'))
+// The Plan tab, captured at 1200 x 988 CSS pixels at 2x, below the top bar.
+for (const w of [1200, 2400]) {
+  await sharp(src('plan-preview.png')).resize({ width: w }).webp({ quality: 82, effort: 6 }).toFile(join(images, `plan-preview-${w}.webp`))
+}
 for (const w of [1120, 2240]) {
   await sharp(src('reflect-map.jpg')).resize({ width: w }).webp(webp).toFile(join(images, `reflect-map-${w}.webp`))
 }

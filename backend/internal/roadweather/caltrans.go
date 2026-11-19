@@ -3,6 +3,7 @@ package roadweather
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -42,10 +43,14 @@ type Caltrans struct {
 
 func NewCaltrans(userAgent string) *Caltrans {
 	return &Caltrans{
-		BaseURL:    "https://cwwp2.dot.ca.gov/data",
-		Districts:  CaltransDistricts,
-		httpClient: upstream.Client("caltrans", 20*time.Second),
-		userAgent:  userAgent,
+		BaseURL:   "https://cwwp2.dot.ca.gov/data",
+		Districts: CaltransDistricts,
+		// One request per district on each refresh; CWWP2 publishes no limit.
+		httpClient: upstream.Client("caltrans", 20*time.Second, upstream.WithBudget(upstream.NewBudget(
+			upstream.Limit{Max: 120, Per: time.Minute},
+			upstream.Limit{Max: 1_000, Per: time.Hour},
+		))),
+		userAgent: userAgent,
 	}
 }
 
@@ -57,11 +62,12 @@ func (c *Caltrans) URL() string   { return caltransDocs }
 // only if all of them fail is it an error.
 func (c *Caltrans) Stations(ctx context.Context) ([]Station, error) {
 	var (
-		mu       sync.Mutex
-		wg       sync.WaitGroup
-		out      []Station
-		failures int
-		lastErr  error
+		mu        sync.Mutex
+		wg        sync.WaitGroup
+		out       []Station
+		failures  int
+		lastErr   error
+		budgetErr error
 	)
 	for _, d := range c.Districts {
 		wg.Add(1)
@@ -73,12 +79,19 @@ func (c *Caltrans) Stations(ctx context.Context) ([]Station, error) {
 			if err != nil {
 				failures++
 				lastErr = err
+				if errors.Is(err, upstream.ErrOverBudget) {
+					budgetErr = err
+				}
 				return
 			}
 			out = append(out, st...)
 		}()
 	}
 	wg.Wait()
+	// Over budget fails the whole feed, so a part of it isn't cached.
+	if budgetErr != nil {
+		return nil, budgetErr
+	}
 	if failures == len(c.Districts) {
 		return nil, fmt.Errorf("caltrans: every district failed: %w", lastErr)
 	}

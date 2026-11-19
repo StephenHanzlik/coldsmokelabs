@@ -612,6 +612,7 @@ legend {
   white-space: nowrap;
 }
 
+/* impeccable-disable-next-line side-tab -- the bar is the danger level's color, not decoration */
 .danger-level span::after {
   content: '';
   position: absolute;
@@ -4119,14 +4120,6 @@ button.link-pick:hover {
   height: auto;
 }
 
-.lp-shot figcaption {
-  padding: 8px 14px;
-  border-top: 1px solid var(--line-soft);
-  background: var(--well);
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
 /* The example pit sets its plot beside the entry's facts and note, so the
    profile adds about its own height to the panel and no more. */
 .lp-pit {
@@ -4552,10 +4545,10 @@ button.link-pick:hover {
 
 /* --- Trips home: Your trips and Community --------------------------------
    One sortable table per tab, full width, with no overview card beside it. The tab names are the page title, the search and filters share
-   one toolbar row, and a row opens its trip report in place. */
+   one toolbar row, and a row opens its trip report in place. No max-width:
+   like a trip's workspace, the table runs to the window's right edge. */
 
 .trips-home {
-  max-width: 1440px;
   padding: 22px 24px 72px;
 }
 
@@ -4590,6 +4583,18 @@ button.link-pick:hover {
   line-height: 1.2;
   color: var(--ink-3);
   transition: color 150ms var(--ease);
+}
+
+/* Your trips alone, with Community off: the same title, without the tab. */
+.title-tabs-one {
+  margin: 0 0 -1px;
+  padding: 4px 0 11px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--ink);
 }
 
 .title-tabs button:hover {
@@ -5234,7 +5239,8 @@ button.link-pick:hover {
     gap: 20px;
   }
 
-  .title-tabs button {
+  .title-tabs button,
+  .title-tabs-one {
     font-size: 19px;
   }
 }
@@ -5818,7 +5824,21 @@ button.link-pick:hover {
   font-size: inherit;
 }
 
-/* --- Profile: Delete account, the last card, edged in the danger red ----- */
+/* --- Profile: Delete account, the last card, folded to its head until
+   its red Delete button opens it, then edged in the danger red ----------- */
+
+/* An account card's foot with no help line keeps its button at the right. */
+.account-page .form-foot > :only-child {
+  margin-left: auto;
+}
+
+.card-fold:not(.is-open) .card-head {
+  border-bottom: 0;
+}
+
+.card-fold:not(.is-open) .card-title {
+  color: var(--ink-2);
+}
 
 .card-danger {
   border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
@@ -5830,6 +5850,21 @@ button.link-pick:hover {
 
 .delete-account-what {
   margin: 0 0 16px;
+  max-width: 68ch;
+  color: var(--ink-2);
+}
+
+/* The Profile page's Feedback card: a sentence and a way to send. */
+.feedback-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.feedback-card p {
+  margin: 0;
   max-width: 68ch;
   color: var(--ink-2);
 }
@@ -5897,8 +5932,8 @@ button.link-pick:hover {
 .legal-callout {
   margin: 24px 0;
   padding: 16px 20px;
-  border-left: 3px solid var(--ink);
-  background: var(--surface);
+  border: 1px solid var(--line);
+  background: var(--well);
   border-radius: var(--radius-sm);
 }
 

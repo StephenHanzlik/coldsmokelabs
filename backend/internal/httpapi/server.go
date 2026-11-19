@@ -26,6 +26,10 @@ type Options struct {
 	// default: accounts are the seeded ones (db/seed/test_data.sql). Sign-up
 	// also needs a Mailer, to send the code that proves the address.
 	AllowSignup bool
+	// Community turns on the shared trips list, public profiles, and
+	// sharing. Off, those routes answer 404 and the profile's
+	// features.community tells the app to hide them.
+	Community bool
 	// Mailer sends the sign-up and password reset codes. Nil turns both off
 	// (they answer 503).
 	Mailer mailer.Sender
@@ -42,6 +46,8 @@ type Server struct {
 	layers Layers
 	opts   Options
 	limits authLimits
+	// Per-user limits on the routes that read the free upstreams.
+	upstreamLimits upstreamLimits
 }
 
 func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
@@ -52,6 +58,9 @@ func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Opti
 func (s *Server) routes() http.Handler {
 	if s.limits.signupByIP == nil {
 		s.limits = newAuthLimits()
+	}
+	if s.upstreamLimits.perMinute == nil {
+		s.upstreamLimits = newUpstreamLimits()
 	}
 
 	// Cross-site request forgery: refuse state-changing requests that a
@@ -104,16 +113,23 @@ func (s *Server) routes() http.Handler {
 		// Avalanche.org's forecast zones, the forecast for a clicked point,
 		// and the map's station layers. Open to
 		// anyone signed in, like the page; each read spends a free upstream's
-		// daily allowance, which the backend's caches stretch.
-		r.Get("/api/conditions/home", s.getConditionsHome)
-		r.Get("/api/conditions/avalanche-zones", s.getAvalancheZones)
-		r.Get("/api/conditions/forecast", s.getPointForecast)
-		r.Get("/api/conditions/snotel", s.getSnotelStations)
-		r.Get("/api/conditions/road", s.getRoadWeather)
+		// daily allowance, which the backend's caches stretch. Each user
+		// and each upstream has a limit (upstream_limits.go).
+		r.Route("/api/conditions", func(r chi.Router) {
+			r.Use(s.limitUpstreamReads)
+			r.Get("/home", s.getConditionsHome)
+			r.Get("/avalanche-zones", s.getAvalancheZones)
+			r.Get("/forecast", s.getPointForecast)
+			r.Get("/snotel", s.getSnotelStations)
+			r.Get("/road", s.getRoadWeather)
+		})
 
-		r.Get("/api/community/trips", s.listCommunityTrips)
-		r.Get("/api/users/{username}", s.getPublicProfile)
-		r.Get("/api/users/{username}/avatar", s.getUserAvatar)
+		r.Group(func(r chi.Router) {
+			r.Use(s.requireCommunity)
+			r.Get("/api/community/trips", s.listCommunityTrips)
+			r.Get("/api/users/{username}", s.getPublicProfile)
+			r.Get("/api/users/{username}/avatar", s.getUserAvatar)
+		})
 
 		r.Route("/api/trips", func(r chi.Router) {
 			r.Post("/", s.createTrip)
@@ -137,7 +153,7 @@ func (s *Server) routes() http.Handler {
 				// The planned route's forecast on the trip's day
 				// (route_forecast.go). Open-Meteo, like the Conditions
 				// page's point forecast, but open to anyone on the trip.
-				r.Get("/routes/planned/forecast", s.getRouteForecast)
+				r.With(s.limitUpstreamReads).Get("/routes/planned/forecast", s.getRouteForecast)
 
 				r.Get("/observations", s.listObservations)
 				r.Post("/observations", s.createObservation)
@@ -154,14 +170,26 @@ func (s *Server) routes() http.Handler {
 				r.Post("/reflection/submit", s.submitReflection)
 
 				// Shared to the Community tab, or null when private.
-				r.Get("/share", s.getShare)
-				r.Put("/share", s.putShare)
-				r.Delete("/share", s.deleteShare)
+				r.With(s.requireCommunity).Get("/share", s.getShare)
+				r.With(s.requireCommunity).Put("/share", s.putShare)
+				r.With(s.requireCommunity).Delete("/share", s.deleteShare)
 			})
 		})
 	})
 
 	return r
+}
+
+// requireCommunity answers 404 for the Community routes while Community is
+// off, as if they didn't exist.
+func (s *Server) requireCommunity(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.opts.Community {
+			writeError(w, http.StatusNotFound, "not found")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {

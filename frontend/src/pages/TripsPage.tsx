@@ -5,6 +5,7 @@ import { clearProfileDraft } from '../api/snowProfile'
 import type { Trip, TripStatus } from '../api/types'
 import { phaseOf, sheetNumbers } from '../api/records'
 import type { TripsRoute } from '../api/route'
+import { useCommunity } from '../api/auth'
 import { Card } from '../components/Form'
 import TripDetailsFields, { EMPTY_DETAILS, TripDetailsDraft, detailsInput, detailsReady } from '../components/TripDetailsFields'
 import Icon from '../components/Icon'
@@ -150,6 +151,12 @@ export default function TripsPage({
     onNavigate({ kind: 'trip', id, tab: t ? phaseOf(t.status) : undefined })
   }
   const home = () => onNavigate({ kind: 'home' })
+  // With Community off, #/trips/community shows Your trips.
+  const community = useCommunity()
+  const offCommunity = route.kind === 'community' && !community
+  useEffect(() => {
+    if (offCommunity) onNavigate({ kind: 'home' }, { replace: true })
+  }, [offCommunity, onNavigate])
   const missing = route.kind === 'trip' && !loading && !selected
   // Every view is full width: the lists are one table, and a trip's header
   // links back to it (All trips).
@@ -182,7 +189,8 @@ export default function TripsPage({
         )}
         {listing && (
           <TripsHome
-            scope={route.kind === 'community' ? 'community' : 'yours'}
+            scope={route.kind === 'community' && community ? 'community' : 'yours'}
+            community={community}
             onScope={(s) => onNavigate({ kind: s === 'community' ? 'community' : 'home' })}
             trips={trips}
             sheets={sheets}

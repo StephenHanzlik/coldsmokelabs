@@ -5,6 +5,10 @@ export const LEGAL_ENTITY = 'Cold Mountain Software LLC'
 export const TRADE_NAME = 'ColdSmoke Labs'
 export const CONTACT_EMAIL = 'info@coldmountainsoftware.com'
 
+// Where feedback, feature ideas, and bug reports go: the footer's Feedback
+// link and the Profile page's Feedback card. The subject sorts them in the inbox.
+export const FEEDBACK_HREF = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('ColdSmoke Labs feedback')}`
+
 // The year in the copyright line: first publication, through this year once
 // they differ.
 const FIRST_YEAR = 2026

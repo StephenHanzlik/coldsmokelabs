@@ -68,7 +68,7 @@ dev-sqlc:
 	cd backend && sqlc generate
 
 dev-backend:
-	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 SIGNUP_ENABLED=true EMAIL_LOG=true go run ./cmd/server
+	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 SIGNUP_ENABLED=true COMMUNITY_ENABLED=true EMAIL_LOG=true go run ./cmd/server
 
 dev-frontend:
 	cd frontend && npm install && VITE_API_URL=http://localhost:8080 npm run dev

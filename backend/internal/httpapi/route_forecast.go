@@ -254,7 +254,7 @@ func (s *Server) getRouteForecast(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		log.Printf("route forecast: %v", err)
-		writeError(w, http.StatusBadGateway, "Open-Meteo didn't answer; try again shortly")
+		writeUpstreamError(w, err, "Open-Meteo didn't answer; try again shortly")
 		return
 	}
 	writeJSON(w, http.StatusOK, out)

@@ -34,6 +34,9 @@ interface Env {
   CLOUDFLARE_EMAIL_TOKEN?: string
   EMAIL_FROM?: string
   SIGNUP_ENABLED?: string
+  // "true" turns Community on (the backend's COMMUNITY_ENABLED). Set on
+  // staging only; production keeps it hidden until it's ready.
+  COMMUNITY_ENABLED?: string
   // "true" on staging only: every response, the static pages included,
   // tells search engines not to index it, so staging never competes with
   // the live site. Staging runs this Worker for its static files too
@@ -58,6 +61,7 @@ async function toBackend(request: Request, env: Env): Promise<Response> {
     COOKIE_SECURE: 'true',
     ALLOWED_ORIGINS: 'none',
     SIGNUP_ENABLED: env.SIGNUP_ENABLED ?? 'false',
+    COMMUNITY_ENABLED: env.COMMUNITY_ENABLED ?? 'false',
     CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID ?? '',
     CLOUDFLARE_EMAIL_TOKEN: env.CLOUDFLARE_EMAIL_TOKEN ?? '',
     EMAIL_FROM: env.EMAIL_FROM ?? '',

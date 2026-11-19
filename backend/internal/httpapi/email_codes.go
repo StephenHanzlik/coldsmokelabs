@@ -14,6 +14,7 @@ import (
 	"coldsmokelabs/internal/auth"
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/mailer"
+	"coldsmokelabs/internal/telemetry"
 )
 
 // Sign-up and password reset both prove the address with a six-digit code
@@ -33,10 +34,13 @@ var (
 
 // authOptions tells the sign-in page what it can offer: sign-up when it's
 // open and email can be sent, and password reset when email can be sent.
+// It also says whether Community is on, for the pages anyone can read (the
+// Terms and Privacy Policy), which describe Community only when it is.
 func (s *Server) authOptions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{
 		"signup":         s.opts.AllowSignup && s.opts.Mailer != nil,
 		"password_reset": s.opts.Mailer != nil,
+		"community":      s.opts.Community,
 	})
 }
 
@@ -181,6 +185,7 @@ func (s *Server) verifySignup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to create account")
 		return
 	}
+	telemetry.Signup(telemetry.SignupCreated)
 	if err := s.startSession(r.Context(), w, user.ID); err != nil {
 		writeError(w, http.StatusInternalServerError, "account created, but signing in failed; try signing in")
 		return
