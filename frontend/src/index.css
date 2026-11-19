@@ -5811,7 +5811,21 @@ button.link-pick:hover {
   font-size: inherit;
 }
 
-/* --- Profile: Delete account, the last card, edged in the danger red ----- */
+/* --- Profile: Delete account, the last card, folded to its head until
+   its red Delete button opens it, then edged in the danger red ----------- */
+
+/* An account card's foot with no help line keeps its button at the right. */
+.account-page .form-foot > :only-child {
+  margin-left: auto;
+}
+
+.card-fold:not(.is-open) .card-head {
+  border-bottom: 0;
+}
+
+.card-fold:not(.is-open) .card-title {
+  color: var(--ink-2);
+}
 
 .card-danger {
   border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
