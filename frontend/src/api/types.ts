@@ -1,4 +1,4 @@
-import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson'
+import type { FeatureCollection, LineString, MultiPolygon, Polygon } from 'geojson'
 import type { FieldEntry } from './records'
 
 // What the sign-in page offers (GET /api/auth/options): sign-up when it's
@@ -464,4 +464,63 @@ export interface PublicProfile {
   created_at: string
   is_test: boolean
   shared_trips: number
+}
+
+// The planned route's avalanche paths (POST/GET
+// /api/trips/{id}/routes/planned/runout): where avalanches could reach the
+// route, modelled by Flow-Py from 10 m elevation data and the plan's
+// problems, judged against the plan's terrain exposure. A run takes
+// minutes, so it's a job: pending, then done or failed.
+export type RunoutRules = 'avoid' | 'limited' | 'committing'
+
+export interface RunoutFinding {
+  kind: 'steep_slope' | 'runout_path'
+  // A flag is terrain the plan said it would stay out of; a warn is what a
+  // committing plan takes on knowingly.
+  severity: 'flag' | 'warn'
+  reason: 'avalanche_terrain' | 'problem_aspect' | 'steep_35' | 'terrain_path' | 'problem_path'
+  // Along the route, in metres, as the route profile measures it.
+  from_m: number
+  to_m: number
+  // Indexes into the plan's avalanche_problems.
+  problems: number[]
+  max_slope_deg?: number
+  aspects?: string[]
+  path_id?: string
+}
+
+export interface RunoutPathProps {
+  id: string
+  run: string
+  alpha_deg: number
+  problems: number[]
+  max_release_slope_deg: number | null
+  release_aspects: string[]
+  area_m2: number
+  crossings: { from_m: number; to_m: number }[]
+}
+
+export interface RunoutSteepProps {
+  from_m: number
+  to_m: number
+  max_slope_deg: number
+  aspects: string[]
+}
+
+export interface RouteRunout {
+  status: 'pending' | 'done' | 'failed'
+  // When failed: 'too_large', 'no_elevation_data', or 'failed'.
+  error: string | null
+  // The route or the problems changed since this run.
+  stale: boolean
+  started_at: string | null
+  finished_at: string | null
+  // The plan's exposure as stored, and the rules it was judged by ('' is
+  // judged as 'avoid').
+  terrain_exposure: string
+  rules: RunoutRules
+  findings: RunoutFinding[]
+  paths: FeatureCollection<Polygon | MultiPolygon, RunoutPathProps> | null
+  steep: FeatureCollection<LineString, RunoutSteepProps> | null
+  route?: { length_m: number }
 }

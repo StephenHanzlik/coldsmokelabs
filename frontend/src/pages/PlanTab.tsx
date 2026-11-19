@@ -33,6 +33,7 @@ import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import { PhaseFoot } from '../components/PhaseFoot'
 import Rose, { problemColor } from '../components/Rose'
 import RouteMapField from '../components/RouteMapField'
+import RunoutCheck from '../components/RunoutCheck'
 import AreaList from '../components/AreaList'
 import CheckInList from '../components/CheckInList'
 import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
@@ -593,6 +594,12 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                   </span>
                 </p>
               )}
+              <RunoutCheck
+                tripId={trip.id}
+                route={routes.planned}
+                problems={form.avalanche_problems}
+                exposure={form.terrain_exposure}
+              />
             </Field>
             {form.check_ins.length > 0 && (
               <Field label="Check-ins" help="— where the group will stop and look again">

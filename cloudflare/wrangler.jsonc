@@ -30,6 +30,18 @@
       "image": "../backend/Dockerfile",
       "instance_type": "basic",
       "max_instances": 1
+    },
+    // The Flow-Py runout service (flowpy-service/), which only the backend
+    // reaches (FLOWPY_HOST in src/index.ts). One instance, one run at a
+    // time, on a whole vCPU: Flow-Py is single-threaded Python, and CPU is
+    // billed only while it runs. It sleeps when idle. Production deploys it
+    // but leaves RUNOUT_ENABLED unset, so nothing calls it yet.
+    {
+      "name": "coldsmokelabs-flowpycontainer",
+      "class_name": "FlowPyContainer",
+      "image": "../flowpy-service/Dockerfile",
+      "instance_type": "standard-2",
+      "max_instances": 1
     }
   ],
   "durable_objects": {
@@ -37,6 +49,10 @@
       {
         "name": "BACKEND",
         "class_name": "BackendContainer"
+      },
+      {
+        "name": "FLOWPY",
+        "class_name": "FlowPyContainer"
       }
     ]
   },
@@ -44,6 +60,10 @@
     {
       "tag": "v1",
       "new_sqlite_classes": ["BackendContainer"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["FlowPyContainer"]
     }
   ],
 
@@ -94,6 +114,13 @@
           "image": "../backend/Dockerfile",
           "instance_type": "basic",
           "max_instances": 1
+        },
+        {
+          "name": "coldsmokelabs-staging-flowpycontainer",
+          "class_name": "FlowPyContainer",
+          "image": "../flowpy-service/Dockerfile",
+          "instance_type": "standard-2",
+          "max_instances": 1
         }
       ],
       "durable_objects": {
@@ -101,6 +128,10 @@
           {
             "name": "BACKEND",
             "class_name": "BackendContainer"
+          },
+          {
+            "name": "FLOWPY",
+            "class_name": "FlowPyContainer"
           }
         ]
       },
@@ -108,6 +139,10 @@
         {
           "tag": "v1",
           "new_sqlite_classes": ["BackendContainer"]
+        },
+        {
+          "tag": "v2",
+          "new_sqlite_classes": ["FlowPyContainer"]
         }
       ],
       "routes": [
@@ -122,6 +157,9 @@
         // Community is on here, ahead of production: the test accounts
         // exist to fill it.
         "COMMUNITY_ENABLED": "true",
+        // The planned route's avalanche paths (flowpy-service/), also
+        // ahead of production.
+        "RUNOUT_ENABLED": "true",
         "NOINDEX": "true"
       }
     }

@@ -1,0 +1,284 @@
+package httpapi_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"coldsmokelabs/internal/httpapi"
+	"coldsmokelabs/internal/runout"
+)
+
+// fakeRunout stands in for the Flow-Py service. Each run answers one path
+// crossing the route per run asked, and one steep pitch facing NE. While
+// hold is set, a run waits for it to close.
+type fakeRunout struct {
+	mu      sync.Mutex
+	asked   []runout.Request
+	hold    chan struct{}
+	refuse  string
+	started chan struct{}
+}
+
+func (f *fakeRunout) Calculate(ctx context.Context, req runout.Request) (json.RawMessage, error) {
+	f.mu.Lock()
+	f.asked = append(f.asked, req)
+	hold, refuse, started := f.hold, f.refuse, f.started
+	f.mu.Unlock()
+	if started != nil {
+		started <- struct{}{}
+	}
+	if hold != nil {
+		select {
+		case <-hold:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	if refuse != "" {
+		return nil, &runout.RefusedError{Code: refuse, Message: "refused"}
+	}
+	var runs []string
+	for i, r := range req.Runs {
+		aspects, _ := json.Marshal(r.Aspects)
+		runs = append(runs, fmt.Sprintf(`{"id":%q,"alpha_deg":%v,"aspects":%s,"release_cells":10,"seconds":1,"paths":[
+			{"id":"%s-1","max_release_slope_deg":38,"release_aspects":%s,"area_m2":5000,
+			 "crossings":[{"from_m":%d,"to_m":%d}],
+			 "geometry":{"type":"Polygon","coordinates":[[[-105.85,39.76],[-105.86,39.76],[-105.86,39.77],[-105.85,39.76]]]}}]}`,
+			r.ID, r.AlphaDeg, aspects, r.ID, aspects, 100*(i+1), 100*(i+1)+40))
+	}
+	return json.RawMessage(`{"service_version":"1","flowpy_commit":"27ad81d","parameters":{},"dem":{"source":"test"},
+		"route":{"length_m":1500},
+		"steep":[{"from_m":700,"to_m":760,"max_slope_deg":33,"aspects":["NE"],"geometry":{"type":"LineString","coordinates":[[-105.85,39.76],[-105.86,39.77]]}}],
+		"runs":[` + strings.Join(runs, ",") + `],"seconds":2}`), nil
+}
+
+func (f *fakeRunout) calls() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.asked)
+}
+
+type runoutReply struct {
+	Status          string  `json:"status"`
+	Error           *string `json:"error"`
+	Stale           bool    `json:"stale"`
+	TerrainExposure string  `json:"terrain_exposure"`
+	Rules           string  `json:"rules"`
+	Findings        []struct {
+		Kind     string `json:"kind"`
+		Severity string `json:"severity"`
+		Reason   string `json:"reason"`
+		Problems []int  `json:"problems"`
+		PathID   string `json:"path_id"`
+	} `json:"findings"`
+	Paths *struct {
+		Features []struct {
+			Properties struct {
+				Run      string `json:"run"`
+				Problems []int  `json:"problems"`
+			} `json:"properties"`
+		} `json:"features"`
+	} `json:"paths"`
+	Steep *struct {
+		Features []json.RawMessage `json:"features"`
+	} `json:"steep"`
+}
+
+func decodeRunout(t *testing.T, body []byte) runoutReply {
+	t.Helper()
+	var r runoutReply
+	if err := json.Unmarshal(body, &r); err != nil {
+		t.Fatalf("decode %s: %v", body, err)
+	}
+	return r
+}
+
+// waitRunout polls GET until the run is no longer pending.
+func waitRunout(t *testing.T, c *client, path string) runoutReply {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		rec := c.do(http.MethodGet, path, "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("get: %d %s", rec.Code, rec.Body.String())
+		}
+		if r := decodeRunout(t, rec.Body.Bytes()); r.Status != "pending" {
+			return r
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("the run never finished")
+	return runoutReply{}
+}
+
+func planDraft(exposure string, cells ...string) string {
+	cj, _ := json.Marshal(cells)
+	return fmt.Sprintf(`{"form":{"terrain_exposure":%q,"avalanche_problems":[
+		{"problem_type":"Wind slab","size":"D1.5","cells":%s,"terrain_features":"","danger_trend_timing":""}]},
+		"saved_at":%q}`, exposure, cj, time.Now().UTC().Format(time.RFC3339Nano))
+}
+
+func TestRouteRunout(t *testing.T) {
+	q := setupTestDB(t)
+	fake := &fakeRunout{hold: make(chan struct{}), started: make(chan struct{}, 4)}
+	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
+		AllowedOrigins: []string{"http://localhost:5173"},
+		AllowSignup:    true,
+		Mailer:         inbox,
+		Runout:         fake,
+	})
+	owner, _ := signUp(t, h, "paths@example.com", "paths")
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Paths","state":"CO"}`)
+	var trip struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &trip)
+	base := "/api/trips/" + trip.ID
+	path := base + "/routes/planned/runout"
+
+	// Nothing yet, and nothing to run without a planned route.
+	if rec := owner.do(http.MethodGet, path, ""); rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "null" {
+		t.Fatalf("no run: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := owner.do(http.MethodPost, path, ""); rec.Code != http.StatusConflict {
+		t.Fatalf("no route: got %d", rec.Code)
+	}
+
+	if rec := owner.do(http.MethodPut, base+"/routes/planned", `{"file_name":"plan.json","geojson":`+sampleRoute+`}`); rec.Code != http.StatusOK {
+		t.Fatalf("save route: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := owner.do(http.MethodPut, base+"/plan/draft", planDraft("limited", "NE:ALP", "E:ALP")); rec.Code != http.StatusOK {
+		t.Fatalf("save plan: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// A POST starts a run; another while it's out answers the same run.
+	rec = owner.do(http.MethodPost, path, "")
+	if rec.Code != http.StatusAccepted || decodeRunout(t, rec.Body.Bytes()).Status != "pending" {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
+	}
+	<-fake.started
+	if rec := owner.do(http.MethodPost, path, ""); rec.Code != http.StatusAccepted {
+		t.Fatalf("again while pending: %d %s", rec.Code, rec.Body.String())
+	}
+	close(fake.hold)
+	got := waitRunout(t, owner, path)
+	if fake.calls() != 1 {
+		t.Fatalf("want one run, got %d", fake.calls())
+	}
+	asked := fake.asked[0]
+	if len(asked.Lines) != 1 || len(asked.Runs) != 2 || asked.Runs[0].ID != runout.TerrainRunID ||
+		asked.Runs[1].AlphaDeg != runout.AlphaShort || strings.Join(asked.Runs[1].Aspects, ",") != "NE,E" {
+		t.Fatalf("asked %+v", asked)
+	}
+
+	// "Some avalanche terrain": the wind slab's path (p1) and the NE pitch
+	// are flagged; the general terrain path isn't.
+	if got.Status != "done" || got.Stale || got.Rules != "limited" || got.TerrainExposure != "limited" {
+		t.Fatalf("got %+v", got)
+	}
+	if len(got.Findings) != 2 ||
+		got.Findings[0].Kind != "runout_path" || got.Findings[0].PathID != "p1-1" || got.Findings[0].Severity != "flag" ||
+		got.Findings[1].Kind != "steep_slope" || got.Findings[1].Reason != "problem_aspect" ||
+		fmt.Sprint(got.Findings[1].Problems) != "[0]" {
+		t.Fatalf("findings %+v", got.Findings)
+	}
+	if got.Paths == nil || len(got.Paths.Features) != 2 || got.Paths.Features[1].Properties.Run != "p1" ||
+		fmt.Sprint(got.Paths.Features[1].Properties.Problems) != "[0]" || got.Steep == nil || len(got.Steep.Features) != 1 {
+		t.Fatalf("paths %+v steep %+v", got.Paths, got.Steep)
+	}
+
+	// A new exposure is judged on the stored run: warnings, no new run.
+	if rec := owner.do(http.MethodPut, base+"/plan/draft", planDraft("committing", "NE:ALP", "E:ALP")); rec.Code != http.StatusOK {
+		t.Fatalf("save plan: %d", rec.Code)
+	}
+	rec = owner.do(http.MethodPost, path, "")
+	got = decodeRunout(t, rec.Body.Bytes())
+	if rec.Code != http.StatusOK || got.Stale || got.Rules != "committing" || len(got.Findings) != 2 || got.Findings[0].Severity != "warn" {
+		t.Fatalf("committing: %d %+v", rec.Code, got)
+	}
+	if fake.calls() != 1 {
+		t.Fatalf("the exposure alone shouldn't run again")
+	}
+
+	// New aspects: the stored run is stale until a POST runs it again.
+	if rec := owner.do(http.MethodPut, base+"/plan/draft", planDraft("committing", "N:ALP")); rec.Code != http.StatusOK {
+		t.Fatalf("save plan: %d", rec.Code)
+	}
+	rec = owner.do(http.MethodGet, path, "")
+	if got := decodeRunout(t, rec.Body.Bytes()); !got.Stale {
+		t.Fatalf("want stale: %+v", got)
+	}
+	if rec := owner.do(http.MethodPost, path, ""); rec.Code != http.StatusAccepted {
+		t.Fatalf("rerun: %d %s", rec.Code, rec.Body.String())
+	}
+	<-fake.started
+	if got := waitRunout(t, owner, path); got.Stale || got.Status != "done" || fake.calls() != 2 {
+		t.Fatalf("rerun: %+v, %d calls", got, fake.calls())
+	}
+
+	// Someone not on the trip: no such trip.
+	stranger, _ := signUp(t, h, "stranger@example.com", "stranger")
+	if rec := stranger.do(http.MethodGet, path, ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("stranger: got %d", rec.Code)
+	}
+
+	// The run goes with the trip.
+	if rec := owner.do(http.MethodDelete, base, ""); rec.Code != http.StatusNoContent && rec.Code != http.StatusOK {
+		t.Fatalf("delete trip: %d", rec.Code)
+	}
+	if _, err := q.GetRouteRunout(context.Background(), uuid.MustParse(trip.ID)); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("run kept after the trip: %v", err)
+	}
+}
+
+func TestRouteRunoutRefused(t *testing.T) {
+	q := setupTestDB(t)
+	fake := &fakeRunout{refuse: runout.RefusedTooLarge}
+	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
+		AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true, Mailer: inbox, Runout: fake,
+	})
+	owner, _ := signUp(t, h, "big@example.com", "big")
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Big","state":"CO"}`)
+	var trip struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &trip)
+	base := "/api/trips/" + trip.ID
+	if rec := owner.do(http.MethodPut, base+"/routes/planned", `{"file_name":"plan.json","geojson":`+sampleRoute+`}`); rec.Code != http.StatusOK {
+		t.Fatalf("save route: %d", rec.Code)
+	}
+	if rec := owner.do(http.MethodPost, base+"/routes/planned/runout", ""); rec.Code != http.StatusAccepted {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
+	}
+	got := waitRunout(t, owner, base+"/routes/planned/runout")
+	if got.Status != "failed" || got.Error == nil || *got.Error != "too_large" || got.Rules != "avoid" || len(got.Findings) != 0 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+// Without the service, the routes don't exist.
+func TestRouteRunoutOff(t *testing.T) {
+	q := setupTestDB(t)
+	h := newRouter(q)
+	owner, _ := signUp(t, h, "off@example.com", "off")
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Off","state":"CO"}`)
+	var trip struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &trip)
+	for _, m := range []string{http.MethodGet, http.MethodPost} {
+		if rec := owner.do(m, "/api/trips/"+trip.ID+"/routes/planned/runout", ""); rec.Code != http.StatusNotFound {
+			t.Errorf("%s: got %d", m, rec.Code)
+		}
+	}
+}

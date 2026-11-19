@@ -1,0 +1,131 @@
+"""A route's avalanche paths: the whole calculation, without the web layer."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+
+import numpy as np
+
+from . import dem as demmod
+from . import flowpy_run, paths, release, route
+from .terrain import ASPECTS, aspect_index, slope_aspect
+
+SERVICE_VERSION = "1"
+FLOWPY_COMMIT = os.environ.get("FLOWPY_COMMIT", "")
+
+DEFAULT_BUFFER_M = 1500.0
+MAX_BUFFER_M = 3000.0
+MAX_RUNS = 8
+
+
+class BadRequest(ValueError):
+    """The request itself is wrong (a 400)."""
+
+
+def _log(**fields):
+    # One JSON line per run, as the Go backend's telemetry writes them. Never
+    # a coordinate.
+    print(json.dumps({"msg": "runout", **fields}), file=sys.stdout, flush=True)
+
+
+def check_runs(runs) -> list[dict]:
+    if not isinstance(runs, list) or not runs:
+        raise BadRequest("runs needs at least one run")
+    if len(runs) > MAX_RUNS:
+        raise BadRequest(f"at most {MAX_RUNS} runs")
+    out, seen = [], set()
+    for r in runs:
+        rid = str(r.get("id", ""))
+        if not rid or rid in seen:
+            raise BadRequest("each run needs its own id")
+        seen.add(rid)
+        alpha = r.get("alpha_deg")
+        if not isinstance(alpha, (int, float)) or not 10 <= alpha <= 40:
+            raise BadRequest("alpha_deg must be between 10 and 40")
+        aspects = r.get("aspects")
+        if not isinstance(aspects, list) or not aspects or any(a not in ASPECTS for a in aspects):
+            raise BadRequest("aspects must name some of " + ", ".join(ASPECTS))
+        out.append({"id": rid, "alpha_deg": float(alpha), "aspects": [a for a in ASPECTS if a in aspects]})
+    return out
+
+
+def calculate(body: dict, read_dem=demmod.read) -> dict:
+    started = time.monotonic()
+    try:
+        lines = route.check_lines(body.get("lines"))
+    except route.RouteError as e:
+        raise BadRequest(str(e)) from e
+    runs = check_runs(body.get("runs"))
+    buffer_m = body.get("buffer_m", DEFAULT_BUFFER_M)
+    if not isinstance(buffer_m, (int, float)) or not 0 <= buffer_m <= MAX_BUFFER_M:
+        raise BadRequest(f"buffer_m must be between 0 and {MAX_BUFFER_M:g}")
+
+    all_pts = np.concatenate(lines)
+    crs = route.utm_crs(float(all_pts[:, 0].mean()), float(all_pts[:, 1].mean()))
+    samples = route.sample(lines, crs)
+    bounds = demmod.window(samples.x, samples.y, float(buffer_m))
+    grid = read_dem(bounds, crs)
+    dem_read_s = time.monotonic() - started
+
+    slope, aspect = slope_aspect(grid.dem, grid.cell_size, demmod.NODATA)
+    aidx = aspect_index(aspect)
+
+    rows, cols = grid.rowcol(samples.x, samples.y)
+    inside = (rows >= 0) & (rows < grid.dem.shape[0]) & (cols >= 0) & (cols < grid.dem.shape[1])
+    slope_at = np.full(len(rows), np.nan)
+    slope_at[inside] = slope[rows[inside], cols[inside]]
+    aidx_at = np.full(len(rows), -1, dtype=np.int8)
+    aidx_at[inside] = aidx[rows[inside], cols[inside]]
+
+    rc = release.route_cells(rows, cols, grid.dem.shape)
+    rc = rc[grid.dem[rc[:, 0], rc[:, 1]] != demmod.NODATA]
+
+    out_runs = []
+    for r in runs:
+        t0 = time.monotonic()
+        mask = release.release_mask(slope, aidx, r["aspects"])
+        candidates = int(mask.sum())
+        mask = release.reachable(mask, grid.dem, rc, r["alpha_deg"], grid.cell_size)
+        reach = flowpy_run.run(grid.dem, mask, r["alpha_deg"], grid.cell_size, demmod.NODATA)
+        found = paths.paths(reach, mask, slope, aidx, grid, samples, (rows, cols), r["id"])
+        seconds = round(time.monotonic() - t0, 2)
+        out_runs.append({
+            "id": r["id"],
+            "alpha_deg": r["alpha_deg"],
+            "aspects": r["aspects"],
+            "release_cells": int(mask.sum()),
+            "seconds": seconds,
+            "paths": found,
+        })
+        _log(event="run", alpha_deg=r["alpha_deg"], aspects=len(r["aspects"]), candidate_cells=candidates,
+             release_cells=int(mask.sum()), paths=len(found), seconds=seconds)
+
+    total = round(time.monotonic() - started, 2)
+    _log(event="done", cells=int(grid.dem.size), runs=len(runs), dem_read_s=round(dem_read_s, 2), seconds=total)
+    return {
+        "service_version": SERVICE_VERSION,
+        "flowpy_commit": FLOWPY_COMMIT,
+        "parameters": {
+            "release_slope_deg": [release.MIN_RELEASE_SLOPE, release.MAX_RELEASE_SLOPE],
+            "steep_slope_deg": paths.STEEP_SLOPE,
+            "exponent": flowpy_run.EXPONENT,
+            "flux_threshold": flowpy_run.FLUX_THRESHOLD,
+            "max_z_delta_m": flowpy_run.MAX_Z_DELTA,
+            "buffer_m": float(buffer_m),
+        },
+        "dem": {
+            "source": demmod.DEM_SOURCE,
+            "tiles": grid.tiles,
+            "crs": grid.crs.to_string(),
+            "cell_size_m": grid.cell_size,
+            "rows": int(grid.dem.shape[0]),
+            "cols": int(grid.dem.shape[1]),
+        },
+        "route": {"length_m": round(samples.length_m, 1)},
+        "steep": paths.steep_stretches(samples, slope_at, aidx_at),
+        "runs": out_runs,
+        "seconds": total,
+    }

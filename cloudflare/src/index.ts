@@ -1,8 +1,19 @@
 import { Container } from '@cloudflare/containers'
 
+// Outbound interception (FLOWPY_HOST below) needs the library's proxy
+// exported from the Worker's entry.
+export { ContainerProxy } from '@cloudflare/containers'
+
 // Single global instance -- this backend is stateless-ish, not per-user/session,
 // so there's no need for session affinity via getByName(userId).
 const INSTANCE_NAME = 'singleton'
+
+// The Flow-Py runout service (flowpy-service/), as the backend calls it.
+// The host exists only inside the backend's container: its requests there
+// are handed to the FlowPyContainer below, so the service has no public
+// address. The backend learns the URL from FLOWPY_URL, which is set only
+// where RUNOUT_ENABLED is "true".
+const FLOWPY_HOST = 'flowpy.internal'
 
 export class BackendContainer extends Container {
   defaultPort = 8080
@@ -21,10 +32,35 @@ export class BackendContainer extends Container {
     this.envVars = envVars
     await this.startAndWaitForPorts()
   }
+
+  // The backend's requests to the runout service. Its other outbound
+  // traffic (the weather, snow, and avalanche data sources) goes straight
+  // out, as before.
+  static outboundByHost = {
+    [FLOWPY_HOST]: async (request: Request, env: Env): Promise<Response> => {
+      if (env.RUNOUT_ENABLED !== 'true') return new Response('not found', { status: 404 })
+      const flowpy = env.FLOWPY.getByName(INSTANCE_NAME)
+      await flowpy.startAndWaitForPorts()
+      return flowpy.fetch(request)
+    },
+  }
+}
+
+// Flow-Py and its Python wrapper. It runs only while a route is being
+// checked: one run at a time, CPU-bound for a few minutes, then asleep
+// (scale to zero) five minutes after the last. An in-flight run keeps it
+// awake. It reads the USGS 3DEP elevation files over the internet.
+export class FlowPyContainer extends Container {
+  defaultPort = 8000
+  requiredPorts = [8000]
+  sleepAfter = '5m'
+  enableInternet = true
+  pingEndpoint = '/healthz'
 }
 
 interface Env {
   BACKEND: DurableObjectNamespace<BackendContainer>
+  FLOWPY: DurableObjectNamespace<FlowPyContainer>
   ASSETS: Fetcher
   DATABASE_URL: string
   // Email for the sign-up and password reset codes (Cloudflare Email
@@ -42,6 +78,10 @@ interface Env {
   // the live site. Staging runs this Worker for its static files too
   // (run_worker_first in wrangler.jsonc) so they get the header.
   NOINDEX?: string
+  // "true" turns on the planned route's avalanche paths: the backend gets
+  // FLOWPY_URL, and its requests to FLOWPY_HOST reach the Flow-Py
+  // container. Set on staging only, until the app shows them.
+  RUNOUT_ENABLED?: string
 }
 
 // The backend's paths. Production's run_worker_first sends only these to the
@@ -65,6 +105,7 @@ async function toBackend(request: Request, env: Env): Promise<Response> {
     CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID ?? '',
     CLOUDFLARE_EMAIL_TOKEN: env.CLOUDFLARE_EMAIL_TOKEN ?? '',
     EMAIL_FROM: env.EMAIL_FROM ?? '',
+    FLOWPY_URL: env.RUNOUT_ENABLED === 'true' ? `http://${FLOWPY_HOST}` : '',
   })
 
   return container.fetch(request)

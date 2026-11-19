@@ -6345,3 +6345,137 @@ button.link-pick:hover {
   font-size: 13px;
   letter-spacing: 0.01em;
 }
+
+/* Plan's avalanche path check (RunoutCheck), under the route map. */
+.runout {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.runout-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.runout-head h4 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.runout-pending {
+  align-items: center;
+}
+
+.runout-pending .topo-spinner {
+  position: static;
+  flex: none;
+}
+
+.runout-map {
+  margin-top: 12px;
+}
+
+.runout-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.runout-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.runout-key i {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0.75;
+}
+
+.runout-key i.runout-key-line {
+  height: 4px;
+  opacity: 1;
+}
+
+.runout-summary {
+  margin: 12px 0 6px;
+  font-size: 13px;
+}
+
+.runout-findings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.runout-findings li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.runout-finding {
+  display: grid;
+  grid-template-columns: auto 92px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.runout-finding:hover,
+.runout-finding.is-on {
+  background: var(--well);
+}
+
+.runout-where {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.runout-badge {
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.runout-badge-flag {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.runout-badge-warn {
+  color: #7a4b00;
+  background: #fbefd8;
+}
+
+@media (max-width: 560px) {
+  .runout-finding {
+    grid-template-columns: auto 1fr;
+  }
+
+  .runout-what {
+    grid-column: 1 / -1;
+  }
+}

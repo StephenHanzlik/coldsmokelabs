@@ -72,11 +72,23 @@ services:
       SIGNUP_ENABLED: "true"
       COMMUNITY_ENABLED: "true"
       EMAIL_LOG: "true"
+      FLOWPY_URL: http://flowpy:8000
     ports:
       - "8080:8080"
     depends_on:
       seed:
         condition: service_completed_successfully
+      flowpy:
+        condition: service_started
+
+  # The Flow-Py runout service (flowpy-service/): the planned route's
+  # avalanche paths. Only the backend calls it; :8001 is for a backend run
+  # natively (make dev-backend).
+  flowpy:
+    build:
+      context: ./flowpy-service
+    ports:
+      - "8001:8000"
 
   frontend:
     build:

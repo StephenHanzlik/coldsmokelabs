@@ -3,13 +3,16 @@ package httpapi
 import (
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"coldsmokelabs/internal/auth"
 	"coldsmokelabs/internal/avalanche"
 	"coldsmokelabs/internal/db"
 	"coldsmokelabs/internal/mailer"
+	"coldsmokelabs/internal/runout"
 	"coldsmokelabs/internal/terrain"
 )
 
@@ -33,6 +36,10 @@ type Options struct {
 	// Mailer sends the sign-up and password reset codes. Nil turns both off
 	// (they answer 503).
 	Mailer mailer.Sender
+	// Runout finds the avalanche paths over a planned route (the Flow-Py
+	// service). Nil turns the routes off (they answer 404), as in
+	// production until the app shows them.
+	Runout runout.Calculator
 }
 
 type Server struct {
@@ -48,10 +55,15 @@ type Server struct {
 	limits authLimits
 	// Per-user limits on the routes that read the free upstreams.
 	upstreamLimits upstreamLimits
+	// The avalanche path runs (route_runout.go): Options.Runout, the runs
+	// each user may start, and the backend's one run at a time.
+	runout       runout.Calculator
+	runoutStarts *auth.Limiter
+	runoutSlots  chan struct{}
 }
 
 func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
-	return (&Server{q: q, avalanche: avalanche.NewClient(), terrain: tiles, layers: layers, opts: opts}).routes()
+	return (&Server{q: q, avalanche: avalanche.NewClient(), terrain: tiles, layers: layers, opts: opts, runout: opts.Runout}).routes()
 }
 
 // routes builds the handler for s; tests use it to swap in fakes.
@@ -61,6 +73,10 @@ func (s *Server) routes() http.Handler {
 	}
 	if s.upstreamLimits.perMinute == nil {
 		s.upstreamLimits = newUpstreamLimits()
+	}
+	if s.runoutStarts == nil {
+		s.runoutStarts = auth.NewLimiter(runoutStartsPerHour, time.Hour)
+		s.runoutSlots = make(chan struct{}, runoutSlots)
 	}
 
 	// Cross-site request forgery: refuse state-changing requests that a
@@ -156,6 +172,11 @@ func (s *Server) routes() http.Handler {
 				// (route_forecast.go). Open-Meteo, like the Conditions
 				// page's point forecast, but open to anyone on the trip.
 				r.With(s.limitUpstreamReads).Get("/routes/planned/forecast", s.getRouteForecast)
+				// The avalanche paths that reach the planned route, judged
+				// against the plan's terrain exposure (route_runout.go). POST
+				// starts a run; GET reads the last one.
+				r.With(s.requireRunout).Get("/routes/planned/runout", s.getRouteRunout)
+				r.With(s.requireRunout).Post("/routes/planned/runout", s.postRouteRunout)
 
 				r.Get("/observations", s.listObservations)
 				r.Post("/observations", s.createObservation)
@@ -187,6 +208,18 @@ func (s *Server) routes() http.Handler {
 func (s *Server) requireCommunity(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.opts.Community {
+			writeError(w, http.StatusNotFound, "not found")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// requireRunout answers 404 for the avalanche path routes while there's no
+// Flow-Py service, as if they didn't exist.
+func (s *Server) requireRunout(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.runout == nil {
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
