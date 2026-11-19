@@ -4544,10 +4544,10 @@ button.link-pick:hover {
 
 /* --- Trips home: Your trips and Community --------------------------------
    One sortable table per tab, full width, with no overview card beside it. The tab names are the page title, the search and filters share
-   one toolbar row, and a row opens its trip report in place. */
+   one toolbar row, and a row opens its trip report in place. No max-width:
+   like a trip's workspace, the table runs to the window's right edge. */
 
 .trips-home {
-  max-width: 1440px;
   padding: 22px 24px 72px;
 }
 
