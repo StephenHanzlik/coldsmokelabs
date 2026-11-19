@@ -5451,6 +5451,11 @@ button.link-pick:hover {
   min-width: 0;
 }
 
+/* Stacked (below 1100px), the lists and the day get the room of two groups. */
+.planner-body .route-weather {
+  gap: 24px;
+}
+
 @media (min-width: 1100px) {
   .planner-body .route-weather {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -5659,8 +5664,18 @@ button.link-pick:hover {
   box-shadow: 0 0 0 1px var(--ink);
 }
 
-/* Narrow: Remove stays on the code's line, and a size or time goes under the name. */
+/* Narrow: Remove stays on the code's line, and a size or time goes under the
+   name, so rows get more room between them. */
 @media (max-width: 640px) {
+  .area-list {
+    gap: 12px;
+  }
+
+  /* The turnaround and the check-ins are two lists: the same room between them. */
+  .planner-turnaround {
+    margin-bottom: 12px;
+  }
+
   .area-row {
     grid-template-columns: 12px 56px minmax(0, 1fr) auto;
     grid-template-areas:
