@@ -325,7 +325,11 @@ messages. The Oxford comma rule above still applies to STE text.
   (picking one turns the others off; picking the lit one leaves a bare
   map), because each answers a map click its own way and together they
   fought over clicks. It always opens on Point forecast; the choice isn't
-  remembered. Each layer closes its own popup when it turns
+  remembered. While the zones' first fetch is out, or SNOTEL's with no
+  stations yet on the map (a moved view keeps its stations and no veil),
+  `TopoMap`'s `veil` prop lays a light grey veil over the map with a
+  spinner in a centered pill (click-through, under the chips); zoomed out
+  too far for SNOTEL, the same veil and pill say "Zoom in", with no spinner. Each layer closes its own popup when it turns
   off. No routes, tracks, waypoints,
   Slope angle, 3D, or road weather. It used to host a **map lab** (Winter
   and Topo bases, layer switches, slope and 3D sliders, the Red Lady Bowl
