@@ -15,6 +15,8 @@ FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY go.mod ./
 COPY --from=sqlc-gen /src/internal/db ./internal/db
+# .dockerignore leaves out any local internal/db, so the generated code above
+# is the only copy: one left over from an earlier sqlc run can't replace it.
 COPY . .
 RUN go mod tidy
 RUN CGO_ENABLED=0 go build -o /out/server ./cmd/server
