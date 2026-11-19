@@ -38,6 +38,8 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
   // Conditions never shows on the landing page; elsewhere only once signed in.
   const { state } = useAuth()
   const conditions = state.status === 'signed-in'
+  // Sign in and sign up show no Trips link: the trips need an account first.
+  const trips = view !== 'signin' && view !== 'signup'
   return (
     <header className="topbar">
       <button className="wordmark" onClick={() => onNavigate('home')} aria-label="ColdSmoke Labs home">
@@ -59,16 +61,20 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
         </nav>
       ) : (
         <>
-          <nav className="topbar-nav" aria-label="Main">
-            <button className="topbar-link" aria-current={view === 'trips' ? 'page' : undefined} onClick={() => onNavigate('trips')}>
-              Trips
-            </button>
-            {conditions && (
-              <button className="topbar-link" aria-current={view === 'conditions' ? 'page' : undefined} onClick={() => onNavigate('conditions')}>
-                Conditions
-              </button>
-            )}
-          </nav>
+          {(trips || conditions) && (
+            <nav className="topbar-nav" aria-label="Main">
+              {trips && (
+                <button className="topbar-link" aria-current={view === 'trips' ? 'page' : undefined} onClick={() => onNavigate('trips')}>
+                  Trips
+                </button>
+              )}
+              {conditions && (
+                <button className="topbar-link" aria-current={view === 'conditions' ? 'page' : undefined} onClick={() => onNavigate('conditions')}>
+                  Conditions
+                </button>
+              )}
+            </nav>
+          )}
           <div className="topbar-nav topbar-nav-end">
             <Account view={view} onNavigate={onNavigate} />
           </div>
