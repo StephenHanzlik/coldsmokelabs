@@ -224,7 +224,7 @@ function CommunityTrips() {
         <p className="empty-title">No shared trips yet</p>
         <p>
           When tourers share a trip, it shows up here with its route, the avalanche problems they planned for, and what they
-          learned. Sharing your own trips is coming later.
+          learned. To share one of yours, submit it from Reflect and choose Shared.
         </p>
       </div>
     )

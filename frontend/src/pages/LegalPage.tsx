@@ -1,8 +1,38 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { api } from '../api/client'
+import { useAuth } from '../api/auth'
 import { CONTACT_EMAIL, LEGAL_ENTITY, PRIVACY_UPDATED, TERMS_UPDATED, TRADE_NAME } from '../api/legal'
 
 // The Terms of Service and the Privacy Policy (#/terms, #/privacy). Open to
 // anyone, signed in or not, since sign-in links to them.
+//
+// Community (sharing trips, and public profiles) is described only while
+// COMMUNITY_ENABLED is on. Signed out, the flag comes from GET
+// /api/auth/options; until it answers, or if it fails, the pages read as if
+// Community is off, which is how production runs until it launches.
+
+let options: Promise<boolean> | null = null
+function useCommunityForAnyone(): boolean {
+  const { state } = useAuth()
+  const fromProfile = state.status === 'signed-in' ? !!state.user.features?.community : null
+  const [fromOptions, setFromOptions] = useState(false)
+  useEffect(() => {
+    if (fromProfile !== null) return
+    let live = true
+    options ??= api.authOptions().then(
+      (o) => !!o.community,
+      () => {
+        options = null
+        return false
+      },
+    )
+    options.then((on) => live && setFromOptions(on))
+    return () => {
+      live = false
+    }
+  }, [fromProfile])
+  return fromProfile ?? fromOptions
+}
 
 const Mail = () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
 const us = `${LEGAL_ENTITY}, doing business as ${TRADE_NAME}`
@@ -18,6 +48,7 @@ function Doc({ title, updated, children }: { title: string; updated: string; chi
 }
 
 export function TermsPage() {
+  const community = useCommunityForAnyone()
   return (
     <Doc title="Terms of Service" updated={TERMS_UPDATED}>
       <p>
@@ -51,7 +82,7 @@ export function TermsPage() {
         OpenStreetMap, OpenFreeMap, OpenTopoMap, and the AWS Terrain Tiles. Any of it can be wrong, out of date, or missing. Slope-angle
         shading, elevations, route profiles, and forecasts at a point are computed from coarse elevation and model data and are
         approximations: real slopes can be steeper or gentler than shown, and small but deadly terrain features may not appear at all.
-        Community trip reports are written by other users and may be inaccurate.
+        {community && ' Community trip reports are written by other users and may be inaccurate.'}
       </p>
 
       <h2>3. Your account</h2>
@@ -63,13 +94,22 @@ export function TermsPage() {
       <h2>4. Your content</h2>
       <p>
         You own what you put into the Service: trips, plans, routes and tracks, observations, snow profiles, reflections, photos, and your
-        profile (“your content”). You give us a worldwide, non-exclusive, royalty-free license to store, copy, process, and display your
-        content only as needed to run the Service for you, and, when you share a trip to Community, to show that trip report to other
-        signed-in users. That license ends for a trip when you make it private again, and for all your content when it’s deleted, except
-        for copies in backups that are removed in the normal course.
+        profile (“your content”). You give us a worldwide, non-exclusive, royalty-free license to store, copy, process, and display your{' '}
+        {community ? (
+          <>
+            content only as needed to run the Service for you, and, when you share a trip to Community, to show that trip report to other
+            signed-in users. That license ends for a trip when you make it private again, and for all your content when it’s deleted,
+            except for copies in backups that are removed in the normal course.
+          </>
+        ) : (
+          <>
+            content only as needed to run the Service for you. That license ends when your content is deleted, except for copies in backups
+            that are removed in the normal course.
+          </>
+        )}
       </p>
       <p>
-        Only share what you have the right to share. Don’t post anything unlawful, anything that infringes someone else’s rights, other
+        {community ? 'Only share what you have the right to share.' : 'Only add what you have the right to add.'} Don’t post anything unlawful, anything that infringes someone else’s rights, other
         people’s personal information without their permission, or anything meant to mislead or harass.
       </p>
 
@@ -136,6 +176,7 @@ export function TermsPage() {
 }
 
 export function PrivacyPage() {
+  const community = useCommunityForAnyone()
   return (
     <Doc title="Privacy Policy" updated={PRIVACY_UPDATED}>
       <p>
@@ -174,18 +215,24 @@ export function PrivacyPage() {
       <h2>Who can see it</h2>
       <ul>
         <li>
-          <strong>Private by default.</strong> Your trips are visible only to you and anyone you add to a trip.
+          <strong>{community ? 'Private by default.' : 'Private.'}</strong> Your trips are visible only to you and anyone you add to a
+          trip.
         </li>
-        <li>
-          <strong>Community.</strong> If you share a finished trip to Community, other signed-in users can see its report: its name,
-          place, and date, the routes and track, the field record with its notes and locations, the forecast danger and problems, and
-          your lesson learned, along with how many were in your party and your username. The names you list in your group are never
-          shown, so keep them out of the notes you share too. Making the trip private again removes it from Community.
-        </li>
-        <li>
-          <strong>Your public profile.</strong> Other signed-in users can see your username, city and state, and photo. Your email
-          address is never shown.
-        </li>
+        {community && (
+          <>
+            <li>
+              <strong>Community.</strong> If you share a finished trip to Community, other signed-in users can see its report: its
+              name, place, and date, the routes and track, the field record with its notes and locations, the forecast danger and
+              problems, and your lesson learned, along with how many were in your party and your username. The names you list in your
+              group are never shown, so keep them out of the notes you share too. Making the trip private again removes it from
+              Community.
+            </li>
+            <li>
+              <strong>Your public profile.</strong> Other signed-in users can see your username, city and state, and photo. Your email
+              address is never shown.
+            </li>
+          </>
+        )}
       </ul>
 
       <h2>Services we use</h2>
@@ -209,8 +256,8 @@ export function PrivacyPage() {
       <h2>Keeping it and deleting it</h2>
       <p>
         We keep your account and trips until you delete them. You can delete trips, field entries, routes, and your photo in the app at
-        any time, and delete your whole account at the bottom of your Profile page. That removes the account, your trips and their
-        Community shares, and the entries you wrote on other people’s trips, at once and for good. Deleted data leaves our backups as
+        any time, and delete your whole account at the bottom of your Profile page. That removes the account, your trips
+        {community ? ' and their Community shares' : ''}, and the entries you wrote on other people’s trips, at once and for good. Deleted data leaves our backups as
         they cycle out. To get a copy of your information, email <Mail />; we’ll send it within 30 days.
       </p>
 

@@ -441,7 +441,7 @@ export const mockApi: Api = {
   me: () => delay(getAuth().signedIn ? getAuth().profile : null),
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
   // No email in mock mode: every code is MOCK_CODE, and the form says so.
-  authOptions: () => delay({ signup: true, password_reset: true }),
+  authOptions: () => delay({ signup: true, password_reset: true, community: MOCK_FEATURES.community }),
   signup: (input) => delay({ email: input.email.trim().toLowerCase() }),
   verifySignup: (input) => checkMockCode(input.code).then(() => saveAuth({ ...getAuth(), signedIn: true })),
   requestPasswordReset: (input) => delay({ email: input.email.trim().toLowerCase() }),

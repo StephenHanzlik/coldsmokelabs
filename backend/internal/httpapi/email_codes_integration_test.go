@@ -19,25 +19,28 @@ import (
 func TestAuthOptions(t *testing.T) {
 	q := setupTestDB(t)
 	for name, tc := range map[string]struct {
-		opts       httpapi.Options
-		wantSignup bool
-		wantReset  bool
+		opts          httpapi.Options
+		wantSignup    bool
+		wantReset     bool
+		wantCommunity bool
 	}{
-		"closed, no email":   {httpapi.Options{}, false, false},
-		"open, no email":     {httpapi.Options{AllowSignup: true}, false, false},
-		"closed, with email": {httpapi.Options{Mailer: inbox}, false, true},
-		"open, with email":   {httpapi.Options{AllowSignup: true, Mailer: inbox}, true, true},
+		"closed, no email":   {httpapi.Options{}, false, false, false},
+		"open, no email":     {httpapi.Options{AllowSignup: true}, false, false, false},
+		"closed, with email": {httpapi.Options{Mailer: inbox}, false, true, false},
+		"open, with email":   {httpapi.Options{AllowSignup: true, Mailer: inbox}, true, true, false},
+		"community on":       {httpapi.Options{Community: true}, false, false, true},
 	} {
 		c := &client{t: t, h: httpapi.NewRouter(q, nil, httpapi.Layers{}, tc.opts)}
 		rec := c.do(http.MethodGet, "/api/auth/options", "")
 		var got struct {
 			Signup        bool `json:"signup"`
 			PasswordReset bool `json:"password_reset"`
+			Community     bool `json:"community"`
 		}
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
 			t.Fatalf("%s: %d %s", name, rec.Code, rec.Body.String())
 		}
-		if got.Signup != tc.wantSignup || got.PasswordReset != tc.wantReset {
+		if got.Signup != tc.wantSignup || got.PasswordReset != tc.wantReset || got.Community != tc.wantCommunity {
 			t.Errorf("%s: got %+v", name, got)
 		}
 	}

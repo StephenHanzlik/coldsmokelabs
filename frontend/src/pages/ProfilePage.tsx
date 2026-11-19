@@ -7,6 +7,7 @@ import Avatar from '../components/Avatar'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
 import { profileHref } from '../api/community'
+import { CONTACT_EMAIL, FEEDBACK_HREF } from '../api/legal'
 import { sentence } from './AuthPage'
 
 const MIN_PASSWORD = 12
@@ -400,6 +401,25 @@ function DeleteAccountCard() {
   )
 }
 
+// Where to send a bug, a feature idea, or any other feedback. The address is
+// shown as well as linked, for anyone without a mail app set up.
+function FeedbackCard() {
+  return (
+    <Card title="Feedback">
+      <div className="card-body feedback-card">
+        <p>
+          Found a bug, want a feature, or have a thought on how the app works? Email{' '}
+          <a href={FEEDBACK_HREF}>{CONTACT_EMAIL}</a>.
+        </p>
+        <a className="btn btn-quiet" href={FEEDBACK_HREF}>
+          <Icon name="mail" size={14} />
+          Email feedback
+        </a>
+      </div>
+    </Card>
+  )
+}
+
 export default function ProfilePage() {
   const user = useUser()
   const community = useCommunity()
@@ -435,6 +455,7 @@ export default function ProfilePage() {
       <PhotoAndDetails />
       <EmailCard />
       <PasswordCard />
+      <FeedbackCard />
       <DeleteAccountCard />
     </div>
   )
