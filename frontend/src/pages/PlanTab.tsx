@@ -181,7 +181,8 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   // planned route, normally, which the Route field above asks for first.
   const mapReady =
     !!routes.planned || form.avoid_map_areas.length > 0 || form.turnaround_at !== null || form.check_ins.length > 0
-  const turnaroundTitle = [form.turnaround_point.trim(), form.turnaround_time].filter(Boolean).join(' · ')
+  // Time first, as the overview has it: the pin's label can cut its end off.
+  const turnaroundTitle = [form.turnaround_time, form.turnaround_point.trim()].filter(Boolean).join(' · ')
   const turnaroundPin: TurnaroundPin | null = form.turnaround_at ? { at: form.turnaround_at, title: turnaroundTitle } : null
 
   function go(id: PlanSectionId) {

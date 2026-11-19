@@ -116,7 +116,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
   const turnaround: TurnaroundPin | null = plan.turnaround_at
     ? {
         at: plan.turnaround_at,
-        title: [plan.turnaround_point.trim(), plan.turnaround_time].filter(Boolean).join(' · '),
+        title: [plan.turnaround_time, plan.turnaround_point.trim()].filter(Boolean).join(' · '),
       }
     : null
 

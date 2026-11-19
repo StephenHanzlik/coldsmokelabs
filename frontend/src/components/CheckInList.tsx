@@ -23,7 +23,7 @@ export default function CheckInList({
       {points.map((p, i) => {
         const code = checkInCode(i)
         return (
-          <li key={p.id} className="area-row check-in-row">
+          <li key={p.id} className="area-row">
             <i className="pin-key pin-key-check-in" aria-hidden="true" />
             <b className="area-code">{code}</b>
             {onChange ? (
@@ -40,7 +40,7 @@ export default function CheckInList({
                 </button>
               </>
             ) : (
-              <span>{p.title.trim() || 'Unnamed'}</span>
+              <span className="area-name">{p.title.trim() || 'Unnamed'}</span>
             )}
           </li>
         )

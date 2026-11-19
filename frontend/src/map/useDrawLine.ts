@@ -80,7 +80,8 @@ const same = (a: LinePoint[] | null, b: LinePoint[] | null) => JSON.stringify(a)
  * Draws and edits `line` on the map. `onChange` gets the line as it moves,
  * `onCommit` once a line is finished or an edit ends, `onFinish` after a new
  * line is finished (the map lab switches to Edit). Pass a null map to draw
- * nothing.
+ * nothing. A shape the caller changes isn't pushed back onto the map while
+ * it may be mid-drag; bump `reset` to replace it outright (an undo).
  */
 export function useDrawLine(
   map: MapLibreMap | null,
@@ -89,6 +90,7 @@ export function useDrawLine(
   onChange: (line: LinePoint[] | null) => void,
   onCommit: (line: LinePoint[] | null) => void,
   onFinish?: () => void,
+  reset = 0,
 ) {
   const drawRef = useRef<TerraDraw | null>(null)
   // Set while the caller's own line is put on the map or taken off it: Terra
@@ -200,6 +202,25 @@ export function useDrawLine(
     }
     // A shape that differs is mid-edit on the map; pushing it back would pull the point back a step.
   }, [line, map])
+
+  // The caller replaced the line outright: show its shape, even over a different one.
+  useEffect(() => {
+    const draw = drawRef.current
+    if (!draw || !reset) return
+    const current = lineFeatures(draw).filter((f) => !f.properties.currentlyDrawing)
+    const next = latest.current.line
+    syncing.current = true
+    try {
+      if (current.length) draw.removeFeatures(current.map((f) => f.id!))
+      if (next && next.length >= 2) {
+        const f = toFeature(next)
+        draw.addFeatures([f])
+        if (latest.current.mode === 'edit') draw.selectFeature(f.id!)
+      }
+    } finally {
+      syncing.current = false
+    }
+  }, [reset])
 
   useEffect(() => {
     const draw = drawRef.current

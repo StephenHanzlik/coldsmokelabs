@@ -8,7 +8,7 @@ import { loadPlanDraft, syncPlanDraft } from '../api/planStore'
 import { formatRoute, navigate } from '../api/route'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile } from '../api/routeFile'
 import { placeRoutePoints } from '../api/routeForecast'
-import { PlannerDraft, emptyPlannerDraft, hasPlannerWork, loadPlannerDraft, localDay, savePlannerDraft } from '../api/routePlanner'
+import { PlannerDraft, hasPlannerWork, loadPlannerDraft, localDay, savePlannerDraft } from '../api/routePlanner'
 import type { MapArea, MapPoint, RouteGeoJSON, Trip, TripRoute } from '../api/types'
 import AreaList from '../components/AreaList'
 import CheckInList from '../components/CheckInList'
@@ -76,15 +76,23 @@ function draftBounds(d: PlannerDraft) {
   ])
 }
 
-const turnaroundTitle = (title: string, time: string) => [title.trim(), time].filter(Boolean).join(' · ')
+/** The turnaround's label: its time first, which the pin is for, then its name. */
+const turnaroundTitle = (title: string, time: string) => [time, title.trim()].filter(Boolean).join(' · ')
 
 export default function RoutePlannerPage({ tripId }: { tripId?: string }) {
   return tripId ? <TripRouteView tripId={tripId} /> : <Planner />
 }
 
+/** Map changes this close together undo as one step: a drag, a burst of edits. */
+const UNDO_GAP_MS = 800
+/** How many steps back Undo reaches. */
+const UNDO_DEPTH = 20
+
 function Planner() {
   const ids = useId()
   const [draft, setDraftState] = useState<PlannerDraft>(() => loadPlannerDraft())
+  const draftRef = useRef(draft)
+  draftRef.current = draft
   const [tool, setTool] = useState<Tool>('route')
   // Drawing a new route over the one there is; it replaces the old once it's finished.
   const [redrawing, setRedrawing] = useState(false)
@@ -95,10 +103,46 @@ function Planner() {
   const file = useRef<HTMLInputElement>(null)
   // Only the newest line's elevations are kept.
   const commits = useRef(0)
+  // Phones and tablets tap, and have no right-click to take a point out.
+  const [coarse] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches)
+  const act = coarse ? 'Tap' : 'Click'
 
-  // Every change is kept in this browser at once.
-  function change(patch: Partial<PlannerDraft>) {
+  // Undo: the work as it was before each change to what's on the map (not
+  // names, times, or the day), so a deleted route or a cleared map comes
+  // back. The work is kept nowhere else.
+  const history = useRef<PlannerDraft[]>([])
+  const lastChange = useRef(0)
+  const [canUndo, setCanUndo] = useState(false)
+  // Bumped by Undo, so the map redraws the line and the areas as they were.
+  const [restored, setRestored] = useState(0)
+
+  /** Keeps a change in this browser at once; changes to the map can be undone. */
+  function change(patch: Partial<PlannerDraft>, undoable = true) {
+    if (undoable) {
+      const now = Date.now()
+      if (now - lastChange.current > UNDO_GAP_MS) {
+        history.current = [...history.current.slice(1 - UNDO_DEPTH), draftRef.current]
+        setCanUndo(true)
+      }
+      lastChange.current = now
+    }
     setDraftState((cur) => savePlannerDraft({ ...cur, ...patch }))
+  }
+
+  function undo() {
+    const prev = history.current.pop()
+    if (!prev) return
+    setCanUndo(history.current.length > 0)
+    lastChange.current = 0
+    commits.current++
+    setElevating(false)
+    setRedrawing(false)
+    setReshapingAreas(false)
+    setError(null)
+    // The day stays as picked: Undo is for what's on the map.
+    setDraftState(savePlannerDraft({ ...prev, day: draftRef.current.day }))
+    setLine(drawnPoints(prev.geojson))
+    setRestored((n) => n + 1)
   }
 
   // A drawn route can be reshaped; a file's route is shown as it came.
@@ -139,12 +183,19 @@ function Planner() {
       setElevating(false)
     })
   }
-  const drawing = useDrawLine(map, lineMode, line, setLine, commit, () => setRedrawing(false))
+  const drawing = useDrawLine(map, lineMode, line, setLine, commit, () => setRedrawing(false), restored)
 
-  useDrawAreas(map, areaMode, draft.areas, (areas) => change({ areas }), () => {
-    setReshapingAreas(false)
-    setTool('route')
-  })
+  useDrawAreas(
+    map,
+    areaMode,
+    draft.areas,
+    (areas) => change({ areas }),
+    () => {
+      setReshapingAreas(false)
+      setTool('route')
+    },
+    restored,
+  )
 
   const turnaround: TurnaroundPin | null = draft.turnaround
     ? { at: draft.turnaround.at, title: turnaroundTitle(draft.turnaround.title, draft.turnaround.time) }
@@ -190,6 +241,7 @@ function Planner() {
     setElevating(true)
     geojson = await withTerrainElevations(geojson)
     if (n !== commits.current) return
+    lastChange.current = 0
     change({ geojson, file_name: f.name })
     setElevating(false)
     const b = routeBounds(geojson)
@@ -201,6 +253,7 @@ function Planner() {
     setLine(null)
     setElevating(false)
     setRedrawing(false)
+    lastChange.current = 0
     change({ geojson: null, file_name: '' })
   }
 
@@ -212,61 +265,70 @@ function Planner() {
     setReshapingAreas(false)
     setTool('route')
     setError(null)
-    setDraftState(savePlannerDraft({ ...emptyPlannerDraft(), day: draft.day }))
+    lastChange.current = 0
+    change({ geojson: null, file_name: '', areas: [], turnaround: null, check_ins: [] })
   }
 
   const gpx = useRouteGpxUrl(draft.geojson, draft.file_name === DRAWN_ROUTE_NAME ? 'Planned route' : draft.file_name)
   const gpxName = draft.file_name === DRAWN_ROUTE_NAME ? 'planned-route.gpx' : draft.file_name.replace(/\.[a-z]+$/i, '') + '.gpx'
 
-  // What a click does now, and the tool's own actions.
+  // What a click does now, and the tool's own actions, Undo first.
   let hint: string
-  let links: ReactNode = null
   const link = (label: string, onClick: () => void, disabled = false) => (
     <button key={label} type="button" className="link-btn" onClick={onClick} disabled={disabled}>
       {label}
     </button>
   )
+  const undoLinks = canUndo ? [link('Undo', undo)] : []
+  const cancel = link('Cancel', () => pick('route'))
+  let links: ReactNode[]
+  const finishLine = coarse ? 'Tap the last point again to finish.' : 'Double-click, or press Enter, to finish.'
   if (tool === 'route' && lineMode === 'draw') {
     hint = hasRoute
-      ? 'Draw the new route: it replaces the old one once you finish. Double-click, or press Enter, to finish.'
-      : 'Click the map to add points along your route. Double-click, or press Enter, to finish.'
-    links = [
-      link('Undo point', drawing.undo, !drawing.canUndo),
-      hasRoute ? link('Cancel', () => setRedrawing(false)) : link('Add a file instead', () => file.current?.click()),
-    ]
+      ? `Draw the new route: it replaces the old one once you finish. ${finishLine}`
+      : `${act} the map to add points along your route. ${finishLine}`
+    const away = hasRoute ? link('Cancel', () => setRedrawing(false)) : link('Add a file instead', () => file.current?.click())
+    links = drawing.drawing ? [link('Undo point', drawing.undo, !drawing.canUndo), away] : [...undoLinks, away]
   } else if (tool === 'route') {
     hint = savedLine
-      ? 'Drag a point, or the dot between two points (which adds one). Right-click a point to remove it.'
+      ? coarse
+        ? 'Drag a point, or the dot between two points (which adds one).'
+        : 'Drag a point, or the dot between two points (which adds one). Right-click a point to remove it.'
       : `Imported from ${draft.file_name}. To change it, draw a new route or add another file.`
     links = [
+      ...undoLinks,
       link('Draw a new route', () => setRedrawing(true)),
       link('Add another file', () => file.current?.click()),
       link('Delete route', deleteRoute),
     ]
   } else if (tool === 'areas') {
     hint = reshapingAreas
-      ? 'Click an area, then drag it, a corner, or the dot between two corners. Right-click a corner to remove it.'
-      : 'Click the map to add corners around the slope. Click the first corner, or press Enter, to close it.'
+      ? coarse
+        ? 'Tap an area, then drag it, a corner, or the dot between two corners.'
+        : 'Click an area, then drag it, a corner, or the dot between two corners. Right-click a corner to remove it.'
+      : `${act} the map to add corners around the slope. ${coarse ? 'Tap the first corner' : 'Click the first corner, or press Enter,'} to close it.`
     links = [
+      ...undoLinks,
       ...(draft.areas.length > 0 ? [link(reshapingAreas ? 'Done reshaping' : 'Reshape areas', () => setReshapingAreas((v) => !v))] : []),
-      link('Cancel', () => pick('route')),
+      cancel,
     ]
   } else if (tool === 'check-in') {
-    hint = 'Click the map where the group will stop and look again.'
-    links = link('Cancel', () => pick('route'))
+    hint = `${act} the map where the group will stop and look again.`
+    links = [...undoLinks, cancel]
   } else {
-    hint = draft.turnaround ? 'Click the map to move the turnaround, or drag its pin.' : 'Click the map where you’ll turn around.'
-    links = link('Cancel', () => pick('route'))
+    hint = draft.turnaround ? `${act} the map to move the turnaround, or drag its pin.` : `${act} the map where you’ll turn around.`
+    links = [...undoLinks, cancel]
   }
 
+  // Renaming isn't undone; taking something off the map is.
   const lists = (
     <PlannerLists
       areas={draft.areas}
-      onAreas={(areas) => change({ areas })}
+      onAreas={(areas) => change({ areas }, areas.length !== draft.areas.length)}
       turnaround={draft.turnaround}
-      onTurnaround={(t) => change({ turnaround: t })}
+      onTurnaround={(t) => change({ turnaround: t }, t === null)}
       checkIns={draft.check_ins}
-      onCheckIns={(check_ins) => change({ check_ins })}
+      onCheckIns={(check_ins) => change({ check_ins }, check_ins.length !== draft.check_ins.length)}
     />
   )
 
@@ -341,14 +403,14 @@ function Planner() {
                 pastNote="Pick today or a later day."
                 noElevationsNote="The terrain’s elevations couldn’t be read, so the forecast can’t be placed. Check your connection, then draw the route again."
                 dayControl={
-                  <Field label="Day" help="— the forecast’s, and the trip’s" htmlFor={`${ids}-day`} className="planner-day">
+                  <Field label="Day" help="— sets the forecast and the new trip’s date" htmlFor={`${ids}-day`} className="planner-day">
                     <input
                       id={`${ids}-day`}
                       className="input"
                       type="date"
                       min={localDay(new Date())}
                       value={draft.day}
-                      onChange={(e) => e.target.value && change({ day: e.target.value })}
+                      onChange={(e) => e.target.value && change({ day: e.target.value }, false)}
                     />
                   </Field>
                 }
@@ -401,7 +463,7 @@ function PlannerLists({
                 <li key={a.id} className="area-row">
                   <i className="area-key" aria-hidden="true" />
                   <b className="area-code">{areaCode(i)}</b>
-                  <span>{a.title.trim() || 'Unnamed'}</span>
+                  <span className="area-name">{a.title.trim() || 'Unnamed'}</span>
                   <span className="area-size mono">{formatAcres(areaAcres(a))}</span>
                 </li>
               ))}
@@ -414,7 +476,7 @@ function PlannerLists({
           <h3 className="subhead">Waypoints</h3>
           {turnaround && (
             <ul className="area-list planner-turnaround" aria-label="Turnaround">
-              <li className="area-row turnaround-plan-row">
+              <li className="area-row">
                 <i className="pin-key pin-key-turnaround" aria-hidden="true" />
                 <b className="area-code">{TURNAROUND_CODE}</b>
                 {onTurnaround ? (
@@ -427,7 +489,7 @@ function PlannerLists({
                       onChange={(e) => onTurnaround({ ...turnaround, title: e.target.value })}
                     />
                     <input
-                      className="input input-sm planner-time"
+                      className="input input-sm area-meta planner-time"
                       type="time"
                       value={turnaround.time}
                       aria-label="Turnaround time"
@@ -438,7 +500,7 @@ function PlannerLists({
                     </button>
                   </>
                 ) : (
-                  <span>{turnaroundTitle(turnaround.title, turnaround.time) || 'Turnaround'}</span>
+                  <span className="area-name">{turnaroundTitle(turnaround.title, turnaround.time) || 'Turnaround'}</span>
                 )}
               </li>
             </ul>

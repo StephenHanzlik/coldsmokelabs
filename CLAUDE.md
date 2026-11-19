@@ -96,18 +96,23 @@ messages. The Oxford comma rule above still applies to STE text.
 - **Frontend**: React + Vite + TypeScript, plain `fetch`, no router library
   (state-based view switching is enough at this scale) and no query-caching
   library yet.
-- **Mapping**: MapLibre GL JS, used by every map (Conditions, Tour's entry
-  points, Plan's planned route, Reflect's recorded track, and the Trips
-  reports) through `frontend/src/map/TopoMap.tsx`, all on the Winter base
-  (`frontend/src/map/winterStyle.ts`: OpenFreeMap vector tiles, blue-grey
-  hillshade, and maplibre-contour contours in feet). Zero API keys. Each map
-  has three toggles: Slope angle, 3D, and Full screen (the browser's
-  Fullscreen API, or filling the window where it has none). A Slope angle toggle on each map adds avalanche slope-angle
+- **Mapping**: MapLibre GL JS, used by every map (Conditions, the Route
+  planner, Tour's entry points, Plan's planned route, Reflect's recorded
+  track, and the Trips reports) through `frontend/src/map/TopoMap.tsx`, all
+  on the Winter base (`frontend/src/map/winterStyle.ts`: OpenFreeMap vector
+  tiles, blue-grey hillshade, and maplibre-contour contours in feet). Zero
+  API keys. Each map has four toggles: Slope angle, 3D, Satellite, and Full
+  screen (the browser's Fullscreen API, or filling the window where it has
+  none). Satellite lays the USGS National Map's orthoimagery (public
+  domain, keyless, all of the US with Alaska) over the Winter fills, under
+  the slope shading, contours (white over the photo), roads, and names;
+  like 3D, it's per map and not remembered. A Slope angle toggle on each map adds avalanche slope-angle
   shading (27° to 60°+ bands) computed in the browser from AWS Terrain Tiles
   (`frontend/src/map/slope.ts`); the on/off choice is one browser-stored
   preference shared by every map. A 3D toggle raises the same elevation tiles
   as terrain (true scale, tilted 60°, turnable) on that one map only. The
-  Conditions map leaves both out (`slopeToggle`/`reliefToggle` on `TopoMap`).
+  Conditions map leaves all three out (`slopeToggle`, `reliefToggle`, and
+  `imageryToggle` on `TopoMap`).
 - **Local dev / test fixtures**: Docker throughout. `docker-compose.yml` runs
   the full stack; `testcontainers-go` spins up a real ephemeral Postgres for
   backend integration tests rather than mocking the DB layer. Both run
@@ -327,7 +332,8 @@ messages. The Oxford comma rule above still applies to STE text.
   fought over clicks. It always opens on Point forecast; the choice isn't
   remembered. Each layer closes its own popup when it turns
   off. No routes, tracks, waypoints,
-  Slope angle, 3D, or road weather. It used to host a **map lab** (Winter
+  Slope angle, 3D, Satellite, or road weather (routes are the Route
+  planner's). It used to host a **map lab** (Winter
   and Topo bases, layer switches, slope and 3D sliders, the Red Lady Bowl
   sample trip, and drawing areas and a line); that UI was removed, but
   `MapLab` / `applyLab` in `frontend/src/map/maplibre.ts` (both bases in
@@ -337,7 +343,9 @@ messages. The Oxford comma rule above still applies to STE text.
   made-up plan, both CalTopo GeoJSON exports stripped to geometry and title)
   stay for the terrain tests. The page isn't tied to a trip: Plan's Conditions section links
   to `#/conditions/<center>` (the trip's avalanche center id, or plain
-  `#/conditions` without one) in a new tab, above the weather field, and the
+  `#/conditions` without one) in a new tab, above the weather field (beside
+  a link to the Route planner's view of the trip once it has a planned
+  route), and the
   map opens fitted to that center's zones, no closer than zoom 9 (a
   statewide center like CAIC comes in near 6). The box comes from
   `CENTER_BOUNDS` in `api/avalancheCenters.ts`, measured once from the
@@ -358,13 +366,13 @@ messages. The Oxford comma rule above still applies to STE text.
   is served alone. `Plan.avalanche_forecast` /
   `Plan.weather_forecast` (JSONB columns) are still unused: saving the route
   forecast into the plan at sign-off is the natural next step.
-- **One forecast card, two places.** Plan's weather on the route and the
-  Conditions map's point popup are the same card: `ForecastHead` and
+- **One forecast card, two places.** The Route planner's weather on the
+  route and the Conditions map's point popup are the same card: `ForecastHead` and
   `ForecastFoot` (`frontend/src/components/ForecastCard.tsx`) around
   `ForecastChart` (`ForecastChart.tsx`, wording and window math in
   `frontend/src/map/forecastChart.ts`). The chart runs from 72 hours before
   an anchor to 72 after it, in six 24-hour columns with the anchor's on the
-  well: the trip day's midnight in Plan, now on the map. It draws snow every
+  well: the day's midnight on the Route planner, now on the Conditions map. It draws snow every
   three hours (rain grey, at ten times its depth, and the key says so), the
   totals for the 72 hours before, the anchor's 24, and the 48 after,
   temperature against a dashed 32 °F, and the top gust and its direction
@@ -372,20 +380,48 @@ messages. The Oxford comma rule above still applies to STE text.
   `hourly` series (columnar arrays, local times, `openmeteo.Hourly`) for
   it, and the head's sentence is summed from those same hours so the two
   always agree. Change the card in one place and both follow.
-- **Plan's weather on the route sits under Route and terrain's map**
-  (`frontend/src/components/RouteWeather.tsx`, in place of the plain
-  profile through `RouteMapField`'s `plannedProfile`): the route's distance,
-  climb, and high point, its profile, then the forecast card at one of three
+- **The Route planner** (`#/route-planner`, `frontend/src/pages/RoutePlannerPage.tsx`,
+  in the top bar after Conditions) is where a route is worked out before a
+  trip exists, in the Conditions page's frame. The product is a trip planner
+  and logbook first, but covers the weather and route tools tourers open
+  other apps for, so they feed a trip rather than stand alone. A tool strip
+  over the map (Route, Slopes to avoid, Check-in, and Turnaround) says what
+  a click does; after one area or pin it goes back to Route. There's one
+  route: Draw a new route replaces it once the new one is finished, Delete
+  route removes it, and a file (GPX, KML, or GeoJSON) can stand in for it.
+  Under the map, at full width: the figures and the actions (Download GPX
+  and Start a trip), then the profile and the lists (`AreaList`,
+  `CheckInList`, and the turnaround's name and time) beside the day and the
+  forecast card. The map zooms with Ctrl or ⌘ and scroll, as Plan's does,
+  since the page scrolls past it. Everything is kept in this browser only
+  (`api/routePlanner.ts`, `coldsmokelabs.route-planner.v1`) until Start a
+  trip, which opens New trip (`#/trips/new/route`) with the day, and the
+  state and center from the forecast zone at the route's start (the zone
+  polygons when they load, else the centers' boxes when they point to one
+  center, a smaller box inside a larger one winning; `placeOfRoute`).
+  Creating the trip saves the route as its planned route and writes the
+  areas, turnaround, and check-ins into its Plan draft. Weather lives here,
+  not in Plan: Plan records what the group reads, and its Conditions
+  section links to `#/route-planner/<tripId>`, the trip's route, plan map
+  items, and trip-day forecast, read-only (a trip's route changes only in
+  Plan). The planner's classes are `.planner-*`; `.rp-*` belongs to the
+  route profile. The weather on the route is
+  `frontend/src/components/RouteWeather.tsx`: the route's profile (with
+  whatever the page puts under it) beside the forecast card at one of three
   points on the route, picked by chips (Summit, Mid-route, and Trailhead;
   the profile marks them solid, half, and hollow, and the picked one
-  larger). Once the trip has a planned route,
+  larger). For a trip's route,
   `GET /api/trips/{id}/routes/planned/forecast`
   (`internal/httpapi/route_forecast.go`, `internal/openmeteo/day.go`) places
   the trailhead (the first position with an elevation), the summit (the
   highest), and mid-route (halfway between them in elevation, where the
   route first reaches it, interpolated between the two positions either
   side), and asks Open-Meteo about the trip's day (`trips.start_date`, or
-  today) at all three in one request: each hour from 72 before the day's
+  today) at all three in one request; for the planner's own route, the
+  browser places the same three points (`placeRoutePoints`) and sends them
+  to `GET /api/conditions/route-forecast?date&trailhead&mid_route&high_point`
+  (each `lat,lon,elevation_m`; under `/api/conditions`, so the same per-user
+  limits apply). Either way, Open-Meteo is asked for each hour from 72 before the day's
   midnight to 72 after (as far as the 16-day forecast reaches; the chart
   says "Beyond the forecast" past that), plus the day summed up (high and
   low, snow and rain on the day and in the 72 hours before, and the wind
@@ -393,12 +429,14 @@ messages. The Oxford comma rule above still applies to STE text.
   the three freezing levels is drawn across the profile. The profile is
   drawn from the route itself, so the backend's distances must match
   `routeProfile`'s (same haversine radius; the Go and Vitest tests place
-  the points on the same route). It needs trip access. Past 16 days out it
+  the points on the same route). The trip's endpoint needs trip access; the
+  planner's, only a session. Past 16 days out it
   answers `too_far` with the date the day comes into range, without calling
   Open-Meteo. Mock mode places the points with `api/routeForecast.ts` and
   makes up a storm hour by hour (`sampleConditions.ts`). The freezing level
   used to be a band of its own, with a second request; mid-route replaced
-  it when the chart came in.
+  it when the chart came in. The card lived under Plan's Route and terrain
+  map until the Route planner took it.
 - **No trips rail.** The lists and a trip each take the full width; a
   trip's header links back to the table (All trips).
 - **The Conditions page adds Open-Meteo at a clicked point and two station
@@ -628,13 +666,16 @@ messages. The Oxford comma rule above still applies to STE text.
   where the planned route goes in and the trip map sits. Once the map has
   something on it, quiet links under "Slopes to stay off" and the
   turnaround fields jump up to it to draw slopes to avoid (red areas, coded
-  AREA-01, AREA-02, ... and named in a list under that field) and to place
-  the turnaround (a solid TURN pin labelled with the point and time). Both are stored in the Plan draft (`avoid_map_areas`,
-  `turnaround_at`), so they share its browser-only caveat. Reflect's map
-  shows them too, read-only, under a Plan toggle in the map's control row
-  that hides everything planned (route, slopes to avoid, and turnaround) and
-  leaves the recorded track and the field record. Tour's map doesn't show
-  them yet. Areas are drawn with Terra Draw
+  AREA-01, AREA-02, ... and named in a list under that field), to place
+  the turnaround (a solid TURN pin labelled with the point and time), and
+  to place check-ins (optional spots to stop and look again: white
+  diamonds coded CHK-01, CHK-02, ..., named in a list under the Route
+  field; `useCheckInPins`). All three are stored in the Plan draft
+  (`avoid_map_areas`, `turnaround_at`, and `check_ins`), so they share its
+  browser-only caveat. Reflect's map shows them too, read-only, under a
+  Plan toggle in the map's control row that hides everything planned
+  (route, slopes to avoid, turnaround, and check-ins) and leaves the
+  recorded track and the field record. Tour's map doesn't show them yet. Areas are drawn with Terra Draw
   through `frontend/src/map/useDrawAreas.ts`, which the caller feeds and
   which reports changes back. Terra Draw can't dash a polygon outline, so the hook
   sets the dashes on Terra Draw's own outline layer (`areas-polygon-outline`).

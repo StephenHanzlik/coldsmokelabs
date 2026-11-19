@@ -5485,10 +5485,6 @@ button.link-pick:hover {
   margin-bottom: 6px;
 }
 
-.turnaround-plan-row {
-  grid-template-columns: auto auto minmax(0, 240px) auto auto;
-}
-
 .planner-time {
   width: 112px;
 }
@@ -5556,6 +5552,15 @@ button.link-pick:hover {
   }
 }
 
+/* Phones: the strip runs taller (the tools two by two, the hint on two
+   lines), so the map gives up room for the head band, with the figures and
+   Start a trip, to show under it. Full screen gives the map back. */
+@media (max-width: 560px) {
+  .planner-map {
+    height: max(300px, calc(100dvh - var(--topbar) - 470px));
+  }
+}
+
 .area-list {
   display: grid;
   gap: 6px;
@@ -5564,13 +5569,43 @@ button.link-pick:hover {
   list-style: none;
 }
 
+/* One row grid for every list of map items (slopes to avoid, the
+   turnaround, and check-ins, in Plan and the Route planner), so their codes
+   and names line up: the key, the code in a column as wide as AREA-01, the
+   name, then a size or time, then Remove. */
 .area-row {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 320px) auto auto;
+  grid-template-columns: 12px 56px minmax(0, 300px) 112px auto;
+  grid-template-areas: 'key code name meta remove';
   justify-content: start;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   font-size: 13px;
+}
+
+.area-list .area-row > :first-child {
+  grid-area: key;
+  justify-self: center;
+  margin: 0;
+}
+
+.area-row > .area-code {
+  grid-area: code;
+}
+
+.area-row > .area-name {
+  grid-area: name;
+}
+
+.area-row > .area-size,
+.area-row > .area-meta {
+  grid-area: meta;
+  justify-self: start;
+  text-align: left;
+}
+
+.area-row > .link-btn {
+  grid-area: remove;
 }
 
 .area-code {
@@ -5624,14 +5659,19 @@ button.link-pick:hover {
   box-shadow: 0 0 0 1px var(--ink);
 }
 
+/* Narrow: Remove stays on the code's line, and a size or time goes under the name. */
 @media (max-width: 640px) {
   .area-row {
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: 12px 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'key code name remove'
+      '. . meta .';
   }
 
-  .area-row .link-btn {
-    grid-column: 3 / -1;
-    justify-self: end;
+  .area-row > .area-size,
+  .area-row > .area-meta {
+    justify-self: start;
+    text-align: left;
   }
 }
 
@@ -5766,10 +5806,6 @@ button.link-pick:hover {
   border-radius: 1px;
   background: #fff;
   transform: rotate(45deg);
-}
-
-.check-in-row {
-  grid-template-columns: auto auto minmax(0, 320px) auto;
 }
 
 /* --- Forecast card: Plan's weather on the route and the map's point popup ---
