@@ -29,12 +29,12 @@ type observationRequest struct {
 	Data            json.RawMessage `json:"data"`
 }
 
-// decodeObservation reads and checks the body. The time is invalid (not
-// Valid) when none was sent. On a bad body it has written the 400.
+// decodeObservation reads and checks the body, with data defaulting to {}.
+// The time is invalid (not Valid) when none was sent. On a bad body it has
+// written the 400.
 func decodeObservation(w http.ResponseWriter, r *http.Request) (observationRequest, pgtype.Timestamptz, bool) {
 	var req observationRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if !decodeBodyMax(w, r, maxTextBody, &req) {
 		return req, pgtype.Timestamptz{}, false
 	}
 	if !validObservationTypes[req.ObservationType] {
@@ -46,7 +46,32 @@ func decodeObservation(w http.ResponseWriter, r *http.Request) (observationReque
 		writeError(w, http.StatusBadRequest, "invalid observed_at")
 		return req, pgtype.Timestamptz{}, false
 	}
+	if msg := checkPlace(req.Latitude, req.Longitude, req.ElevationMeters); msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return req, pgtype.Timestamptz{}, false
+	}
+	if req.Data = defaultJSON(req.Data, "{}"); !jsonIs(req.Data, '{') {
+		writeError(w, http.StatusBadRequest, "data must be a JSON object")
+		return req, pgtype.Timestamptz{}, false
+	}
 	return req, at, true
+}
+
+// checkPlace is the 400 message for an entry's point and elevation, or ""
+// when they hold together: both coordinates or neither, each in range, and
+// an elevation somewhere on Earth. The schema checks the same.
+func checkPlace(lat, lon, elevationM *float64) string {
+	switch {
+	case (lat == nil) != (lon == nil):
+		return "give both latitude and longitude, or neither"
+	case lat != nil && (*lat < -90 || *lat > 90):
+		return "latitude must be between -90 and 90"
+	case lon != nil && (*lon < -180 || *lon > 180):
+		return "longitude must be between -180 and 180"
+	case elevationM != nil && (*elevationM < -500 || *elevationM > 9000):
+		return "elevation_m must be between -500 and 9000"
+	}
+	return ""
 }
 
 // optionalTime parses an RFC3339 time; nil or empty gives an invalid
@@ -107,7 +132,7 @@ func (s *Server) createObservation(w http.ResponseWriter, r *http.Request) {
 		Longitude:       req.Longitude,
 		ElevationM:      req.ElevationMeters,
 		Notes:           req.Notes,
-		Data:            defaultJSON(req.Data, "{}"),
+		Data:            req.Data,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create observation")
@@ -143,7 +168,7 @@ func (s *Server) updateObservation(w http.ResponseWriter, r *http.Request) {
 		Longitude:       req.Longitude,
 		ElevationM:      req.ElevationMeters,
 		Notes:           req.Notes,
-		Data:            defaultJSON(req.Data, "{}"),
+		Data:            req.Data,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

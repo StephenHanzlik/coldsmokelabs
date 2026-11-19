@@ -143,9 +143,6 @@ func (s *Server) routes() http.Handler {
 				r.Delete("/", s.deleteTrip)
 				r.Patch("/status", s.updateTripStatus)
 
-				r.Get("/plan", s.getPlan)
-				r.Put("/plan", s.upsertPlan)
-				r.Post("/plan/sign-off", s.signOffPlan)
 				r.Get("/plan/draft", s.getPlanDraft)
 				r.Put("/plan/draft", s.putPlanDraft)
 

@@ -52,9 +52,19 @@ func newAuthLimits() authLimits {
 
 const maxJSONBody = 64 << 10
 
+// maxTextBody bounds the bodies that carry free text: a field record entry
+// or a reflection. Routes, avatars, and Plan drafts have limits of their own.
+const maxTextBody = 256 << 10
+
 // decodeBody reads a small JSON request body into v.
 func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBody)
+	return decodeBodyMax(w, r, maxJSONBody, v)
+}
+
+// decodeBodyMax reads a JSON request body of at most limit bytes into v. On
+// a bad or oversized body it has written the 400.
+func decodeBodyMax(w http.ResponseWriter, r *http.Request, limit int64, v any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return false

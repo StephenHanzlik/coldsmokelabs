@@ -233,7 +233,7 @@ func (s *Server) sendResetCode(email string) {
 		}
 		return
 	}
-	// Passwordless accounts (the seeded demo and test accounts) can't sign
+	// Passwordless accounts (the seeded community test accounts) can't sign
 	// in, by design, so they get no code.
 	if user.PasswordHash == nil {
 		return

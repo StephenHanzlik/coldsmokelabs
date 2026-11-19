@@ -1,2 +1,0 @@
-DROP TABLE IF EXISTS trip_shares;
-ALTER TABLE users DROP COLUMN IF EXISTS is_test;

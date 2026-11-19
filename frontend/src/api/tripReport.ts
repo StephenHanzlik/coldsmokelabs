@@ -1,5 +1,5 @@
 import { api } from './client'
-import { dangerLabel, dangerName, describedProblems, exposureShort, namedMembers } from './planForm'
+import { dangerLabel, describedProblems, exposureShort, namedMembers } from './planForm'
 import { loadPlanDraft, syncPlanDraft } from './planStore'
 import { FieldEntry, buildFieldRecord } from './records'
 import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
@@ -51,7 +51,7 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
     problems: describedProblems(form).map((p) => ({ type: p.problem_type.trim(), cells: p.cells })),
     planned: planned?.geojson ?? null,
     recorded: recorded?.geojson ?? null,
-    center: trip.avalanche_center ?? null,
+    center: trip.avalanche_center,
     side: danger
       ? { label: 'Forecast danger', value: danger }
       : exposure
@@ -86,7 +86,7 @@ export function communityReport(t: CommunityTrip): TripReport {
     planned: t.planned_route,
     recorded: t.recorded_route,
     center: t.avalanche_center,
-    side: t.danger ? { label: 'Forecast danger', value: dangerName(t.danger) } : null,
+    side: t.danger_level ? { label: 'Forecast danger', value: dangerLabel(t.danger_level) } : null,
     party: t.party,
     records: t.records,
     record: t.field_record,

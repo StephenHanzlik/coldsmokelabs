@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"net/http"
 	"regexp"
 	"strings"
@@ -119,8 +118,7 @@ func tripDetails(req createTripRequest) (db.UpdateTripDetailsParams, string) {
 
 func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 	var req createTripRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if !decodeBody(w, r, &req) {
 		return
 	}
 	d, msg := tripDetails(req)
@@ -182,8 +180,7 @@ func (s *Server) updateTrip(w http.ResponseWriter, r *http.Request) {
 		req.StartDate = &day
 	}
 	// Decoding over the current values replaces only the fields the body has.
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if !decodeBody(w, r, &req) {
 		return
 	}
 	d, msg := tripDetails(req)
@@ -213,8 +210,7 @@ func (s *Server) updateTripStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req updateTripStatusRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if !decodeBody(w, r, &req) {
 		return
 	}
 	if !validTripStatuses[req.Status] {

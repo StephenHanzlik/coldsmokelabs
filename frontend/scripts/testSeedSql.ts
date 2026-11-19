@@ -43,14 +43,14 @@ export function testSeedSql(): string {
 -- (exactly what remove_test_data.sql does), then adds them back. Real
 -- accounts and their trips are never touched. Run it with:
 --   make test-data                                  (local Docker database)
---   make test-data-remote TEST_DATA_DATABASE_URL=…  (staging or production)
+--   make db-seed DB_URL=…                           (staging or production)
 `,
     'BEGIN;',
     '',
-    '-- Earlier test data. Deleting the trips removes their plans, routes, field',
-    '-- records, reflections, and shares with them; deleting the accounts removes',
-    '-- their sessions and avatars.',
-    'DELETE FROM trips WHERE owner_id IN (SELECT id FROM users WHERE is_test);',
+    '-- Earlier test data. Every reference to users cascades, so deleting the',
+    '-- accounts takes their trips (with plans, routes, field records,',
+    '-- reflections, and shares), their entries and memberships on anyone',
+    "-- else's trips, their sessions, and their avatars.",
     'DELETE FROM users WHERE is_test;',
     '',
     insert(
@@ -70,14 +70,27 @@ export function testSeedSql(): string {
     ),
     insert(
       'observations',
-      ['id', 'trip_id', 'created_by', 'observation_type', 'observed_at', 'latitude', 'longitude', 'notes', 'data', 'created_at'],
+      ['id', 'trip_id', 'created_by', 'observation_type', 'observed_at', 'latitude', 'longitude', 'elevation_m', 'notes', 'data', 'created_at', 'updated_at'],
       trips.flatMap((t) =>
-        t.observations.map((o) => [o.id, o.trip_id, o.created_by, o.observation_type, o.observed_at, o.latitude, o.longitude, o.notes, { json: o.data }, o.created_at]),
+        t.observations.map((o) => [
+          o.id,
+          o.trip_id,
+          o.created_by,
+          o.observation_type,
+          o.observed_at,
+          o.latitude,
+          o.longitude,
+          o.elevation_m,
+          o.notes,
+          { json: o.data },
+          o.created_at,
+          o.updated_at,
+        ]),
       ),
     ),
     insert(
       'snow_profile_tests',
-      ['id', 'trip_id', 'created_by', 'test_type', 'recorded_at', 'latitude', 'longitude', 'aspect', 'slope_angle_deg', 'results', 'notes', 'created_at'],
+      ['id', 'trip_id', 'created_by', 'test_type', 'recorded_at', 'latitude', 'longitude', 'elevation_m', 'aspect', 'slope_angle_deg', 'results', 'notes', 'created_at', 'updated_at'],
       trips.flatMap((t) =>
         t.snow_tests.map((s) => [
           s.id,
@@ -87,21 +100,22 @@ export function testSeedSql(): string {
           s.recorded_at,
           s.latitude,
           s.longitude,
+          s.elevation_m,
           s.aspect,
           s.slope_angle_deg,
           { json: s.results },
           s.notes,
           s.created_at,
+          s.updated_at,
         ]),
       ),
     ),
     insert(
       'reflections',
-      ['id', 'trip_id', 'summary', 'decision_reflections', 'lessons_learned', 'submitted_at', 'created_at', 'updated_at'],
+      ['trip_id', 'summary', 'decision_reflections', 'lessons_learned', 'submitted_at', 'created_at', 'updated_at'],
       trips
         .filter((t) => t.reflection)
         .map((t) => [
-          t.reflection!.id,
           t.id,
           t.reflection!.summary,
           { json: t.reflection!.decision_reflections ?? [] },
@@ -121,8 +135,8 @@ export function testSeedSql(): string {
     '-- count up the same way.',
     insert(
       'trip_shares',
-      ['trip_id', 'shared_at', 'danger', 'party', 'problems', 'excerpt'],
-      shared.map((t) => [t.id, t.share!.shared_at, t.share!.danger, t.share!.party, { json: t.share!.problems }, t.share!.excerpt]),
+      ['trip_id', 'shared_at', 'danger_level', 'party', 'problems', 'excerpt'],
+      shared.map((t) => [t.id, t.share!.shared_at, t.share!.danger_level, t.share!.party, { json: t.share!.problems }, t.share!.excerpt]),
     ),
     'COMMIT;',
     '',

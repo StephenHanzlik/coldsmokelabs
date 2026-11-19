@@ -17,6 +17,11 @@ var validSnowTestTypes = map[string]bool{
 	"pit_profile": true, "other": true,
 }
 
+// The eight aspects the Tour form's compass offers.
+var validAspects = map[string]bool{
+	"N": true, "NE": true, "E": true, "SE": true, "S": true, "SW": true, "W": true, "NW": true,
+}
+
 // The body of a create, and of an edit, which replaces the whole test. An
 // edit ignores observation_id and keeps whatever the test is tied to.
 type snowProfileTestRequest struct {
@@ -32,12 +37,12 @@ type snowProfileTestRequest struct {
 	Notes         *string         `json:"notes"`
 }
 
-// decodeSnowTest reads and checks the body. The time is invalid (not Valid)
-// when none was sent. On a bad body it has written the 400.
+// decodeSnowTest reads and checks the body, with results defaulting to {}
+// and an empty aspect to none. The time is invalid (not Valid) when none was
+// sent. On a bad body it has written the 400.
 func decodeSnowTest(w http.ResponseWriter, r *http.Request) (snowProfileTestRequest, pgtype.Timestamptz, bool) {
 	var req snowProfileTestRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	if !decodeBodyMax(w, r, maxTextBody, &req) {
 		return req, pgtype.Timestamptz{}, false
 	}
 	if !validSnowTestTypes[req.TestType] {
@@ -49,7 +54,31 @@ func decodeSnowTest(w http.ResponseWriter, r *http.Request) (snowProfileTestRequ
 		writeError(w, http.StatusBadRequest, "invalid recorded_at")
 		return req, pgtype.Timestamptz{}, false
 	}
+	req.Aspect = nonEmpty(req.Aspect)
+	req.Results = defaultJSON(req.Results, "{}")
+	if msg := checkSnowTest(&req); msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return req, pgtype.Timestamptz{}, false
+	}
 	return req, at, true
+}
+
+// checkSnowTest is the 400 message for a test's place, aspect, slope, and
+// results, or "" when they hold together. The schema checks the same.
+func checkSnowTest(req *snowProfileTestRequest) string {
+	if msg := checkPlace(req.Latitude, req.Longitude, req.ElevationM); msg != "" {
+		return msg
+	}
+	if req.Aspect != nil && !validAspects[*req.Aspect] {
+		return "aspect must be one of N, NE, E, SE, S, SW, W, and NW"
+	}
+	if req.SlopeAngleDeg != nil && (*req.SlopeAngleDeg < 0 || *req.SlopeAngleDeg > 90) {
+		return "slope_angle_deg must be between 0 and 90"
+	}
+	if !jsonIs(req.Results, '{') {
+		return "results must be a JSON object"
+	}
+	return ""
 }
 
 func (s *Server) listSnowProfileTests(w http.ResponseWriter, r *http.Request) {
@@ -110,7 +139,7 @@ func (s *Server) createSnowProfileTest(w http.ResponseWriter, r *http.Request) {
 		ElevationM:    req.ElevationM,
 		Aspect:        req.Aspect,
 		SlopeAngleDeg: req.SlopeAngleDeg,
-		Results:       defaultJSON(req.Results, "{}"),
+		Results:       req.Results,
 		Notes:         req.Notes,
 	})
 	if err != nil {
@@ -148,7 +177,7 @@ func (s *Server) updateSnowProfileTest(w http.ResponseWriter, r *http.Request) {
 		ElevationM:    req.ElevationM,
 		Aspect:        req.Aspect,
 		SlopeAngleDeg: req.SlopeAngleDeg,
-		Results:       defaultJSON(req.Results, "{}"),
+		Results:       req.Results,
 		Notes:         req.Notes,
 	})
 	if err != nil {

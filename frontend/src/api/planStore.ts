@@ -5,8 +5,7 @@ import { PlanningForm, normalizePlanningForm } from './planForm'
 // draft on the server (PUT /api/trips/{id}/plan/draft): pulled when a trip
 // opens, pushed shortly after each save. Whichever was saved later wins (the
 // server on a tie), so a
-// draft made in one browser shows up in another, and drafts saved before the
-// server kept them upload the first time their trip opens.
+// draft made in one browser shows up in another.
 
 export interface PlanDraft {
   form: PlanningForm
@@ -14,7 +13,8 @@ export interface PlanDraft {
   signedOffAt: string | null
 }
 
-const key = (tripId: string) => `coldsmokelabs.plan.v1.${tripId}`
+// v2 since the clean start: v1 copies are of trips that no longer exist.
+const key = (tripId: string) => `coldsmokelabs.plan.v2.${tripId}`
 
 export function loadPlanDraft(tripId: string): PlanDraft {
   try {
@@ -85,9 +85,6 @@ export function syncPlanDraft(tripId: string): Promise<void> {
       if (remote && remote.saved_at && !later(local?.savedAt, remote.saved_at)) {
         writeLocal(tripId, { form: normalizePlanningForm(remote.form), savedAt: remote.saved_at, signedOffAt: remote.signed_off_at })
       } else if (local?.savedAt && later(local.savedAt, remote?.saved_at)) {
-        // Rewritten in the current shape too, so fields the form has dropped
-        // (members' phone numbers, the old checklists) leave this browser.
-        writeLocal(tripId, local)
         await api.putPlanDraft(tripId, local)
       }
     })().catch(() => {})

@@ -13,7 +13,8 @@ SELECT * FROM observations WHERE id = $1;
 -- sent. Scoped to the trip, so an entry ID from another trip matches nothing.
 -- name: UpdateObservation :one
 UPDATE observations
-SET observation_type = $3, observed_at = COALESCE(sqlc.narg(observed_at), observed_at), latitude = $4, longitude = $5, elevation_m = $6, notes = $7, data = $8
+SET observation_type = $3, observed_at = COALESCE(sqlc.narg(observed_at), observed_at), latitude = $4, longitude = $5, elevation_m = $6, notes = $7, data = $8,
+    updated_at = now()
 WHERE id = $1 AND trip_id = $2
 RETURNING *;
 

@@ -1,4 +1,4 @@
-import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, Plan, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
+import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, RouteGeoJSON, RouteKind, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 
@@ -146,7 +146,6 @@ const httpApi = {
       body: JSON.stringify({ status }),
     }),
 
-  getPlan: (tripId: string) => request<Plan>(`/api/trips/${tripId}/plan`),
   // The Plan draft (api/planStore.ts syncs it); null before the first save.
   getPlanDraft: (tripId: string) => request<RemotePlanDraft | null>(`/api/trips/${tripId}/plan/draft`),
   putPlanDraft: (tripId: string, draft: { form: unknown; savedAt: string | null; signedOffAt: string | null }) =>
@@ -154,10 +153,6 @@ const httpApi = {
       method: 'PUT',
       body: JSON.stringify({ form: draft.form, saved_at: draft.savedAt, signed_off_at: draft.signedOffAt }),
     }),
-  upsertPlan: (tripId: string, input: Partial<Plan>) =>
-    request<Plan>(`/api/trips/${tripId}/plan`, { method: 'PUT', body: JSON.stringify(input) }),
-  signOffPlan: (tripId: string) =>
-    request<Plan>(`/api/trips/${tripId}/plan/sign-off`, { method: 'POST' }),
 
   // null when the trip has no route of that kind yet.
   getRoute: (tripId: string, kind: RouteKind) => request<TripRoute | null>(`/api/trips/${tripId}/routes/${kind}`),

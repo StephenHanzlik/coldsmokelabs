@@ -1,8 +1,8 @@
 -- Shared, submitted trips, newest share first; only one author's when
 -- author is set. Plans and trips still in Tour stay private even if shared.
 -- name: ListSharedTrips :many
-SELECT t.id, t.title, t.state, t.state_other, t.avalanche_center, t.status, t.start_date, t.start_time, t.end_date,
-       s.number, s.shared_at, s.danger, s.party, s.problems, s.excerpt,
+SELECT t.id, t.title, t.state, t.state_other, t.avalanche_center, t.status, t.start_date, t.start_time,
+       s.number, s.shared_at, s.danger_level, s.party, s.problems, s.excerpt,
        u.id AS author_id, u.username AS author_username, u.is_test AS author_is_test,
        a.updated_at AS author_avatar_updated_at
 FROM trip_shares s

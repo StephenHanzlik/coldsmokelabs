@@ -34,27 +34,49 @@ interface Env {
   CLOUDFLARE_EMAIL_TOKEN?: string
   EMAIL_FROM?: string
   SIGNUP_ENABLED?: string
+  // "true" turns Community on (the backend's COMMUNITY_ENABLED). Set on
+  // staging only; production keeps it hidden until it's ready.
+  COMMUNITY_ENABLED?: string
+  // "true" on staging only: every response, the static pages included,
+  // tells search engines not to index it, so staging never competes with
+  // the live site. Staging runs this Worker for its static files too
+  // (run_worker_first in wrangler.jsonc) so they get the header.
+  NOINDEX?: string
+}
+
+// The backend's paths. Production's run_worker_first sends only these to the
+// Worker; staging sends everything, and the rest is the static frontend.
+const isBackendPath = (path: string) => path.startsWith('/api/') || path === '/healthz'
+
+async function toBackend(request: Request, env: Env): Promise<Response> {
+  const container = env.BACKEND.getByName(INSTANCE_NAME)
+
+  // DATABASE_URL is a Worker secret, only readable here
+  // at request time -- passed into the container's process env on start.
+  await container.startWithEnv({
+    PORT: '8080',
+    DATABASE_URL: env.DATABASE_URL,
+    // HTTPS-only session cookie, and no cross-origin callers: the app and
+    // the API share this origin.
+    COOKIE_SECURE: 'true',
+    ALLOWED_ORIGINS: 'none',
+    SIGNUP_ENABLED: env.SIGNUP_ENABLED ?? 'false',
+    COMMUNITY_ENABLED: env.COMMUNITY_ENABLED ?? 'false',
+    CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID ?? '',
+    CLOUDFLARE_EMAIL_TOKEN: env.CLOUDFLARE_EMAIL_TOKEN ?? '',
+    EMAIL_FROM: env.EMAIL_FROM ?? '',
+  })
+
+  return container.fetch(request)
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const container = env.BACKEND.getByName(INSTANCE_NAME)
-
-    // DATABASE_URL is a Worker secret, only readable here
-    // at request time -- passed into the container's process env on start.
-    await container.startWithEnv({
-      PORT: '8080',
-      DATABASE_URL: env.DATABASE_URL,
-      // HTTPS-only session cookie, and no cross-origin callers: the app and
-      // the API share this origin.
-      COOKIE_SECURE: 'true',
-      ALLOWED_ORIGINS: 'none',
-      SIGNUP_ENABLED: env.SIGNUP_ENABLED ?? 'false',
-      CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID ?? '',
-      CLOUDFLARE_EMAIL_TOKEN: env.CLOUDFLARE_EMAIL_TOKEN ?? '',
-      EMAIL_FROM: env.EMAIL_FROM ?? '',
-    })
-
-    return container.fetch(request)
+    const backend = isBackendPath(new URL(request.url).pathname)
+    const response = backend ? await toBackend(request, env) : await env.ASSETS.fetch(request)
+    if (env.NOINDEX !== 'true') return response
+    const marked = new Response(response.body, response)
+    marked.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    return marked
   },
 }

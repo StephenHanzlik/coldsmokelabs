@@ -58,19 +58,11 @@ export type DangerLevel = (typeof DANGER_LEVELS)[number]['level']
 
 const isDangerLevel = (n: unknown): n is DangerLevel => DANGER_LEVELS.some((d) => d.level === n)
 
-// The rating's name, "Considerable", as the app shows it and a shared trip
-// carries it; '' for none. The colour, not a number, marks the level.
-export const dangerLabel = (level: DangerLevel | null) => DANGER_LEVELS.find((x) => x.level === level)?.name ?? ''
+// The rating's name, "Considerable", as the app shows it; '' for none. The
+// colour, not a number, marks the level. Takes a shared trip's stored
+// danger_level too.
+export const dangerLabel = (level: number | null) => DANGER_LEVELS.find((x) => x.level === level)?.name ?? ''
 
-// A shared trip's stored danger text as the app shows it. Shares saved
-// before the number was dropped read "3 · Considerable".
-export const dangerName = (text: string) => text.replace(/^\s*\d\s*·\s*/, '').trim()
-
-// 1 to 5 from a shared trip's danger text, either form; 0 for none.
-export const dangerRank = (text: string) => {
-  const name = dangerName(text).toLowerCase()
-  return DANGER_LEVELS.find((d) => d.name.toLowerCase() === name)?.level ?? (parseInt(text, 10) || 0)
-}
 
 export const PROBLEM_TYPES = [
   'Dry loose',
@@ -131,13 +123,6 @@ export const TERRAIN_EXPOSURES = [
       'Steep, open, or complex terrain with few ways around the exposure. Only for days when avalanches are unlikely, and even then, pick slopes where a mistake costs less.',
   },
 ] as const
-
-// Drafts saved before the levels were reworded used other names.
-const LEGACY_TERRAIN_EXPOSURE: Record<string, string> = {
-  keep_it_simple: 'avoid',
-  limit_exposure: 'limited',
-  step_it_out_cautiously: 'committing',
-}
 
 // Group gear worth sharing out. Shown as guidance under the gear notes, not
 // as boxes to tick.
@@ -294,17 +279,13 @@ export function planProgress(form: PlanningForm): { done: number; total: number 
 
 export const exposureShort = (value: string) => TERRAIN_EXPOSURES.find((m) => m.value === value)?.short ?? ''
 
-// Bring a stored draft up to the current shape, so older drafts keep loading
-// as fields are added or dropped. Fields are carried over as stored, so a
-// field added elsewhere survives here; the ones the form has dropped are
-// removed by name. A draft from before the form was simplified loses its
-// members' phone numbers and emergency contacts, and its checklists' notes
-// move into the new notes fields. A draft from before the terrain levels were
-// reworded has its old terrain_mindset moved to terrain_exposure.
+// A stored draft as the form expects it: every field present and of the
+// right shape. Fields are carried over as stored, so a field added elsewhere
+// survives here; members keep only their names.
 export function normalizePlanningForm(raw: unknown): PlanningForm {
   const base = emptyPlanningForm()
   if (!raw || typeof raw !== 'object') return base
-  const { group_checks, step_c_checks: _stepC, gear, terrain_mindset, ...r } = raw as Partial<PlanningForm> & LegacyPlanFields
+  const r = raw as Partial<PlanningForm>
   const group = Array.isArray(r.group)
     ? r.group.map((m) => ({ name: m && typeof m === 'object' && typeof m.name === 'string' ? m.name : '' }))
     : []
@@ -312,70 +293,17 @@ export function normalizePlanningForm(raw: unknown): PlanningForm {
     ...base,
     ...r,
     group: group.length > 0 ? group : base.group,
-    group_notes: r.group_notes || legacyGroupNotes(group_checks),
-    gear_notes: r.gear_notes || legacyGearNotes(gear),
     avalanche_problems: Array.isArray(r.avalanche_problems)
       ? r.avalanche_problems.map(normalizeProblem)
       : base.avalanche_problems,
     avoid_map_areas: Array.isArray(r.avoid_map_areas) ? r.avoid_map_areas : [],
     turnaround_at: Array.isArray(r.turnaround_at) && r.turnaround_at.length === 2 ? r.turnaround_at : null,
     forecast_danger: isDangerLevel(r.forecast_danger) ? r.forecast_danger : null,
-    terrain_exposure: normalizeExposure(r.terrain_exposure ?? terrain_mindset),
+    terrain_exposure: TERRAIN_EXPOSURES.some((m) => m.value === r.terrain_exposure) ? r.terrain_exposure! : '',
   }
 }
 
-// The checklists older drafts kept: the group discussion (a box and a note
-// per topic), group gear (a box and who carried it), and section 3's
-// "Choose your terrain" boxes, which the fields themselves now stand for.
-interface LegacyPlanFields {
-  step_c_checks?: unknown
-  terrain_mindset?: unknown
-  group_checks?: Record<string, { notes?: unknown } | undefined>
-  gear?: Record<string, { carried_by?: unknown } | undefined>
-}
-
-const LEGACY_GROUP_TOPICS: Record<string, string> = {
-  goals: 'Goals',
-  skills: 'Skills and equipment',
-  group_size: 'Group size',
-  risk: 'Risk tolerance',
-  health: 'Health',
-  agree: 'Deciding together',
-}
-
-const LEGACY_GEAR: Record<string, string> = {
-  food_water_layers: 'Food, water, and warm layers',
-  sos_device: 'SOS device',
-  evacuation_kit: 'Evacuation kit',
-  first_aid: 'First aid kit',
-  repair_kit: 'Repair kit',
-  navigation: 'Navigation',
-}
-
-function legacyLines(rec: Record<string, Record<string, unknown> | undefined> | undefined, labels: Record<string, string>, field: string): string {
-  if (!rec || typeof rec !== 'object') return ''
-  return Object.entries(labels)
-    .map(([k, label]) => {
-      const v = rec[k]?.[field]
-      return typeof v === 'string' && v.trim() ? `${label}: ${v.trim()}` : ''
-    })
-    .filter(Boolean)
-    .join('\n')
-}
-
-const legacyGroupNotes = (checks: LegacyPlanFields['group_checks']) => legacyLines(checks, LEGACY_GROUP_TOPICS, 'notes')
-const legacyGearNotes = (gear: LegacyPlanFields['gear']) => legacyLines(gear, LEGACY_GEAR, 'carried_by')
-
-function normalizeExposure(v: unknown): string {
-  if (typeof v !== 'string') return ''
-  const value = LEGACY_TERRAIN_EXPOSURE[v] ?? v
-  return TERRAIN_EXPOSURES.some((m) => m.value === value) ? value : ''
-}
-
-// Older drafts stored aspects and elevations as two separate lists.
 function normalizeProblem(raw: unknown): AvalancheProblem {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AvalancheProblem> & { aspects?: string[]; elevations?: string[] }
-  const { aspects, elevations, ...rest } = r
-  const cells = Array.isArray(r.cells) ? r.cells : cellsFrom(aspects ?? [], elevations ?? [])
-  return { ...emptyProblem(), ...rest, cells }
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AvalancheProblem>
+  return { ...emptyProblem(), ...r, cells: Array.isArray(r.cells) ? r.cells : [] }
 }

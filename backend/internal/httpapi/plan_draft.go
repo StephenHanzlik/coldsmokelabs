@@ -46,10 +46,6 @@ func parseTimestamp(s *string) (pgtype.Timestamptz, error) {
 }
 
 func writePlanDraft(w http.ResponseWriter, p db.Plan) {
-	if len(p.Draft) == 0 {
-		writeJSON(w, http.StatusOK, nil)
-		return
-	}
 	writeJSON(w, http.StatusOK, planDraft{Form: p.Draft, SavedAt: timeString(p.DraftSavedAt), SignedOffAt: timeString(p.SignedOffAt)})
 }
 

@@ -10,7 +10,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"os"
 	"strings"
 	"testing"
 
@@ -20,13 +19,14 @@ import (
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/httpapi"
 )
 
 func setupTestDB(t *testing.T) *db.Queries {
 	t.Helper()
 	ctx := context.Background()
 
-	container, err := tcpostgres.Run(ctx, "postgres:16-alpine",
+	container, err := tcpostgres.Run(ctx, "postgres:18-alpine",
 		tcpostgres.WithDatabase("coldsmokelabs_test"),
 		tcpostgres.WithUsername("coldsmokelabs"),
 		tcpostgres.WithPassword("coldsmokelabs"),
@@ -42,18 +42,13 @@ func setupTestDB(t *testing.T) *db.Queries {
 		t.Fatalf("get connection string: %v", err)
 	}
 
-	schema, err := os.ReadFile("../../db/schema.sql")
-	if err != nil {
-		t.Fatalf("read schema.sql: %v", err)
-	}
-
 	pool, err := pgxpool.New(ctx, connStr)
 	if err != nil {
 		t.Fatalf("connect to test database: %v", err)
 	}
 	t.Cleanup(pool.Close)
 
-	if _, err := pool.Exec(ctx, string(schema)); err != nil {
+	if _, err := pool.Exec(ctx, httpapi.SchemaSQL(t)); err != nil {
 		t.Fatalf("apply schema: %v", err)
 	}
 
@@ -72,9 +67,11 @@ func TestCreateAndGetTrip(t *testing.T) {
 		t.Fatalf("create user: %v", err)
 	}
 
+	colorado := "CO"
 	created, err := q.CreateTrip(ctx, db.CreateTripParams{
 		OwnerID: user.ID,
 		Title:   "Test Trip",
+		State:   &colorado,
 	})
 	if err != nil {
 		t.Fatalf("create trip: %v", err)

@@ -181,7 +181,7 @@ function PlanIcon() {
  */
 export function RouteFileRow({ route, routes, edit }: { route: TripRoute; routes: TripRoutes; edit?: TripMapEdit }) {
   const input = useRef<HTMLInputElement>(null)
-  const kind: RouteKind = route.kind ?? 'planned'
+  const kind: RouteKind = route.kind
   const drawn = isDrawnRoute(route)
   const reshaping = edit?.tool === 'line-edit'
   const gpx = useGpxUrl(drawn ? route : null)

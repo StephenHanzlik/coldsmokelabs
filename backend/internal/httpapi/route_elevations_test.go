@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -119,7 +118,7 @@ func TestValidateTerrainLines(t *testing.T) {
 func newTestQueries(t *testing.T) *db.Queries {
 	t.Helper()
 	ctx := context.Background()
-	container, err := tcpostgres.Run(ctx, "postgres:16-alpine",
+	container, err := tcpostgres.Run(ctx, "postgres:18-alpine",
 		tcpostgres.WithDatabase("coldsmokelabs_test"),
 		tcpostgres.WithUsername("coldsmokelabs"),
 		tcpostgres.WithPassword("coldsmokelabs"),
@@ -133,16 +132,12 @@ func newTestQueries(t *testing.T) *db.Queries {
 	if err != nil {
 		t.Fatalf("get connection string: %v", err)
 	}
-	schema, err := os.ReadFile("../../db/schema.sql")
-	if err != nil {
-		t.Fatalf("read schema.sql: %v", err)
-	}
 	pool, err := pgxpool.New(ctx, connStr)
 	if err != nil {
 		t.Fatalf("connect to test database: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if _, err := pool.Exec(ctx, string(schema)); err != nil {
+	if _, err := pool.Exec(ctx, SchemaSQL(t)); err != nil {
 		t.Fatalf("apply schema: %v", err)
 	}
 	return db.New(pool)
@@ -218,7 +213,8 @@ func TestServerElevationFill(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
-	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: user.ID, Title: "Lookup Trip"})
+	colorado := "CO"
+	trip, err := q.CreateTrip(ctx, db.CreateTripParams{OwnerID: user.ID, Title: "Lookup Trip", State: &colorado})
 	if err != nil {
 		t.Fatalf("create trip: %v", err)
 	}

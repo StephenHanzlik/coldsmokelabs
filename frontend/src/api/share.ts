@@ -1,4 +1,4 @@
-import { dangerLabel, describedProblems, namedMembers } from './planForm'
+import { describedProblems, namedMembers } from './planForm'
 import { loadPlanDraft } from './planStore'
 import type { ShareSummary } from './types'
 
@@ -10,7 +10,7 @@ export function shareSummary(tripId: string, lessonsLearned: string | null | und
   const { form } = loadPlanDraft(tripId)
   const party = namedMembers(form).length
   return {
-    danger: dangerLabel(form.forecast_danger),
+    danger_level: form.forecast_danger,
     party: party > 0 ? Math.min(party, 50) : null,
     problems: describedProblems(form)
       .slice(0, 20)

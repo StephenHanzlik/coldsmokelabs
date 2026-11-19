@@ -12,6 +12,7 @@ import (
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/httpapi"
 )
 
 // setupSeededDB is a fresh database with the schema and the generated test
@@ -19,7 +20,7 @@ import (
 func setupSeededDB(t *testing.T) (*db.Queries, *pgxpool.Pool) {
 	t.Helper()
 	ctx := context.Background()
-	container, err := tcpostgres.Run(ctx, "postgres:16-alpine",
+	container, err := tcpostgres.Run(ctx, "postgres:18-alpine",
 		tcpostgres.WithDatabase("coldsmokelabs_test"),
 		tcpostgres.WithUsername("coldsmokelabs"),
 		tcpostgres.WithPassword("coldsmokelabs"),
@@ -38,14 +39,15 @@ func setupSeededDB(t *testing.T) (*db.Queries, *pgxpool.Pool) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	for _, f := range []string{"../../db/schema.sql", "../../db/seed/test_data.sql"} {
-		sql, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatalf("read %s: %v", f, err)
-		}
-		if _, err := pool.Exec(ctx, string(sql)); err != nil {
-			t.Fatalf("apply %s: %v", f, err)
-		}
+	if _, err := pool.Exec(ctx, httpapi.SchemaSQL(t)); err != nil {
+		t.Fatalf("apply schema: %v", err)
+	}
+	seed, err := os.ReadFile("../../db/seed/test_data.sql")
+	if err != nil {
+		t.Fatalf("read test_data.sql: %v", err)
+	}
+	if _, err := pool.Exec(ctx, string(seed)); err != nil {
+		t.Fatalf("apply test_data.sql: %v", err)
 	}
 	return db.New(pool), pool
 }

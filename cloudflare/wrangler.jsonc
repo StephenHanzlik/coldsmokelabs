@@ -10,9 +10,11 @@
   // Every app screen is a hash route on /, so no path needs the single-page
   // fallback: an unknown path gets 404.html with a real 404, rather than the
   // app with a 200 (a "soft 404" to search engines). Path-based routes would
-  // need "single-page-application" back.
+  // need "single-page-application" back. The ASSETS binding is for staging,
+  // whose Worker serves the static files itself (see env.staging).
   "assets": {
     "directory": "../frontend/dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/healthz"]
   },
@@ -66,5 +68,62 @@
 
   "observability": {
     "enabled": true
+  },
+
+  // Staging: the same build at staging.coldsmokelabs.io, on its own Worker
+  // (coldsmokelabs-staging), container, and database. Deploy it with
+  // `npm run deploy:staging` (production is `npm run deploy`) after setting
+  // its DATABASE_URL secret (`npx wrangler secret put DATABASE_URL --env staging`). Bindings, vars,
+  // routes, and containers aren't inherited from the top level, so each is
+  // repeated here. Sign-up stays closed: staging runs on the seeded test
+  // accounts (`make db-reset DB_URL=... SEED=1`, see the Makefile). Every
+  // request runs the Worker, which marks every response noindex (NOINDEX),
+  // so search engines leave staging out.
+  "env": {
+    "staging": {
+      "assets": {
+        "directory": "../frontend/dist",
+        "binding": "ASSETS",
+        "not_found_handling": "404-page",
+        "run_worker_first": true
+      },
+      "containers": [
+        {
+          "name": "coldsmokelabs-staging-backendcontainer",
+          "class_name": "BackendContainer",
+          "image": "../backend/Dockerfile",
+          "instance_type": "basic",
+          "max_instances": 1
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "BACKEND",
+            "class_name": "BackendContainer"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": ["BackendContainer"]
+        }
+      ],
+      "routes": [
+        {
+          "pattern": "staging.coldsmokelabs.io",
+          "custom_domain": true
+        }
+      ],
+      "vars": {
+        "SIGNUP_ENABLED": "false",
+        "EMAIL_FROM": "no-reply@coldsmokelabs.io",
+        // Community is on here, ahead of production: the test accounts
+        // exist to fill it.
+        "COMMUNITY_ENABLED": "true",
+        "NOINDEX": "true"
+      }
+    }
   }
 }

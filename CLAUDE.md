@@ -91,7 +91,7 @@ messages. The Oxford comma rule above still applies to STE text.
 - **Database**: PostgreSQL, chosen over a document store. The core data (Trip
   → Plan/Observations/Reflect, with Reflect referencing specific
   Observations) is genuinely relational; JSONB columns handle the genuinely
-  variable parts (snow profile test payloads, forecast blobs, checklists)
+  variable parts (snow profile test payloads, the Plan form, route GeoJSON)
   without giving up relational integrity everywhere else.
 - **Frontend**: React + Vite + TypeScript, plain `fetch`, no router library
   (state-based view switching is enough at this scale) and no query-caching
@@ -110,7 +110,8 @@ messages. The Oxford comma rule above still applies to STE text.
   Conditions map leaves both out (`slopeToggle`/`reliefToggle` on `TopoMap`).
 - **Local dev / test fixtures**: Docker throughout. `docker-compose.yml` runs
   the full stack; `testcontainers-go` spins up a real ephemeral Postgres for
-  backend integration tests rather than mocking the DB layer. The local
+  backend integration tests rather than mocking the DB layer. Both run
+  PostgreSQL 18, as production (Neon) does; the schema needs it. The local
   Docker runtime is **Colima**, not Docker Desktop (see gotchas below).
   Compose also runs `frontend-mock` on :5174: the same frontend on the in-browser
   mock API (sample trips, Community reports, and routes) with no backend.
@@ -178,6 +179,32 @@ messages. The Oxford comma rule above still applies to STE text.
    `tsconfig.json` only holds references. Use
    `npx tsc -p tsconfig.app.json --noEmit` (or `tsc -b`, as `npm run build`
    does).
+9. **The schema is the migrations; there's no separate schema file.**
+   Every database was reset before launch (November 2026) and the 13
+   migrations of the build-up were folded into `0001_init.up.sql`, so no
+   code reads data in an older shape: no legacy Plan draft fields, no
+   "3 · Considerable" danger text, no pre-account demo user. Keep it that
+   way while there are no real users to protect; once there are, a shape
+   change gets a migration that converts the stored data, not reader code
+   that copes with both. sqlc reads `backend/db/migrate/` (ignoring the
+   `.down.sql` files), and the Go integration tests apply every up file in
+   order (`SchemaSQL` in `internal/httpapi/migrations_test.go`). New
+   changes go in `0002_...` onward. Migrations are applied by hand to
+   staging and production (`make db-migrate DB_URL=...`); restart the
+   backend afterwards, since its pooled connections keep statements
+   prepared against the old tables. Browser-stored copies are versioned by
+   key instead (`coldsmokelabs.plan.v2.*`, `coldsmokelabs.mock.v3`): bump
+   the key rather than upgrading old copies. The conventions at the top of
+   `0001_init.up.sql` are what keep the model easy to extend: UUIDv7 row ids
+   (`uuidv7()`, so PostgreSQL 18 everywhere: Compose and the tests too),
+   every reference to `users` `ON DELETE CASCADE`, a trip's one-of-a-kind
+   parts keyed by `trip_id`, editable rows with `updated_at`, and CHECK
+   constraints that repeat the API's own validation (each JSONB column's
+   top-level shape included), so a 500 from a bad body means a check is
+   missing in Go. Compose keeps 18's data in the `pg18data` volume; the
+   old `pgdata` volume is the 16 database from before the clean start,
+   left for branches on the old migrations (`docker volume rm
+   coldsmokelabs_pgdata` once none are left).
 
 ## Where things stand / deliberately deferred
 
@@ -193,7 +220,7 @@ messages. The Oxford comma rule above still applies to STE text.
   Cross-site writes are refused by Go's `http.CrossOriginProtection`, so a GET
   handler must never change anything. **Sign-up and password reset prove
   the address with an emailed six-digit code** (`internal/httpapi/email_codes.go`,
-  `email_codes` table, migration 0013). `POST /api/auth/signup` checks
+  `email_codes` table). `POST /api/auth/signup` checks
   that the email and username are free, holds the account (password already
   hashed) in `email_codes`, and emails the code; `POST /signup/verify` with
   the code creates the user and signs in. `POST /password-reset` answers
@@ -222,16 +249,15 @@ messages. The Oxford comma rule above still applies to STE text.
   `user_avatars` (cropped, resized, and re-encoded server-side, which drops
   EXIF and GPS). Without a photo, `frontend/src/components/Avatar.tsx` shows
   a monogram: the username's first letter on one of the forecast roses'
-  problem colors, picked from the user ID so it survives a rename. The seeded demo user
-  (`00000000-0000-0000-0000-000000000001`) has no password and owns the
-  pre-account trips; `make dev-claim-demo-trips EMAIL=...` (or
-  `backend/db/claim_demo_trips.sql`) moves them to a real account. Profile's
-  last card, folded until its red Delete button opens it, deletes the account (`DELETE /api/me`, with the username typed
-  out and the current password): the `DeleteUser` query removes its trips,
-  its entries and memberships on other people's trips, its pending codes, and
-  the user in one statement, so it can't half-finish. Any new table that
-  references `users` needs adding there (or `ON DELETE CASCADE`), or deleting
-  an account starts failing; `TestDeleteAccount` covers it. Not built yet:
+  problem colors, picked from the user ID so it survives a rename. Profile's
+  last card, folded until its red Delete button opens it, deletes the account
+  (`DELETE /api/me`, with the username typed out and the current password):
+  the `DeleteUser` query deletes its pending codes and the user in one
+  statement, so it can't half-finish, and the schema's cascades take its trips
+  (and everything under them), its entries and memberships on other people's
+  trips, its sessions, and its avatar. Any new table that references `users`
+  must be `ON DELETE CASCADE` too, or deleting an account starts failing;
+  `TestDeleteAccount` covers it. Not built yet:
   confirming a changed email address by code.
 - **Trip status: four values, three tabs.** `trips.status` is `plan`,
   `tour`, `reflect`, or `submitted` (`STATUSES` in
@@ -244,22 +270,24 @@ messages. The Oxford comma rule above still applies to STE text.
   the current one. The
   Reflect form is stored in `reflections`. Only a submitted trip can be
   shared or appear in Community.
-- **The Plan form is saved whole, not field by field.** The form's shape
-  hasn't been mapped onto the `plans` table's own columns, so the whole draft
-  is stored as one JSON document in `plans.draft` (migration 0007) through
-  `GET/PUT /api/trips/{id}/plan/draft`. The browser keeps a copy in
+- **The Plan form is saved whole, not field by field.** The `plans` table
+  is only the draft: the whole form as one JSON document in `plans.draft`,
+  with its save time and sign-off time, through
+  `GET/PUT /api/trips/{id}/plan/draft`. The structured columns it once had
+  (objectives, route, forecasts, hazards, and checklist) and their
+  `/plan` endpoints were never used and are gone; saving the route forecast
+  at sign-off would add a column for it. The browser keeps a copy in
   localStorage (`frontend/src/api/planStore.ts`) so the Plan tab reads and
   writes it instantly, and syncs it: pulled when a trip opens
   (`TripWorkspace` waits for it), pushed shortly after each save, whichever
   was saved later winning (the server on a tie; the server also ignores an
   older push). PlanTab autosaves only on a real change, since the map
   reports its areas back as it loads. The form is deliberately light: the
-  group is names only (never phone numbers or emergency contacts; migration
-  0012 removed the ones older drafts saved), and the group's talk and group
+  group is names only (never phone numbers or emergency contacts), and the group's talk and group
   gear are optional notes with the topics folded under them as guidance,
   not checklists. Optional notes don't count toward a section's progress.
-  `normalizePlanningForm` keeps only the current fields, so a dropped field
-  leaves a draft the next time it loads. Mock mode keeps drafts in the browser
+  `normalizePlanningForm` makes sure each field is present and of the right
+  shape, and carries unknown fields over untouched. Mock mode keeps drafts in the browser
   only. The exception is the route maps: the planned route
   under the Route field in Plan's Route and terrain section and the recorded track under
   Reflect's summary. Both use `RouteMapField` (with `useTripRoutes`, which
@@ -419,8 +447,8 @@ messages. The Oxford comma rule above still applies to STE text.
   where an avalanche center has a forecast zone
   (`frontend/src/api/avalancheCenters.ts`). The list is every center in the
   Avalanche.org API's map layer, plus Crested Butte, which keeps itself off
-  that layer; ids are the API's `center_id`, lowercased (migration 0009
-  moved `coac` to `coaa`). A center is offered in every state that holds at
+  that layer; ids are the API's `center_id`, lowercased (Central Oregon is
+  `coaa`, though the center writes COAC). A center is offered in every state that holds at
   least 10% of one of its zones, measured from the zone polygons against
   Census state boundaries, so Oregon gets NWAC (Mt Hood) and Nevada the
   Sierra Avalanche Center. Don't use the layer's `state` field for this:
@@ -429,7 +457,7 @@ messages. The Oxford comma rule above still applies to STE text.
   default; neighbors' centers follow. Nothing re-derives the list; to
   refresh it, redo that measurement. New trip fills the center in from the
   state; the planner can pick another center in that state, or N/A, which
-  saves null. `trips.avalanche_center` (migration 0008) holds the center's
+  saves null. `trips.avalanche_center` holds the center's
   id; the backend checks the id, and that the center covers the trip's
   state, against its own copy of the list
   (`internal/httpapi/avalanche_centers.json`), and a Vitest test fails if the
@@ -441,23 +469,21 @@ messages. The Oxford comma rule above still applies to STE text.
   site. Nothing calls the center a forecast: the app carries no center's
   forecast, and "CAIC forecast" beside the roses would suggest they came from
   one. Plan's Conditions section's prompt links the trip's center ("Start with
-  today’s avalanche forecast at CAIC."), or avalanche.org when the trip has none. Trips from
-  before 0008 have none. Everything New trip asks (name, place, center,
+  today’s avalanche forecast at CAIC."), or avalanche.org when the trip has none. Everything New trip asks (name, place, center,
   date, and start time) stays editable: "Edit details" in the trip header
   opens the same fields (`components/TripDetailsFields.tsx`) and sends
   them all to `PATCH /api/trips/{id}`, which keeps any field a body leaves
   out and checks the result whole, as `createTrip` checks a new trip. The State list ends with **Other**: the planner types the place
   (a state with no center, a province, a country) into `trips.state_other`
-  (migration 0010), which is shown wherever a state would be (`placeName` in
+  which is shown wherever a state would be (`placeName` in
   `api/states.ts`). Such a trip has no state and no center; the API refuses
   both together, and so do the table's constraints.
 - **One trip is one day.** The forecast, the problem roses, and the
   turnaround are a single day's, and so is a field book page, so a
   multi-day outing is a trip per day. New trip asks for a date and an
   optional start time (`trips.start_time`, local clock "HH:MM" text, no time
-  zone, migration 0010), shown with the date as "Nov 28, 2026 · 06:30"
-  (`formatTripDay` in `api/format.ts`). `trips.end_date` stays in the
-  database but nothing sets or shows it, and the test data has none. A
+  zone), shown with the date as "Nov 28, 2026 · 06:30"
+  (`formatTripDay` in `api/format.ts`). There's no end date. A
   "Plan the next day" action that copies the group, place, center, and route
   into a new trip is the intended follow-up.
 - **Community reads from the database; owners share from Reflect.** It's
@@ -494,11 +520,12 @@ messages. The Oxford comma rule above still applies to STE text.
   danger, described problems, party size (never names), and the lesson
   learned. The forecast danger is one 1 to 5 rating for the day, picked in
   Plan's Conditions section (`forecast_danger` in the draft, `DANGER_LEVELS` in
-  `api/planForm.ts`) and shared as its name ("Considerable"; the app shows no danger numbers, and older shares' "3 · Considerable" is read as the name); a plan without
-  one shares a blank, which the table shows as a dash. Per-band ratings are
+  `api/planForm.ts`) and shared as that number (`trip_shares.danger_level`,
+  1 to 5); the app shows only its name ("Considerable", `dangerLabel`),
+  never the number. A plan without one shares null, which the table shows
+  as a dash. Per-band ratings are
   a possible next step. A shared trip's place is its state and center, as on
-  Your trips; the free-text zone the share once held was dropped (migration
-  0011). Saving the reflection while shared
+  Your trips. Saving the reflection while shared
   refreshes the summary, keeping its code and share date. "Shared by" links
   to the author's public profile (`#/u/<username>`,
   `GET /api/users/{username}`, `PublicProfilePage.tsx`), which never includes
@@ -513,9 +540,18 @@ messages. The Oxford comma rule above still applies to STE text.
   `users.is_test` (badged "Test account"), `@example.com`, and passwordless,
   and every ID starts `7e57`. The seed replaces earlier test data each run,
   and `remove_test_data.sql` deletes it: `make test-data` and
-  `make test-data-remove` for local Docker, `make test-data-remote[-remove]
-  TEST_DATA_DATABASE_URL=...` for staging or production (after migration
-  0006). Their monograms all read "T", from the prefix. A personal test
+  `make test-data-remove` for local Docker, `make db-seed` and
+  `make db-unseed DB_URL=...` for staging or production. Docker Compose's
+  `seed` service loads it into a local database that has no test accounts
+  yet. `make db-reset DB_URL=... SEED=1 CONFIRM=<host>` (`backend/db/reset.sh`)
+  wipes a remote database and rebuilds it from the migrations and the test
+  data: how staging is meant to be refreshed. Staging is planned at
+  staging.coldsmokelabs.io: `env.staging` in `cloudflare/wrangler.jsonc`
+  (its own Worker, container, and database URL secret, sign-up closed, and
+  `COMMUNITY_ENABLED` on, which the Worker passes through and production
+  leaves unset), not deployed yet. Its Worker also serves the static files, so it can mark
+  every response `X-Robots-Tag: noindex` (`NOINDEX`) and keep staging out
+  of search results. Their monograms all read "T", from the prefix. A personal test
   account, `gnarls_von_powderborne` (`frontend/src/api/personalTestData.ts`),
   rides in the same seed with one trip in each phase, full plans, and every
   kind of entry, every pin on a vertex of its line (a test checks). It's the
@@ -560,9 +596,8 @@ messages. The Oxford comma rule above still applies to STE text.
   layer. On Tour, the map in the entry form
   (`frontend/src/components/TripMap.tsx`) is the trip map, and an entry's
   place is only its point: the form has no place name or "why it matters"
-  (both were dropped as redundant with the map and the entry's own text;
-  older entries may still hold `location_name` and `relevance` in their
-  JSON, which nothing reads). It's open when
+  (both were dropped as redundant with the map and the entry's own text).
+  It's open when
   there's something to draw, and folded behind "Place this entry on a map"
   when there isn't (no arbitrary empty map by default), with each route
   file in a small row below it (Replace, Remove). It
@@ -677,7 +712,7 @@ messages. The Oxford comma rule above still applies to STE text.
 - `README.md` — actual setup/run commands: the full-Docker path
   (`make up`) and the native inner-loop path (Postgres in Docker via Colima,
   Go/Node run natively via `make dev-*` for fast iteration).
-- `backend/db/schema.sql` — the whole data model in one place; table order
-  and comments explain the Plan/Observation/SnowProfileTest/Reflect
-  relationships.
+- `backend/db/migrate/0001_init.up.sql` — the whole data model in one
+  place, grouped by phase, with comments on each table; later migrations
+  add to it.
 - `backend/internal/httpapi/server.go` — the full route table.

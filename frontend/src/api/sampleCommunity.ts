@@ -18,7 +18,8 @@ export interface Sample {
   shared_at: string
   status: TripStatus
   party: number
-  danger: string
+  // 1 (Low) to 5 (Extreme); null when none was issued.
+  danger_level: number | null
   problems: CommunityProblem[]
   // Not stored: the counts come from the field record. Kept as a note of
   // what each sample's full record would hold.
@@ -43,7 +44,7 @@ export const SAMPLES: Sample[] = [
     shared_at: '2026-11-12',
     status: 'submitted',
     party: 3,
-    danger: 'Considerable',
+    danger_level: 3,
     max_elevation_ft: 12100,
     problems: [
       { type: 'Persistent slab', cells: cellsFrom(['NW', 'N', 'NE', 'E'], ['ALP', 'NTL']) },
@@ -64,7 +65,7 @@ export const SAMPLES: Sample[] = [
     shared_at: '2026-11-10',
     status: 'submitted',
     party: 2,
-    danger: 'Moderate',
+    danger_level: 2,
     max_elevation_ft: 11300,
     problems: [{ type: 'Wind slab', cells: cellsFrom(['N', 'NE', 'E'], ['ALP']) }],
     records: { obs: 4, tests: 1, flags: 1 },
@@ -82,7 +83,7 @@ export const SAMPLES: Sample[] = [
     shared_at: '2026-11-09',
     status: 'submitted',
     party: 4,
-    danger: 'Considerable',
+    danger_level: 3,
     max_elevation_ft: 10400,
     problems: [
       { type: 'Storm slab', cells: cellsFrom(ALL, ['ALP', 'NTL']) },
@@ -103,7 +104,7 @@ export const SAMPLES: Sample[] = [
     shared_at: '2026-11-08',
     status: 'submitted',
     party: 3,
-    danger: 'Moderate',
+    danger_level: 2,
     max_elevation_ft: 5700,
     problems: [
       { type: 'Storm slab', cells: cellsFrom(['W', 'NW', 'N'], ['ALP']) },
@@ -124,7 +125,7 @@ export const SAMPLES: Sample[] = [
     shared_at: '2026-11-04',
     status: 'submitted',
     party: 2,
-    danger: 'Moderate',
+    danger_level: 2,
     max_elevation_ft: 10086,
     problems: [{ type: 'Persistent slab', cells: cellsFrom(['N', 'NE', 'E'], ['ALP', 'NTL']) }],
     records: { obs: 2, tests: 2, flags: 0 },
@@ -142,7 +143,7 @@ export const SAMPLES: Sample[] = [
     shared_at: '2026-11-13',
     status: 'plan',
     party: 5,
-    danger: 'Not yet issued',
+    danger_level: null,
     max_elevation_ft: 9159,
     problems: [{ type: 'Wind slab', cells: cellsFrom(['NE', 'E', 'SE'], ['ALP', 'NTL']) }],
     records: { obs: 0, tests: 0, flags: 0 },
@@ -160,7 +161,7 @@ export const SAMPLES: Sample[] = [
     shared_at: '2026-11-11',
     status: 'tour',
     party: 2,
-    danger: 'Considerable',
+    danger_level: 3,
     max_elevation_ft: 5784,
     problems: [{ type: 'Storm slab', cells: cellsFrom(ALL, ['ALP', 'NTL']) }],
     records: { obs: 4, tests: 1, flags: 2 },
@@ -178,7 +179,7 @@ export const SAMPLES: Sample[] = [
     shared_at: '2026-11-03',
     status: 'submitted',
     party: 3,
-    danger: 'Moderate',
+    danger_level: 2,
     max_elevation_ft: 12804,
     problems: [
       { type: 'Wind slab', cells: cellsFrom(['N', 'NE', 'E', 'SE'], ['ALP']) },

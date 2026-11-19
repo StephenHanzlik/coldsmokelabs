@@ -1,16 +1,22 @@
 name: coldsmokelabs
 
 services:
+  # PostgreSQL 18, as in production (Neon). The schema needs it: row ids
+  # default to uuidv7().
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: coldsmokelabs
       POSTGRES_PASSWORD: coldsmokelabs
       POSTGRES_DB: coldsmokelabs
     ports:
       - "5432:5432"
+    # 18 keeps its data in /var/lib/postgresql/18/docker, so the volume is
+    # mounted a level up. pg18data, not the old pgdata: that volume holds the
+    # 16 database from before the clean start, which a branch still on the
+    # old migrations keeps using.
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pg18data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U coldsmokelabs -d coldsmokelabs"]
       interval: 5s
@@ -31,12 +37,22 @@ services:
       postgres:
         condition: service_healthy
 
+  # The test accounts and their trips (db/seed/test_data.sql), loaded only
+  # into a database that has none yet, so a restart keeps your local edits.
+  # `make test-data` replaces them on purpose.
   seed:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     volumes:
       - ./backend/db/seed:/seed
+    environment:
+      DATABASE_URL: postgres://coldsmokelabs:coldsmokelabs@postgres:5432/coldsmokelabs?sslmode=disable
     entrypoint:
-      ["sh", "-c", "psql postgres://coldsmokelabs:coldsmokelabs@postgres:5432/coldsmokelabs?sslmode=disable -f /seed/seed.sql"]
+      - sh
+      - -c
+      - >-
+        if [ "$$(psql "$$DATABASE_URL" -XAtc 'SELECT count(*) FROM users WHERE is_test')" = 0 ];
+        then psql "$$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f /seed/test_data.sql;
+        else echo 'Test data already loaded.'; fi
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -97,4 +113,4 @@ services:
       - "5174:5174"
 
 volumes:
-  pgdata:
+  pg18data:

@@ -3,7 +3,7 @@ import type { Trip } from '../api/types'
 import { placeName } from '../api/states'
 import { CenterAbbr, TripPlace } from './TripPlace'
 import { formatTripDay } from '../api/format'
-import { dangerName } from '../api/planForm'
+import { dangerLabel } from '../api/planForm'
 import { TripReport, communityReport, isEmptyReport } from '../api/tripReport'
 import {
   CommunityList,
@@ -255,7 +255,7 @@ export function CommunityTable({ f, open, showAuthor = true }: { f: CommunityLis
                     ) : null}
                   </td>
                   <td className="cell-detail">{formatTripDay(t.start_date)}</td>
-                  <td className="cell-detail">{dangerName(t.danger) || dash}</td>
+                  <td className="cell-detail">{dangerLabel(t.danger_level) || dash}</td>
                   <td className={`cell-quiet cell-line${t.problems.length ? '' : ' is-empty'}`}>{problemNames(t.problems) || dash}</td>
                   {wide && (
                     <>

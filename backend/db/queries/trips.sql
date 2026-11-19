@@ -3,11 +3,15 @@ INSERT INTO trips (owner_id, title, state, state_other, start_date, start_time, 
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
--- The trips a user can see: ones they own, and ones they're a member of.
+-- The trips a user can see, newest first: the ones they own, and the ones
+-- they're a member of. Two arms rather than one OR, so each can use its
+-- index (trips' owner index, and trip_members' user index).
 -- name: ListTripsForUser :many
-SELECT * FROM trips
-WHERE owner_id = $1
-   OR id IN (SELECT trip_id FROM trip_members WHERE user_id = $1)
+SELECT owned.* FROM trips owned WHERE owned.owner_id = @user_id
+UNION ALL
+SELECT shared.* FROM trips shared
+WHERE shared.id IN (SELECT m.trip_id FROM trip_members m WHERE m.user_id = @user_id)
+  AND shared.owner_id <> @user_id
 ORDER BY created_at DESC;
 
 -- name: GetTrip :one
@@ -40,6 +44,6 @@ WHERE id = $1
 RETURNING *;
 
 -- Removing a trip takes its plan, members, field record, routes, and reflection
--- with it (ON DELETE CASCADE throughout schema.sql).
+-- with it (ON DELETE CASCADE throughout the schema).
 -- name: DeleteTrip :execrows
 DELETE FROM trips WHERE id = $1;

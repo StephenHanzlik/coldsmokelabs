@@ -57,8 +57,8 @@ export interface TestTrip {
   start_date: string
   created_at: string
   // Null: a private trip (a plan, or one still in Tour).
-  share: { shared_at: string; danger: string; party: number; problems: { type: string; cells: string[] }[]; excerpt: string } | null
-  reflection: { id: string; summary: string; lessons_learned: string; submitted_at: string; decision_reflections?: DecisionReflection[] } | null
+  share: { shared_at: string; danger_level: number | null; party: number; problems: { type: string; cells: string[] }[]; excerpt: string } | null
+  reflection: { summary: string; lessons_learned: string; submitted_at: string; decision_reflections?: DecisionReflection[] } | null
   // The Plan draft, as the Plan tab saves it (plans.draft).
   plan?: { form: PlanningForm; saved_at: string; signed_off_at: string | null } | null
   routes: { id: string; kind: 'planned' | 'recorded'; file_name: string; geojson: RouteGeoJSON }[]
@@ -109,6 +109,7 @@ function recordRows(sample: Sample, tripId: string, ownerId: string, ids: { obs:
           ? { kind: FIELD_NOTE_KINDS.find((k) => k.label === label)?.value ?? 'plan_change' }
           : {},
         created_at: e.at,
+        updated_at: e.at,
       })
       return
     }
@@ -131,6 +132,7 @@ function recordRows(sample: Sample, tripId: string, ownerId: string, ids: { obs:
         : compact({ result: e.title }),
       notes: profile ? withBody(e.title, e.body) : (e.body ?? null),
       created_at: e.at,
+      updated_at: e.at,
     })
   })
   return { observations, snow_tests }
@@ -169,10 +171,10 @@ export function testTrips(): TestTrip[] {
       start_date: s.start_date,
       created_at: `${s.start_date}T02:00:00Z`,
       share: shared
-        ? { shared_at: `${s.shared_at}T18:00:00Z`, danger: s.danger, party: s.party, problems: s.problems, excerpt: s.excerpt }
+        ? { shared_at: `${s.shared_at}T18:00:00Z`, danger_level: s.danger_level, party: s.party, problems: s.problems, excerpt: s.excerpt }
         : null,
       reflection: shared
-        ? { id: testId(TABLE.reflection, i + 1), summary: s.excerpt, lessons_learned: s.excerpt, submitted_at: `${s.shared_at}T17:30:00Z` }
+        ? { summary: s.excerpt, lessons_learned: s.excerpt, submitted_at: `${s.shared_at}T17:30:00Z` }
         : null,
       routes,
       ...recordRows(s, id, owner.id, ids),
@@ -199,9 +201,8 @@ export function testCommunityRows(): CommunityTripRow[] {
         avalanche_center: t.avalanche_center,
         status: t.status,
         start_date: t.start_date,
-        end_date: null,
         shared_at: t.share!.shared_at,
-        danger: t.share!.danger,
+        danger_level: t.share!.danger_level,
         party: t.share!.party,
         problems: t.share!.problems,
         excerpt: t.share!.excerpt,
