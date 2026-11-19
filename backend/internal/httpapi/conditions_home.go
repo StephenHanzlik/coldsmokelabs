@@ -32,7 +32,7 @@ func (s *Server) getConditionsHome(w http.ResponseWriter, r *http.Request) {
 	place, err := s.layers.Forecast.FindUSPlace(r.Context(), *p.City, state)
 	if err != nil {
 		log.Printf("conditions home: %v", err)
-		writeError(w, http.StatusBadGateway, "Open-Meteo didn't answer; try again shortly")
+		writeUpstreamError(w, err, "Open-Meteo didn't answer; try again shortly")
 		return
 	}
 	writeJSON(w, http.StatusOK, homeResponse{Home: place})

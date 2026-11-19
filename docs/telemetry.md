@@ -32,8 +32,11 @@ A line looks like this:
 {"level":"INFO","msg":"upstream","upstream":"open-meteo","host":"api.open-meteo.com","method":"GET","endpoint":"/v1/forecast","status":200,"duration_ms":412,"bytes":18234,"ok":true}
 ```
 
-Failures are logged at `WARN` and add `error` and `timeout`. Open-Meteo's
-retry is a second line. A line never carries the query string, headers, or
+Failures are logged at `WARN` and add `error`, `timeout`, and
+`over_budget`. Open-Meteo's retry is a second line. A request refused by the
+upstream's own budget (see CLAUDE.md, "Rate limits") never leaves the
+backend; it's logged with `status` 0 and `over_budget` true, so filtering on
+`over_budget = true` shows when a budget runs out. A line never carries the query string, headers, or
 body: the forecast queries hold the coordinates people click, and the email
 call holds a token. Paths that hold an ID (the email call's account) or a
 tile address are logged as a fixed `endpoint`.

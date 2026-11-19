@@ -69,7 +69,7 @@ func (s *Server) getPointForecast(w http.ResponseWriter, r *http.Request) {
 	f, err := s.layers.Forecast.Point(r.Context(), lat, lon, elevation)
 	if err != nil {
 		log.Printf("point forecast: %v", err)
-		writeError(w, http.StatusBadGateway, "Open-Meteo didn't answer; try again shortly")
+		writeUpstreamError(w, err, "Open-Meteo didn't answer; try again shortly")
 		return
 	}
 	writeJSON(w, http.StatusOK, f)
@@ -87,7 +87,7 @@ func (s *Server) getSnotelStations(w http.ResponseWriter, r *http.Request) {
 	res, err := s.layers.Snotel.Stations(r.Context(), b)
 	if err != nil {
 		log.Printf("snotel: %v", err)
-		writeError(w, http.StatusBadGateway, "NRCS's SNOTEL service didn't answer; try again later")
+		writeUpstreamError(w, err, "NRCS's SNOTEL service didn't answer; try again later")
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
@@ -105,7 +105,7 @@ func (s *Server) getRoadWeather(w http.ResponseWriter, r *http.Request) {
 	res, err := s.layers.Road.Stations(r.Context(), b)
 	if err != nil {
 		log.Printf("road weather: %v", err)
-		writeError(w, http.StatusBadGateway, "the state DOT road weather feeds didn't answer; try again later")
+		writeUpstreamError(w, err, "the state DOT road weather feeds didn't answer; try again later")
 		return
 	}
 	writeJSON(w, http.StatusOK, res)

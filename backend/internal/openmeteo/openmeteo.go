@@ -66,13 +66,24 @@ type Client struct {
 	places     *cache.TTL[string, *Place]
 }
 
+// budget is 90% of the free tier's allowance (600 a minute, 5,000 an hour,
+// and 10,000 a day), shared by the forecasts and the place search. Past it,
+// requests fail with upstream.ErrOverBudget and the API answers 503.
+func budget() *upstream.Budget {
+	return upstream.NewBudget(
+		upstream.Limit{Max: 540, Per: time.Minute},
+		upstream.Limit{Max: 4_500, Per: time.Hour},
+		upstream.Limit{Max: 9_000, Per: 24 * time.Hour},
+	)
+}
+
 func NewClient(userAgent string) *Client {
 	return &Client{
 		BaseURL:    DefaultBaseURL,
 		GeocodeURL: DefaultGeocodeURL,
 		// Short, with one retry: Open-Meteo sometimes leaves a connection
 		// hanging, and the next attempt answers at once.
-		httpClient: upstream.Client("open-meteo", 8*time.Second),
+		httpClient: upstream.Client("open-meteo", 8*time.Second, upstream.WithBudget(budget())),
 		userAgent:  userAgent,
 		points:     cache.NewTTL[string, *PointForecast](30*time.Minute, 2_000),
 		days:       cache.NewTTL[string, *DayForecast](30*time.Minute, 1_000),
@@ -438,6 +449,9 @@ func (c *Client) once(ctx context.Context, base, path string, q url.Values) ([]b
 	}
 	req.Header.Set("User-Agent", c.userAgent)
 	resp, err := c.httpClient.Do(req)
+	if errors.Is(err, upstream.ErrOverBudget) {
+		return nil, fmt.Errorf("%w: %w", ErrUpstream, err) // not retried
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w: %v", ErrUpstream, errTransport, err)
 	}

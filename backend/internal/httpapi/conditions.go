@@ -9,7 +9,7 @@ import (
 func (s *Server) getAvalancheZones(w http.ResponseWriter, r *http.Request) {
 	body, err := s.avalanche.Layer(r.Context())
 	if err != nil {
-		writeError(w, http.StatusBadGateway, "failed to fetch avalanche.org forecast zones")
+		writeUpstreamError(w, err, "failed to fetch avalanche.org forecast zones")
 		return
 	}
 	w.Header().Set("Content-Type", "application/geo+json")

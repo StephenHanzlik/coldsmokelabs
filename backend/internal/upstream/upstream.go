@@ -37,6 +37,8 @@ type Transport struct {
 	Endpoint func(*http.Request) string
 	// Logger receives the lines; nil is telemetry.Logger (JSON on stdout).
 	Logger *slog.Logger
+	// Budget caps the requests sent; nil sends every one.
+	Budget *Budget
 }
 
 // Option adjusts a Client's Transport.
@@ -66,6 +68,13 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	base := t.Base
 	if base == nil {
 		base = http.DefaultTransport
+	}
+	if t.Budget != nil {
+		if ok, wait := t.Budget.take(); !ok {
+			err := &OverBudgetError{Upstream: t.Name, RetryAfter: wait}
+			t.log(req, 0, 0, 0, err)
+			return nil, err
+		}
 	}
 	start := time.Now()
 	resp, err := base.RoundTrip(req)
@@ -105,7 +114,7 @@ func (t *Transport) log(req *http.Request, status int, headers time.Duration, n 
 	level := slog.LevelInfo
 	if err != nil {
 		level = slog.LevelWarn
-		attrs = append(attrs, slog.String("error", describe(err)), slog.Bool("timeout", isTimeout(err)))
+		attrs = append(attrs, slog.String("error", describe(err)), slog.Bool("timeout", isTimeout(err)), slog.Bool("over_budget", errors.Is(err, ErrOverBudget)))
 	} else if status >= 400 {
 		level = slog.LevelWarn
 	}

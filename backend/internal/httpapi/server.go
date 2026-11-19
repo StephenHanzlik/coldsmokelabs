@@ -42,6 +42,8 @@ type Server struct {
 	layers Layers
 	opts   Options
 	limits authLimits
+	// Per-user limits on the routes that read the free upstreams.
+	upstreamLimits upstreamLimits
 }
 
 func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
@@ -52,6 +54,9 @@ func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Opti
 func (s *Server) routes() http.Handler {
 	if s.limits.signupByIP == nil {
 		s.limits = newAuthLimits()
+	}
+	if s.upstreamLimits.perMinute == nil {
+		s.upstreamLimits = newUpstreamLimits()
 	}
 
 	// Cross-site request forgery: refuse state-changing requests that a
@@ -104,12 +109,16 @@ func (s *Server) routes() http.Handler {
 		// Avalanche.org's forecast zones, the forecast for a clicked point,
 		// and the map's station layers. Open to
 		// anyone signed in, like the page; each read spends a free upstream's
-		// daily allowance, which the backend's caches stretch.
-		r.Get("/api/conditions/home", s.getConditionsHome)
-		r.Get("/api/conditions/avalanche-zones", s.getAvalancheZones)
-		r.Get("/api/conditions/forecast", s.getPointForecast)
-		r.Get("/api/conditions/snotel", s.getSnotelStations)
-		r.Get("/api/conditions/road", s.getRoadWeather)
+		// daily allowance, which the backend's caches stretch. Each user
+		// and each upstream has a limit (upstream_limits.go).
+		r.Route("/api/conditions", func(r chi.Router) {
+			r.Use(s.limitUpstreamReads)
+			r.Get("/home", s.getConditionsHome)
+			r.Get("/avalanche-zones", s.getAvalancheZones)
+			r.Get("/forecast", s.getPointForecast)
+			r.Get("/snotel", s.getSnotelStations)
+			r.Get("/road", s.getRoadWeather)
+		})
 
 		r.Get("/api/community/trips", s.listCommunityTrips)
 		r.Get("/api/users/{username}", s.getPublicProfile)
@@ -140,7 +149,7 @@ func (s *Server) routes() http.Handler {
 				// The planned route's forecast on the trip's day
 				// (route_forecast.go). Open-Meteo, like the Conditions
 				// page's point forecast, but open to anyone on the trip.
-				r.Get("/routes/planned/forecast", s.getRouteForecast)
+				r.With(s.limitUpstreamReads).Get("/routes/planned/forecast", s.getRouteForecast)
 
 				r.Get("/observations", s.listObservations)
 				r.Post("/observations", s.createObservation)
