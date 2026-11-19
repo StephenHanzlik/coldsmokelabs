@@ -1,5 +1,5 @@
 import { ChangeEvent, ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { MapMouseEvent, Map as MapLibreMap } from 'maplibre-gl'
 import { api, isNotFound } from '../api/client'
 import { DRAWN_ROUTE_NAME, drawnPoints, drawnRouteGeoJSON } from '../api/drawnRoute'
 import { formatTripDay } from '../api/format'
@@ -115,6 +115,10 @@ function Planner() {
   const [canUndo, setCanUndo] = useState(false)
   // Bumped by Undo, so the map redraws the line and the areas as they were.
   const [restored, setRestored] = useState(0)
+  // Touch screens have no right-click: Remove a point turns taps into removals.
+  const [removing, setRemoving] = useState(false)
+  // Bumped when a point is taken out, so the map redraws the line's handles.
+  const [lineReset, setLineReset] = useState(0)
 
   /** Keeps a change in this browser at once; changes to the map can be undone. */
   function change(patch: Partial<PlannerDraft>, undoable = true) {
@@ -183,7 +187,38 @@ function Planner() {
       setElevating(false)
     })
   }
-  const drawing = useDrawLine(map, lineMode, line, setLine, commit, () => setRedrawing(false), restored)
+  const drawing = useDrawLine(map, lineMode, line, setLine, commit, () => setRedrawing(false), restored + lineReset)
+
+  // Remove a point: a tap within reach of one of the drawn points takes it
+  // out, saved and undone like any other change. A route keeps two points.
+  const commitRef = useRef(commit)
+  commitRef.current = commit
+  useEffect(() => {
+    if (!map || !removing) return
+    const onClick = (e: MapMouseEvent) => {
+      const pts = drawnPoints(draftRef.current.geojson)
+      if (!pts || pts.length <= 2) return
+      let nearest = -1
+      let reach = 24
+      pts.forEach((pt, i) => {
+        const p = map.project(pt)
+        const d = Math.hypot(p.x - e.point.x, p.y - e.point.y)
+        if (d < reach) {
+          reach = d
+          nearest = i
+        }
+      })
+      if (nearest < 0) return
+      const next = pts.filter((_, i) => i !== nearest)
+      setLine(next)
+      setLineReset((n) => n + 1)
+      commitRef.current(next)
+    }
+    map.on('click', onClick)
+    return () => {
+      map.off('click', onClick)
+    }
+  }, [map, removing])
 
   useDrawAreas(
     map,
@@ -220,6 +255,7 @@ function Planner() {
     setTool(next)
     setRedrawing(false)
     setReshapingAreas(false)
+    setRemoving(false)
   }
 
   async function addFile(e: ChangeEvent<HTMLInputElement>) {
@@ -253,6 +289,7 @@ function Planner() {
     setLine(null)
     setElevating(false)
     setRedrawing(false)
+    setRemoving(false)
     lastChange.current = 0
     change({ geojson: null, file_name: '' })
   }
@@ -262,6 +299,7 @@ function Planner() {
     setLine(null)
     setElevating(false)
     setRedrawing(false)
+    setRemoving(false)
     setReshapingAreas(false)
     setTool('route')
     setError(null)
@@ -289,6 +327,12 @@ function Planner() {
       : `${act} the map to add points along your route. ${finishLine}`
     const away = hasRoute ? link('Cancel', () => setRedrawing(false)) : link('Add a file instead', () => file.current?.click())
     links = drawing.drawing ? [link('Undo point', drawing.undo, !drawing.canUndo), away] : [...undoLinks, away]
+  } else if (tool === 'route' && removing && savedLine) {
+    hint =
+      savedLine.length > 2
+        ? 'Tap a point to take it out of the route.'
+        : 'A route needs two points. To start again, draw a new route.'
+    links = [...undoLinks, link('Done', () => setRemoving(false))]
   } else if (tool === 'route') {
     hint = savedLine
       ? coarse
@@ -297,7 +341,11 @@ function Planner() {
       : `Imported from ${draft.file_name}. To change it, draw a new route or add another file.`
     links = [
       ...undoLinks,
-      link('Draw a new route', () => setRedrawing(true)),
+      ...(coarse && savedLine ? [link('Remove a point', () => setRemoving(true))] : []),
+      link('Draw a new route', () => {
+        setRemoving(false)
+        setRedrawing(true)
+      }),
       link('Add another file', () => file.current?.click()),
       link('Delete route', deleteRoute),
     ]

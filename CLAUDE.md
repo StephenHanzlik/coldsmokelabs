@@ -389,6 +389,12 @@ messages. The Oxford comma rule above still applies to STE text.
   a click does; after one area or pin it goes back to Route. There's one
   route: Draw a new route replaces it once the new one is finished, Delete
   route removes it, and a file (GPX, KML, or GeoJSON) can stand in for it.
+  Undo (in the strip) takes back any change to the map, a burst of changes
+  as one step; the drawing hooks take a `reset` to redraw a restored shape.
+  Touch screens (`pointer: coarse`) say Tap, and get Remove a point, since
+  removing one takes a right-click on a desktop. Map labels print times
+  in 24-hour form, as the rest of the app does, though the browser's own
+  time input may show 12-hour.
   Under the map, at full width: the figures and the actions (Download GPX
   and Start a trip), then the profile and the lists (`AreaList`,
   `CheckInList`, and the turnaround's name and time) beside the day and the
