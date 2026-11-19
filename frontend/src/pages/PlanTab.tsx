@@ -390,7 +390,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 id={`${ids}-talk`}
                 className="input"
                 rows={2}
-                placeholder="Anything worth remembering, e.g. Sam’s knee is sore, so we’ll keep the climb moderate."
                 value={form.group_notes}
                 onChange={(e) => update('group_notes', e.target.value)}
               />
@@ -665,7 +664,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
               <input
                 id={`${ids}-itin`}
                 className="input"
-                placeholder="e.g. Pat, back by 4 p.m."
                 value={form.itinerary_shared_with}
                 onChange={(e) => update('itinerary_shared_with', e.target.value)}
               />
@@ -682,7 +680,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 id={`${ids}-gear`}
                 className="input"
                 rows={2}
-                placeholder="e.g. Sam has the first aid kit; Jordan has the repair kit and the satellite messenger."
                 value={form.gear_notes}
                 onChange={(e) => update('gear_notes', e.target.value)}
               />
