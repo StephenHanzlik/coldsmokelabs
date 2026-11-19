@@ -612,6 +612,7 @@ legend {
   white-space: nowrap;
 }
 
+/* impeccable-disable-next-line side-tab -- the bar is the danger level's color, not decoration */
 .danger-level span::after {
   content: '';
   position: absolute;
