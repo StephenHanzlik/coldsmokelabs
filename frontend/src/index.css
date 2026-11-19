@@ -612,6 +612,7 @@ legend {
   white-space: nowrap;
 }
 
+/* impeccable-disable-next-line side-tab -- the bar is the danger level's color, not decoration */
 .danger-level span::after {
   content: '';
   position: absolute;
@@ -5889,8 +5890,8 @@ button.link-pick:hover {
 .legal-callout {
   margin: 24px 0;
   padding: 16px 20px;
-  border-left: 3px solid var(--ink);
-  background: var(--surface);
+  border: 1px solid var(--line);
+  background: var(--well);
   border-radius: var(--radius-sm);
 }
 
