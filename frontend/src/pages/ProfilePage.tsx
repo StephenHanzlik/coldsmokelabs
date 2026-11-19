@@ -1,12 +1,11 @@
 import { ChangeEvent, FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { api } from '../api/client'
-import { useAuth, useCommunity, useUser } from '../api/auth'
+import { useAuth, useUser } from '../api/auth'
 import { prepareAvatar } from '../api/avatarImage'
 import { US_STATES, stateName } from '../api/states'
 import Avatar from '../components/Avatar'
 import { Card, Field } from '../components/Form'
 import Icon from '../components/Icon'
-import { profileHref } from '../api/community'
 import { CONTACT_EMAIL, FEEDBACK_HREF } from '../api/legal'
 import { sentence } from './AuthPage'
 
@@ -106,9 +105,6 @@ function PhotoAndDetails() {
                 </button>
               )}
             </div>
-            <span className="help">
-              {user.avatar_url ? 'Cropped to a square.' : 'Without a photo, your avatar is your initial.'} Location data in the photo is removed.
-            </span>
           </div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={pickPhoto} />
         </div>
@@ -150,7 +146,6 @@ function PhotoAndDetails() {
         </div>
         <Status error={error} saved={saved} />
         <div className="form-foot">
-          <span className="help">Your location is only on your profile for now.</span>
           <button type="submit" className="btn btn-accent" disabled={!changed || busy !== null}>
             {busy === 'details' ? 'Saving…' : 'Save profile'}
           </button>
@@ -422,7 +417,6 @@ function FeedbackCard() {
 
 export default function ProfilePage() {
   const user = useUser()
-  const community = useCommunity()
   const { signOut } = useAuth()
   const [signingOut, setSigningOut] = useState(false)
   const where = [user.city, stateName(user.state)].filter(Boolean).join(', ')
@@ -437,7 +431,6 @@ export default function ProfilePage() {
           <p className="account-meta">
             {where && <span>{where}</span>}
             <span>Member since {since}</span>
-            {community && <a href={profileHref(user.username)}>See your public profile</a>}
           </p>
         </div>
         <button
