@@ -549,7 +549,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
         <div id={`${ids}-terrain`} className="anchor">
           <SectionCard {...cardProps('terrain')}>
             <fieldset className="field">
-              <legend className="field-label">How much avalanche terrain today?</legend>
+              <legend className="field-label">Will you be entering avalanche terrain today?</legend>
               <Guide>
                 <p>Pick the most the group will take on, then hold the route to it.</p>
                 <ul>
@@ -568,7 +568,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                       onChange={() => update('terrain_exposure', m.value)}
                     />
                     <span>
-                      <strong>{m.label}</strong>
+                      <strong>{m.short}</strong>
                       <span className="option-desc">{m.description}</span>
                     </span>
                   </label>
