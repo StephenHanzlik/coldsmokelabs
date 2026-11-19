@@ -407,10 +407,18 @@ messages. The Oxford comma rule above still applies to STE text.
   center, a smaller box inside a larger one winning; `placeOfRoute`).
   Creating the trip saves the route as its planned route and writes the
   areas, turnaround, and check-ins into its Plan draft. Weather lives here,
-  not in Plan: Plan records what the group reads, and its Conditions
-  section links to `#/route-planner/<tripId>`, the trip's route, plan map
-  items, and trip-day forecast, read-only (a trip's route changes only in
-  Plan). The planner's classes are `.planner-*`; `.rp-*` belongs to the
+  not in Plan: Plan records what the group reads. **The planner is the only
+  map editor for a trip, too**: `#/route-planner/<tripId>` (Plan's
+  Conditions source line, Route and terrain's link under the map, and
+  "Draw it on the map" all open it, in the same tab so Plan can't autosave
+  old map items over it) edits the trip's route and its plan's map items,
+  with the trip day's forecast and Back to the plan. It saves as it goes
+  through a `PlannerStore` (`tripStore`): the route to `trip_routes`, the
+  slopes to avoid, turnaround, and check-ins into the Plan draft (the
+  turnaround's name and time are Plan's turnaround point and time); on its
+  own the planner uses `sketchStore`, the browser. Plan shows the map and
+  its lists read-only, and keeps only the route file row (Add, Replace,
+  and Remove). The planner's classes are `.planner-*`; `.rp-*` belongs to the
   route profile. The weather on the route is
   `frontend/src/components/RouteWeather.tsx`: the route's profile (with
   whatever the page puts under it) beside the forecast card at one of three
@@ -668,15 +676,13 @@ messages. The Oxford comma rule above still applies to STE text.
   count the record, so deleting OBS-01 renumbers the rest; Reflect links
   entries by ID and drops deleted ones. Elevation is stored to a tenth of a
   metre so whole feet read back as entered.
-- **Plan draws on the trip map too.** Route and terrain leads with the Route field,
-  where the planned route goes in and the trip map sits. Once the map has
-  something on it, quiet links under "Slopes to stay off" and the
-  turnaround fields jump up to it to draw slopes to avoid (red areas, coded
-  AREA-01, AREA-02, ... and named in a list under that field), to place
-  the turnaround (a solid TURN pin labelled with the point and time), and
-  to place check-ins (optional spots to stop and look again: white
-  diamonds coded CHK-01, CHK-02, ..., named in a list under the Route
-  field; `useCheckInPins`). All three are stored in the Plan draft
+- **Plan shows what the planner drew on the trip map.** Route and terrain
+  leads with the Route field, where the planned route goes in and the trip
+  map sits, read-only, with a link to draw in the Route planner. Under it
+  are the slopes to avoid (red areas, coded AREA-01, AREA-02, ...), the
+  turnaround (a solid TURN pin labelled time first), and the check-ins
+  (optional spots to stop and look again: white diamonds coded CHK-01,
+  CHK-02, ...; `useCheckInPins`), listed read-only. All three are stored in the Plan draft
   (`avoid_map_areas`, `turnaround_at`, and `check_ins`), so they share its
   browser-only caveat. Reflect's map shows them too, read-only, under a
   Plan toggle in the map's control row that hides everything planned
@@ -686,9 +692,9 @@ messages. The Oxford comma rule above still applies to STE text.
   which reports changes back. Terra Draw can't dash a polygon outline, so the hook
   sets the dashes on Terra Draw's own outline layer (`areas-polygon-outline`).
   A Terra Draw upgrade that renames that layer turns the edges solid.
-- **Plan can draw the planned route by hand** instead of adding a file (only
-  Plan). `RoutePrompt` offers "Draw it on
-  the map"; `useDrawLine` (`frontend/src/map/useDrawLine.ts`) draws and
+- **A planned route can be drawn by hand** instead of adding a file, in
+  the Route planner (Plan's `RoutePrompt` "Draw it on the map" opens it on
+  the trip; `TripMap`'s own drawing tools are now unused by Plan). `useDrawLine` (`frontend/src/map/useDrawLine.ts`) draws and
   reshapes it, and `useTripRoutes.saveDrawn` saves it to `trip_routes` like
   an import, with terrain elevations filled in. The line keeps its points as
   drawn in `properties.drawn_points` (`frontend/src/api/drawnRoute.ts`), since

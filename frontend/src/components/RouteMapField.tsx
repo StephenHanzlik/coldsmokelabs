@@ -49,6 +49,7 @@ export default function RouteMapField({
   edit,
   id,
   planToggle = false,
+  onDraw: drawElsewhere,
 }: {
   routes: TripRoutes
   // The routes this phase draws and prompts for.
@@ -62,6 +63,8 @@ export default function RouteMapField({
   id?: string
   /** A Plan toggle on the map, to hide the planned route, slopes to avoid, and turnaround. */
   planToggle?: boolean
+  /** Draw the planned route somewhere else (Plan: the Route planner). */
+  onDraw?: () => void
 }) {
   const [showPlan, setShowPlan] = useState(true)
   const planned = expects.includes('planned') || expects.includes('recorded') ? routes.planned : null
@@ -81,7 +84,7 @@ export default function RouteMapField({
     (routes.busy === 'planned' && edit?.onLine)
   )
   // Plan can draw the planned route on the map instead of adding a file.
-  const onDraw = edit?.onLine ? () => edit.setTool('line') : undefined
+  const onDraw = edit?.onLine ? () => edit.setTool('line') : drawElsewhere
   // Not while it's being drawn or saved, though.
   const missing = missingRoutes(routes, expects).filter(
     (k) => !(k === 'planned' && (tool === 'line' || routes.busy === 'planned')),

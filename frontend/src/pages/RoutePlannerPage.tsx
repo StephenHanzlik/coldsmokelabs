@@ -3,8 +3,7 @@ import type { MapMouseEvent, Map as MapLibreMap } from 'maplibre-gl'
 import { api, isNotFound } from '../api/client'
 import { DRAWN_ROUTE_NAME, drawnPoints, drawnRouteGeoJSON } from '../api/drawnRoute'
 import { formatTripDay } from '../api/format'
-import type { PlanningForm } from '../api/planForm'
-import { loadPlanDraft, syncPlanDraft } from '../api/planStore'
+import { loadPlanDraft, savePlanDraft, syncPlanDraft } from '../api/planStore'
 import { formatRoute, navigate } from '../api/route'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile } from '../api/routeFile'
 import { placeRoutePoints } from '../api/routeForecast'
@@ -76,7 +75,6 @@ function draftBounds(d: PlannerDraft) {
   ])
 }
 
-/** The turnaround's label: its time first, which the pin is for, then its name. */
 /**
  * The planner holds one line: a file's lines (a GPX's tracks and segments)
  * are joined end to end in file order, and its own waypoints are left out,
@@ -94,10 +92,37 @@ function oneLine(geojson: RouteGeoJSON): RouteGeoJSON {
   }
 }
 
+/** The turnaround's label: its time first, which the pin is for, then its name. */
 const turnaroundTitle = (title: string, time: string) => [time, title.trim()].filter(Boolean).join(' · ')
 
 export default function RoutePlannerPage({ tripId }: { tripId?: string }) {
-  return tripId ? <TripRouteView tripId={tripId} /> : <Planner />
+  return tripId ? <TripRouteView tripId={tripId} /> : <Planner store={sketchStore} />
+}
+
+/**
+ * Where the planner's work lives. On its own it's kept in this browser
+ * (api/routePlanner.ts); opened on a trip, the route is the trip's planned
+ * route and the rest is its plan's. `save` gets each change with the work
+ * as it was, and answers with an error to show, or null once it clears.
+ */
+interface PlannerStore {
+  load: () => PlannerDraft
+  save: (next: PlannerDraft, prev: PlannerDraft) => Promise<string | null> | void
+}
+
+const sketchStore: PlannerStore = {
+  load: () => loadPlannerDraft(),
+  save: (next) => {
+    savePlannerDraft(next)
+  },
+}
+
+/** The trip the planner is opened on, for its head band. */
+interface PlannerTrip {
+  id: string
+  title: string
+  start_date: string | null
+  start_time: string | null
 }
 
 /** Map changes this close together undo as one step: a drag, a burst of edits. */
@@ -105,9 +130,9 @@ const UNDO_GAP_MS = 800
 /** How many steps back Undo reaches. */
 const UNDO_DEPTH = 20
 
-function Planner() {
+function Planner({ store, trip }: { store: PlannerStore; trip?: PlannerTrip }) {
   const ids = useId()
-  const [draft, setDraftState] = useState<PlannerDraft>(() => loadPlannerDraft())
+  const [draft, setDraftState] = useState<PlannerDraft>(() => store.load())
   const draftRef = useRef(draft)
   draftRef.current = draft
   const [tool, setTool] = useState<Tool>('route')
@@ -137,7 +162,16 @@ function Planner() {
   // Bumped when a point is taken out, so the map redraws the line's handles.
   const [lineReset, setLineReset] = useState(0)
 
-  /** Keeps a change in this browser at once; changes to the map can be undone. */
+  /** Keeps the work as it now is, in the browser or on the trip. */
+  function keep(next: PlannerDraft) {
+    const prev = draftRef.current
+    draftRef.current = next
+    setDraftState(next)
+    const saving = store.save(next, prev)
+    if (saving) saving.then((message) => setError(message))
+  }
+
+  /** Keeps a change at once; changes to the map can be undone. */
   function change(patch: Partial<PlannerDraft>, undoable = true) {
     if (undoable) {
       const now = Date.now()
@@ -147,7 +181,7 @@ function Planner() {
       }
       lastChange.current = now
     }
-    setDraftState((cur) => savePlannerDraft({ ...cur, ...patch }))
+    keep({ ...draftRef.current, ...patch })
   }
 
   function undo() {
@@ -161,7 +195,7 @@ function Planner() {
     setReshapingAreas(false)
     setError(null)
     // The day stays as picked: Undo is for what's on the map.
-    setDraftState(savePlannerDraft({ ...prev, day: draftRef.current.day }))
+    keep({ ...prev, day: draftRef.current.day })
     setLine(drawnPoints(prev.geojson))
     setRestored((n) => n + 1)
   }
@@ -434,10 +468,15 @@ function Planner() {
         )}
       </div>
 
-      {hasPlannerWork(draft) && (
-        <section className="planner-details" aria-label="Your route">
+      {(trip || hasPlannerWork(draft)) && (
+        <section className="planner-details" aria-label={trip ? `${trip.title}: planned route` : 'Your route'}>
           <header className="planner-head">
-            {draft.geojson ? (
+            {trip ? (
+              <div className="planner-trip">
+                <h2>{trip.title}</h2>
+                <p className="help">Planned route · {formatTripDay(trip.start_date, trip.start_time) || 'No date yet'}</p>
+              </div>
+            ) : draft.geojson ? (
               <RouteStats geojson={draft.geojson} />
             ) : (
               <p className="help">Draw the route, or add a file, to see its profile and forecast.</p>
@@ -448,26 +487,33 @@ function Planner() {
                   Download GPX
                 </a>
               )}
-              <button
-                type="button"
-                className="btn btn-accent"
-                onClick={() => navigate({ view: 'trips', sub: { kind: 'new', withRoute: true } })}
-                disabled={!draft.geojson || elevating}
-              >
-                Start a trip
-              </button>
+              {trip ? (
+                <a className="btn btn-primary" href={formatRoute({ view: 'trips', sub: { kind: 'trip', id: trip.id, tab: 'plan' } })}>
+                  Back to the plan
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-accent"
+                  onClick={() => navigate({ view: 'trips', sub: { kind: 'new', withRoute: true } })}
+                  disabled={!draft.geojson || elevating}
+                >
+                  Start a trip
+                </button>
+              )}
             </div>
           </header>
           <div className="planner-body">
             {draft.geojson ? (
               <RouteWeather
                 route={draft.geojson}
-                showStats={false}
+                showStats={!!trip}
                 load={() => api.getPlannerRouteForecast(draft.geojson!, draft.day)}
                 loadKey={`${forecastKey}:${draft.day}`}
-                pastNote="Pick today or a later day."
+                pastNote={trip ? undefined : 'Pick today or a later day.'}
                 noElevationsNote="The terrain’s elevations couldn’t be read, so the forecast can’t be placed. Check your connection, then draw the route again."
                 dayControl={
+                  trip ? undefined : (
                   <Field label="Day" help="— sets the forecast and the new trip’s date" htmlFor={`${ids}-day`} className="planner-day">
                     <input
                       id={`${ids}-day`}
@@ -478,6 +524,7 @@ function Planner() {
                       onChange={(e) => e.target.value && change({ day: e.target.value }, false)}
                     />
                   </Field>
+                  )
                 }
               >
                 {lists}
@@ -487,7 +534,7 @@ function Planner() {
             )}
           </div>
           <footer className="planner-foot">
-            <p className="help">Kept in this browser until you start a trip.</p>
+            <p className="help">{trip ? 'Changes save to the trip as you make them.' : 'Kept in this browser until you start a trip.'}</p>
             <button type="button" className="link-btn" onClick={clearAll}>
               Clear the map
             </button>
@@ -581,24 +628,71 @@ type TripState =
   | { status: 'loading' }
   | { status: 'missing' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; trip: Trip; route: TripRoute | null; plan: PlanningForm }
+  | { status: 'ready'; trip: Trip; route: TripRoute | null }
 
-const NO_AREAS: MapArea[] = []
-const NO_POINTS: MapPoint[] = []
-function noop() {}
+/**
+ * A trip's map work: the planned route in trip_routes, and the slopes to
+ * avoid, turnaround, and check-ins in the plan's draft (the turnaround's
+ * name and time are the plan's turnaround point and time). The day is the
+ * trip's. Only the newest route save's answer counts.
+ */
+function tripStore(trip: Trip, route: TripRoute | null): PlannerStore {
+  let routeSaves = 0
+  return {
+    load: () => {
+      const form = loadPlanDraft(trip.id).form
+      return {
+        geojson: route?.geojson ?? null,
+        file_name: route?.file_name ?? '',
+        day: trip.start_date ?? localDay(new Date()),
+        areas: form.avoid_map_areas,
+        turnaround: form.turnaround_at ? { at: form.turnaround_at, title: form.turnaround_point, time: form.turnaround_time } : null,
+        check_ins: form.check_ins,
+        saved_at: '',
+      }
+    },
+    save: (next, prev) => {
+      if (next.areas !== prev.areas || next.turnaround !== prev.turnaround || next.check_ins !== prev.check_ins) {
+        const plan = loadPlanDraft(trip.id)
+        const t = next.turnaround
+        savePlanDraft(trip.id, {
+          ...plan,
+          savedAt: new Date().toISOString(),
+          form: {
+            ...plan.form,
+            avoid_map_areas: next.areas,
+            turnaround_at: t?.at ?? null,
+            turnaround_point: t ? t.title : plan.form.turnaround_point,
+            turnaround_time: t ? t.time : plan.form.turnaround_time,
+            check_ins: next.check_ins,
+          },
+        })
+      }
+      if (next.geojson === prev.geojson) return
+      const n = ++routeSaves
+      const saving = next.geojson
+        ? api.saveRoute(trip.id, 'planned', { file_name: next.file_name, geojson: next.geojson })
+        : api.deleteRoute(trip.id, 'planned')
+      return saving.then(
+        () => null,
+        () => (n === routeSaves ? 'The route couldn’t be saved to the trip. Check your connection, then make the change again.' : null),
+      )
+    },
+  }
+}
 
-// A trip's planned route, opened from Plan: the route, what the plan put on
-// the map, and the trip day's forecast, read-only.
+// A trip's map, opened from Plan in the same tab: the planner, saving to
+// the trip as it goes. It's the one place a trip's route, slopes to avoid,
+// turnaround, and check-ins are drawn; Plan shows them and links here.
 function TripRouteView({ tripId }: { tripId: string }) {
   const [state, setState] = useState<TripState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [map, setMap] = useState<MapLibreMap | null>(null)
 
   useEffect(() => {
     let live = true
     setState({ status: 'loading' })
     Promise.all([api.getTrip(tripId), api.getRoute(tripId, 'planned'), syncPlanDraft(tripId)]).then(
-      ([trip, route]) => live && setState({ status: 'ready', trip, route, plan: loadPlanDraft(tripId).form }),
+      ([trip, route]) => live && setState({ status: 'ready', trip, route }),
       (e) => live && setState(isNotFound(e) ? { status: 'missing' } : { status: 'error', message: e instanceof Error ? e.message : String(e) }),
     )
     return () => {
@@ -606,21 +700,11 @@ function TripRouteView({ tripId }: { tripId: string }) {
     }
   }, [tripId, attempt])
 
-  const ready = state.status === 'ready' ? state : null
-  const route = ready?.route ?? null
-  const plan = ready?.plan ?? null
-  useRouteLayers(map, route?.geojson ?? null)
-  useDrawAreas(plan && plan.avoid_map_areas.length ? map : null, 'off', plan?.avoid_map_areas ?? NO_AREAS, noop)
-  const turnaround: TurnaroundPin | null = plan?.turnaround_at
-    ? { at: plan.turnaround_at, title: turnaroundTitle(plan.turnaround_point, plan.turnaround_time) }
-    : null
-  useTurnaroundPin(map, turnaround, false)
-  useCheckInPins(map, plan?.check_ins ?? NO_POINTS, false)
-  const gpx = useRouteGpxUrl(route?.geojson ?? null, route?.file_name ?? '')
+  const store = useMemo(() => (state.status === 'ready' ? tripStore(state.trip, state.route) : null), [state])
 
   if (state.status === 'loading') return <p className="help">Loading the trip’s route…</p>
   if (state.status === 'missing') return <p className="callout">That trip wasn’t found. It may have been removed, or it isn’t yours.</p>
-  if (state.status === 'error') {
+  if (state.status === 'error' || !store) {
     return (
       <p className="callout callout-error" role="alert">
         The trip’s route couldn’t be loaded.{' '}
@@ -630,69 +714,5 @@ function TripRouteView({ tripId }: { tripId: string }) {
       </p>
     )
   }
-
-  const { trip } = state
-  const planUrl = formatRoute({ view: 'trips', sub: { kind: 'trip', id: trip.id, tab: 'plan' } })
-  if (!route || !plan) {
-    return (
-      <p className="callout">
-        {trip.title} has no planned route yet. Add one in{' '}
-        <a className="source-link" href={planUrl}>
-          the trip’s plan
-        </a>
-        , from a file or by drawing it.
-      </p>
-    )
-  }
-
-  const b = routeBounds(route.geojson)
-  return (
-    <>
-      <div className="planner-frame">
-        <TopoMap
-          className="planner-map"
-          label={`${trip.title}: planned route`}
-          view={b ? { bounds: b } : { center: DEFAULT_CENTER, zoom: HOME_ZOOM }}
-          fit={PLANNER_FIT}
-          slopeKey="always"
-          cooperative
-          onReady={setMap}
-        />
-      </div>
-      <section className="planner-details" aria-label={`${trip.title}: planned route`}>
-        <header className="planner-head">
-          <div className="planner-trip">
-            <h2>{trip.title}</h2>
-            <p className="help">Planned route · {formatTripDay(trip.start_date, trip.start_time) || 'No date yet'}</p>
-          </div>
-          <div className="planner-actions">
-            {gpx && (
-              <a className="btn btn-quiet" href={gpx} download={route.file_name.replace(/\.[a-z]+$/i, '') + '.gpx'}>
-                Download GPX
-              </a>
-            )}
-            <a className="btn btn-quiet" href={planUrl}>
-              Open the plan
-            </a>
-          </div>
-        </header>
-        <div className="planner-body">
-          <RouteWeather
-            route={route.geojson}
-            load={() => api.getRouteForecast(trip.id)}
-            loadKey={`${route.updated_at}:${route.elevation_lookup ?? ''}:${trip.start_date ?? ''}`}
-          >
-            <PlannerLists
-              areas={plan.avoid_map_areas}
-              turnaround={plan.turnaround_at ? { at: plan.turnaround_at, title: plan.turnaround_point, time: plan.turnaround_time } : null}
-              checkIns={plan.check_ins}
-            />
-          </RouteWeather>
-        </div>
-        <footer className="planner-foot">
-          <p className="help">The trip’s route, slopes to avoid, and waypoints change only in its plan, in Route and terrain.</p>
-        </footer>
-      </section>
-    </>
-  )
+  return <Planner key={state.trip.id} store={store} trip={state.trip} />
 }

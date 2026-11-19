@@ -1,4 +1,4 @@
-import { type CSSProperties, ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
 import {
   AvalancheProblem,
   DANGER_LEVELS,
@@ -35,10 +35,9 @@ import Rose, { problemColor } from '../components/Rose'
 import RouteMapField from '../components/RouteMapField'
 import AreaList from '../components/AreaList'
 import CheckInList from '../components/CheckInList'
-import type { MapTool, TripMapEdit } from '../components/TripMap'
 import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
 import { useTripRoutes } from '../api/useTripRoutes'
-import { formatRoute } from '../api/route'
+import { formatRoute, navigate } from '../api/route'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const toggle = (list: string[], value: string) =>
@@ -76,28 +75,6 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
   }
 }
 
-/** A quiet prompt to do something on the trip map; the map is brought into view. */
-function MapLink({
-  icon,
-  busy,
-  busyLabel,
-  onClick,
-  children,
-}: {
-  icon: 'plus' | 'pin' | 'mark'
-  busy: boolean
-  busyLabel?: string
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button type="button" className="map-link" onClick={onClick} disabled={busy}>
-      <Icon name={icon} size={13} />
-      {busy && busyLabel ? busyLabel : children}
-    </button>
-  )
-}
-
 export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const [draft, setDraft] = useState<PlanDraft>(() => loadPlanDraft(trip.id))
   const routes = useTripRoutes(trip.id)
@@ -107,10 +84,10 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [signError, setSignError] = useState<string | null>(null)
   const form = draft.form
   const ids = useId()
-  // What a click on the trip map does: Plan draws its slopes to avoid, places
-  // its turnaround, and can draw the planned route itself there.
-  const [mapTool, setMapTool] = useState<MapTool>('off')
-  const mapId = `${ids}-trip-map`
+  // The trip map is drawn on in the Route planner, opened on this trip in
+  // the same tab (so this form can't autosave old map items over it); here
+  // it only shows what's on it.
+  const plannerUrl = formatRoute({ view: 'route-planner', tripId: trip.id })
 
   // Autosave shortly after each change. Only a real change counts: the map
   // reports its areas back as it loads, and saving then would stamp an
@@ -162,22 +139,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
 
   const memberNames = namedMembers(form).map((m) => m.name.trim())
 
-  // Trip map: the prompts above and below it turn a tool on and bring the map into view.
-  function startMapTool(tool: MapTool) {
-    setMapTool(tool)
-    requestAnimationFrame(() =>
-      document.getElementById(mapId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-    )
-  }
-  const mapEdit: TripMapEdit = {
-    tool: mapTool,
-    setTool: setMapTool,
-    onAreas: (areas) => update('avoid_map_areas', areas),
-    onTurnaround: (at) => update('turnaround_at', at),
-    onCheckIns: (points) => update('check_ins', points),
-    onLine: routes.saveDrawn,
-  }
-  // The prompts to draw on the map show once it has something on it: the
+  // The map items' lists show once the map has something on it: the
   // planned route, normally, which the Route field above asks for first.
   const mapReady =
     !!routes.planned || form.avoid_map_areas.length > 0 || form.turnaround_at !== null || form.check_ins.length > 0
@@ -526,9 +488,9 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             {/* The center covers the problems and key message above; the
                 weather is ours, and Plan records it rather than shows it: the
                 weather along the planned route, for the trip day, on the Route
-                planner, and current forecasts and SNOTEL stations on the
-                Conditions map, opened on the trip's center's zones. Both open
-                in a new tab. */}
+                planner (in this tab, where the trip's map is edited), and
+                current forecasts and SNOTEL stations on the Conditions map,
+                opened on the trip's center's zones in a new tab. */}
             <div className="field-gap">
               <p className="source-invite">
                 <span className="source-invite-glyph" aria-hidden="true">
@@ -537,10 +499,8 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 {routes.planned ? (
                   <span>
                     See the weather along your route for the trip day in the{' '}
-                    <a className="source-link" href={formatRoute({ view: 'route-planner', tripId: trip.id })} target="_blank" rel="noopener noreferrer">
+                    <a className="source-link" href={plannerUrl}>
                       route planner
-                      <Icon name="external" size={11} />
-                      <span className="sr-only"> (opens in a new window)</span>
                     </a>
                     , and current forecasts and SNOTEL stations on the{' '}
                     <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
@@ -616,46 +576,28 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 areas={form.avoid_map_areas}
                 turnaround={turnaroundPin}
                 checkIns={form.check_ins}
-                edit={mapEdit}
-                id={mapId}
+                onDraw={() => navigate({ view: 'route-planner', tripId: trip.id })}
               />
+              {mapReady && (
+                <a className="map-link" href={plannerUrl}>
+                  <Icon name="route" size={13} />
+                  Draw the route, slopes to avoid, turnaround, and check-ins in the route planner
+                </a>
+              )}
             </Field>
-            {mapReady && (
-              <Field label="Check-ins" help="— optional: where the group will stop and look again">
-                {form.check_ins.length > 0 && (
-                  <div className="plan-map-list">
-                    <CheckInList points={form.check_ins} onChange={(points) => update('check_ins', points)} label="Check-ins, on the trip map" />
-                  </div>
-                )}
-                <MapLink icon="pin" busy={mapTool === 'check-in'} busyLabel="Click the map…" onClick={() => startMapTool('check-in')}>
-                  {form.check_ins.length > 0 ? 'Add another check-in' : 'Place check-ins on the trip map'}
-                </MapLink>
+            {form.check_ins.length > 0 && (
+              <Field label="Check-ins" help="— where the group will stop and look again">
+                <div className="plan-map-list">
+                  <CheckInList points={form.check_ins} label="Check-ins, on the trip map" />
+                </div>
               </Field>
             )}
             <Field label="Slopes to stay off" htmlFor={`${ids}-avoid`}>
               <textarea id={`${ids}-avoid`} className="input" rows={2} value={form.avoid_areas} onChange={(e) => update('avoid_areas', e.target.value)} />
-              {form.avoid_map_areas.length > 0 ? (
+              {form.avoid_map_areas.length > 0 && (
                 <div className="plan-map-list">
-                  <AreaList areas={form.avoid_map_areas} onChange={(areas) => update('avoid_map_areas', areas)} label="Slopes to stay off, on the trip map" />
-                  <div className="map-links">
-                    <MapLink icon="plus" busy={mapTool === 'draw'} busyLabel="Drawing on the map…" onClick={() => startMapTool('draw')}>
-                      Draw another area
-                    </MapLink>
-                    <MapLink
-                      icon="mark"
-                      busy={false}
-                      onClick={() => (mapTool === 'edit' ? setMapTool('off') : startMapTool('edit'))}
-                    >
-                      {mapTool === 'edit' ? 'Done reshaping' : 'Reshape on the map'}
-                    </MapLink>
-                  </div>
+                  <AreaList areas={form.avoid_map_areas} label="Slopes to stay off, on the trip map" />
                 </div>
-              ) : (
-                mapReady && (
-                  <MapLink icon="plus" busy={mapTool === 'draw'} busyLabel="Drawing on the map…" onClick={() => startMapTool('draw')}>
-                    Outline them on the trip map
-                  </MapLink>
-                )
               )}
             </Field>
             <Field label="Backup route" help="— a tamer line, in case the day isn’t what you expected" htmlFor={`${ids}-alt`}>
@@ -669,25 +611,12 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 <input id={`${ids}-tt`} className="input" type="time" value={form.turnaround_time} onChange={(e) => update('turnaround_time', e.target.value)} />
               </Field>
             </div>
-            {form.turnaround_at ? (
+            {form.turnaround_at && (
               <div className="turnaround-row">
                 <i className="pin-key pin-key-turnaround" aria-hidden="true" />
                 <b className="area-code">{TURNAROUND_CODE}</b>
                 <span>{turnaroundTitle || 'On the trip map'}</span>
-                <span className="help">Drag the pin to move it.</span>
-                <button type="button" className="link-btn" onClick={() => startMapTool('turnaround')} disabled={mapTool === 'turnaround'}>
-                  {mapTool === 'turnaround' ? 'Click the map…' : 'Move'}
-                </button>
-                <button type="button" className="link-btn" onClick={() => update('turnaround_at', null)}>
-                  Remove
-                </button>
               </div>
-            ) : (
-              mapReady && (
-                <MapLink icon="pin" busy={mapTool === 'turnaround'} busyLabel="Click the map…" onClick={() => startMapTool('turnaround')}>
-                  Place your turnaround on the trip map
-                </MapLink>
-              )
             )}
 
           </SectionCard>
