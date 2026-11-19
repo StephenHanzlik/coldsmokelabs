@@ -47,15 +47,20 @@ type Client struct {
 
 func NewClient() *Client {
 	return &Client{
-		httpClient: upstream.Client("avalanche.org", 10*time.Second),
-		url:        DefaultURL,
-		extraURLs:  ExtraURLs,
-		userAgent:  "coldsmokelabs",
+		// Two layers on each refresh, at most every ten minutes.
+		httpClient: upstream.Client("avalanche.org", 10*time.Second, upstream.WithBudget(upstream.NewBudget(
+			upstream.Limit{Max: 30, Per: time.Minute},
+			upstream.Limit{Max: 200, Per: time.Hour},
+		))),
+		url:       DefaultURL,
+		extraURLs: ExtraURLs,
+		userAgent: "coldsmokelabs",
 	}
 }
 
 // Layer returns the map layer as GeoJSON bytes, from the cache while it's
-// fresh. If a refresh fails, the last good copy is served rather than an error.
+// fresh. If a refresh fails, the last good copy is served rather than an
+// error, except over budget, which is an error (and a 503).
 func (c *Client) Layer(ctx context.Context) ([]byte, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -65,7 +70,7 @@ func (c *Client) Layer(ctx context.Context) ([]byte, error) {
 	}
 	body, err := c.fetchAll(ctx)
 	if err != nil {
-		if c.body != nil {
+		if c.body != nil && !errors.Is(err, upstream.ErrOverBudget) {
 			return c.body, nil
 		}
 		return nil, err

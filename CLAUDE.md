@@ -620,6 +620,24 @@ messages. The Oxford comma rule above still applies to STE text.
   carries an email, a username, or a user ID. `docs/telemetry.md` has the
   Query Builder queries, the SQL for sign-ups past Workers Logs' seven days,
   and when to add caching or a scheduled job.
+- **Rate limits on the free upstreams, two layers, both in memory** (which
+  assumes the single backend instance, as the auth limits do). Each
+  signed-in user gets 60 requests a minute and 600 an hour across
+  `/api/conditions/*` and the planned route's forecast, cached answers
+  included; past that, 429 with Retry-After (`limitUpstreamReads` in
+  `internal/httpapi/upstream_limits.go`). Each upstream client also has a
+  `Budget` for the whole backend (`upstream.WithBudget`, fixed clock
+  windows): Open-Meteo at 90% of its free tier (540 a minute, 4,500 an
+  hour, and 9,000 a day, forecasts and place search together), and NRCS AWDB,
+  Caltrans, and Avalanche.org at limits they don't publish. A spent budget
+  fails the request before it's sent (`upstream.ErrOverBudget`), and
+  `writeUpstreamError` answers 503 with Retry-After. **Over budget is never
+  answered from a stale cache**, by the user's choice: the SNOTEL station
+  list, road weather, and the avalanche zones still serve their last good
+  copy when an upstream is down, but not when the budget is spent. Keep
+  `%w` (not `%v`) when wrapping an upstream error, or the 503 turns into a
+  502. The AWS Terrain Tiles and the email API have no budget: the tiles
+  have no quota, and email sits behind the auth limits.
 - No offline-first sync for field capture. Worth revisiting if this ever
   leaves cell coverage with real users — that's a client-side sync-layer
   problem, not a backend one.

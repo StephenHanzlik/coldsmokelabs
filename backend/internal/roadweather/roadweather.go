@@ -11,12 +11,14 @@ package roadweather
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sort"
 	"sync"
 	"time"
 
 	"coldsmokelabs/internal/cache"
 	"coldsmokelabs/internal/geo"
+	"coldsmokelabs/internal/upstream"
 )
 
 // Station is one road weather station's latest reading. Values a station
@@ -87,6 +89,7 @@ func (s *Service) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
 	type answer struct {
 		stations []Station
 		ok       bool
+		err      error
 	}
 	answers := make([]answer, len(s.providers))
 	var wg sync.WaitGroup
@@ -96,18 +99,21 @@ func (s *Service) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
 			defer wg.Done()
 			key := p.Name()
 			if st, ok := s.cache.Get(key); ok {
-				answers[i] = answer{st, true}
+				answers[i] = answer{stations: st, ok: true}
 				return
 			}
 			st, err := p.Stations(ctx)
 			if err != nil {
-				if old, ok := s.cache.Stale(key); ok {
-					answers[i] = answer{old, true}
+				// Over budget answers 503, not an older copy.
+				if old, ok := s.cache.Stale(key); ok && !errors.Is(err, upstream.ErrOverBudget) {
+					answers[i] = answer{stations: old, ok: true}
+				} else {
+					answers[i] = answer{err: err}
 				}
 				return
 			}
 			s.cache.Set(key, st)
-			answers[i] = answer{st, true}
+			answers[i] = answer{stations: st, ok: true}
 		}()
 	}
 	wg.Wait()
@@ -128,6 +134,11 @@ func (s *Service) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
 		res.Sources = append(res.Sources, status)
 	}
 	if !anyOK && len(s.providers) > 0 {
+		for _, a := range answers {
+			if errors.Is(a.err, upstream.ErrOverBudget) {
+				return nil, fmt.Errorf("%w: %w", ErrUpstream, a.err)
+			}
+		}
 		return nil, ErrUpstream
 	}
 	sort.Slice(res.Stations, func(i, j int) bool { return res.Stations[i].ID < res.Stations[j].ID })

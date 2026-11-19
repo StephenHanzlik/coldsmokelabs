@@ -66,12 +66,17 @@ type Client struct {
 
 func NewClient(userAgent string) *Client {
 	return &Client{
-		BaseURL:    DefaultBaseURL,
-		httpClient: upstream.Client("nrcs-awdb", 30*time.Second),
-		userAgent:  userAgent,
-		stations:   cache.NewTTL[string, []stationMeta](24*time.Hour, 4),
-		readings:   cache.NewTTL[string, Reading](20*time.Minute, 5_000),
-		now:        time.Now,
+		BaseURL: DefaultBaseURL,
+		// AWDB publishes no limit; this keeps a burst of map pans from
+		// hammering it.
+		httpClient: upstream.Client("nrcs-awdb", 30*time.Second, upstream.WithBudget(upstream.NewBudget(
+			upstream.Limit{Max: 120, Per: time.Minute},
+			upstream.Limit{Max: 2_000, Per: time.Hour},
+		))),
+		userAgent: userAgent,
+		stations:  cache.NewTTL[string, []stationMeta](24*time.Hour, 4),
+		readings:  cache.NewTTL[string, Reading](20*time.Minute, 5_000),
+		now:       time.Now,
 	}
 }
 
@@ -143,7 +148,7 @@ func (c *Client) get(ctx context.Context, path string, q url.Values, out any) er
 	req.Header.Set("Accept", "application/json")
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrUpstream, err)
+		return fmt.Errorf("%w: %w", ErrUpstream, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -171,7 +176,8 @@ func (c *Client) allStations(ctx context.Context) ([]stationMeta, error) {
 	q.Set("returnStationElements", "false")
 	var stations []stationMeta
 	if err := c.get(ctx, "/stations", q, &stations); err != nil {
-		if s, ok := c.stations.Stale(key); ok {
+		// Over budget answers 503, not yesterday's list.
+		if s, ok := c.stations.Stale(key); ok && !errors.Is(err, upstream.ErrOverBudget) {
 			return s, nil
 		}
 		return nil, err
@@ -212,11 +218,12 @@ func (c *Client) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
 	}
 
 	var (
-		mu       sync.Mutex
-		wg       sync.WaitGroup
-		failures int
-		batches  int
-		sem      = make(chan struct{}, concurrency)
+		mu        sync.Mutex
+		wg        sync.WaitGroup
+		failures  int
+		batches   int
+		budgetErr error
+		sem       = make(chan struct{}, concurrency)
 	)
 	for start := 0; start < len(missing); start += batchSize {
 		batch := missing[start:min(start+batchSize, len(missing))]
@@ -231,6 +238,9 @@ func (c *Client) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
 			defer mu.Unlock()
 			if err != nil {
 				failures++
+				if errors.Is(err, upstream.ErrOverBudget) {
+					budgetErr = err
+				}
 				return
 			}
 			for triplet, r := range got {
@@ -240,6 +250,9 @@ func (c *Client) Stations(ctx context.Context, b geo.BBox) (*Result, error) {
 		}()
 	}
 	wg.Wait()
+	if budgetErr != nil {
+		return nil, budgetErr
+	}
 	if batches > 0 && failures == batches && len(readings) == 0 {
 		return nil, fmt.Errorf("%w: no readings", ErrUpstream)
 	}
