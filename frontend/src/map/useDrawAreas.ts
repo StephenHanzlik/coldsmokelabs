@@ -223,8 +223,13 @@ export function useDrawAreas(
   areas: MapArea[],
   onChange: (areas: MapArea[]) => void,
   onFinish?: () => void,
+  /** Bump to redraw every area as given, shapes included (an undo). */
+  reset = 0,
 ) {
   const drawRef = useRef<TerraDraw | null>(null)
+  // Set while every area is redrawn for `reset`: the store is briefly empty,
+  // which isn't a change to report.
+  const syncing = useRef(false)
   const [drawing, setDrawing] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(NO_IDS)
   const latest = useRef({ areas, mode, onChange, onFinish })
@@ -276,7 +281,7 @@ export function useDrawAreas(
     draw.on('change', (_ids, type) => {
       // An area being drawn is in the store before it's finished.
       setDrawing(draw.getModeState() === 'drawing')
-      if (type !== 'styling') report()
+      if (type !== 'styling' && !syncing.current) report()
     })
     draw.on('finish', () => {
       setDrawing(false)
@@ -302,6 +307,20 @@ export function useDrawAreas(
   useEffect(() => {
     if (drawRef.current) reconcile(drawRef.current, areas)
   }, [areas, map])
+
+  useEffect(() => {
+    const draw = drawRef.current
+    if (!draw || !reset) return
+    syncing.current = true
+    try {
+      const ids = drawnFeatures(draw).map((f) => f.id!)
+      if (ids.length) draw.removeFeatures(ids)
+      const areas = latest.current.areas
+      if (areas.length) draw.addFeatures(areas.map(toFeature))
+    } finally {
+      syncing.current = false
+    }
+  }, [reset])
 
   useEffect(() => {
     const draw = drawRef.current

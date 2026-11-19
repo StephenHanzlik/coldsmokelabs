@@ -9,6 +9,7 @@ import ProfilePage from './pages/ProfilePage'
 import PublicProfilePage from './pages/PublicProfilePage'
 import TripsPage from './pages/TripsPage'
 import ConditionsPage from './pages/ConditionsPage'
+import RoutePlannerPage from './pages/RoutePlannerPage'
 import TopBar, { View } from './components/TopBar'
 import SiteFooter from './components/SiteFooter'
 import { PrivacyPage, TermsPage } from './pages/LegalPage'
@@ -18,7 +19,8 @@ const SHOW_MOCK_BANNER = USING_MOCK_API && !new URLSearchParams(window.location.
 
 // Pages that need an account. Signed out, they show the sign-in form in
 // their place and open once you're in.
-const needsAccount = (r: Route) => r.view === 'trips' || r.view === 'profile' || r.view === 'user' || r.view === 'conditions'
+const needsAccount = (r: Route) =>
+  r.view === 'trips' || r.view === 'profile' || r.view === 'user' || r.view === 'conditions' || r.view === 'route-planner'
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
@@ -135,6 +137,14 @@ export default function App() {
       <PublicProfilePage key={route.username} username={route.username} />
     ) : (
       <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
+    )
+  } else if (route.view === 'route-planner') {
+    page = (
+      <div className="page">
+        <h1 className="page-title">Route planner</h1>
+        {/* Keyed by trip, so a trip's link opens on its own route. */}
+        <RoutePlannerPage key={route.tripId ?? 'mine'} tripId={route.tripId} />
+      </div>
     )
   } else {
     page = (

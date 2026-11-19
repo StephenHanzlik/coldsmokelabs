@@ -110,13 +110,13 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
   const codeOf = useMemo(() => new Map(record.map((e) => [e.id, e.code])), [record])
   // Tour's placed entries stay on the map under the recorded track.
   const pins = useMemo(() => pinsOf(record), [record])
-  // The plan's slopes to avoid and turnaround, from the Plan draft (kept in
-  // this browser), drawn under the day as it went.
+  // The plan's slopes to avoid, turnaround, and check-ins, from the Plan
+  // draft (kept in this browser), drawn under the day as it went.
   const [plan] = useState(() => loadPlanDraft(trip.id).form)
   const turnaround: TurnaroundPin | null = plan.turnaround_at
     ? {
         at: plan.turnaround_at,
-        title: [plan.turnaround_point.trim(), plan.turnaround_time].filter(Boolean).join(' · '),
+        title: [plan.turnaround_time, plan.turnaround_point.trim()].filter(Boolean).join(' · '),
       }
     : null
 
@@ -325,6 +325,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
                 pins={pins}
                 areas={plan.avoid_map_areas}
                 turnaround={turnaround}
+                checkIns={plan.check_ins}
                 planToggle
               />
             </Field>

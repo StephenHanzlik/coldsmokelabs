@@ -4,7 +4,7 @@
 // Persistence to the API is not wired yet; drafts live in the browser (see
 // planStore.ts) until the plan data model is agreed.
 
-import type { MapArea } from './types'
+import type { MapArea, MapPoint } from './types'
 
 // Who's going: names only. The form never asks for phone numbers or
 // emergency contacts; people keep those in their own phones.
@@ -154,6 +154,8 @@ export interface PlanningForm {
   turnaround_time: string
   // The turnaround point on the trip map, [lon, lat].
   turnaround_at: [number, number] | null
+  // Spots on the route to stop and look again, on the trip map. Optional.
+  check_ins: MapPoint[]
   itinerary_shared_with: string
   // Who carries what (GEAR_ITEMS). Optional.
   gear_notes: string
@@ -186,6 +188,7 @@ export const emptyPlanningForm = (): PlanningForm => ({
   turnaround_point: '',
   turnaround_time: '',
   turnaround_at: null,
+  check_ins: [],
   itinerary_shared_with: '',
   gear_notes: '',
   confidence_statement: '',
@@ -276,6 +279,18 @@ export function planProgress(form: PlanningForm): { done: number; total: number 
 
 export const exposureShort = (value: string) => TERRAIN_EXPOSURES.find((m) => m.value === value)?.short ?? ''
 
+export const isMapPoint = (p: unknown): p is MapPoint => {
+  const q = p as Partial<MapPoint> | null
+  return (
+    !!q &&
+    typeof q.id === 'string' &&
+    typeof q.title === 'string' &&
+    Array.isArray(q.at) &&
+    q.at.length === 2 &&
+    q.at.every((n) => typeof n === 'number' && Number.isFinite(n))
+  )
+}
+
 // A stored draft as the form expects it: every field present and of the
 // right shape. Fields are carried over as stored, so a field added elsewhere
 // survives here; members keep only their names.
@@ -295,6 +310,7 @@ export function normalizePlanningForm(raw: unknown): PlanningForm {
       : base.avalanche_problems,
     avoid_map_areas: Array.isArray(r.avoid_map_areas) ? r.avoid_map_areas : [],
     turnaround_at: Array.isArray(r.turnaround_at) && r.turnaround_at.length === 2 ? r.turnaround_at : null,
+    check_ins: Array.isArray(r.check_ins) ? r.check_ins.filter(isMapPoint) : [],
     forecast_danger: isDangerLevel(r.forecast_danger) ? r.forecast_danger : null,
     terrain_exposure: TERRAIN_EXPOSURES.some((m) => m.value === r.terrain_exposure) ? r.terrain_exposure! : '',
   }

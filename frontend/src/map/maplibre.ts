@@ -8,7 +8,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
 import mlcontour from 'maplibre-contour'
 import { FT_PER_M } from '../api/routeFile'
-import { OPENFREEMAP_GLYPHS, winterOverLayers, winterSources, winterUnderLayers } from './winterStyle'
+import { CONTOUR_COLORS, OPENFREEMAP_GLYPHS, winterOverLayers, winterSources, winterUnderLayers } from './winterStyle'
 import {
   DEM_MAX_ZOOM,
   DEM_TILES,
@@ -31,6 +31,16 @@ export { maplibregl }
 
 export const SLOPE_LAYER = 'slope'
 export const TERRAIN_SOURCE = 'dem'
+export const IMAGERY_LAYER = 'imagery'
+
+// Satellite: the USGS National Map's orthoimagery, public domain and keyless,
+// for the whole US (Alaska too). It's mostly summer aerial photography, so it
+// shows what the Winter sheet can't: how thick the trees are, open slopes,
+// and the trimlines of old avalanche paths.
+export const IMAGERY_TILES =
+  'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'
+const IMAGERY_ATTRIBUTION =
+  '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noreferrer">USGS The National Map</a>'
 
 /** Highest zoom the map allows; the topo tiles stop at 17 and are overzoomed one step. */
 export const MAX_ZOOM = 18
@@ -96,6 +106,16 @@ function groupVisible(group: string | undefined, lab: MapLab): boolean {
 const groupOf = (layer: { metadata?: unknown }) =>
   (layer.metadata as Record<string, string> | undefined)?.['coldsmokelabs:group']
 
+/**
+ * Lays the photo over the Winter sheet's fills, under the slope shading,
+ * contours, roads, and names, or takes it off. Over the photo the contours
+ * go white, so they read on dark forest.
+ */
+export function showImagery(map: maplibregl.Map, on: boolean) {
+  map.setLayoutProperty(IMAGERY_LAYER, 'visibility', on ? 'visible' : 'none')
+  for (const [id, color] of Object.entries(CONTOUR_COLORS)) map.setPaintProperty(id, 'line-color', on ? '#ffffff' : color)
+}
+
 /** Shows the base map and layers a lab asks for, and the slope shading's strength. */
 export function applyLab(map: maplibregl.Map, lab: MapLab) {
   for (const layer of map.getStyle().layers) {
@@ -114,8 +134,10 @@ export function applyLab(map: maplibregl.Map, lab: MapLab) {
 // data. Neither needs an API key, and a hidden
 // base loads no tiles. Slope shading sits above the bases' fills, hidden
 // until toggled on; anything a page adds (routes, markers) goes above all of
-// it. The `dem` source is for 3D terrain, which drapes everything over the
-// ground when turned on; the sky only shows once the map is tilted.
+// it. Satellite's photo sits over the fills too, hidden (and loading
+// nothing) until a map turns it on. The `dem` source is for 3D terrain,
+// which drapes everything over the ground when turned on; the sky only shows
+// once the map is tilted.
 export function topoStyle(slopeOn: boolean, lab: MapLab = DEFAULT_LAB): StyleSpecification {
   const withVisibility = (layers: LayerSpecification[]) =>
     layers.map((l) => ({ ...l, layout: { ...l.layout, visibility: groupVisible(groupOf(l), lab) ? 'visible' : 'none' } }) as LayerSpecification)
@@ -132,6 +154,14 @@ export function topoStyle(slopeOn: boolean, lab: MapLab = DEFAULT_LAB): StyleSpe
           '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>, SRTM · <a href="https://opentopomap.org" target="_blank" rel="noreferrer">OpenTopoMap</a> (CC-BY-SA)',
       },
       ...winterSources(CONTOUR_TILES, demSource.sharedDemProtocolUrl),
+      [IMAGERY_LAYER]: {
+        type: 'raster',
+        tiles: [IMAGERY_TILES],
+        tileSize: 256,
+        // The photography is about a metre a pixel: past z16 it's only enlarged.
+        maxzoom: 16,
+        attribution: IMAGERY_ATTRIBUTION,
+      },
       slope: {
         type: 'raster',
         tiles: [`${SLOPE_PROTOCOL}://{z}/{x}/{y}`],
@@ -165,6 +195,13 @@ export function topoStyle(slopeOn: boolean, lab: MapLab = DEFAULT_LAB): StyleSpe
         { id: 'topo', type: 'raster', source: 'topo', metadata: { 'coldsmokelabs:group': 'topo' } },
         ...winterUnderLayers(),
       ]),
+      {
+        id: IMAGERY_LAYER,
+        type: 'raster',
+        source: IMAGERY_LAYER,
+        layout: { visibility: 'none' },
+        paint: { 'raster-fade-duration': 150 },
+      },
       {
         id: SLOPE_LAYER,
         type: 'raster',

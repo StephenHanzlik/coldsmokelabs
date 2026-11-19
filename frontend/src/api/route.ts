@@ -6,22 +6,32 @@ import { avalancheCenter } from './avalancheCenters'
 //   #/trips                 your trips
 //   #/trips/community       trips other tourers have shared
 //   #/trips/new             new trip
+//   #/trips/new/route       new trip with the Route planner's route as its plan
 //   #/trips/<id>[/<phase>]  a trip, optionally on a phase tab
 //   #/conditions            Conditions (an old #/weather or
 //                           #/conditions/<tripId> link lands here too)
 //   #/conditions/<center>   Conditions, opened on an avalanche center's
 //                           zones (Plan's Conditions section's link, from the trip's center)
+//   #/route-planner         the Route planner: one route, kept in this browser
+//   #/route-planner/<id>    a trip's planned route and trip-day forecast, read-only
+//                           (Plan's Conditions section's link)
 //   #/signin                sign in (or reset a forgotten password)
 //   #/signup                create an account (sign-in when sign-up is closed)
 //   #/profile               your profile
 //   #/u/<username>          someone's public profile
 //   #/terms, #/privacy      the Terms of Service and the Privacy Policy
 
-export type TripsRoute = { kind: 'home' } | { kind: 'community' } | { kind: 'new' } | { kind: 'trip'; id: string; tab?: Phase }
+export type TripsRoute =
+  | { kind: 'home' }
+  | { kind: 'community' }
+  // withRoute: started from the Route planner, whose route becomes the trip's plan.
+  | { kind: 'new'; withRoute?: boolean }
+  | { kind: 'trip'; id: string; tab?: Phase }
 
 export type Route =
   | { view: 'home' }
   | { view: 'conditions'; center?: string }
+  | { view: 'route-planner'; tripId?: string }
   | { view: 'signin' }
   | { view: 'signup' }
   | { view: 'profile' }
@@ -39,10 +49,11 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'signin' || parts[0] === 'signup' || parts[0] === 'profile' || parts[0] === 'terms' || parts[0] === 'privacy')
     return { view: parts[0] }
   if (parts[0] === 'weather') return { view: 'conditions' }
+  if (parts[0] === 'route-planner') return parts[1] ? { view: 'route-planner', tripId: parts[1] } : { view: 'route-planner' }
   if (parts[0] === 'u' && parts[1]) return { view: 'user', username: parts[1] }
   if (parts[0] !== 'trips') return { view: 'home' }
   if (!parts[1]) return { view: 'trips', sub: { kind: 'home' } }
-  if (parts[1] === 'new') return { view: 'trips', sub: { kind: 'new' } }
+  if (parts[1] === 'new') return { view: 'trips', sub: parts[2] === 'route' ? { kind: 'new', withRoute: true } : { kind: 'new' } }
   if (parts[1] === 'community') return { view: 'trips', sub: { kind: 'community' } }
   const tab = PHASE_IDS.find((p) => p === parts[2])
   return { view: 'trips', sub: { kind: 'trip', id: parts[1], tab } }
@@ -52,10 +63,11 @@ export function formatRoute(r: Route): string {
   if (r.view === 'home') return '#/'
   if (r.view === 'user') return `#/u/${encodeURIComponent(r.username)}`
   if (r.view === 'conditions') return r.center ? `#/conditions/${encodeURIComponent(r.center)}` : '#/conditions'
+  if (r.view === 'route-planner') return r.tripId ? `#/route-planner/${encodeURIComponent(r.tripId)}` : '#/route-planner'
   if (r.view !== 'trips') return `#/${r.view}`
   const s = r.sub
   if (s.kind === 'home') return '#/trips'
-  if (s.kind === 'new') return '#/trips/new'
+  if (s.kind === 'new') return s.withRoute ? '#/trips/new/route' : '#/trips/new'
   if (s.kind === 'community') return '#/trips/community'
   return `#/trips/${encodeURIComponent(s.id)}${s.tab ? `/${s.tab}` : ''}`
 }

@@ -90,7 +90,11 @@ export default function ForecastChart({
   }
   const tempTicks = temps.length ? [Math.max(...temps), Math.min(...temps)].filter((v, i, a) => Math.abs(v - 32) >= 5 && a.indexOf(v) === i) : []
 
-  const windEvery = roomy ? 6 : 12
+  // A gust every 6, 12, or 24 hours: as often as each label (an arrow and
+  // two or three figures) has about 30 px to itself, so they never run
+  // together on a phone.
+  const slotW = (hours: number) => ((W - left - right) * hours) / 144
+  const windEvery = slotW(6) >= 30 ? 6 : slotW(12) >= 30 ? 12 : 24
   const winds: { t: number; dir: number | null; gust: number }[] = []
   for (let t = -72; t < 72; t += windEvery) {
     const span = hours.filter((h) => h.t >= t && h.t < t + windEvery && h.gust != null)
@@ -140,21 +144,25 @@ export default function ForecastChart({
           {heads.map((c, i) => {
             const cx = (x(i * 24 - 72) + x(i * 24 - 48)) / 2
             const isAnchor = i === 3
+            // On a phone a column can't hold "Trip day" in bold: the day's
+            // name heads it, and the label goes small underneath.
+            const tight = mode === 'day' && x(24) - x(0) < 64
             return (
               <g key={i}>
                 <text className="fc-c-head" x={cx} y={11} textAnchor="middle">
-                  {isAnchor ? anchorLabel : c.head}
+                  {isAnchor && !tight ? anchorLabel : c.head}
                 </text>
                 <text className="fc-c-sub" x={cx} y={23} textAnchor="middle">
-                  {isAnchor ? (mode === 'day' ? c.head : '0–24 h') : c.sub}
+                  {isAnchor ? (mode === 'day' ? (tight ? anchorLabel : c.head) : '0–24 h') : c.sub}
                 </text>
               </g>
             )
           })}
+          {/* The day lines stop above the gust row, so no line runs through a gust. */}
           {[-48, -24, 24, 48].map((t) => (
-            <line key={t} className="fc-c-day" x1={x(t)} x2={x(t)} y1={headH} y2={H} />
+            <line key={t} className="fc-c-day" x1={x(t)} x2={x(t)} y1={headH} y2={yWind - 2} />
           ))}
-          <line className="fc-c-split" x1={x(0)} x2={x(0)} y1={0} y2={H} />
+          <line className="fc-c-split" x1={x(0)} x2={x(0)} y1={0} y2={yWind - 2} />
           <line className="fc-c-rule" x1={left} x2={W - right} y1={headH} y2={headH} />
 
           <text className="fc-c-axis" x={left - 5} y={yPrecip + 12} textAnchor="end">
@@ -175,9 +183,11 @@ export default function ForecastChart({
           {windows.map(({ from, total, suffix }) => {
             if (total.hours === 0) return null
             const snow = total.snow >= 0.1 ? `${total.snow < 10 ? total.snow.toFixed(1) : Math.round(total.snow)}″` : null
+            // The anchor's day is one column: too narrow for the words on a phone.
+            const none = from === 0 && x(24) - x(0) < 72 ? '0″' : 'No snow'
             return (
               <text key={from} className={`fc-c-total${snow ? '' : ' is-none'}`} x={x(from) + 5} y={yPrecip + 13}>
-                {snow ?? 'No snow'}
+                {snow ?? none}
                 {snow && suffix && <tspan className="fc-c-total-label"> {suffix}</tspan>}
               </text>
             )

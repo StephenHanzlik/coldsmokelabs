@@ -1,7 +1,7 @@
-import { ChangeEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { FT_PER_M, ROUTE_FILE_ACCEPT, routeProfile, routeStats, routeToGpx } from '../api/routeFile'
 import { isDrawnRoute } from '../api/drawnRoute'
-import type { ElevationLookup, MapArea, RouteGeoJSON, RouteKind, TripRoute } from '../api/types'
+import type { ElevationLookup, MapArea, MapPoint, RouteGeoJSON, RouteKind, TripRoute } from '../api/types'
 import { ROUTE_LABEL, TripRoutes, missingRoutes } from '../api/useTripRoutes'
 import RouteProfile from './RouteProfile'
 import RoutePrompt from './RoutePrompt'
@@ -16,23 +16,25 @@ import type { TurnaroundPin } from '../map/useTurnaroundPin'
 // row to replace or remove it. Files are saved as soon as they're picked,
 // apart from the rest of the form (useTripRoutes, which also fills in a
 // line's missing elevations from the terrain tiles). Plan also draws its
-// slopes to avoid and its turnaround here, and can draw the planned route
-// itself instead of adding a file (saved the same way, and reshaped later
-// here); while one of its map tools is on, a bar above the map says what a
-// click does. With `planToggle` (Reflect), a
-// Plan toggle on the map hides everything planned (the route, slopes to
-// avoid, and turnaround), leaving the recorded track and the field record.
+// slopes to avoid, its turnaround, and its check-ins here, and can draw the
+// planned route itself instead of adding a file (saved the same way, and
+// reshaped later here); while one of its map tools is on, a bar above the map
+// says what a click does. With `planToggle` (Reflect), a Plan toggle on the
+// map hides everything planned (the route, slopes to avoid, turnaround, and
+// check-ins), leaving the recorded track and the field record.
 
 const MI = 1609.344
 const fmtFt = (m: number) => (Math.round((m * FT_PER_M) / 10) * 10).toLocaleString('en-US')
 
 const NO_PINS: MapPin[] = []
 const NO_AREAS: MapArea[] = []
+const NO_POINTS: MapPoint[] = []
 
 const TOOL_HINT: Record<Exclude<MapTool, 'off'>, string> = {
   draw: 'Click the map to add corners around the slope. Click the first corner, or press Enter, to close it.',
   edit: 'Click an area, then drag it, a corner, or the dot between two corners. Right-click a corner to remove it.',
   turnaround: 'Click the map where you’ll turn around.',
+  'check-in': 'Click the map where the group will stop and look again.',
   line: 'Click the map to add points along your route. Double-click, or press Enter, to finish.',
   'line-edit': 'Drag a point, or the dot between two points (which adds one). Right-click a point to remove it.',
 }
@@ -43,10 +45,11 @@ export default function RouteMapField({
   pins = NO_PINS,
   areas = NO_AREAS,
   turnaround = null,
+  checkIns = NO_POINTS,
   edit,
   id,
   planToggle = false,
-  plannedProfile,
+  onDraw: drawElsewhere,
 }: {
   routes: TripRoutes
   // The routes this phase draws and prompts for.
@@ -54,18 +57,19 @@ export default function RouteMapField({
   pins?: MapPin[]
   areas?: MapArea[]
   turnaround?: TurnaroundPin | null
+  checkIns?: MapPoint[]
   edit?: TripMapEdit
   /** On the map's box, so a prompt elsewhere on the page can bring it into view. */
   id?: string
   /** A Plan toggle on the map, to hide the planned route, slopes to avoid, and turnaround. */
   planToggle?: boolean
-  /** In place of the planned route's plain profile and figures (Plan's weather on the route). */
-  plannedProfile?: (route: TripRoute) => ReactNode
+  /** Draw the planned route somewhere else (Plan: the Route planner). */
+  onDraw?: () => void
 }) {
   const [showPlan, setShowPlan] = useState(true)
   const planned = expects.includes('planned') || expects.includes('recorded') ? routes.planned : null
   const recorded = expects.includes('recorded') ? routes.recorded : null
-  const hasPlan = !!(planned || areas.length || turnaround)
+  const hasPlan = !!(planned || areas.length || turnaround || checkIns.length)
   const tool = edit?.tool ?? 'off'
   // Whether there's a map at all doesn't depend on the toggle, so the toggle
   // can't hide itself. A route just drawn stays up while it saves.
@@ -75,11 +79,12 @@ export default function RouteMapField({
     pins.length ||
     areas.length ||
     turnaround ||
+    checkIns.length ||
     tool !== 'off' ||
     (routes.busy === 'planned' && edit?.onLine)
   )
   // Plan can draw the planned route on the map instead of adding a file.
-  const onDraw = edit?.onLine ? () => edit.setTool('line') : undefined
+  const onDraw = edit?.onLine ? () => edit.setTool('line') : drawElsewhere
   // Not while it's being drawn or saved, though.
   const missing = missingRoutes(routes, expects).filter(
     (k) => !(k === 'planned' && (tool === 'line' || routes.busy === 'planned')),
@@ -91,8 +96,15 @@ export default function RouteMapField({
     pins,
     areas: planShown ? areas : NO_AREAS,
     turnaround: planShown ? turnaround : null,
+    checkIns: planShown ? checkIns : NO_POINTS,
   }
-  const hasLegend = !!((layers.planned && layers.recorded) || pins.length || layers.areas.length || layers.turnaround)
+  const hasLegend = !!(
+    (layers.planned && layers.recorded) ||
+    pins.length ||
+    layers.areas.length ||
+    layers.turnaround ||
+    layers.checkIns.length
+  )
   const toggles =
     planToggle && hasPlan
       ? [{ label: 'Plan', pressed: showPlan, onToggle: () => setShowPlan((v) => !v), icon: <PlanIcon /> }]
@@ -148,7 +160,6 @@ export default function RouteMapField({
               geojson={main.geojson}
               overlay={recorded && planShown ? planned?.geojson : null}
               lookup={main.elevation_lookup}
-              profile={main === planned && plannedProfile ? plannedProfile(main) : undefined}
             />
           )}
           {files.map((r) => (
@@ -236,9 +247,14 @@ export function RouteFileRow({ route, routes, edit }: { route: TripRoute; routes
 
 /** A download link's address for a route as GPX, for a phone or watch. */
 function useGpxUrl(route: TripRoute | null): string | null {
+  return useRouteGpxUrl(route?.geojson ?? null, route?.file_name ?? '')
+}
+
+/** The same for a route that isn't a trip's (the Route planner's). */
+export function useRouteGpxUrl(geojson: RouteGeoJSON | null, name: string): string | null {
   const url = useMemo(
-    () => (route ? URL.createObjectURL(new Blob([routeToGpx(route.geojson, route.file_name)], { type: 'application/gpx+xml' })) : null),
-    [route],
+    () => (geojson ? URL.createObjectURL(new Blob([routeToGpx(geojson, name)], { type: 'application/gpx+xml' })) : null),
+    [geojson, name],
   )
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url)
@@ -251,13 +267,10 @@ export function RouteDetails({
   geojson,
   overlay,
   lookup = null,
-  profile,
 }: {
   geojson: RouteGeoJSON
   overlay?: RouteGeoJSON | null
   lookup?: ElevationLookup | null
-  /** Drawn instead of the plain profile and figures when the route has elevations. */
-  profile?: ReactNode
 }) {
   const points = useMemo(() => routeProfile(geojson), [geojson])
   const overlayPoints = useMemo(() => (overlay ? routeProfile(overlay) : []), [overlay])
@@ -265,7 +278,7 @@ export function RouteDetails({
   return (
     <>
       {points.length >= 2 ? (
-        (profile ?? <RouteProfile points={points} overlay={overlayPoints} />)
+        <RouteProfile points={points} overlay={overlayPoints} />
       ) : lookup === 'pending' ? (
         <p className="help" role="status">
           Looking up elevations from terrain data. The profile, climb, and high point will appear here.
@@ -275,8 +288,7 @@ export function RouteDetails({
       ) : (
         <p className="help">This file has no elevations, so there’s no profile.</p>
       )}
-      {/* A custom profile lays out the figures itself. */}
-      {!(profile && points.length >= 2) && <RouteStats geojson={geojson} />}
+      <RouteStats geojson={geojson} />
     </>
   )
 }

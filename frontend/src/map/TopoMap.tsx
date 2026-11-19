@@ -1,17 +1,18 @@
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react'
 import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl'
-import { DEFAULT_LAB, MAX_ZOOM, MapLab, SLOPE_LAYER, TERRAIN_SOURCE, applyLab, maplibregl, topoStyle } from './maplibre'
+import { DEFAULT_LAB, IMAGERY_LAYER, MAX_ZOOM, MapLab, SLOPE_LAYER, TERRAIN_SOURCE, applyLab, maplibregl, showImagery, topoStyle } from './maplibre'
 import { SLOPE_BANDS, SLOPE_MIN_ZOOM } from './slope'
 import { setSlopeShading, useSlopeShading } from './slopePref'
 
-// Every map in the app: the Winter base, zoom buttons, a scale, and three
+// Every map in the app: the Winter base, zoom buttons, a scale, and four
 // toggles: Slope angle (avalanche slope-angle shading and its key), 3D
-// (raises the terrain and tilts the map), and Full screen. Pages draw their
-// own things (a route, a picked point) on the map handed to `onReady`; lines
-// and markers follow the ground in 3D. A page can add toggles of its own to
-// the row (Reflect's Plan, the Conditions page's data layers) and a key under
-// it, so they're there in full screen too, and can leave out Slope angle and
-// 3D (the Conditions page does).
+// (raises the terrain and tilts the map), Satellite (aerial photography over
+// the base), and Full screen. Pages draw their own things (a route, a picked
+// point) on the map handed to `onReady`; lines and markers follow the ground
+// in 3D. A page can add toggles of its own to the row (Reflect's Plan, the
+// Conditions page's data layers) and a key under it, so they're there in full
+// screen too, and can leave out Slope angle, 3D, and Satellite (the
+// Conditions page does).
 
 /** Tilt when 3D turns on: steep enough to read the relief, low enough to keep the route in view. */
 const TILT_3D = 60
@@ -95,6 +96,17 @@ function FullScreenIcon({ exit }: { exit: boolean }) {
 // otherwise (iPhone Safari) fills the window, with Escape to leave.
 const nativeFullScreen = () => typeof document !== 'undefined' && document.fullscreenEnabled
 
+// A photograph: a frame with a ridge and the sun in it.
+function SatelliteIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M2 12 6.2 7.4l2.6 2.8 1.7-1.6 3 3.4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <circle cx="11" cy="5.6" r="1.2" fill="currentColor" />
+    </svg>
+  )
+}
+
 function MountainIcon() {
   return (
     <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
@@ -114,6 +126,7 @@ export default function TopoMap({
   slopeKey = 'full-screen',
   slopeToggle = true,
   reliefToggle = true,
+  imageryToggle = true,
   fit = FIT,
   toggles = [],
   overlay,
@@ -139,6 +152,8 @@ export default function TopoMap({
   slopeToggle?: boolean
   /** Offer 3D. */
   reliefToggle?: boolean
+  /** Offer Satellite. */
+  imageryToggle?: boolean
   /** How a map opened on bounds fits them, then and when its box resizes. */
   fit?: FitOptions
   toggles?: MapToggle[]
@@ -179,6 +194,10 @@ export default function TopoMap({
   const [is3d, setIs3d] = useState(false)
   const is3dRef = useRef(is3d)
   is3dRef.current = is3d
+  // Satellite is per map too: the Winter sheet is the map; the photo is a look.
+  const [imagery, setImagery] = useState(false)
+  const imageryRef = useRef(imagery)
+  imageryRef.current = imagery
   // Once someone moves the map (or tilts it), stop refitting it for them.
   const movedRef = useRef(false)
 
@@ -229,12 +248,13 @@ export default function TopoMap({
       // slope tiles within fewer zoom levels of the centre than MapLibre's
       // default, so the far side doesn't drop into OpenTopoMap's brown
       // low-zoom tint or lose its shading; fog hides what's left.
-      for (const id of ['topo', 'slope', 'ofm', 'contours', 'hillshade-dem']) {
+      for (const id of ['topo', IMAGERY_LAYER, 'slope', 'ofm', 'contours', 'hillshade-dem']) {
         map.setSourceTileLodParams(LOD_LEVELS, LOD_TILE_RATIO, id)
       }
       // The lab may have changed while the style loaded.
       applyLab(map, labRef.current)
       showSlope(map, slopeRef.current)
+      if (imageryRef.current) showImagery(map, true)
       if (is3dRef.current) show3d(map, true, true, labRef.current.exaggeration)
       onReadyRef.current?.(map)
     })
@@ -304,6 +324,12 @@ export default function TopoMap({
     }
   }
 
+  function toggleImagery() {
+    const on = !imagery
+    setImagery(on)
+    if (loadedRef.current) showImagery(loadedRef.current, on)
+  }
+
   function toggle3d() {
     const on = !is3d
     setIs3d(on)
@@ -344,6 +370,12 @@ export default function TopoMap({
             >
               <MountainIcon />
               3D
+            </button>
+          )}
+          {imageryToggle && (
+            <button type="button" className="topo-toggle" aria-pressed={imagery} onClick={toggleImagery}>
+              <SatelliteIcon />
+              Satellite
             </button>
           )}
           {toggles.map((t) => (

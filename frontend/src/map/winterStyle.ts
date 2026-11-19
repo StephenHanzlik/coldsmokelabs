@@ -38,6 +38,9 @@ const C = {
   halo: '#f5f8fa',
 }
 
+/** The contour lines' own colours, which Satellite swaps for white over the photo and back. */
+export const CONTOUR_COLORS = { 'w-contour': C.contour, 'w-contour-major': C.contourMajor } as const
+
 const meta = (group: WinterGroup) => ({ 'coldsmokelabs:group': group })
 const REGULAR = ['Noto Sans Regular']
 const BOLD = ['Noto Sans Bold']

@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import { api } from '../api/client'
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { formatDate } from '../api/format'
 import { routeProfile } from '../api/routeFile'
 import { ROUTE_POINT_LABEL } from '../api/routeForecast'
-import type { RouteForecast, RouteForecastPoint, RouteForecastRole, TripRoute } from '../api/types'
+import type { RouteForecast, RouteForecastPoint, RouteForecastRole, RouteGeoJSON } from '../api/types'
 import { dayTitle, routeSummary } from '../map/forecastChart'
 import { feet } from '../map/pointForecast'
 import { BandDot, ForecastFoot, ForecastHead } from './ForecastCard'
@@ -11,14 +10,17 @@ import ForecastChart from './ForecastChart'
 import { RouteStats } from './RouteMapField'
 import RouteProfile, { ProfileMark } from './RouteProfile'
 
-// The planned route under Plan's Route and terrain map: its distance,
-// climb, and high point, its profile, and the weather around the trip's day
-// at three points on it: the summit, mid-route, and the trailhead. The points and their
-// weather come from the backend (GET /api/trips/{id}/routes/planned/forecast);
-// the profile is drawn from the route itself, with the freezing level across
-// it and each point marked. The chart (ForecastChart, shared with the map's
-// point popup) runs from 72 hours before the trip day to 72 after, at the
-// point picked in the chips.
+// A route under the Route planner's map, in two columns: the route (its
+// distance, climb, and high point unless the page shows them itself, its
+// profile, and whatever the page adds under it) and the weather around a day
+// at three points on it: the summit, mid-route, and the trailhead. `load` fetches the points and their
+// weather: a trip's planned route around the trip day
+// (GET /api/trips/{id}/routes/planned/forecast), or the planner's own route
+// around the day picked in `dayControl` (GET /api/conditions/route-forecast).
+// The profile is drawn from the route itself, with the freezing level across
+// it and each point marked. The chart (ForecastChart, shared with the
+// Conditions map's point popup) runs from 72 hours before the day to 72
+// after, at the point picked in the chips.
 
 type State =
   | { status: 'loading' }
@@ -45,27 +47,48 @@ function Chips({ points, value, onChange }: { points: RouteForecastPoint[]; valu
   )
 }
 
-// day is the trip's date: the backend forecasts that day, so a new date asks again.
-export default function RouteWeather({ tripId, day, route }: { tripId: string; day: string | null; route: TripRoute }) {
+export default function RouteWeather({
+  route,
+  load,
+  loadKey,
+  dayControl,
+  showStats = true,
+  pastNote = 'The trip day has passed.',
+  noElevationsNote = 'The route has no elevations yet, so its forecast can’t be placed.',
+  children,
+}: {
+  route: RouteGeoJSON
+  /** Fetches the forecast: asked again whenever loadKey changes (a new route, its elevations, or a new day). */
+  load: () => Promise<RouteForecast | null>
+  loadKey: string
+  /** Above the forecast: the planner's day. */
+  dayControl?: ReactNode
+  /** The distance, climb, and high point, when the page doesn't show them elsewhere. */
+  showStats?: boolean
+  pastNote?: string
+  noElevationsNote?: string
+  /** Under the profile, in the route's column. */
+  children?: ReactNode
+}) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [role, setRole] = useState<RouteForecastRole>('mid_route')
-  // Asked again whenever the route is replaced or its elevations come in.
-  const routeKey = `${route.updated_at}:${route.elevation_lookup ?? ''}`
+  const loadRef = useRef(load)
+  loadRef.current = load
 
   useEffect(() => {
     let live = true
     setState({ status: 'loading' })
-    api.getRouteForecast(tripId).then(
+    loadRef.current().then(
       (forecast) => live && setState({ status: 'loaded', forecast }),
       (e) => live && setState({ status: 'error', message: e instanceof Error ? e.message : String(e) }),
     )
     return () => {
       live = false
     }
-  }, [tripId, day, routeKey, attempt])
+  }, [loadKey, attempt])
 
-  const profile = useMemo(() => routeProfile(route.geojson), [route])
+  const profile = useMemo(() => routeProfile(route), [route])
   const f = state.status === 'loaded' ? state.forecast : null
   const ready = f?.status === 'ready'
   // Highest first, as the chips and the chart's elevations read.
@@ -92,11 +115,11 @@ export default function RouteWeather({ tripId, day, route }: { tripId: string; d
       </p>
     )
   } else if (!f || f.status === 'no_elevations') {
-    body = <p className="rw-note">The route has no elevations yet, so its forecast can’t be placed.</p>
+    body = <p className="rw-note">{noElevationsNote}</p>
   } else if (f.status === 'too_far') {
     body = <p className="rw-note">The forecast reaches 16 days out. It’s here from {formatDate(f.available_from ?? null)}.</p>
   } else if (f.status === 'past') {
-    body = <p className="rw-note">The trip day has passed.</p>
+    body = <p className="rw-note">{pastNote}</p>
   }
 
   const summit = points.find((p) => p.role === 'high_point')
@@ -105,8 +128,13 @@ export default function RouteWeather({ tripId, day, route }: { tripId: string; d
 
   return (
     <div className="route-weather">
-      <RouteStats geojson={route.geojson} />
-      <RouteProfile points={profile} freezingFt={ready ? f.freezing_level_ft : null} marks={marks} />
+      <div className="rw-route">
+        {showStats && <RouteStats geojson={route} />}
+        <RouteProfile points={profile} freezingFt={ready ? f.freezing_level_ft : null} marks={marks} />
+        {children}
+      </div>
+      <div className="rw-weather">
+      {dayControl}
       <section className="fc rw-forecast" aria-label="Weather on the route">
         {ready && f.date && summit?.forecast && picked?.forecast ? (
           <>
@@ -134,6 +162,7 @@ export default function RouteWeather({ tripId, day, route }: { tripId: string; d
           </>
         )}
       </section>
+      </div>
     </div>
   )
 }

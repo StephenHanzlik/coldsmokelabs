@@ -111,7 +111,8 @@ func (s *Server) routes() http.Handler {
 
 		// The Conditions page's data: where it opens (the profile's city),
 		// Avalanche.org's forecast zones, the forecast for a clicked point,
-		// and the map's station layers. Open to
+		// and the map's station layers; and the Route planner's forecast for
+		// a route that isn't a trip's yet. Open to
 		// anyone signed in, like the page; each read spends a free upstream's
 		// daily allowance, which the backend's caches stretch. Each user
 		// and each upstream has a limit (upstream_limits.go).
@@ -120,6 +121,7 @@ func (s *Server) routes() http.Handler {
 			r.Get("/home", s.getConditionsHome)
 			r.Get("/avalanche-zones", s.getAvalancheZones)
 			r.Get("/forecast", s.getPointForecast)
+			r.Get("/route-forecast", s.getPlannerRouteForecast)
 			r.Get("/snotel", s.getSnotelStations)
 			r.Get("/road", s.getRoadWeather)
 		})
