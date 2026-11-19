@@ -26,6 +26,10 @@ type Options struct {
 	// default: accounts are the seeded ones (db/seed/test_data.sql). Sign-up
 	// also needs a Mailer, to send the code that proves the address.
 	AllowSignup bool
+	// Community turns on the shared trips list, public profiles, and
+	// sharing. Off, those routes answer 404 and the profile's
+	// features.community tells the app to hide them.
+	Community bool
 	// Mailer sends the sign-up and password reset codes. Nil turns both off
 	// (they answer 503).
 	Mailer mailer.Sender
@@ -120,9 +124,12 @@ func (s *Server) routes() http.Handler {
 			r.Get("/road", s.getRoadWeather)
 		})
 
-		r.Get("/api/community/trips", s.listCommunityTrips)
-		r.Get("/api/users/{username}", s.getPublicProfile)
-		r.Get("/api/users/{username}/avatar", s.getUserAvatar)
+		r.Group(func(r chi.Router) {
+			r.Use(s.requireCommunity)
+			r.Get("/api/community/trips", s.listCommunityTrips)
+			r.Get("/api/users/{username}", s.getPublicProfile)
+			r.Get("/api/users/{username}/avatar", s.getUserAvatar)
+		})
 
 		r.Route("/api/trips", func(r chi.Router) {
 			r.Post("/", s.createTrip)
@@ -166,14 +173,26 @@ func (s *Server) routes() http.Handler {
 				r.Post("/reflection/submit", s.submitReflection)
 
 				// Shared to the Community tab, or null when private.
-				r.Get("/share", s.getShare)
-				r.Put("/share", s.putShare)
-				r.Delete("/share", s.deleteShare)
+				r.With(s.requireCommunity).Get("/share", s.getShare)
+				r.With(s.requireCommunity).Put("/share", s.putShare)
+				r.With(s.requireCommunity).Delete("/share", s.deleteShare)
 			})
 		})
 	})
 
 	return r
+}
+
+// requireCommunity answers 404 for the Community routes while Community is
+// off, as if they didn't exist.
+func (s *Server) requireCommunity(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.opts.Community {
+			writeError(w, http.StatusNotFound, "not found")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {

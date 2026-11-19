@@ -129,7 +129,13 @@ export default function App() {
   } else if (route.view === 'profile') {
     page = <ProfilePage />
   } else if (route.view === 'user') {
-    page = <PublicProfilePage key={route.username} username={route.username} />
+    // Public profiles are part of Community; with it off, the link goes to
+    // the trips.
+    page = authState.status === 'signed-in' && authState.user.features?.community ? (
+      <PublicProfilePage key={route.username} username={route.username} />
+    ) : (
+      <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
+    )
   } else {
     page = (
       <div className="page">

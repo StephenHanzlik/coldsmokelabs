@@ -22,6 +22,13 @@ export function useAuth(): Auth {
   return auth
 }
 
+// Whether Community is on: the shared trips list, public profiles, and
+// sharing from Reflect. Off when signed out, since all of it needs an account.
+export function useCommunity(): boolean {
+  const { state } = useAuth()
+  return state.status === 'signed-in' && !!state.user.features?.community
+}
+
 // The signed-in user, for components only shown when someone is.
 export function useUser(): Profile {
   const { state } = useAuth()

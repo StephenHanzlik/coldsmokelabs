@@ -4585,6 +4585,18 @@ button.link-pick:hover {
   transition: color 150ms var(--ease);
 }
 
+/* Your trips alone, with Community off: the same title, without the tab. */
+.title-tabs-one {
+  margin: 0 0 -1px;
+  padding: 4px 0 11px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
 .title-tabs button:hover {
   color: var(--ink);
 }
@@ -5227,7 +5239,8 @@ button.link-pick:hover {
     gap: 20px;
   }
 
-  .title-tabs button {
+  .title-tabs button,
+  .title-tabs-one {
     font-size: 19px;
   }
 }
