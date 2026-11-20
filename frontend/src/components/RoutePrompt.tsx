@@ -56,15 +56,24 @@ export default function RoutePrompt({
     if (file) routes.add(kind, file)
   }
 
+  // Plan's prompt leads with the Route planner, as the main action; Tour and
+  // Reflect only take files.
+  const drawFirst = canDraw && missing.length === 1
+
   return (
     <div className="route-invite">
-      <span className="route-invite-glyph" aria-hidden="true">
+      <span className="invite-tile" aria-hidden="true">
         <Icon name="mark" size={18} />
       </span>
       <div>
-        <p className="route-invite-title">{copy.title}</p>
-        <p>{canDraw && missing.length === 1 ? DRAW_BODY : copy.body}</p>
+        <p className="route-invite-title live-text">{copy.title}</p>
+        <p>{drawFirst ? DRAW_BODY : copy.body}</p>
         <div className="route-empty">
+          {drawFirst && (
+            <button type="button" className="btn btn-sm btn-accent" onClick={onDraw} disabled={routes.busy !== null}>
+              Draw it in the Route planner
+            </button>
+          )}
           {missing.map((kind, i) => (
             <span key={kind} className="route-invite-add">
               <input
@@ -77,22 +86,22 @@ export default function RoutePrompt({
               />
               <button
                 type="button"
-                className={`btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-quiet'}`}
+                className={`btn btn-sm ${i === 0 && !drawFirst ? 'btn-primary' : 'btn-quiet'}`}
                 onClick={() => inputs[kind].current?.click()}
                 disabled={routes.busy !== null}
               >
                 <Icon name="plus" size={14} />
-                {routes.busy === kind ? 'Saving…' : BUTTON[kind]}
+                {routes.busy === kind ? 'Saving…' : drawFirst ? 'Add a file' : BUTTON[kind]}
               </button>
             </span>
           ))}
-          {canDraw && (
+          {canDraw && !drawFirst && (
             <button type="button" className="btn btn-sm btn-quiet" onClick={onDraw} disabled={routes.busy !== null}>
               <Icon name="route" size={14} />
               Draw it on the map
             </button>
           )}
-          <span className="help">A GPX, KML, or GeoJSON file. Most tracking apps export GPX.</span>
+          <span className="help">{drawFirst ? 'GPX, KML, or GeoJSON.' : 'A GPX, KML, or GeoJSON file. Most tracking apps export GPX.'}</span>
         </div>
       </div>
     </div>

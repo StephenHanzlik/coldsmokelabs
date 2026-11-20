@@ -505,37 +505,32 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 current forecasts and SNOTEL stations on the Conditions map,
                 opened on the trip's center's zones in a new tab. */}
             <div className="field-gap">
-              <p className="source-invite">
-                <span className="source-invite-glyph" aria-hidden="true">
+              <div className="source-box">
+                <span className="invite-tile" aria-hidden="true">
                   <WeatherIcon sky="snow" size={20} />
                 </span>
                 {routes.planned ? (
-                  <span>
+                  <p className="source-box-text live-text live-text-late">
                     See the weather along your route for the trip day in the{' '}
                     <a className="source-link" href={plannerUrl}>
                       route planner
-                      <Icon name="external" size={11} />
                     </a>
-                    , and current forecasts and SNOTEL stations on the{' '}
-                    <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
-                      conditions map
-                      <Icon name="external" size={11} />
-                      <span className="sr-only"> (opens in a new window)</span>
-                    </a>
-                    .
-                  </span>
+                    , and current forecasts and SNOTEL stations on the conditions map.
+                  </p>
                 ) : (
-                  <span>
-                    Explore current weather forecasts and SNOTEL stations on the{' '}
-                    <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
-                      conditions map
-                      <Icon name="external" size={11} />
-                      <span className="sr-only"> (opens in a new window)</span>
-                    </a>
-                    .
-                  </span>
+                  <p className="source-box-text live-text live-text-late">Current weather forecasts and SNOTEL stations, on the conditions map.</p>
                 )}
-              </p>
+                <a
+                  className="btn btn-sm btn-accent"
+                  href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Explore the conditions map
+                  <Icon name="external" size={12} />
+                  <span className="sr-only"> (opens in a new window)</span>
+                </a>
+              </div>
               <Field label="Weather that matters today" help="— new snow, wind, warming" htmlFor={`${ids}-wx`}>
                 <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
               </Field>

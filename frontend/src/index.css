@@ -2591,38 +2591,57 @@ legend {
   align-items: flex-start;
   padding: 14px 16px;
   border: 1px solid var(--ink);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   background: var(--well);
   font-size: 13px;
   color: var(--ink-2);
 }
 
-.route-invite-glyph {
+/* An invite's icon: lime on a rounded graphite tile, the sheet card's
+   palette, marking a box that opens one of the app's tools. */
+.invite-tile {
   display: grid;
+  place-items: center;
   flex: none;
-  margin-top: 1px;
-  /* The snow blue of the forecast and SNOTEL glyphs. */
-  color: var(--snow-ink);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--ov);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
 
-/* A soft shimmer across the title, to draw the eye to the invite: one slow
-   pass, then a long rest, so it never reads as loading. A mask, not a
-   gradient fill, so the words stay solid ink. */
+/* A weather icon takes the tile's lime, not its own snow blue. */
+.invite-tile .wx-icon {
+  color: inherit;
+}
+
+/* "Live" text: a soft shimmer across an invite's words, to draw the eye.
+   One slow pass, then a long rest, so it never reads as loading. A mask,
+   not a gradient fill, so the words stay solid ink. */
+.live-text {
+  /* The band crosses the words, not the empty width after them. */
+  width: fit-content;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .route-invite-title {
-    /* The band crosses the words, not the empty width after them. */
-    width: fit-content;
+  .live-text {
     -webkit-mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.4) 50%, #000 60%);
     mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.4) 50%, #000 60%);
     -webkit-mask-size: 300% 100%;
     mask-size: 300% 100%;
     -webkit-mask-position: 100% 0;
     mask-position: 100% 0;
-    animation: invite-shimmer 7s cubic-bezier(0.22, 1, 0.36, 1) 0.6s infinite;
+    animation: live-text 7s cubic-bezier(0.22, 1, 0.36, 1) 0.6s infinite;
+  }
+
+  /* Out of step with the route prompt's, so two never pass together. */
+  .live-text-late {
+    animation-delay: 4s;
   }
 }
 
-@keyframes invite-shimmer {
+@keyframes live-text {
   0% {
     -webkit-mask-position: 100% 0;
     mask-position: 100% 0;
@@ -3577,6 +3596,41 @@ button.link-pick:hover {
 .source-invite-glyph {
   display: grid;
   flex: none;
+}
+
+/* Plan's Conditions invite: framed like the route prompt, with its icon
+   tile and padding, and a lime button to the Conditions map. */
+.source-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--well);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.source-box-text {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.source-box > .btn {
+  flex: none;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .source-box {
+    flex-wrap: wrap;
+  }
+
+  .source-box > .btn {
+    margin-left: 46px;
+  }
 }
 
 .overview-hole {
