@@ -576,7 +576,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
 
             <Field label="Route" help="— where you’ll regroup, and how you’ll handle each slope" htmlFor={`${ids}-route`}>
               <Guide title="Working out the route">
-                <p>Weigh a few lines against today’s conditions before settling on one.</p>
+                <p>Weigh a few lines against today’s conditions and your group dynamics before settling on one.</p>
                 <ul>
                   <li>Look for slopes steep enough to slide that the route crosses or runs beneath.</li>
                   <li>Prefer the line that misses them, or gets past them quickly.</li>
