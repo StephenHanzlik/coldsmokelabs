@@ -441,3 +441,67 @@ func TestRouteRunoutTuning(t *testing.T) {
 		t.Fatalf("default run asked %+v", m)
 	}
 }
+
+// The Flow-Py playground runs the model on a route, problems, and settings
+// sent in the request, with no trip. Only tuners get it; a bad route, an
+// unknown exposure, or a bad setting is a 400.
+func TestRunoutPlayground(t *testing.T) {
+	q := setupTestDB(t)
+	fake := &fakeRunout{}
+	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
+		AllowedOrigins: []string{"http://localhost:5173"},
+		AllowSignup:    true,
+		Mailer:         inbox,
+		Runout:         fake,
+		RunoutTuners:   []string{"tuner"},
+	})
+	const path = "/api/runout/playground"
+
+	other, _ := signUp(t, h, "other@example.com", "other")
+	if rec := other.do(http.MethodGet, path, ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("non-tuner GET: %d", rec.Code)
+	}
+	if rec := other.do(http.MethodPost, path, `{"route":`+sampleRoute+`}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("non-tuner POST: %d", rec.Code)
+	}
+
+	tuner, _ := signUp(t, h, "tuner@example.com", "tuner")
+	if rec := tuner.do(http.MethodGet, path, ""); rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "null" {
+		t.Fatalf("first GET: %d %s", rec.Code, rec.Body.String())
+	}
+	for _, body := range []string{
+		`{"route":{"type":"FeatureCollection","features":[]}}`,
+		`{"route":` + sampleRoute + `,"exposure":"some"}`,
+		`{"route":` + sampleRoute + `,"model":{"max_z_delta_m":0}}`,
+		`{"route":` + sampleRoute + `,"model":{"speed":3}}`,
+	} {
+		if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
+		}
+	}
+
+	body := `{"route":` + sampleRoute + `,"exposure":"limited",
+		"problems":[{"problem_type":"Persistent slab","size":"D2","cells":["NE:ALP","N:BTL"]}],
+		"model":{"alpha_long_deg":18,"max_z_delta_m":15,"track_buffer_m":20}}`
+	if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusAccepted {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
+	}
+	got := waitRunout(t, tuner, path)
+	if got.Status != "done" {
+		t.Fatalf("got %+v", got)
+	}
+	asked := fake.asked[len(fake.asked)-1]
+	if asked.Model.MaxZDeltaM != 15 || asked.Model.TrackBufferM != 20 || len(asked.Runs) != 2 ||
+		asked.Runs[1].AlphaDeg != 18 || fmt.Sprint(asked.Runs[1].Aspects) != "[N NE]" {
+		t.Fatalf("asked %+v", asked)
+	}
+	var answer struct {
+		Rules    string            `json:"rules"`
+		Model    runout.Model      `json:"model"`
+		Findings []json.RawMessage `json:"findings"`
+	}
+	_ = json.Unmarshal(tuner.do(http.MethodGet, path, "").Body.Bytes(), &answer)
+	if answer.Rules != "limited" || answer.Model.AlphaLongDeg != 18 || len(answer.Findings) == 0 {
+		t.Fatalf("answer %+v", answer)
+	}
+}

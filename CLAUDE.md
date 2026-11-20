@@ -762,9 +762,21 @@ messages. The Oxford comma rule above still applies to STE text.
   track buffer) is a `runout.Model`; `DefaultModel` and the service's
   `app/model.py` hold the same defaults, so change both. The accounts in
   `RUNOUT_TUNERS` (`gnarls_von_powderborne` on staging and production, `*`
-  for every account in Compose and `make dev-backend`) get Model settings
-  under the panel (`components/RunoutModelSettings.tsx`) and can run the
-  check with their own; anyone else who sends settings gets 403. A run
+  for every account in Compose and `make dev-backend`) get the **Flowpy
+  Playground** (`#/flowpy-playground`, `pages/FlowpyPlaygroundPage.tsx`, in
+  the top bar for them only): the model with no trip. Its route is the Route
+  planner's own (kept in the browser; the page links there to draw or load
+  one), and its problems, terrain exposure, and every setting are set on the
+  page and sent whole to `POST /api/runout/playground`
+  (`internal/httpapi/runout_playground.go`; 404 for anyone else). Each
+  tester's last run is kept in memory only (one backend instance), and the
+  page keeps its inputs and last finished run in the browser. The settings
+  (`components/RunoutModelSettings.tsx`) are sliders grouped by what they
+  do, each from smaller paths (blue) to larger ones (red) with larger
+  always to the right, so the alpha angles, spread exponent, flux limit, and
+  gentlest release slope run backwards. Plan's panel no longer shows them,
+  though the trip POST still takes a tuner's `model`; anyone else who
+  sends one gets 403. A run
   keeps the model it used (`route_runouts.model`, migration 0003, NULL for
   the default) and is judged stale under it. The defaults are a first pass:
   sizes, exposures, and a thin snowpack still need deciding

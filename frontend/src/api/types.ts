@@ -532,6 +532,16 @@ export interface RouteRunout {
   default_model?: RunoutModel
 }
 
+// A Flow-Py playground run (backend runout_playground.go): everything a
+// trip's run reads from the database, sent instead.
+export interface RunoutPlaygroundRequest {
+  route: RouteGeoJSON
+  problems: { problem_type: string; size: string; cells: string[] }[]
+  // A TERRAIN_EXPOSURES value, or '' (judged as 'avoid').
+  exposure: string
+  model: RunoutModel
+}
+
 // The avalanche path model's settings (backend internal/runout, Model). Only
 // the accounts in RUNOUT_TUNERS can send their own.
 export interface RunoutModel {

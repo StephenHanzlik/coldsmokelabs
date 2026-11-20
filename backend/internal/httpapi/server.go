@@ -68,6 +68,8 @@ type Server struct {
 	runout       runout.Calculator
 	runoutStarts *auth.Limiter
 	runoutSlots  chan struct{}
+	// Each tester's last Flow-Py playground run (runout_playground.go).
+	playground playgroundRuns
 }
 
 func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
@@ -155,6 +157,14 @@ func (s *Server) routes() http.Handler {
 			r.Get("/api/community/trips", s.listCommunityTrips)
 			r.Get("/api/users/{username}", s.getPublicProfile)
 			r.Get("/api/users/{username}/avatar", s.getUserAvatar)
+		})
+
+		// The Flow-Py playground (runout_playground.go): the avalanche
+		// path model on any route, with no trip, for RUNOUT_TUNERS only.
+		r.Route("/api/runout/playground", func(r chi.Router) {
+			r.Use(s.requireRunoutTuning)
+			r.Get("/", s.getRunoutPlayground)
+			r.Post("/", s.postRunoutPlayground)
 		})
 
 		r.Route("/api/trips", func(r chi.Router) {

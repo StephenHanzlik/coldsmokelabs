@@ -211,6 +211,22 @@ func runoutModelOf(row db.RouteRunout) runout.Model {
 	return m
 }
 
+// decodeRunoutModel reads model settings (runout.Model): any left out keep
+// the default, an unknown one is refused, and the result must pass Check.
+// No settings at all are the default.
+func decodeRunoutModel(raw json.RawMessage) (runout.Model, error) {
+	m := runout.DefaultModel
+	if len(raw) == 0 || string(raw) == "null" {
+		return m, nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&m); err != nil {
+		return m, errors.New("invalid model settings")
+	}
+	return m, m.Check()
+}
+
 // runoutModelFromBody reads a POST's optional {"model": {...}}: nil when
 // there's no body or no model. On an error it has written the answer.
 func (s *Server) runoutModelFromBody(w http.ResponseWriter, r *http.Request) (*runout.Model, bool) {
@@ -235,14 +251,8 @@ func (s *Server) runoutModelFromBody(w http.ResponseWriter, r *http.Request) (*r
 		writeError(w, http.StatusForbidden, "only the model's testers can change its settings")
 		return nil, false
 	}
-	m := runout.DefaultModel
-	dec := json.NewDecoder(bytes.NewReader(body.Model))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&m); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid model settings")
-		return nil, false
-	}
-	if err := m.Check(); err != nil {
+	m, err := decodeRunoutModel(body.Model)
+	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return nil, false
 	}
@@ -313,13 +323,29 @@ func runoutCutOff(row db.RouteRunout) bool {
 }
 
 // runRouteRunout runs a started run and records the outcome. It runs after
-// the POST's response is sent, so it uses its own context. If a later run
-// replaced it meanwhile, the outcome is dropped.
+// the POST's response is sent. If a later run replaced it meanwhile, the
+// outcome is dropped.
 func (s *Server) runRouteRunout(row db.RouteRunout, req runout.Request) {
+	status, result, code := s.calculateRunout(req, "trip "+row.TripID.String())
+	params := db.FinishRouteRunoutParams{TripID: row.TripID, InputHash: row.InputHash, StartedAt: row.StartedAt,
+		Status: status, Result: result, Error: code}
+	// A fresh context: the run's may have run out, but the outcome still
+	// needs recording.
+	saveCtx, saveCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer saveCancel()
+	if _, err := s.q.FinishRouteRunout(saveCtx, params); err != nil {
+		log.Printf("trip %s: recording avalanche paths: %v", row.TripID, err)
+	}
+}
+
+// calculateRunout runs a request through the service, one at a time across
+// the backend, with its own context: it runs after a POST has answered. It
+// answers the run's status, and the result when done or the error code when
+// failed. what names the run in the log.
+func (s *Server) calculateRunout(req runout.Request, what string) (status string, result json.RawMessage, code *string) {
 	queued, cancelQueue := context.WithTimeout(context.Background(), runoutQueueWait)
 	defer cancelQueue()
-
-	params := db.FinishRouteRunoutParams{TripID: row.TripID, InputHash: row.InputHash, StartedAt: row.StartedAt, Status: runoutDone}
+	failed := runoutErrFailed
 	select {
 	case s.runoutSlots <- struct{}{}:
 		defer func() { <-s.runoutSlots }()
@@ -327,29 +353,17 @@ func (s *Server) runRouteRunout(row db.RouteRunout, req runout.Request) {
 		defer cancel()
 		result, err := s.runout.Calculate(ctx, req)
 		if err == nil {
-			params.Result = result
-			break
+			return runoutDone, result, nil
 		}
-		code := runoutErrFailed
 		var refused *runout.RefusedError
 		if errors.As(err, &refused) {
-			code = refused.Code
-		} else {
-			log.Printf("trip %s: avalanche paths: %v", row.TripID, err)
+			return runoutFailed, nil, &refused.Code
 		}
-		params.Status, params.Error = runoutFailed, &code
+		log.Printf("%s: avalanche paths: %v", what, err)
+		return runoutFailed, nil, &failed
 	case <-queued.Done():
-		code := runoutErrFailed
-		log.Printf("trip %s: avalanche paths: timed out waiting for another run", row.TripID)
-		params.Status, params.Error = runoutFailed, &code
-	}
-
-	// A fresh context: the run's may have run out, but the outcome still
-	// needs recording.
-	saveCtx, saveCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer saveCancel()
-	if _, err := s.q.FinishRouteRunout(saveCtx, params); err != nil {
-		log.Printf("trip %s: recording avalanche paths: %v", row.TripID, err)
+		log.Printf("%s: avalanche paths: timed out waiting for another run", what)
+		return runoutFailed, nil, &failed
 	}
 }
 

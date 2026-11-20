@@ -227,13 +227,16 @@ again.
 
 **Trying settings out.** The accounts in `RUNOUT_TUNERS` (the backend's
 environment; `gnarls_von_powderborne` on staging and production, and
-`*`, every account, in Compose and `make dev-backend`) get Model
-settings under the avalanche paths in Plan: every setting in the table
-above but cell size, steep stretch, and simplify, with a button that runs
-the check with them. The run keeps what it used
-(`route_runouts.model`), its answer says so (`model` and
-`default_model`), and it's judged stale only when the route or the
-problems change.
+`*`, every account, in Compose and `make dev-backend`) get the Flowpy
+Playground (`#/flowpy-playground`): the model on the Route planner's route,
+with no trip. Every setting in the table above but cell size, steep
+stretch, and simplify is a slider there, from smaller paths to larger
+ones, and the problems and terrain exposure are set on the page too. Each
+run sends all of it (`POST /api/runout/playground`); the backend keeps
+each tester's last run in memory only. A trip's own run still takes a
+tuner's settings through its POST, keeps what it used
+(`route_runouts.model`), and says so in its answer (`model` and
+`default_model`), but Plan no longer offers them.
 
 ## Settings still to decide
 

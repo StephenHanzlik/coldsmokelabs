@@ -1,5 +1,5 @@
 import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, RouteGeoJSON, RouteKind, RouteRunout,
-  RunoutModel, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
+  RunoutModel, RunoutPlaygroundRequest, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 import { placeRoutePoints, plannerForecastQuery } from './routeForecast'
@@ -184,6 +184,11 @@ const httpApi = {
       `/api/trips/${tripId}/routes/planned/runout${force ? '?force=true' : ''}`,
       model ? json('POST', { model }) : { method: 'POST' },
     ),
+  // The Flow-Py playground (RUNOUT_TUNERS only; 404 for anyone else): the
+  // caller's last run, or null; and a new run on the route, problems,
+  // exposure, and settings sent.
+  getRunoutPlayground: () => request<RouteRunout | null>('/api/runout/playground'),
+  startRunoutPlayground: (body: RunoutPlaygroundRequest) => request<RouteRunout>('/api/runout/playground', json('POST', body)),
   deleteRoute: (tripId: string, kind: RouteKind) =>
     request<void>(`/api/trips/${tripId}/routes/${kind}`, { method: 'DELETE' }),
 
