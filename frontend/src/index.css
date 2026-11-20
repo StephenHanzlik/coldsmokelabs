@@ -6270,6 +6270,16 @@ button.link-pick:hover {
   color: var(--ink-2);
 }
 
+/* The Profile page's Product news card: one box that saves when it changes. */
+.product-news-card {
+  display: grid;
+  gap: 12px;
+}
+
+.product-news-card .check-help {
+  max-width: 68ch;
+}
+
 /* --- Legal: the footer under every page, and the Terms and Privacy pages -- */
 
 .site-footer {

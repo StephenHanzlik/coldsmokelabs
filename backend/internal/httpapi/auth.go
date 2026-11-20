@@ -142,6 +142,9 @@ type signupRequest struct {
 	Email    string `json:"email"`
 	Username string `json:"username"`
 	Password string `json:"password"`
+	// Product news: the sign-up form's box, which starts ticked. Left out,
+	// it's off.
+	ProductNews bool `json:"product_news"`
 }
 
 // signup checks the new account and emails a code to its address; the
@@ -193,7 +196,7 @@ func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to create account")
 		return
 	}
-	switch err := s.issueCode(r.Context(), purposeSignup, email, &username, &hash); {
+	switch err := s.issueCode(r.Context(), purposeSignup, email, &username, &hash, req.ProductNews); {
 	case err == nil:
 	case errors.Is(err, errCodeTooSoon):
 		writeError(w, http.StatusTooManyRequests, "a code was just sent; wait a minute before asking for another")

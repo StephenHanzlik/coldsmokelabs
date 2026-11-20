@@ -92,7 +92,7 @@ const httpApi = {
   // Sign-up and password reset each email a six-digit code to the address;
   // the second call, with the code, creates the account or sets the
   // password, and signs in.
-  signup: (input: { email: string; username: string; password: string }) =>
+  signup: (input: { email: string; username: string; password: string; product_news: boolean }) =>
     request<{ email: string }>('/api/auth/signup', json('POST', input)),
   verifySignup: (input: { email: string; code: string }) =>
     request<Profile>('/api/auth/signup/verify', { ...json('POST', input), quiet401: true }),
@@ -107,6 +107,7 @@ const httpApi = {
     request<Profile>('/api/me/email', json('PUT', input)),
   changePassword: (input: { current_password: string; new_password: string }) =>
     request<void>('/api/me/password', json('PUT', input)),
+  setProductNews: (subscribed: boolean) => request<Profile>('/api/me/product-news', json('PUT', { subscribed })),
   uploadAvatar: (image: Blob) => request<Profile>('/api/me/avatar', { method: 'PUT', body: image }),
   deleteAvatar: () => request<Profile>('/api/me/avatar', { method: 'DELETE' }),
   // Deletes the account and everything it holds, and signs out. The username

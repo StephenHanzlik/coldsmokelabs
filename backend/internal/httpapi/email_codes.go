@@ -45,8 +45,9 @@ func (s *Server) authOptions(w http.ResponseWriter, r *http.Request) {
 }
 
 // issueCode stores a new code for the address, replacing any earlier one,
-// and emails it. A sign-up passes the account to create.
-func (s *Server) issueCode(ctx context.Context, purpose, email string, username, passwordHash *string) error {
+// and emails it. A sign-up passes the account to create, and its product
+// news choice.
+func (s *Server) issueCode(ctx context.Context, purpose, email string, username, passwordHash *string, productNews bool) error {
 	prev, err := s.q.GetEmailCode(ctx, db.GetEmailCodeParams{Purpose: purpose, Email: email})
 	if err == nil && time.Since(prev.CreatedAt.Time) < auth.CodeResendAfter {
 		return errCodeTooSoon
@@ -67,6 +68,7 @@ func (s *Server) issueCode(ctx context.Context, purpose, email string, username,
 		CodeHash:     auth.HashEmailCode(purpose, email, code),
 		Username:     username,
 		PasswordHash: passwordHash,
+		ProductNews:  productNews,
 		ExpiresAt:    pgtype.Timestamptz{Time: time.Now().Add(auth.CodeLifetime), Valid: true},
 	}); err != nil {
 		return err
@@ -176,7 +178,7 @@ func (s *Server) verifySignup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to create account")
 		return
 	}
-	user, err := s.q.CreateUser(r.Context(), db.CreateUserParams{Email: email, Username: *row.Username, PasswordHash: row.PasswordHash})
+	user, err := s.q.CreateUser(r.Context(), db.CreateUserParams{Email: email, Username: *row.Username, PasswordHash: row.PasswordHash, ProductNews: row.ProductNews})
 	if err != nil {
 		// Someone took the address or username after the code was sent.
 		if writeDuplicate(w, uniqueViolation(err)) {
@@ -238,7 +240,7 @@ func (s *Server) sendResetCode(email string) {
 	if user.PasswordHash == nil {
 		return
 	}
-	if err := s.issueCode(ctx, purposePasswordReset, email, nil, nil); err != nil && !errors.Is(err, errCodeTooSoon) {
+	if err := s.issueCode(ctx, purposePasswordReset, email, nil, nil, false); err != nil && !errors.Is(err, errCodeTooSoon) {
 		log.Printf("password reset: user %s: %v", user.ID, err)
 	}
 }

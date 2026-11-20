@@ -198,6 +198,11 @@ export function PrivacyPage() {
           traveled and when.
         </li>
         <li>
+          <strong>Your email choices:</strong> whether you’ve asked for product news (occasional emails about new features), and when
+          you turned it on. The box for it is ticked when you sign up, and you can untick it there, or turn it off on your Profile page
+          at any time. Emails your account needs, such as sign-in and password reset codes, are sent either way.
+        </li>
+        <li>
           <strong>To keep you signed in:</strong> one cookie holding a random session token. It’s needed for the Service to work, and
           it isn’t used to track you elsewhere.
         </li>
@@ -241,7 +246,10 @@ export function PrivacyPage() {
       <h2>Services we use</h2>
       <p>We rely on a few providers to run the Service, and share with them only what each needs:</p>
       <ul>
-        <li>Cloudflare, to host the Service and send sign-in and password reset emails (your email address).</li>
+        <li>
+          Cloudflare, to host the Service and send sign-in and password reset emails, and product news if you ask for it (your email
+          address).
+        </li>
         <li>Neon, to host the database where your account and trips are stored.</li>
         <li>
           Open-Meteo, for weather forecasts. Our server sends it the coordinates and elevations being forecast, never who you are.

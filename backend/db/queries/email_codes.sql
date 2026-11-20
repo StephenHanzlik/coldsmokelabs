@@ -1,12 +1,13 @@
 -- Replaces any earlier code for this address and purpose, and its count of
 -- tries.
 -- name: UpsertEmailCode :exec
-INSERT INTO email_codes (purpose, email, code_hash, username, password_hash, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO email_codes (purpose, email, code_hash, username, password_hash, product_news, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (purpose, email) DO UPDATE SET
     code_hash = EXCLUDED.code_hash,
     username = EXCLUDED.username,
     password_hash = EXCLUDED.password_hash,
+    product_news = EXCLUDED.product_news,
     attempts = 0,
     created_at = now(),
     expires_at = EXCLUDED.expires_at;
