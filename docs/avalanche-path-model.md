@@ -226,7 +226,8 @@ run with. Any change to a default, or to the runs Go builds, must bump
 again.
 
 **Trying settings out.** The accounts in `RUNOUT_TUNERS` (the backend's
-environment; `gnarls_von_powderborne` everywhere for now) get Model
+environment; `gnarls_von_powderborne` on staging and production, and
+`*`, every account, in Compose and `make dev-backend`) get Model
 settings under the avalanche paths in Plan: every setting in the table
 above but cell size, steep stretch, and simplify, with a button that runs
 the check with them. The run keeps what it used

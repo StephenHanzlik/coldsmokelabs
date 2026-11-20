@@ -376,6 +376,16 @@ func TestRouteRunoutTuning(t *testing.T) {
 	if tuning(other) {
 		t.Fatal("features.runout_tuning for an account not in RunoutTuners")
 	}
+	everyone := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
+		AllowedOrigins: []string{"http://localhost:5173"},
+		AllowSignup:    true,
+		Mailer:         inbox,
+		Runout:         fake,
+		RunoutTuners:   []string{"*"},
+	})
+	if anyone, _ := signUp(t, everyone, "anyone@example.com", "anyone"); !tuning(anyone) {
+		t.Fatal(`no features.runout_tuning with RunoutTuners "*"`)
+	}
 	path := newTrip(other)
 	if rec := other.do(http.MethodPost, path, `{"model":{"max_z_delta_m":15}}`); rec.Code != http.StatusForbidden {
 		t.Fatalf("settings from a non-tuner: %d %s", rec.Code, rec.Body.String())

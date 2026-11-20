@@ -44,8 +44,8 @@ type Config struct {
 	// production. Unset, everyone signed in has them (where FlowPyURL is set).
 	RunoutUsers []string
 	// RunoutTuners (RUNOUT_TUNERS, comma-separated usernames) can set the
-	// avalanche path model's settings from the app, to try it out. Unset,
-	// no one can.
+	// avalanche path model's settings from the app, to try it out. "*" is
+	// everyone (local development). Unset, no one can.
 	RunoutTuners []string
 }
 

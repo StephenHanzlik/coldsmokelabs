@@ -45,7 +45,8 @@ type Options struct {
 	// usernames (lowercase); everyone else gets 404, as if they didn't exist.
 	RunoutUsers []string
 	// RunoutTuners are the usernames (lowercase) that may send their own
-	// model settings with a run (runoutTuningFor). Empty, no one may.
+	// model settings with a run (runoutTuningFor); "*" is everyone. Empty,
+	// no one may.
 	RunoutTuners []string
 }
 
@@ -231,10 +232,12 @@ func (s *Server) runoutFor(username string) bool {
 }
 
 // runoutTuningFor says whether a user may send their own model settings
-// with a run: they get the check, and Options.RunoutTuners names them. The
-// POST and the profile's features.runout_tuning both read it.
+// with a run: they get the check, and Options.RunoutTuners names them, or
+// holds "*" for everyone (local development). The POST and the profile's
+// features.runout_tuning both read it.
 func (s *Server) runoutTuningFor(username string) bool {
-	return s.runoutFor(username) && slices.Contains(s.opts.RunoutTuners, username)
+	return s.runoutFor(username) &&
+		(slices.Contains(s.opts.RunoutTuners, "*") || slices.Contains(s.opts.RunoutTuners, username))
 }
 
 // requireRunout answers 404 for the avalanche path routes to anyone

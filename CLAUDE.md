@@ -761,7 +761,8 @@ messages. The Oxford comma rule above still applies to STE text.
   exponent, flux threshold, and energy cap, the release slopes, and the
   track buffer) is a `runout.Model`; `DefaultModel` and the service's
   `app/model.py` hold the same defaults, so change both. The accounts in
-  `RUNOUT_TUNERS` (`gnarls_von_powderborne` everywhere) get Model settings
+  `RUNOUT_TUNERS` (`gnarls_von_powderborne` on staging and production, `*`
+  for every account in Compose and `make dev-backend`) get Model settings
   under the panel (`components/RunoutModelSettings.tsx`) and can run the
   check with their own; anyone else who sends settings gets 403. A run
   keeps the model it used (`route_runouts.model`, migration 0003, NULL for
