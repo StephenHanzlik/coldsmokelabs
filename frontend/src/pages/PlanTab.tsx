@@ -586,6 +586,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 turnaround={turnaroundPin}
                 checkIns={form.check_ins}
                 onDraw={() => navigate({ view: 'route-planner', tripId: trip.id })}
+                promptWithMap={false}
               />
               {/* Framed like Conditions' source line: a place to go, not a field. */}
               {mapReady && (
