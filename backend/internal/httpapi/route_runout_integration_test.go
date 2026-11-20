@@ -210,6 +210,15 @@ func TestRouteRunout(t *testing.T) {
 		t.Fatalf("the exposure alone shouldn't run again")
 	}
 
+	// force runs it again even though nothing changed.
+	if rec := owner.do(http.MethodPost, path+"?force=true", ""); rec.Code != http.StatusAccepted {
+		t.Fatalf("force: %d %s", rec.Code, rec.Body.String())
+	}
+	<-fake.started
+	if got := waitRunout(t, owner, path); got.Status != "done" || fake.calls() != 2 {
+		t.Fatalf("force: %+v, %d calls", got, fake.calls())
+	}
+
 	// New aspects: the stored run is stale until a POST runs it again.
 	if rec := owner.do(http.MethodPut, base+"/plan/draft", planDraft("committing", "N:ALP")); rec.Code != http.StatusOK {
 		t.Fatalf("save plan: %d", rec.Code)
@@ -222,7 +231,7 @@ func TestRouteRunout(t *testing.T) {
 		t.Fatalf("rerun: %d %s", rec.Code, rec.Body.String())
 	}
 	<-fake.started
-	if got := waitRunout(t, owner, path); got.Stale || got.Status != "done" || fake.calls() != 2 {
+	if got := waitRunout(t, owner, path); got.Stale || got.Status != "done" || fake.calls() != 3 {
 		t.Fatalf("rerun: %+v, %d calls", got, fake.calls())
 	}
 

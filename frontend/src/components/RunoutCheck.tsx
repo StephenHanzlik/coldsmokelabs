@@ -110,7 +110,10 @@ export default function RunoutCheck({
   const { starting, error } = state
   const pending = runout?.status === 'pending'
   const done = runout?.status === 'done'
-  const label = !runout ? 'Check for avalanche paths' : 'Check again'
+  // A current, finished check can only be cleared and run again; anything
+  // else (none yet, stale, or failed) is checked again normally.
+  const current = done && !runout.stale
+  const label = !runout ? 'Check for avalanche paths' : current ? 'Clear and run again' : 'Check again'
   const show = (f: RunoutFinding, key: string) => {
     setFocus(f.path_id ?? key)
     const b = runout && findingBounds(f, runout)
@@ -122,7 +125,13 @@ export default function RunoutCheck({
       <div className="runout-head">
         <h4 id={`${tripId}-runout`}>Avalanche paths</h4>
         {!pending && (
-          <button type="button" className="btn btn-quiet btn-sm" onClick={() => void start()} disabled={starting}>
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm"
+            onClick={() => void start(current)}
+            disabled={starting}
+            title={current ? 'Clear this check and run the model again' : undefined}
+          >
             {starting ? 'Starting…' : label}
           </button>
         )}

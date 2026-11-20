@@ -175,9 +175,10 @@ const httpApi = {
   // The planned route's avalanche paths: null before the first check, 404
   // where the server has no Flow-Py service (production, and mock mode).
   getRouteRunout: (tripId: string) => request<RouteRunout | null>(`/api/trips/${tripId}/routes/planned/runout`),
-  // Starts a check, or answers the stored one if nothing it reads has changed.
-  startRouteRunout: (tripId: string) =>
-    request<RouteRunout>(`/api/trips/${tripId}/routes/planned/runout`, { method: 'POST' }),
+  // Starts a check, or answers the stored one if nothing it reads has
+  // changed. `force` always runs it again.
+  startRouteRunout: (tripId: string, force = false) =>
+    request<RouteRunout>(`/api/trips/${tripId}/routes/planned/runout${force ? '?force=true' : ''}`, { method: 'POST' }),
   deleteRoute: (tripId: string, kind: RouteKind) =>
     request<void>(`/api/trips/${tripId}/routes/${kind}`, { method: 'DELETE' }),
 

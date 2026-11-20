@@ -24,6 +24,8 @@ import (
 //     202 while it's still out), and nothing runs. While the backend is
 //     still filling in the route's elevations, it answers 409 with
 //     Retry-After: the fill densifies the lines, which changes the hash.
+//     With ?force=true it skips the stored run and always runs again, even
+//     over one still out (whose outcome is then dropped).
 //   - GET answers the trip's last run, or null before the first. Each
 //     answer is judged against the plan's terrain exposure as stored now,
 //     and says whether the route or the problems have changed since the
@@ -206,10 +208,11 @@ func (s *Server) postRouteRunout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hash := in.plan.Hash()
+	force := r.URL.Query().Get("force") == "true"
 
 	row, err := s.q.GetRouteRunout(r.Context(), tripID)
 	switch {
-	case errors.Is(err, pgx.ErrNoRows):
+	case errors.Is(err, pgx.ErrNoRows), force && err == nil:
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, "failed to load the avalanche paths")
 		return

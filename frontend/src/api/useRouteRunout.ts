@@ -60,10 +60,14 @@ export function useRouteRunout(tripId: string, planKey: string) {
     return () => window.clearInterval(t)
   }, [pending, load])
 
-  const start = useCallback(async () => {
-    setState((s) => (s.status === 'ready' ? { ...s, starting: true, error: null } : s))
+  // `force` clears the stored check and runs it again, even when nothing
+  // it reads has changed.
+  const start = useCallback(async (force = false) => {
+    setState((s) =>
+      s.status === 'ready' ? { ...s, runout: force ? null : s.runout, starting: true, error: null } : s,
+    )
     try {
-      const runout = await api.startRouteRunout(tripId)
+      const runout = await api.startRouteRunout(tripId, force)
       if (alive.current) setState({ status: 'ready', runout, starting: false, error: null })
     } catch (e) {
       if (alive.current) {
