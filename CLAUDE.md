@@ -764,7 +764,7 @@ messages. The Oxford comma rule above still applies to STE text.
   backend's requests to `flowpy.internal` to the `FlowPyContainer`
   (`standard-2`, asleep when idle) through an outbound intercept, which
   needs `@cloudflare/containers` 0.2 or later and `ContainerProxy` exported.
-  It's behind `RUNOUT_ENABLED` (staging only); without `FLOWPY_URL` the
+  It's behind `RUNOUT_ENABLED`, a Worker var that production leaves unset until the feature is ready; without `FLOWPY_URL` the
   routes answer 404. In the app it's the Avalanche paths panel under Plan's
   route map (`components/RunoutCheck.tsx`, `api/useRouteRunout.ts`,
   `map/useRunoutLayers.ts`), which polls while a check is out and hides

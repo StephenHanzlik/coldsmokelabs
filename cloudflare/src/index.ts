@@ -80,7 +80,7 @@ interface Env {
   NOINDEX?: string
   // "true" turns on the planned route's avalanche paths: the backend gets
   // FLOWPY_URL, and its requests to FLOWPY_HOST reach the Flow-Py
-  // container. Set on staging only, until the app shows them.
+  // container. Unset in production until the feature is ready.
   RUNOUT_ENABLED?: string
 }
 
