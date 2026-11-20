@@ -3,7 +3,7 @@ import math
 import numpy as np
 
 from app import flowpy_run
-from app.release import need_height, reachable
+from app.release import need_height, reachable, toward_route
 
 CAP = 270.0
 
@@ -75,19 +75,40 @@ def test_kept_cells_reach_the_route_exactly_as_flowpy_says():
     dem = _bowl()
     route = np.array([[30, c] for c in range(4, 14)])
     for cap in (CAP, 8.0):
-        old = flowpy_run.MAX_Z_DELTA
-        flowpy_run.MAX_Z_DELTA = cap
-        try:
-            mask = np.zeros_like(dem, dtype=bool)
-            mask[2:12:3, 2:34:3] = True
-            kept = reachable(mask, dem, route, 23, 10.0, cap)
-            for rr, cc in zip(*np.nonzero(mask)):
-                one_cell = np.zeros_like(dem)
-                one_cell[rr, cc] = 1
-                hit = flowpy_run.run(dem, one_cell, 23, 10.0, -9999.0)
-                if hit[route[:, 0], route[:, 1]].any():
-                    assert kept[rr, cc], (cap, rr, cc)
-            if cap < CAP:
-                assert kept.sum() < mask.sum()
-        finally:
-            flowpy_run.MAX_Z_DELTA = old
+        mask = np.zeros_like(dem, dtype=bool)
+        mask[2:12:3, 2:34:3] = True
+        kept = reachable(mask, dem, route, 23, 10.0, cap)
+        for rr, cc in zip(*np.nonzero(mask)):
+            one_cell = np.zeros_like(dem)
+            one_cell[rr, cc] = 1
+            hit, _ = flowpy_run.run(dem, one_cell, 23, 10.0, -9999.0, 8.0, 3e-4, cap)
+            if hit[route[:, 0], route[:, 1]].any():
+                assert kept[rr, cc], (cap, rr, cc)
+        if cap < CAP:
+            assert kept.sum() < mask.sum()
+
+
+def test_dead_ends_are_trimmed():
+    # A crest at col 10, the route at col 0 down its west side and a valley
+    # down its east side. Flow-Py runs the crest's path down both sides;
+    # only the west side can reach the route.
+    z = [float(i) * 15 for i in range(11)] + [150.0 - i * 15 for i in range(1, 11)]
+    dem = np.repeat(line_dem(z), 3, axis=0)  # three rows, so Flow-Py has a 3x3 window
+    route = np.array([[1, 0]])
+    need = need_height(dem, route, 20, 10.0, CAP)
+    one_cell = np.zeros_like(dem)
+    one_cell[1, 10] = 1
+    reach, z_delta = flowpy_run.run(dem, one_cell, 20, 10.0, -9999.0, 8.0, 3e-4, CAP)
+    kept = toward_route(reach, z_delta, need)
+    assert reach[1, 14] and not kept[1, 14]  # east of the crest: a dead end
+    assert kept[1, 10] and kept[1, 3]
+
+
+def test_buffer_offsets():
+    from app.release import buffer_offsets, track_cells
+    assert len(buffer_offsets(0, 10.0)) == 1
+    assert len(buffer_offsets(10, 10.0)) == 9  # the cell and its eight neighbours
+    cells = track_cells(np.array([[5, 5]]), (10, 10), 10, 10.0)
+    assert len(cells) == 9 and [4, 4] in cells.tolist()
+    # Clipped at the grid's edge.
+    assert len(track_cells(np.array([[0, 0]]), (10, 10), 10, 10.0)) == 4

@@ -7,6 +7,8 @@ import { useRouteRunout } from '../api/useRouteRunout'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { boundsOf, useRouteLayers } from '../map/useRouteLayers'
 import { RUNOUT_RED, RUNOUT_STEEP, RUNOUT_TERRAIN, useRunoutLayers } from '../map/useRunoutLayers'
+import { useRunoutTuning } from '../api/auth'
+import RunoutModelSettings from './RunoutModelSettings'
 import RunoutWorking from './RunoutWorking'
 
 // Plan's avalanche path check, under the route map in Route and terrain:
@@ -101,6 +103,7 @@ export default function RunoutCheck({
     [route?.updated_at, exposure, problems],
   )
   const { state, start } = useRouteRunout(tripId, planKey)
+  const tuning = useRunoutTuning()
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [focus, setFocus] = useState<string | null>(null)
   const runout = state.status === 'ready' ? state.runout : null
@@ -197,6 +200,8 @@ export default function RunoutCheck({
           )}
         </>
       )}
+
+      {tuning && <RunoutModelSettings runout={runout} busy={starting || pending} onRun={(m) => void start(true, m)} />}
     </section>
   )
 }

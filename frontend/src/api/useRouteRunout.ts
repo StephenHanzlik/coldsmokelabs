@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, isNotFound } from './client'
-import type { RouteRunout } from './types'
+import type { RouteRunout, RunoutModel } from './types'
 
 // A trip's avalanche path check (RouteRunout): loads the stored one, starts
 // a new one, and polls while one is out. A check takes minutes and runs on
@@ -61,13 +61,13 @@ export function useRouteRunout(tripId: string, planKey: string) {
   }, [pending, load])
 
   // `force` clears the stored check and runs it again, even when nothing
-  // it reads has changed.
-  const start = useCallback(async (force = false) => {
+  // it reads has changed. `model` runs it with those settings.
+  const start = useCallback(async (force = false, model?: RunoutModel) => {
     setState((s) =>
       s.status === 'ready' ? { ...s, runout: force ? null : s.runout, starting: true, error: null } : s,
     )
     try {
-      const runout = await api.startRouteRunout(tripId, force)
+      const runout = await api.startRouteRunout(tripId, force, model)
       if (alive.current) setState({ status: 'ready', runout, starting: false, error: null })
     } catch (e) {
       if (alive.current) {

@@ -106,11 +106,11 @@ type Finding struct {
 
 // MatchRuns says which of the plan's problems each of a result's runs
 // stands for: the problems that make a run with the same alpha angle and
-// aspects (NewPlan). Matching by what was run, not by run id, keeps a
+// aspects (NewPlan, under the model the result was run with). Matching by what was run, not by run id, keeps a
 // stored result's paths tied to the right problems after the plan's
 // problems are reordered or edited; a problem with no matching run (added
 // since) has no paths yet. Every run in the result has an entry.
-func MatchRuns(res Result, problems []Problem) map[string][]int {
+func MatchRuns(res Result, problems []Problem, m Model) map[string][]int {
 	out := map[string][]int{}
 	for _, run := range res.Runs {
 		out[run.ID] = []int{}
@@ -120,7 +120,7 @@ func MatchRuns(res Result, problems []Problem) map[string][]int {
 		if !counted {
 			continue
 		}
-		alpha := Alpha(p)
+		alpha := m.Alpha(p)
 		for _, run := range res.Runs {
 			if run.AlphaDeg == alpha && slices.Equal(run.Aspects, aspects) {
 				out[run.ID] = append(out[run.ID], i)
@@ -141,7 +141,7 @@ func MatchRuns(res Result, problems []Problem) map[string][]int {
 //   - committing looks at the same problem aspects and problem paths as
 //     limited, but warns instead of flagging, and lets steep pitches off
 //     the problems' aspects pass.
-func Findings(res Result, rules string, problems []Problem) []Finding {
+func Findings(res Result, rules string, problems []Problem, m Model) []Finding {
 	severity := SeverityFlag
 	if rules == ExposureCommitting {
 		severity = SeverityWarn
@@ -165,7 +165,7 @@ func Findings(res Result, rules string, problems []Problem) []Finding {
 		out = append(out, f)
 	}
 
-	byRun := MatchRuns(res, problems)
+	byRun := MatchRuns(res, problems, m)
 	for _, run := range res.Runs {
 		ids := byRun[run.ID]
 		// A run no current problem matches is general terrain: the terrain

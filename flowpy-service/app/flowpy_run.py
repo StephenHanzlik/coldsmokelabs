@@ -23,12 +23,8 @@ import numpy as np
 
 import flow_core  # from FLOWPY_DIR on PYTHONPATH (Dockerfile)
 
-# Flow-Py's other parameters, from its published avalanche setup: the
-# exponent that spreads a path sideways, the flux below which a path stops
-# spreading, and the cap on the energy line height (270 m, about 73 m/s).
-EXPONENT = 8.0
-FLUX_THRESHOLD = 3e-4
-MAX_Z_DELTA = 270.0
+# Flow-Py's other parameters (exponent, flux threshold, and the cap on the
+# energy line height) come with each request: app/model.py has the defaults.
 
 
 def _start_cells(dem, release):
@@ -46,18 +42,21 @@ def _start_cells(dem, release):
 flow_core.get_start_idx = _start_cells
 
 
-def run(dem: np.ndarray, release: np.ndarray, alpha_deg: float, cell_size: float, nodata: float) -> np.ndarray:
-    """The cells some path reaches (release cells included), as a bool grid."""
+def run(dem: np.ndarray, release: np.ndarray, alpha_deg: float, cell_size: float, nodata: float,
+        exponent: float, flux_threshold: float, max_z_delta: float):
+    """The cells some path reaches (release cells included), as a bool grid,
+    and the largest energy height any path carries in each cell."""
     if not release.any():
-        return np.zeros(dem.shape, dtype=bool)
+        return np.zeros(dem.shape, dtype=bool), np.zeros(dem.shape, dtype=np.float32)
     with tempfile.TemporaryDirectory(prefix="flowpy-") as tmp:
         tmp += os.sep
         np.save(tmp + "dem_0_0.npy", dem.astype(np.float32))
         np.save(tmp + "init_0_0.npy", release.astype(np.float32))
         np.save(tmp + "infra_0_0.npy", np.zeros(dem.shape, dtype=np.float32))
-        args = (0, 0, alpha_deg, EXPONENT, cell_size, nodata, FLUX_THRESHOLD, MAX_Z_DELTA, tmp)
+        args = (0, 0, alpha_deg, exponent, cell_size, nodata, flux_threshold, max_z_delta, tmp)
         # Flow-Py writes a progress line for every start cell.
         with contextlib.redirect_stdout(io.StringIO()):
             flow_core.calculation(args)
         count = np.load(tmp + "res_count_0_0.npy")
-    return count > 0
+        z_delta = np.load(tmp + "res_z_delta_0_0.npy")
+    return count > 0, z_delta

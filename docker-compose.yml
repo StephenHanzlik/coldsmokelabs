@@ -73,6 +73,8 @@ services:
       COMMUNITY_ENABLED: "true"
       EMAIL_LOG: "true"
       FLOWPY_URL: http://flowpy:8000
+      # Can set the avalanche path model's settings from the app.
+      RUNOUT_TUNERS: gnarls_von_powderborne
     ports:
       - "8080:8080"
     depends_on:

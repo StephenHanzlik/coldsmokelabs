@@ -1,4 +1,5 @@
-import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, RouteGeoJSON, RouteKind, RouteRunout, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
+import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, RouteGeoJSON, RouteKind, RouteRunout,
+  RunoutModel, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { mockApi } from './mock'
 import { fromCommunityRow } from './community'
 import { placeRoutePoints, plannerForecastQuery } from './routeForecast'
@@ -176,9 +177,13 @@ const httpApi = {
   // where the server has no Flow-Py service (production, and mock mode).
   getRouteRunout: (tripId: string) => request<RouteRunout | null>(`/api/trips/${tripId}/routes/planned/runout`),
   // Starts a check, or answers the stored one if nothing it reads has
-  // changed. `force` always runs it again.
-  startRouteRunout: (tripId: string, force = false) =>
-    request<RouteRunout>(`/api/trips/${tripId}/routes/planned/runout${force ? '?force=true' : ''}`, { method: 'POST' }),
+  // changed. `force` always runs it again. `model` (RUNOUT_TUNERS only) runs
+  // it with those settings instead of the defaults.
+  startRouteRunout: (tripId: string, force = false, model?: RunoutModel) =>
+    request<RouteRunout>(
+      `/api/trips/${tripId}/routes/planned/runout${force ? '?force=true' : ''}`,
+      model ? json('POST', { model }) : { method: 'POST' },
+    ),
   deleteRoute: (tripId: string, kind: RouteKind) =>
     request<void>(`/api/trips/${tripId}/routes/${kind}`, { method: 'DELETE' }),
 

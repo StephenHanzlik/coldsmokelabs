@@ -81,6 +81,7 @@ func main() {
 		Mailer:         mail,
 		Runout:         paths,
 		RunoutUsers:    cfg.RunoutUsers,
+		RunoutTuners:   cfg.RunoutTuners,
 	})
 
 	// Timeouts so slow or stalled clients can't hold connections open

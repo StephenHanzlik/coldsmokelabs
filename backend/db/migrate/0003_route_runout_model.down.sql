@@ -1,0 +1,1 @@
+ALTER TABLE route_runouts DROP COLUMN IF EXISTS model;

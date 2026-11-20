@@ -747,10 +747,28 @@ messages. The Oxford comma rule above still applies to STE text.
   alpha angle: 20° for persistent and deep persistent slabs or size 3 and
   up, else 23°), plus one run over all steep terrain. The service reads 10 m
   USGS 3DEP over the route plus 1.5 km (public COGs, by range requests, all
-  50 states; not the AWS Terrain Tiles the maps use), keeps only the release
-  cells whose avalanche could reach the route, runs Flow-Py, and answers the
+  50 states; not the AWS Terrain Tiles the maps use) and aims everything at
+  the track: the route plus a buffer (10 m either side by default). Three
+  rules keep the answer to what matters: before Flow-Py, only release cells
+  whose path can reach the track over the ground between, by Flow-Py's own
+  energy rule under its speed cap (`need_height`, a Bellman-Ford back from
+  the track, not Dijkstra, since a drop lowers the energy a path needs);
+  after it, only the cells with the energy to go on to the track (no flow
+  down the far side of a crest, no runout past the track, nothing that
+  stops short); and only the paths that touch the track. It answers those
   paths as polygons with where the route crosses them, and the route's own
-  stretches on 30°+ slopes. The input hash covers the route, the runs, and
+  stretches on 30°+ slopes. Every setting (alpha angles, margin, Flow-Py's
+  exponent, flux threshold, and energy cap, the release slopes, and the
+  track buffer) is a `runout.Model`; `DefaultModel` and the service's
+  `app/model.py` hold the same defaults, so change both. The accounts in
+  `RUNOUT_TUNERS` (`gnarls_von_powderborne` everywhere) get Model settings
+  under the panel (`components/RunoutModelSettings.tsx`) and can run the
+  check with their own; anyone else who sends settings gets 403. A run
+  keeps the model it used (`route_runouts.model`, migration 0003, NULL for
+  the default) and is judged stale under it. The defaults are a first pass:
+  sizes, exposures, and a thin snowpack still need deciding
+  (`docs/avalanche-path-model.md`, "Settings still to decide"). The input
+  hash covers the route, the runs, the model, and
   `runout.ModelVersion` (bump it when the model changes); the exposure is
   left out, because the rules (`runout.Findings`) are applied on every read:
   avoid flags every steep stretch and every path crossed; limited flags the
