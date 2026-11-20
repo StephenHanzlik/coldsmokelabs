@@ -510,7 +510,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                   <WeatherIcon sky="snow" size={20} />
                 </span>
                 {routes.planned ? (
-                  <p className="source-box-text live-text live-text-late">
+                  <p className="source-box-text">
                     See the weather along your route for the trip day in the{' '}
                     <a className="source-link" href={plannerUrl}>
                       route planner
@@ -518,7 +518,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                     , and current forecasts and SNOTEL stations on the conditions map.
                   </p>
                 ) : (
-                  <p className="source-box-text live-text live-text-late">Current weather forecasts and SNOTEL stations, on the conditions map.</p>
+                  <p className="source-box-text">Current weather forecasts and SNOTEL stations, on the conditions map.</p>
                 )}
                 <a
                   className="btn btn-sm btn-accent"

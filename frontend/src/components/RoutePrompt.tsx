@@ -66,7 +66,7 @@ export default function RoutePrompt({
         <Icon name="mark" size={18} />
       </span>
       <div>
-        <p className="route-invite-title live-text">{copy.title}</p>
+        <p className="route-invite-title">{copy.title}</p>
         <p>{drawFirst ? DRAW_BODY : copy.body}</p>
         <div className="route-empty">
           {drawFirst && (
