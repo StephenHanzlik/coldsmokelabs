@@ -101,6 +101,17 @@ if [ "$ci" != 1 ]; then
 	fi
 fi
 
+# The Worker is bundled from cloudflare/node_modules, so a hand deploy
+# installs exactly the lockfile first. A checkout's own copy can lag the
+# lockfile by months: one with @cloudflare/containers 0.0.13 (no outbound
+# interception) once shipped a Worker whose backend couldn't reach Flow-Py
+# ("lookup flowpy.internal: no such host"). Builds installs it fresh itself.
+# This runs before the migrations, so a failed install deploys nothing.
+if [ "$ci" != 1 ]; then
+	echo "deploy: installing cloudflare/'s packages from the lockfile"
+	npm --prefix "$here/.." ci --no-audit --no-fund
+fi
+
 hide() { sed -E 's#postgres(ql)?://[^[:space:]]+#<database>#g'; }
 echo "deploy: migrating $env"
 migrate -path "$root/backend/db/migrate" -database "$url" up 2>&1 | hide
