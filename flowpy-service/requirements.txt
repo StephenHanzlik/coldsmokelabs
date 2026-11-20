@@ -1,0 +1,8 @@
+# Pinned so a rebuild runs the same numbers. rasterio's wheels bring their
+# own GDAL (with HTTP range reads), so the image needs no system GDAL.
+numpy==2.2.6
+scipy==1.15.3
+rasterio==1.4.3
+shapely==2.1.1
+fastapi==0.115.12
+uvicorn==0.34.3

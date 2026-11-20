@@ -121,7 +121,16 @@ messages. The Oxford comma rule above still applies to STE text.
   Compose also runs `frontend-mock` on :5174: the same frontend on the in-browser
   mock API (sample trips, Community reports, and routes) with no backend.
   Both frontends poll for file changes (`CHOKIDAR_USEPOLLING`), since
-  Colima's bind mount sends no file events.
+  Colima's bind mount sends no file events. Compose also runs `flowpy`, the
+  avalanche path service (below), which the backend reaches by service name.
+- **Avalanche path modeling**: a second container, `flowpy-service/`
+  (Python, FastAPI, rasterio), around Flow-Py, which is GPL-3.0. It's the one
+  piece that isn't Go, because Flow-Py and the raster stack are Python. The
+  image copies two files from the user's fork at a pinned commit; no Flow-Py
+  code lives in this repo (`flowpy-service/NOTICE.md`), and keep it that way:
+  a change to Flow-Py itself goes in the fork, with a new pinned commit.
+  Colima can't bind-mount the scratchpad, so run ad hoc Python against the
+  image by piping a tar of `app/` into `docker run -i`.
 
 ## Hard-won gotchas — don't re-derive these
 
@@ -721,6 +730,50 @@ messages. The Oxford comma rule above still applies to STE text.
   next layer. Mock mode places the Loveland Tour trip's entries
   on its track (`sampleTrackPoint`); other sample trips still bake their
   field record into the track as waypoints.
+- **The planned route's avalanche paths** (`POST`/`GET
+  /api/trips/{id}/routes/planned/runout`, `internal/httpapi/route_runout.go`,
+  `internal/runout`, and `flowpy-service/`). A run takes minutes, so POST
+  starts a job and answers 202, and GET reads the trip's one stored run
+  (`route_runouts`, keyed by trip). The run reads the planned route from
+  `trip_routes` and the problems and terrain exposure from the stored Plan
+  draft, so it sees the plan as last synced. `internal/runout` turns each
+  distinct problem into a Flow-Py run (its aspects, from the rose's cells
+  with the bands dropped, since there are no treeline elevations yet, and an
+  alpha angle: 20° for persistent and deep persistent slabs or size 3 and
+  up, else 23°), plus one run over all steep terrain. The service reads 10 m
+  USGS 3DEP over the route plus 1.5 km (public COGs, by range requests, all
+  50 states; not the AWS Terrain Tiles the maps use), keeps only the release
+  cells whose avalanche could reach the route, runs Flow-Py, and answers the
+  paths as polygons with where the route crosses them, and the route's own
+  stretches on 30°+ slopes. The input hash covers the route, the runs, and
+  `runout.ModelVersion` (bump it when the model changes); the exposure is
+  left out, because the rules (`runout.Findings`) are applied on every read:
+  avoid flags every steep stretch and every path crossed; limited flags the
+  problems' aspects and paths, and any stretch of 35° or more; committing
+  warns, instead of flagging, on the problems' aspects and paths only. A
+  stored run is matched to the problems by alpha and aspects, not by id, and
+  GET says `stale` once the route or the problems no longer match. POST
+  answers 409 while the backend is still filling in the route's elevations,
+  since that fill densifies the lines and so changes the hash. Speed is
+  the limit: Flow-Py is pure Python. The Red Lady Bowl plan with one problem
+  (two runs) took 6.5 minutes on one core (`flowpy-service/README.md`), so the
+  backend runs one request at a time, gives it 30 minutes, and lets each
+  user start 20 an hour. A request runs after the POST answers, so a
+  backend container that sleeps (10 minutes without a request) cuts it off;
+  the app's polling keeps it awake. The Worker hands the
+  backend's requests to `flowpy.internal` to the `FlowPyContainer`
+  (`standard-2`, asleep when idle) through an outbound intercept, which
+  needs `@cloudflare/containers` 0.2 or later and `ContainerProxy` exported.
+  It's behind `RUNOUT_ENABLED`; without `FLOWPY_URL` the routes answer
+  404. Production also sets `RUNOUT_USERS` (comma-separated usernames,
+  checked by `requireRunout`), so only those accounts get it while it's
+  tried out, and everyone else gets 404. In the app it's the Avalanche paths panel under Plan's
+  route map (`components/RunoutCheck.tsx`, `api/useRouteRunout.ts`,
+  `map/useRunoutLayers.ts`), which polls while a check is out and hides
+  itself on a 404, so it's absent for everyone else and in mock mode (which
+  has no Flow-Py). Before it opens to everyone (RUNOUT_USERS cleared), add USGS 3DEP and the
+  modeled paths to the Terms' list of data that may be wrong, and say in the
+  Privacy Policy that the server reads elevation files for the route's area.
 - **Telemetry is JSON lines on stdout**, which Workers Logs collects from
   the container (`backend/internal/telemetry`; `msg` names the event). Each
   upstream client is built with `upstream.Client(name, timeout)`

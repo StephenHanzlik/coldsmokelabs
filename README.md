@@ -43,6 +43,8 @@ make up      # builds and starts postgres, migrate, seed, backend, frontend, fro
   Community reports, and routes; no backend needed, data kept in the browser)
 - Postgres 18: localhost:5432 (user/pass/db: `coldsmokelabs`/`coldsmokelabs`/`coldsmokelabs`),
   with the test accounts loaded into a fresh database
+- Flow-Py runout service: http://localhost:8001 (the planned route's avalanche
+  paths; see `flowpy-service/README.md`)
 
 ```sh
 make down    # stop and remove containers + the postgres volume
@@ -70,6 +72,7 @@ make dev-db        # postgres + migrate + seed only, detached
 make dev-db-reset  # rebuild the local database from the migrations, with fresh test data
 make dev-sqlc       # regenerate internal/db/ locally (needs `sqlc` installed)
 make dev-backend    # go run ./cmd/server against localhost:5432, with live recompiles
+make dev-flowpy     # the Flow-Py runout service in Docker on :8001, for dev-backend
 make dev-frontend   # npm run dev — Vite HMR
 make dev-mock       # frontend only on :5174, sample trips in the browser, no backend needed
 make dev-test       # go test ./... locally (still needs Colima running for testcontainers)
@@ -154,6 +157,8 @@ The backend reads these access settings from the environment:
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | (none) | Send the sign-up and password reset codes through Cloudflare Email Service. The token needs Email Sending's send permission. Without them, sign-up and reset are off (unless `EMAIL_LOG` is set). |
 | `EMAIL_FROM`      | `no-reply@coldsmokelabs.io` | The codes' sender, on a domain onboarded to Email Sending. `EMAIL_FROM_NAME` defaults to `ColdSmoke Labs`. |
 | `EMAIL_LOG`       | `false`                 | `true` writes each email to the log instead of sending it. Local dev only: the codes would sit in production logs. |
+| `FLOWPY_URL`      | (none)                  | The Flow-Py runout service, for the planned route's avalanche paths. Unset, those routes answer 404. Compose sets `http://flowpy:8000`, `make dev-backend` sets `http://localhost:8001`, and the Worker sets `http://flowpy.internal` where `RUNOUT_ENABLED` is `true`. |
+| `RUNOUT_USERS`    | (none)                  | Comma-separated usernames. Set, only those accounts get the avalanche paths; everyone else gets 404. Unset, everyone signed in does (where `FLOWPY_URL` is set). |
 
 ## Data model
 

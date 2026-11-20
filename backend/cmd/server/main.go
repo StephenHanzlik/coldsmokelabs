@@ -16,6 +16,7 @@ import (
 	"coldsmokelabs/internal/mailer"
 	"coldsmokelabs/internal/openmeteo"
 	"coldsmokelabs/internal/roadweather"
+	"coldsmokelabs/internal/runout"
 	"coldsmokelabs/internal/snotel"
 	"coldsmokelabs/internal/terrain"
 )
@@ -66,12 +67,20 @@ func main() {
 		Snotel:   snotel.NewClient(upstreamUserAgent),
 		Road:     roadweather.NewService(roadweather.NewCaltrans(upstreamUserAgent)),
 	}
+	// The planned route's avalanche paths, off without the Flow-Py service.
+	var paths runout.Calculator
+	if cfg.FlowPyURL != "" {
+		paths = runout.NewClient(cfg.FlowPyURL)
+		log.Printf("startup: avalanche paths via the Flow-Py service (limited to %d users; 0 means everyone)", len(cfg.RunoutUsers))
+	}
 	router := httpapi.NewRouter(queries, terrain.NewHTTPSource(), layers, httpapi.Options{
 		CookieSecure:   cfg.CookieSecure,
 		AllowedOrigins: cfg.AllowedOrigins,
 		AllowSignup:    cfg.SignupEnabled,
 		Community:      cfg.CommunityEnabled,
 		Mailer:         mail,
+		Runout:         paths,
+		RunoutUsers:    cfg.RunoutUsers,
 	})
 
 	// Timeouts so slow or stalled clients can't hold connections open

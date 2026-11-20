@@ -34,6 +34,15 @@ type Config struct {
 	EmailFrom            string
 	EmailFromName        string
 	EmailLog             bool
+	// FlowPyURL (FLOWPY_URL) is the Flow-Py runout service
+	// (flowpy-service/): http://flowpy.internal behind the Worker, which
+	// hands it to the service's container, or http://flowpy:8000 in Docker
+	// Compose. Unset, the planned route's avalanche paths are off.
+	FlowPyURL string
+	// RunoutUsers (RUNOUT_USERS, comma-separated usernames) limits the
+	// avalanche paths to those accounts while they're tried out in
+	// production. Unset, everyone signed in has them (where FlowPyURL is set).
+	RunoutUsers []string
 }
 
 func Load() Config {
@@ -49,6 +58,8 @@ func Load() Config {
 		EmailFrom:            getEnv("EMAIL_FROM", "no-reply@coldsmokelabs.io"),
 		EmailFromName:        getEnv("EMAIL_FROM_NAME", "ColdSmoke Labs"),
 		EmailLog:             getEnv("EMAIL_LOG", "false") == "true",
+		FlowPyURL:            getEnv("FLOWPY_URL", ""),
+		RunoutUsers:          splitList(strings.ToLower(getEnv("RUNOUT_USERS", ""))),
 	}
 }
 

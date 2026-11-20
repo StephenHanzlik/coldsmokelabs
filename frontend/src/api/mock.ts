@@ -552,6 +552,10 @@ export const mockApi: Api = {
     const route = getDb().routes.find((r) => r.trip_id === tripId && r.kind === 'planned')
     return delay(route ? sampleRouteForecast(route.geojson, t.start_date) : null)
   },
+  // No avalanche paths in mock mode: it has no Flow-Py, so it answers as a
+  // server without the service does, and the Plan panel stays hidden.
+  getRouteRunout: () => notFound('route runout'),
+  startRouteRunout: () => notFound('route runout'),
   // The Route planner's route: the same made-up storm, around its day.
   getPlannerRouteForecast: (geojson, date) => delay(sampleRouteForecast(geojson, date)),
   saveRoute: (tripId, kind, input) => {
