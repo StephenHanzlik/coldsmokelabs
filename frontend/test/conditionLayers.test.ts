@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RoadStation, SnotelStation } from '../src/api/types'
 import { ageText, compassPoint, isStale, roadLabel, snotelLabel, stationFeatures } from '../src/map/conditionLayers'
 import { pointElevation } from '../src/map/terrainElevation'
@@ -13,7 +13,15 @@ describe('point forecast', () => {
     expect(await pointElevation(-105.7756, 39.7975, async () => null)).toBeNull()
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('samples the point at its own elevation, each 24 hours from 72 ago to 72 ahead', () => {
+    // The sample storm is laid out from the current local hour, so the
+    // valley's last 24 hours read "mixed" from 08:00 to 11:59 and "rain"
+    // otherwise. A fixed clock keeps the test from failing every morning.
+    vi.setSystemTime(new Date(2026, 10, 18, 14, 0))
     const f = samplePointForecast(38.8763, -107.0379, 3250)
     expect(f.elevation_source).toBe('point')
     expect(f.elevation_ft).toBe(10663)
