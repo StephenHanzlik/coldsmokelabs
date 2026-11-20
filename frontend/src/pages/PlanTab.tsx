@@ -281,6 +281,9 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       <OvList
         rows={[
           { label: 'Terrain', value: exposureShort(form.terrain_exposure) || 'Not set', empty: !form.terrain_exposure },
+          // The trip's own start time (New trip, or Edit details), beside the
+          // turnaround it's measured against.
+          { label: 'Start time', value: trip.start_time || 'Not set', empty: !trip.start_time },
           {
             label: 'Turnaround',
             value: [form.turnaround_time, form.turnaround_point].filter(Boolean).join(' · ') || 'Not set',
@@ -505,37 +508,32 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 current forecasts and SNOTEL stations on the Conditions map,
                 opened on the trip's center's zones in a new tab. */}
             <div className="field-gap">
-              <p className="source-invite">
-                <span className="source-invite-glyph" aria-hidden="true">
+              <div className="source-box">
+                <span className="invite-tile" aria-hidden="true">
                   <WeatherIcon sky="snow" size={20} />
                 </span>
                 {routes.planned ? (
-                  <span>
+                  <p className="source-box-text">
                     See the weather along your route for the trip day in the{' '}
                     <a className="source-link" href={plannerUrl}>
                       route planner
-                      <Icon name="external" size={11} />
                     </a>
-                    , and current forecasts and SNOTEL stations on the{' '}
-                    <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
-                      conditions map
-                      <Icon name="external" size={11} />
-                      <span className="sr-only"> (opens in a new window)</span>
-                    </a>
-                    .
-                  </span>
+                    , and current forecasts and SNOTEL stations on the conditions map.
+                  </p>
                 ) : (
-                  <span>
-                    Explore current weather forecasts and SNOTEL stations on the{' '}
-                    <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
-                      conditions map
-                      <Icon name="external" size={11} />
-                      <span className="sr-only"> (opens in a new window)</span>
-                    </a>
-                    .
-                  </span>
+                  <p className="source-box-text">Current weather forecasts and SNOTEL stations, on the conditions map.</p>
                 )}
-              </p>
+                <a
+                  className="btn btn-sm btn-accent"
+                  href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Explore the conditions map
+                  <Icon name="external" size={12} />
+                  <span className="sr-only"> (opens in a new window)</span>
+                </a>
+              </div>
               <Field label="Weather that matters today" help="— new snow, wind, warming" htmlFor={`${ids}-wx`}>
                 <textarea id={`${ids}-wx`} className="input" rows={3} value={form.weather_factors} onChange={(e) => update('weather_factors', e.target.value)} />
               </Field>
@@ -576,7 +574,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
 
             <Field label="Route" help="— where you’ll regroup, and how you’ll handle each slope" htmlFor={`${ids}-route`}>
               <Guide title="Working out the route">
-                <p>Weigh a few lines against today’s conditions before settling on one.</p>
+                <p>Weigh a few lines against today’s conditions and your group dynamics before settling on one.</p>
                 <ul>
                   <li>Look for slopes steep enough to slide that the route crosses or runs beneath.</li>
                   <li>Prefer the line that misses them, or gets past them quickly.</li>
@@ -591,6 +589,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 turnaround={turnaroundPin}
                 checkIns={form.check_ins}
                 onDraw={() => navigate({ view: 'route-planner', tripId: trip.id })}
+                promptWithMap={false}
               />
               {/* Framed like Conditions' source line: a place to go, not a field. */}
               {mapReady && (
@@ -617,27 +616,28 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             </Field>
             <Field label="Slopes to stay off" htmlFor={`${ids}-avoid`}>
               <textarea id={`${ids}-avoid`} className="input" rows={2} value={form.avoid_areas} onChange={(e) => update('avoid_areas', e.target.value)} />
-              {form.avoid_map_areas.length > 0 ? (
+              {form.avoid_map_areas.length > 0 && (
                 <div className="plan-map-list">
                   <AreaList areas={form.avoid_map_areas} onChange={(areas) => update('avoid_map_areas', areas)} label="Slopes to stay off, on the trip map" />
                 </div>
-              ) : (
-                mapReady && (
-                  <MapLink icon="plus" href={plannerToolUrl('areas')}>
-                    Outline them on the trip map
-                  </MapLink>
-                )
+              )}
+              {/* There can be any number, so the invite stays under the list. */}
+              {mapReady && (
+                <MapLink icon="plus" href={plannerToolUrl('areas')}>
+                  {form.avoid_map_areas.length > 0 ? 'Outline another on the trip map' : 'Outline them on the trip map'}
+                </MapLink>
               )}
             </Field>
             {(form.check_ins.length > 0 || mapReady) && (
               <Field label="Check-ins" help="— planned stops to regroup and reassess">
-                {form.check_ins.length > 0 ? (
+                {form.check_ins.length > 0 && (
                   <div className="plan-map-list">
                     <CheckInList points={form.check_ins} onChange={(points) => update('check_ins', points)} label="Check-ins, on the trip map" />
                   </div>
-                ) : (
+                )}
+                {mapReady && (
                   <MapLink icon="mark" href={plannerToolUrl('check-in')}>
-                    Mark check-ins on the trip map
+                    {form.check_ins.length > 0 ? 'Mark another check-in on the trip map' : 'Mark check-ins on the trip map'}
                   </MapLink>
                 )}
               </Field>
@@ -676,7 +676,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
         {/* 04 If something goes wrong */}
         <div id={`${ids}-emergency`} className="anchor">
           <SectionCard {...cardProps('emergency')}>
-            <Field label="Who has your plan at home?" help="— and when they should raise the alarm" htmlFor={`${ids}-itin`}>
+            <Field label="Who has your plan at home?" htmlFor={`${ids}-itin`}>
               <input
                 id={`${ids}-itin`}
                 className="input"

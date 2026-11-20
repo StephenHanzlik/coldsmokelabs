@@ -222,7 +222,6 @@ export const PLAN_SECTIONS: { id: PlanSectionId; no: string; title: string; rule
     id: 'terrain',
     no: '03',
     title: 'Route and terrain',
-    rule: 'Everyone gets a say, and anyone can call it off.',
   },
   { id: 'emergency', no: '04', title: 'If something goes wrong' },
   { id: 'confidence', no: '05', title: 'Sign-off' },
