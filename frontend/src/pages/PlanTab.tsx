@@ -617,27 +617,28 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             </Field>
             <Field label="Slopes to stay off" htmlFor={`${ids}-avoid`}>
               <textarea id={`${ids}-avoid`} className="input" rows={2} value={form.avoid_areas} onChange={(e) => update('avoid_areas', e.target.value)} />
-              {form.avoid_map_areas.length > 0 ? (
+              {form.avoid_map_areas.length > 0 && (
                 <div className="plan-map-list">
                   <AreaList areas={form.avoid_map_areas} onChange={(areas) => update('avoid_map_areas', areas)} label="Slopes to stay off, on the trip map" />
                 </div>
-              ) : (
-                mapReady && (
-                  <MapLink icon="plus" href={plannerToolUrl('areas')}>
-                    Outline them on the trip map
-                  </MapLink>
-                )
+              )}
+              {/* There can be any number, so the invite stays under the list. */}
+              {mapReady && (
+                <MapLink icon="plus" href={plannerToolUrl('areas')}>
+                  {form.avoid_map_areas.length > 0 ? 'Outline another on the trip map' : 'Outline them on the trip map'}
+                </MapLink>
               )}
             </Field>
             {(form.check_ins.length > 0 || mapReady) && (
               <Field label="Check-ins" help="— planned stops to regroup and reassess">
-                {form.check_ins.length > 0 ? (
+                {form.check_ins.length > 0 && (
                   <div className="plan-map-list">
                     <CheckInList points={form.check_ins} onChange={(points) => update('check_ins', points)} label="Check-ins, on the trip map" />
                   </div>
-                ) : (
+                )}
+                {mapReady && (
                   <MapLink icon="mark" href={plannerToolUrl('check-in')}>
-                    Mark check-ins on the trip map
+                    {form.check_ins.length > 0 ? 'Mark another check-in on the trip map' : 'Mark check-ins on the trip map'}
                   </MapLink>
                 )}
               </Field>
