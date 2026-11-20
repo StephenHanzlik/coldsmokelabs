@@ -7,6 +7,7 @@ import { useRouteRunout } from '../api/useRouteRunout'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { boundsOf, useRouteLayers } from '../map/useRouteLayers'
 import { RUNOUT_RED, RUNOUT_STEEP, RUNOUT_TERRAIN, useRunoutLayers } from '../map/useRunoutLayers'
+import WorkingMark from './WorkingMark'
 
 // Plan's avalanche path check, under the route map in Route and terrain:
 // where avalanches could start above the planned route and how far they
@@ -148,7 +149,7 @@ export default function RunoutCheck({
       )}
       {pending && (
         <p className="callout runout-pending" role="status">
-          <span className="topo-spinner" aria-hidden="true" />
+          <WorkingMark />
           Checking the route. It takes a few minutes for each avalanche problem, and carries on if you leave this page.
         </p>
       )}

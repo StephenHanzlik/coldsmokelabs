@@ -6370,9 +6370,8 @@ button.link-pick:hover {
   align-items: center;
 }
 
-.runout-pending .topo-spinner {
-  position: static;
-  flex: none;
+.runout-pending {
+  gap: 12px;
 }
 
 .runout-map {
@@ -6478,4 +6477,55 @@ button.link-pick:hover {
   .runout-what {
     grid-column: 1 / -1;
   }
+}
+
+/* WorkingMark: the lime mountain becomes a snowflake and back, on a graphite
+   tile like the top bar's. One 3.6 s cycle: the mountain holds still, then
+   swirls away as the flake swirls in and turns slowly; then back. */
+.working-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px rgb(214 242 92 / 0.18), 0 2px 8px rgb(28 31 34 / 0.18);
+}
+
+.working-mark svg {
+  overflow: visible;
+}
+
+.wm-mountain,
+.wm-flake {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+}
+
+.wm-flake {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wm-mountain {
+    animation: wm-mountain 3.6s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+  }
+
+  .wm-flake {
+    animation: wm-flake 3.6s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+  }
+}
+
+@keyframes wm-mountain {
+  0%, 34% { opacity: 1; transform: rotate(0deg) scale(1); }
+  46%, 88% { opacity: 0; transform: rotate(90deg) scale(0.4); }
+  88.01% { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+  100% { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+
+@keyframes wm-flake {
+  0%, 38% { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+  52% { opacity: 1; transform: rotate(0deg) scale(1); }
+  80% { opacity: 1; transform: rotate(60deg) scale(1); }
+  92%, 100% { opacity: 0; transform: rotate(150deg) scale(0.4); }
 }
