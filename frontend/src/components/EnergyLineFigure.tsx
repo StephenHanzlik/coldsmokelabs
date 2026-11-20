@@ -110,7 +110,7 @@ export default function EnergyLineFigure() {
                 Runout ends
               </text>
             </g>
-            <circle cx={tx} cy={ty} r="6" fill={hits ? 'var(--danger)' : 'var(--surface)'} stroke="var(--ink)" strokeWidth="1.5" />
+            <circle cx={tx} cy={ty} r="6" fill={hits ? 'var(--danger)' : 'var(--accent)'} stroke="var(--ink)" strokeWidth="1.5" />
             <text x={tx - 40} y={ty + 26} className="tn-svg-label">
               Your skin track
             </text>
