@@ -29,6 +29,13 @@ export function useCommunity(): boolean {
   return state.status === 'signed-in' && !!state.user.features?.community
 }
 
+// The avalanche path check's technical notes (#/technical-notes) show only
+// to the accounts that get the check itself (RUNOUT_USERS on the backend).
+export function useRunout(): boolean {
+  const { state } = useAuth()
+  return state.status === 'signed-in' && !!state.user.features?.runout
+}
+
 // The signed-in user, for components only shown when someone is.
 export function useUser(): Profile {
   const { state } = useAuth()

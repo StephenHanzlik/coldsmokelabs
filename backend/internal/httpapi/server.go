@@ -219,25 +219,30 @@ func (s *Server) requireCommunity(next http.Handler) http.Handler {
 	})
 }
 
-// requireRunout answers 404 for the avalanche path routes while there's no
-// Flow-Py service, or for a user not on Options.RunoutUsers when that's set,
-// as if they didn't exist. It sits behind requireUser.
+// runoutFor says whether a user gets the avalanche path check: there's a
+// Flow-Py service, and Options.RunoutUsers is empty or names them. The routes
+// and the profile's features.runout both read it, so the app shows the panel
+// and the technical notes to exactly the users the routes answer.
+func (s *Server) runoutFor(username string) bool {
+	return s.runout != nil && (len(s.opts.RunoutUsers) == 0 || slices.Contains(s.opts.RunoutUsers, username))
+}
+
+// requireRunout answers 404 for the avalanche path routes to anyone
+// runoutFor turns away, as if they didn't exist. It sits behind requireUser.
 func (s *Server) requireRunout(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.runout == nil {
 			writeError(w, http.StatusNotFound, "not found")
 			return
 		}
-		if len(s.opts.RunoutUsers) > 0 {
-			u, err := s.q.GetUser(r.Context(), currentUserID(r))
-			if err != nil {
-				writeError(w, http.StatusInternalServerError, "failed to load the user")
-				return
-			}
-			if !slices.Contains(s.opts.RunoutUsers, u.Username) {
-				writeError(w, http.StatusNotFound, "not found")
-				return
-			}
+		u, err := s.q.GetUser(r.Context(), currentUserID(r))
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to load the user")
+			return
+		}
+		if !s.runoutFor(u.Username) {
+			writeError(w, http.StatusNotFound, "not found")
+			return
 		}
 		next.ServeHTTP(w, r)
 	})

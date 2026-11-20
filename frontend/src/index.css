@@ -6346,6 +6346,881 @@ button.link-pick:hover {
   letter-spacing: 0.01em;
 }
 
+/* --- Technical notes (#/technical-notes) --------------------------------
+   A note reads as a sheet, laid out like a trip: Plan's section cards in the
+   work column (mono number, title, the section's point in a well band, body
+   at the 72px edge), and a sticky white sheet card beside them with the
+   contents, reading progress, and the model's facts. Lists are coded rows
+   under a graphite rule. Codes and readings are mono; the rest is the sans. */
+
+.tn-code {
+  font-family: var(--mono);
+  font-size: 0.93em;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.tn-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.badge-ink {
+  background: var(--ink);
+  box-shadow: none;
+  color: #fff;
+}
+
+/* The index: one hairline-divided row per note under a graphite rule. */
+.tn-index {
+  max-width: 880px;
+}
+
+.tn-index-lede {
+  margin: -4px 0 24px;
+  max-width: 62ch;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+.tn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.tn-list li {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tn-list-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto 16px;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 18px 4px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 150ms var(--ease);
+}
+
+.tn-list-row:hover {
+  background: var(--surface);
+}
+
+.tn-list-row > svg {
+  color: var(--ink-3);
+  transition: transform 150ms var(--ease), color 150ms var(--ease);
+}
+
+.tn-list-row:hover > svg {
+  color: var(--ink);
+  transform: translateX(3px);
+}
+
+.tn-list-main {
+  display: grid;
+  gap: 3px;
+}
+
+.tn-list-main strong {
+  font-size: 15px;
+}
+
+.tn-list-main span,
+.tn-list-meta {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.tn-list-meta {
+  white-space: nowrap;
+}
+
+/* A note: a post on the sheet. Masthead, then prose on the stone ground
+   beside the sticky sheet card; figures and tables in white hairline cards. */
+.tn {
+  max-width: 1240px;
+  padding-bottom: 88px;
+}
+
+.tn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
+  text-decoration: none;
+}
+
+.tn-back:hover {
+  color: var(--ink);
+}
+
+.tn-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-areas:
+    'head head'
+    'work sheet';
+  gap: 0 56px;
+  align-items: start;
+}
+
+.tn-head {
+  grid-area: head;
+  padding: 8px 0 40px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tn-title {
+  max-width: 16ch;
+  margin: 0 0 18px;
+  font-size: clamp(36px, 5vw, 60px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.tn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.tn-lede {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.tn-work {
+  grid-area: work;
+  min-width: 0;
+}
+
+/* A section: a mono number and a headline, its point as a short standfirst,
+   then the prose. */
+.tn-part {
+  padding-top: 52px;
+  scroll-margin-top: calc(var(--topbar) - 20px);
+}
+
+.tn-part-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 10px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.tn-part-head .tn-code {
+  font-size: 14px;
+}
+
+.tn-point {
+  max-width: 62ch;
+  margin: 0 0 20px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.tn-body > p {
+  max-width: 66ch;
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.tn-body > :last-child {
+  margin-bottom: 0;
+}
+
+.tn-body > * + .tn-rows,
+.tn-body > * + .tn-box {
+  margin-top: 24px;
+}
+
+.tn-figure + .tn-body,
+.tn-body + .tn-box,
+.tn-box + .tn-box {
+  margin-top: 24px;
+}
+
+.tn a.source-link {
+  font-weight: 600;
+}
+
+/* A white hairline card for a figure, table, or set of steps. */
+.tn-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* Coded rows under a graphite rule. */
+.tn-rows ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.tn-rows li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.tn-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+
+.tn-row-main strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.tn-row-main > span {
+  color: var(--ink-2);
+}
+
+/* Flow-Py's three ideas: fact pairs across a graphite rule. */
+.tn-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 8px 0 20px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+
+.tn-trio > div {
+  padding: 14px 18px 14px 0;
+}
+
+.tn-trio > div + div {
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+
+.tn-trio dt {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tn-trio dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* Figure 1: the energy line. */
+.tn-figure {
+  margin: 28px 0 0;
+}
+
+.tn-fig-frame {
+  overflow: hidden;
+}
+
+.tn-figure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tn-figure-head .tn-code {
+  font-size: 12px;
+}
+
+.tn-figure-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tn-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tn-slider input {
+  width: 180px;
+  accent-color: var(--ink);
+}
+
+.tn-slider output {
+  min-width: 3ch;
+  font-family: var(--mono);
+  font-size: 15px;
+}
+
+.tn-figure-body {
+  overflow-x: auto;
+}
+
+.tn-alpha {
+  display: block;
+  width: 100%;
+  min-width: 620px;
+  height: auto;
+}
+
+.tn-svg-label {
+  font: 700 12.5px var(--font);
+  fill: var(--ink);
+}
+
+.tn-svg-small {
+  font-size: 10px;
+}
+
+.tn-svg-note {
+  font: 400 11px var(--font);
+  fill: var(--ink-3);
+}
+
+.tn-svg-mono {
+  font: 700 13px var(--mono);
+  fill: var(--ink);
+}
+
+.tn-figure-foot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.tn-figure-foot > div {
+  padding: 14px 20px;
+  min-width: 0;
+}
+
+.tn-figure-foot > div + div {
+  border-left: 1px solid var(--line-soft);
+}
+
+.tn-figure-foot dt,
+.tn-spec dt,
+.tn-sheet-facts dt,
+.tn-table th {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tn-figure-foot dd {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.tn-figure-foot dd.is-hit {
+  color: var(--danger);
+}
+
+.tn-figure-foot small {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+
+.tn-caption {
+  max-width: 80ch;
+  margin: 10px 2px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tn-anim {
+    transition: all 220ms var(--ease);
+  }
+}
+
+/* The rule of thumb and its table. */
+.tn-formula {
+  margin-top: 36px;
+}
+
+.tn-formula p:last-child {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.tn-math {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tn-table-wrap {
+  overflow-x: auto;
+}
+
+.tn-table {
+  width: 100%;
+  min-width: 460px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tn-table th,
+.tn-table td {
+  padding: 11px 16px;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.tn-table th {
+  background: var(--well);
+  border-bottom: 1px solid var(--line);
+}
+
+.tn-table td {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tn-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.tn-table td .badge {
+  height: 18px;
+  margin-left: 8px;
+  padding: 0 5px;
+  font-size: 11px;
+}
+
+.tn-table tr.is-other td {
+  color: var(--ink-3);
+}
+
+.tn-num {
+  width: 1%;
+  font-family: var(--mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Our layer: the pipeline and the settings. */
+.tn-pipe {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tn-pipe li,
+.tn-bench article {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 18px 20px 20px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.tn-pipe li + li,
+.tn-bench article + article {
+  border-left: 1px solid var(--line-soft);
+}
+
+/* A small arrowhead on each divider, so the four read as one flow. */
+.tn-pipe li + li::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: -5px;
+  width: 8px;
+  height: 8px;
+  border-top: 1px solid var(--field);
+  border-right: 1px solid var(--field);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+
+.tn-pipe strong,
+.tn-bench strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.tn-pipe-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.tn-pipe-top .tn-code {
+  font-size: 11px;
+}
+
+.tn-pipe-top .badge {
+  height: 20px;
+  font-size: 11px;
+}
+
+.tn-spec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tn-spec-head .tn-label {
+  margin: 0;
+}
+
+.tn-spec-head .tn-code {
+  font-size: 11px;
+}
+
+.tn-spec dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.tn-spec dl > div {
+  padding: 14px 20px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  min-width: 0;
+}
+
+.tn-spec dl > div:nth-last-child(-n + 3) {
+  border-bottom: 0;
+}
+
+.tn-spec dl > div:not(:nth-child(3n + 1)) {
+  border-left: 1px solid var(--line-soft);
+}
+
+.tn-spec dd {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tn-spec dd.tn-spec-note {
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/* On the lab bench. */
+.tn-bench {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tn-bench svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 6px 0;
+}
+
+.tn-fine {
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* The sheet card: white, as the page has no graphite card, but with the
+   overview's punched hole, progress bar, and rows. */
+.tn-sheet {
+  grid-area: sheet;
+  position: sticky;
+  top: calc(var(--topbar) + 24px);
+  margin-top: 52px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.tn-sheet-hole {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: inset 0 1px 1px rgba(28, 31, 34, 0.18);
+}
+
+.tn-sheet-title {
+  margin: 0;
+  padding-right: 24px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tn-sheet-meta {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.tn-sheet-meta .tn-code {
+  color: var(--ink);
+}
+
+.tn-sheet-bar {
+  display: flex;
+  gap: 3px;
+  margin: 14px 0 10px;
+}
+
+.tn-sheet-bar span {
+  flex: 1;
+  height: 6px;
+  background: var(--line);
+  transition: background-color 250ms var(--ease);
+}
+
+.tn-sheet-bar .is-done {
+  background: var(--accent);
+}
+
+.tn-sheet-bar .is-current {
+  background: var(--ink);
+}
+
+.tn-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.tn-toc a {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 6px;
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13px;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+
+.tn-toc a:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+
+.tn-toc a[aria-current] {
+  background: var(--well);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tn-toc a[aria-current] .tn-code {
+  color: var(--ink);
+}
+
+.tn-sheet-facts {
+  margin: 14px 0 0;
+}
+
+.tn-sheet-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tn-sheet-facts dt {
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.tn-sheet-facts dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.tn-sheet-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 980px) {
+  .tn-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'sheet'
+      'work';
+  }
+
+  .tn-sheet {
+    position: static;
+    margin-top: 28px;
+  }
+
+  /* Not sticky here, so no contents to follow and no progress to show. */
+  .tn-toc,
+  .tn-sheet-bar {
+    display: none;
+  }
+
+  .tn-sheet-meta {
+    margin-bottom: 10px;
+  }
+
+  .tn-sheet-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .tn-head {
+    padding-bottom: 28px;
+  }
+
+  .tn-lede {
+    font-size: 17px;
+  }
+
+  .tn-part {
+    padding-top: 40px;
+  }
+
+  .tn-part-head {
+    font-size: 24px;
+  }
+
+  .tn-trio,
+  .tn-pipe,
+  .tn-bench,
+  .tn-spec dl,
+  .tn-figure-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tn-trio > div + div {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .tn-pipe li + li,
+  .tn-bench article + article,
+  .tn-figure-foot > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .tn-pipe li + li::before {
+    display: none;
+  }
+
+  .tn-spec dl > div,
+  .tn-spec dl > div:nth-last-child(-n + 3) {
+    border-left: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .tn-spec dl > div:last-child {
+    border-bottom: 0;
+  }
+
+  .tn-rows li {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .tn-slider {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .tn-slider input {
+    flex: 1;
+  }
+
+  .tn-sheet-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tn-list-row {
+    grid-template-columns: 52px minmax(0, 1fr) 16px;
+  }
+
+  .tn-list-meta {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
 /* Plan's avalanche path check (RunoutCheck), under the route map. */
 .runout {
   margin-top: 20px;
@@ -6368,10 +7243,87 @@ button.link-pick:hover {
 
 .runout-pending {
   align-items: center;
+  gap: 12px;
 }
 
-.runout-pending {
-  gap: 12px;
+.runout-working {
+  min-width: 0;
+}
+
+.runout-phrase {
+  margin: 0;
+  line-height: 1.25;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.runout-phrase-text {
+  margin-right: 8px;
+}
+
+.runout-letter,
+.runout-ellipsis {
+  display: inline-block;
+}
+
+.runout-elapsed {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.runout-note {
+  margin: 0;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
+.runout-note a {
+  margin-left: 2px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--field);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 150ms;
+}
+
+.runout-note a:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* Each phrase's letters rise in one by one, and then a light runs through
+   them, as the mark turns beside them. */
+@media (prefers-reduced-motion: no-preference) {
+  .runout-letter {
+    animation:
+      runout-letter-in 520ms var(--ease) both,
+      runout-shimmer 2.4s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 22ms), calc(600ms + var(--i) * 45ms);
+  }
+
+  .runout-ellipsis {
+    animation: runout-ellipsis 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes runout-letter-in {
+  from { opacity: 0; transform: translateY(0.45em) rotate(6deg); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes runout-shimmer {
+  0%, 30%, 100% { color: var(--ink); }
+  12% { color: #5f7318; text-shadow: 0 0 6px rgb(214 242 92 / 0.4); }
+}
+
+@keyframes runout-ellipsis {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
 }
 
 .runout-map {

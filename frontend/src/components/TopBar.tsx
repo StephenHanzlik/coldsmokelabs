@@ -1,8 +1,8 @@
-import { useAuth } from '../api/auth'
+import { useAuth, useRunout } from '../api/auth'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
-export type View = 'home' | 'trips' | 'conditions' | 'route-planner' | 'signin' | 'signup' | 'profile'
+export type View = 'home' | 'trips' | 'conditions' | 'route-planner' | 'technical-notes' | 'signin' | 'signup' | 'profile'
 
 // The signed-in user's avatar and name (just the avatar on the landing page),
 // opening their profile; or a sign-in link. Nothing while the session is still
@@ -39,6 +39,7 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
   // elsewhere only once signed in.
   const { state } = useAuth()
   const conditions = state.status === 'signed-in'
+  const notes = useRunout()
   // Sign in and sign up show no Trips link: the trips need an account first.
   const trips = view !== 'signin' && view !== 'signup'
   return (
@@ -81,6 +82,15 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
                   onClick={() => onNavigate('route-planner')}
                 >
                   Route planner
+                </button>
+              )}
+              {notes && (
+                <button
+                  className="topbar-link hide-narrow"
+                  aria-current={view === 'technical-notes' ? 'page' : undefined}
+                  onClick={() => onNavigate('technical-notes')}
+                >
+                  Technical notes
                 </button>
               )}
             </nav>
