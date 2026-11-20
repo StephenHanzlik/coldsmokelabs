@@ -428,7 +428,7 @@ export const mockApi: Api = {
   me: () => delay(getAuth().signedIn ? getAuth().profile : null),
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
   // No email in mock mode: every code is MOCK_CODE, and the form says so.
-  authOptions: () => delay({ signup: true, password_reset: true, community: MOCK_FEATURES.community }),
+  authOptions: () => delay({ signup: true, password_reset: true, community: MOCK_FEATURES.community, runout: MOCK_FEATURES.runout }),
   // The sign-up form's product news choice, held until the code comes back,
   // as the backend holds it with the pending account.
   signup: (input) => {

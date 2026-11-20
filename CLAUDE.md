@@ -56,6 +56,25 @@ subject "ColdSmoke Labs feedback") is the Feedback link beside Terms and
 Privacy in every footer, and the Feedback card on the Profile page, above
 Delete account.
 
+## Environments and feature flags
+
+Two cloud environments, each its own Worker, containers, and Neon database
+(PostgreSQL 18): **production** at coldsmokelabs.io (`NEON_DATABASE_URL`)
+and **Innovate**, the testing site, at innovate.coldsmokelabs.io
+(`INNOVATE_DATABASE_URL`, `env.innovate` in `cloudflare/wrangler.jsonc`).
+Both have open sign-up and no test data. Innovate shows what production
+hides: Community, the avalanche paths, and the technical notes. The flags
+are the `vars` blocks in `wrangler.jsonc`, one per environment, listed in a
+comment there; the Worker passes them to the backend, and the frontend
+learns them from `/api/me`'s `features` (and `/api/auth/options` when signed
+out). The frontend knows it's on Innovate only by its host name
+(`IS_INNOVATE`, `api/site.ts`), for the Innovate mark in the top bar and
+footer. Deploy with `npm run deploy:innovate`, then `npm run deploy`, from
+`cloudflare/` (README's "Production and Innovate"). A new feature that
+isn't ready gets a flag off in production and on in Innovate. The legal
+pages describe a flagged feature only where it's on: the avalanche paths
+when they're open to everyone (no `RUNOUT_USERS`), as on Innovate.
+
 ## Writing style
 
 Use the Oxford (serial) comma in every list of three or more: "Plan, Tour,
@@ -203,9 +222,14 @@ messages. The Oxford comma rule above still applies to STE text.
    that copes with both. sqlc reads `backend/db/migrate/` (ignoring the
    `.down.sql` files), and the Go integration tests apply every up file in
    order (`SchemaSQL` in `internal/httpapi/migrations_test.go`). New
-   changes go in `0002_...` onward. Migrations are applied by hand to
-   staging and production (`make db-migrate DB_URL=...`); restart the
-   backend afterwards, since its pooled connections keep statements
+   changes go in the next number. Each deploy applies them to its own
+   database first (`cloudflare/scripts/deploy.sh`), Innovate before
+   production, and only from origin/main, so both databases see the same
+   migrations in the same order; keep them additive, since the old backend
+   runs on the new schema while the deploy finishes. Innovate has open
+   sign-up, so once real people use it, the clean-start rule above ends
+   there too. After migrating by hand (`make db-migrate DB_URL=...`),
+   restart the backend, since its pooled connections keep statements
    prepared against the old tables. Browser-stored copies are versioned by
    key instead (`coldsmokelabs.plan.v2.*`, `coldsmokelabs.mock.v3`): bump
    the key rather than upgrading old copies. The conventions at the top of
@@ -616,18 +640,11 @@ messages. The Oxford comma rule above still applies to STE text.
   `users.is_test` (badged "Test account"), `@example.com`, and passwordless,
   and every ID starts `7e57`. The seed replaces earlier test data each run,
   and `remove_test_data.sql` deletes it: `make test-data` and
-  `make test-data-remove` for local Docker, `make db-seed` and
-  `make db-unseed DB_URL=...` for staging or production. Docker Compose's
-  `seed` service loads it into a local database that has no test accounts
-  yet. `make db-reset DB_URL=... SEED=1 CONFIRM=<host>` (`backend/db/reset.sh`)
-  wipes a remote database and rebuilds it from the migrations and the test
-  data: how staging is meant to be refreshed. Staging is planned at
-  staging.coldsmokelabs.io: `env.staging` in `cloudflare/wrangler.jsonc`
-  (its own Worker, container, and database URL secret, sign-up closed, and
-  `COMMUNITY_ENABLED` on, which the Worker passes through and production
-  leaves unset), not deployed yet. Its Worker also serves the static files, so it can mark
-  every response `X-Robots-Tag: noindex` (`NOINDEX`) and keep staging out
-  of search results. Their monograms all read "T", from the prefix. A personal test
+  `make test-data-remove`, for local Docker only: by the user's choice, the
+  cloud databases never get test data. Docker Compose's `seed` service
+  loads it into a local database that has no test accounts yet.
+  `make db-reset DB_URL=... CONFIRM=<host>` (`backend/db/reset.sh`) wipes a
+  cloud database and rebuilds it, empty, from the migrations. Their monograms all read "T", from the prefix. A personal test
   account, `gnarls_von_powderborne` (`frontend/src/api/personalTestData.ts`),
   rides in the same seed with one trip in each phase, full plans, and every
   kind of entry, every pin on a vertex of its line (a test checks). It's the
@@ -775,7 +792,7 @@ messages. The Oxford comma rule above still applies to STE text.
   exponent, flux threshold, and energy cap, the release slopes, and the
   track buffer) is a `runout.Model`; `DefaultModel` and the service's
   `app/model.py` hold the same defaults, so change both. The accounts in
-  `RUNOUT_TUNERS` (`gnarls_von_powderborne` on staging and production, `*`
+  `RUNOUT_TUNERS` (`gnarls_von_powderborne` on Innovate, unset in production, `*`
   for every account in Compose and `make dev-backend`) get the **Flowpy
   Playground** (`#/flowpy-playground`, `pages/FlowpyPlaygroundPage.tsx`, in
   the top bar for them only): the model with no trip. Its route is the Route
@@ -814,9 +831,10 @@ messages. The Oxford comma rule above still applies to STE text.
   (`standard-2`, asleep when idle) through an outbound intercept, which
   needs `@cloudflare/containers` 0.2 or later and `ContainerProxy` exported.
   It's behind `RUNOUT_ENABLED`; without `FLOWPY_URL` the routes answer
-  404. Production also sets `RUNOUT_USERS` (comma-separated usernames,
-  checked by `requireRunout`), so only those accounts get it while it's
-  tried out, and everyone else gets 404 (staging names the same account).
+  404. It's on for Innovate and off for production. `RUNOUT_USERS`
+  (comma-separated usernames, checked by `requireRunout`) can limit it to
+  those accounts, everyone else getting 404; Innovate leaves it unset, so
+  everyone there gets it.
   `/api/me`'s `features.runout` (`useRunout`) says whether the caller gets it,
   by the same rule (`runoutFor`), and gates the **Technical notes** too
   (`#/technical-notes`, `pages/TechnicalNotesPage.tsx`, in the top bar for
@@ -833,9 +851,10 @@ messages. The Oxford comma rule above still applies to STE text.
   `map/useRunoutLayers.ts` and lists the findings with
   `components/RunoutFindings.tsx`, and polls while a run is out. Mock mode
   shows it with `VITE_MOCK_RUNOUT=1` and makes up a run's paths
-  (`api/samplePlayground.ts`). Before the check opens to everyone (RUNOUT_USERS cleared), add USGS 3DEP and the
-  modeled paths to the Terms' list of data that may be wrong, and say in the
-  Privacy Policy that the server reads elevation files for the route's area.
+  (`api/samplePlayground.ts`). Where the check is open to everyone (no
+  `RUNOUT_USERS`), the Terms add USGS 3DEP and the modeled paths to the data
+  that may be wrong, and the Privacy Policy says the server reads elevation
+  files for the route's area (`runout` in `/api/auth/options`).
 - **Telemetry is JSON lines on stdout**, which Workers Logs collects from
   the container (`backend/internal/telemetry`; `msg` names the event). Each
   upstream client is built with `upstream.Client(name, timeout)`

@@ -5,7 +5,8 @@
 -- Four test accounts (test_kowalski, test_whitfield, test_okafor, and
 -- test_lindqvist) and the trips they've shared to the Community tab, plus a
 -- personal test account (gnarls_von_powderborne) with a trip in each phase,
--- for trying the app in dev, staging, or production. Every account is marked
+-- for trying the app in local Docker only (never production or Innovate).
+-- Every account is marked
 -- users.is_test. The community accounts have @example.com addresses and no
 -- password; the personal one has a password, stored only as its Argon2id
 -- hash. Every row's ID starts 7e57.
@@ -14,7 +15,6 @@
 -- (exactly what remove_test_data.sql does), then adds them back. Real
 -- accounts and their trips are never touched. Run it with:
 --   make test-data                                  (local Docker database)
---   make db-seed DB_URL=…                           (staging or production)
 
 BEGIN;
 

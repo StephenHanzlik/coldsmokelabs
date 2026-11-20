@@ -34,13 +34,15 @@ var (
 
 // authOptions tells the sign-in page what it can offer: sign-up when it's
 // open and email can be sent, and password reset when email can be sent.
-// It also says whether Community is on, for the pages anyone can read (the
-// Terms and Privacy Policy), which describe Community only when it is.
+// It also says whether Community is on, and whether the avalanche paths are
+// open to everyone (no RUNOUT_USERS list), for the pages anyone can read
+// (the Terms and Privacy Policy), which describe each only when it is.
 func (s *Server) authOptions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{
 		"signup":         s.opts.AllowSignup && s.opts.Mailer != nil,
 		"password_reset": s.opts.Mailer != nil,
 		"community":      s.opts.Community,
+		"runout":         s.runout != nil && len(s.opts.RunoutUsers) == 0,
 	})
 }
 

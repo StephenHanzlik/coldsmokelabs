@@ -10,8 +10,8 @@
   // Every app screen is a hash route on /, so no path needs the single-page
   // fallback: an unknown path gets 404.html with a real 404, rather than the
   // app with a 200 (a "soft 404" to search engines). Path-based routes would
-  // need "single-page-application" back. The ASSETS binding is for staging,
-  // whose Worker serves the static files itself (see env.staging).
+  // need "single-page-application" back. The ASSETS binding is for Innovate,
+  // whose Worker serves the static files itself (see env.innovate).
   "assets": {
     "directory": "../frontend/dist",
     "binding": "ASSETS",
@@ -34,8 +34,9 @@
     // The Flow-Py runout service (flowpy-service/), which only the backend
     // reaches (FLOWPY_HOST in src/index.ts). One instance, one run at a
     // time, on a whole vCPU: Flow-Py is single-threaded Python, and CPU is
-    // billed only while it runs. It sleeps when idle. Production limits it
-    // to RUNOUT_USERS (vars below).
+    // billed only while it runs. It sleeps when idle. Production keeps the
+    // class but turns the paths off (RUNOUT_ENABLED below), so it never
+    // starts there; removing it would take a deleted_classes migration.
     {
       "name": "coldsmokelabs-flowpycontainer",
       "class_name": "FlowPyContainer",
@@ -77,39 +78,46 @@
     }
   ],
 
-  // Open sign-up, and the address the sign-up and password reset codes come
+  // The feature flags, one set per environment (env.innovate has the
+  // other). Production has open sign-up and the features that are ready;
+  // Community and the avalanche paths (with the technical notes and the
+  // model settings) are tested on Innovate first.
+  //
+  //   SIGNUP_ENABLED     "true" opens sign-up (it also needs email, below)
+  //   COMMUNITY_ENABLED  "true" turns on Community and public profiles
+  //   RUNOUT_ENABLED     "true" turns on the avalanche paths (Flow-Py) and
+  //                      the technical notes
+  //   RUNOUT_USERS       limits the paths to these usernames; unset, all
+  //   RUNOUT_TUNERS      usernames that can set the model's settings
+  //   NOINDEX            "true" keeps search engines out
+  //
+  // EMAIL_FROM is the address the sign-up and password reset codes come
   // from (its domain must be onboarded to Email Sending). The backend also
   // needs the secrets CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_EMAIL_TOKEN; until
   // they're set, it offers neither sign-up nor reset.
   "vars": {
     "SIGNUP_ENABLED": "true",
-    "EMAIL_FROM": "no-reply@coldsmokelabs.io",
-    // The planned route's avalanche paths (flowpy-service/), on for the
-    // listed accounts only while they're tried out. Everyone else gets 404
-    // and never sees the panel or the technical notes. Empty RUNOUT_USERS
-    // would open them to all.
-    "RUNOUT_ENABLED": "true",
-    "RUNOUT_USERS": "gnarls_von_powderborne",
-    // Can set the model's settings from the app (Model settings, under
-    // the avalanche paths), to try it out. Unset, no one can.
-    "RUNOUT_TUNERS": "gnarls_von_powderborne"
+    "COMMUNITY_ENABLED": "false",
+    "RUNOUT_ENABLED": "false",
+    "EMAIL_FROM": "no-reply@coldsmokelabs.io"
   },
 
   "observability": {
     "enabled": true
   },
 
-  // Staging: the same build at staging.coldsmokelabs.io, on its own Worker
-  // (coldsmokelabs-staging), container, and database. Deploy it with
-  // `npm run deploy:staging` (production is `npm run deploy`) after setting
-  // its DATABASE_URL secret (`npx wrangler secret put DATABASE_URL --env staging`). Bindings, vars,
-  // routes, and containers aren't inherited from the top level, so each is
-  // repeated here. Sign-up stays closed: staging runs on the seeded test
-  // accounts (`make db-reset DB_URL=... SEED=1`, see the Makefile). Every
-  // request runs the Worker, which marks every response noindex (NOINDEX),
-  // so search engines leave staging out.
+  // Innovate: the testing site at innovate.coldsmokelabs.io, the same build
+  // on its own Worker (coldsmokelabs-innovate), containers, and database.
+  // Deploy it with `npm run deploy:innovate` (production is `npm run
+  // deploy`), which migrates INNOVATE_DATABASE_URL first. Its secrets are
+  // DATABASE_URL, CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_EMAIL_TOKEN (`npx
+  // wrangler secret put <name> --env innovate`). Bindings, vars, routes, and
+  // containers aren't inherited from the top level, so each is repeated
+  // here. Sign-up is open, with no seeded test data: real people try the
+  // features production hides. Every request runs the Worker, which marks
+  // every response noindex (NOINDEX), so search engines leave it out.
   "env": {
-    "staging": {
+    "innovate": {
       "assets": {
         "directory": "../frontend/dist",
         "binding": "ASSETS",
@@ -118,14 +126,14 @@
       },
       "containers": [
         {
-          "name": "coldsmokelabs-staging-backendcontainer",
+          "name": "coldsmokelabs-innovate-backendcontainer",
           "class_name": "BackendContainer",
           "image": "../backend/Dockerfile",
           "instance_type": "basic",
           "max_instances": 1
         },
         {
-          "name": "coldsmokelabs-staging-flowpycontainer",
+          "name": "coldsmokelabs-innovate-flowpycontainer",
           "class_name": "FlowPyContainer",
           "image": "../flowpy-service/Dockerfile",
           "instance_type": "standard-2",
@@ -156,22 +164,18 @@
       ],
       "routes": [
         {
-          "pattern": "staging.coldsmokelabs.io",
+          "pattern": "innovate.coldsmokelabs.io",
           "custom_domain": true
         }
       ],
+      // The flags, as listed at the top level.
       "vars": {
-        "SIGNUP_ENABLED": "false",
-        "EMAIL_FROM": "no-reply@coldsmokelabs.io",
-        // Community is on here, ahead of production: the test accounts
-        // exist to fill it.
+        "SIGNUP_ENABLED": "true",
         "COMMUNITY_ENABLED": "true",
-        // The planned route's avalanche paths (flowpy-service/) and their
-        // technical notes, for the same one account as production.
         "RUNOUT_ENABLED": "true",
-        "RUNOUT_USERS": "gnarls_von_powderborne",
         "RUNOUT_TUNERS": "gnarls_von_powderborne",
-        "NOINDEX": "true"
+        "NOINDEX": "true",
+        "EMAIL_FROM": "no-reply@coldsmokelabs.io"
       }
     }
   }

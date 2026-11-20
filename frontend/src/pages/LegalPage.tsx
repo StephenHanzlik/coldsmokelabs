@@ -7,30 +7,32 @@ import { CONTACT_EMAIL, LEGAL_ENTITY, PRIVACY_UPDATED, TERMS_UPDATED, TRADE_NAME
 // anyone, signed in or not, since sign-in links to them.
 //
 // Community (sharing trips, and public profiles) is described only while
-// COMMUNITY_ENABLED is on. Signed out, the flag comes from GET
-// /api/auth/options; until it answers, or if it fails, the pages read as if
-// Community is off, which is how production runs until it launches.
+// COMMUNITY_ENABLED is on, and the avalanche paths only where everyone gets
+// them (RUNOUT_ENABLED with no RUNOUT_USERS list, as on Innovate). Signed
+// out, the flags come from GET /api/auth/options; until it answers, or if it
+// fails, the pages read as if both are off, which is how production runs.
 
-let options: Promise<boolean> | null = null
-function useCommunityForAnyone(): boolean {
+type Flag = 'community' | 'runout'
+let options: Promise<Record<Flag, boolean>> | null = null
+function useFeatureForAnyone(flag: Flag): boolean {
   const { state } = useAuth()
-  const fromProfile = state.status === 'signed-in' ? !!state.user.features?.community : null
+  const fromProfile = state.status === 'signed-in' ? !!state.user.features?.[flag] : null
   const [fromOptions, setFromOptions] = useState(false)
   useEffect(() => {
     if (fromProfile !== null) return
     let live = true
     options ??= api.authOptions().then(
-      (o) => !!o.community,
+      (o) => ({ community: !!o.community, runout: !!o.runout }),
       () => {
         options = null
-        return false
+        return { community: false, runout: false }
       },
     )
-    options.then((on) => live && setFromOptions(on))
+    options.then((on) => live && setFromOptions(on[flag]))
     return () => {
       live = false
     }
-  }, [fromProfile])
+  }, [fromProfile, flag])
   return fromProfile ?? fromOptions
 }
 
@@ -48,7 +50,8 @@ function Doc({ title, updated, children }: { title: string; updated: string; chi
 }
 
 export function TermsPage() {
-  const community = useCommunityForAnyone()
+  const community = useFeatureForAnyone('community')
+  const runout = useFeatureForAnyone('runout')
   return (
     <Doc title="Terms of Service" updated={TERMS_UPDATED}>
       <p>
@@ -83,6 +86,8 @@ export function TermsPage() {
         wrong, out of date, or missing. Slope-angle shading, elevations, route profiles, and forecasts at a point or along a route are
         computed from coarse elevation and model data and are approximations: real slopes can be steeper or gentler than shown, and small
         but deadly terrain features may not appear at all. Aerial imagery is mostly summer photography and can be years old.
+        {runout &&
+          ' Avalanche paths are modeled from USGS 3DEP elevation data by a simple model that can miss paths, show paths where none run, or misjudge how far an avalanche reaches. A route with no paths drawn is not a safe route.'}
         {community && ' Community trip reports are written by other users and may be inaccurate.'}
       </p>
 
@@ -177,7 +182,8 @@ export function TermsPage() {
 }
 
 export function PrivacyPage() {
-  const community = useCommunityForAnyone()
+  const community = useFeatureForAnyone('community')
+  const runout = useFeatureForAnyone('runout')
   return (
     <Doc title="Privacy Policy" updated={PRIVACY_UPDATED}>
       <p>
@@ -259,6 +265,12 @@ export function PrivacyPage() {
           browser loads map tiles directly
           from them, so they receive your IP address and the map area you view, as with any online map.
         </li>
+        {runout && (
+          <li>
+            The USGS 3DEP elevation files, when you check a planned route for avalanche paths. Our server reads the elevation data for
+            the area around the route, never who you are.
+          </li>
+        )}
       </ul>
       <p>
         We may disclose information if the law requires it, or to protect someone’s safety. If the Service is ever transferred to a new

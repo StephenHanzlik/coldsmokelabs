@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy --env=\"\"",
-    "deploy:staging": "wrangler deploy --env staging"
+    "deploy": "bash scripts/deploy.sh production",
+    "deploy:innovate": "bash scripts/deploy.sh innovate"
   },
   "dependencies": {
     "@cloudflare/containers": "^0.3.7"

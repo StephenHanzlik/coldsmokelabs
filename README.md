@@ -111,39 +111,57 @@ A fresh local database gets them automatically (Docker Compose's `seed`
 service). The SQL is generated from `frontend/src/api/testData.ts`, the same data mock
 mode shows; run `npm run seed:sql` in `frontend/` after changing it.
 
-### Staging and production databases
+### Production and Innovate
 
-Both are migrated and seeded by hand from this machine, with psql and
-golang-migrate (`brew install libpq golang-migrate`). Each target takes the
-database's URL in `DB_URL`: production's is in `NEON_DATABASE_URL`, and
-staging's goes in `STAGING_DATABASE_URL`.
+There are two cloud environments, each its own Worker, containers, and Neon
+database (PostgreSQL 18):
+
+| Environment | Site                        | Database URL            | Deploy                     |
+| ----------- | --------------------------- | ----------------------- | -------------------------- |
+| Production  | `coldsmokelabs.io`          | `NEON_DATABASE_URL`     | `npm run deploy`           |
+| Innovate    | `innovate.coldsmokelabs.io` | `INNOVATE_DATABASE_URL` | `npm run deploy:innovate`  |
+
+Innovate is the testing site: open sign-up, with Community, the avalanche
+paths, and the technical notes on, all of which production keeps off. The
+feature flags are the `vars` in `cloudflare/wrangler.jsonc`, one block per
+environment. Neither database gets the test data; that is for local Docker
+only. Every Innovate response is marked `noindex`.
+
+Deploy from `main` with a clean tree, Innovate first, then production once
+the change works there. Each deploy (`cloudflare/scripts/deploy.sh`, run
+from `cloudflare/`) applies any new migrations to its own database, builds
+the frontend, and runs `wrangler deploy`; a failed migration stops it before
+anything is deployed. Keep migrations additive, since the old backend runs on
+the new schema while the deploy finishes. It needs golang-migrate
+(`brew install libpq golang-migrate`) and the environment's database URL.
 
 ```bash
-make db-version DB_URL="$STAGING_DATABASE_URL"   # current migration
-make db-migrate DB_URL="$STAGING_DATABASE_URL"   # apply new migrations
-make db-seed    DB_URL="$STAGING_DATABASE_URL"   # add or refresh the test data
-make db-unseed  DB_URL="$STAGING_DATABASE_URL"   # remove it
-# Wipe and rebuild from the migrations, with test data. Refuses until
-# CONFIRM repeats the database's host, which the first run prints.
-make db-reset   DB_URL="$STAGING_DATABASE_URL" SEED=1 CONFIRM=<host>
+cd cloudflare
+npm run deploy:innovate     # migrates INNOVATE_DATABASE_URL, then deploys
+npm run deploy              # migrates NEON_DATABASE_URL, then deploys
 ```
 
-Restart the backend after migrating or resetting (redeploy the Worker): its
-pooled connections keep statements prepared against the old tables.
-
-Staging (staging.coldsmokelabs.io) is configured but not deployed yet:
-`env.staging` in `cloudflare/wrangler.jsonc` is its own Worker, container,
-and database, with sign-up closed so it runs on the test accounts,
-Community on (production keeps it off until it's ready), and every response
-marked `noindex` so search engines leave it out. To bring it up:
-create its database on PostgreSQL 18 (a Neon project, or a branch of
-production's, which the reset below empties of production's data), then
+The database targets take a URL in `DB_URL`:
 
 ```bash
-make db-reset DB_URL="$STAGING_DATABASE_URL" SEED=1 CONFIRM=<host>
-cd frontend && npm run build && cd ../cloudflare
-npx wrangler secret put DATABASE_URL --env staging
-npm run deploy:staging      # production is npm run deploy
+make db-version DB_URL="$INNOVATE_DATABASE_URL"   # current migration
+make db-migrate DB_URL="$INNOVATE_DATABASE_URL"   # apply new migrations by hand
+# Wipe and rebuild, empty, from the migrations. Refuses until CONFIRM
+# repeats the database's host, which the first run prints.
+make db-reset   DB_URL="$INNOVATE_DATABASE_URL" CONFIRM=<host>
+```
+
+Restart the backend after migrating or resetting by hand (redeploy): its
+pooled connections keep statements prepared against the old tables.
+
+To bring up Innovate the first time, create its Neon project on PostgreSQL
+18, put its URL in `INNOVATE_DATABASE_URL`, then, in `cloudflare/`:
+
+```bash
+npx wrangler secret put DATABASE_URL --env innovate
+npx wrangler secret put CLOUDFLARE_ACCOUNT_ID --env innovate
+npx wrangler secret put CLOUDFLARE_EMAIL_TOKEN --env innovate
+npm run deploy:innovate     # also creates innovate.coldsmokelabs.io
 ```
 
 The backend reads these access settings from the environment:
@@ -159,7 +177,7 @@ The backend reads these access settings from the environment:
 | `EMAIL_LOG`       | `false`                 | `true` writes each email to the log instead of sending it. Local dev only: the codes would sit in production logs. |
 | `FLOWPY_URL`      | (none)                  | The Flow-Py runout service, for the planned route's avalanche paths. Unset, those routes answer 404. Compose sets `http://flowpy:8000`, `make dev-backend` sets `http://localhost:8001`, and the Worker sets `http://flowpy.internal` where `RUNOUT_ENABLED` is `true`. |
 | `RUNOUT_USERS`    | (none)                  | Comma-separated usernames. Set, only those accounts get the avalanche paths; everyone else gets 404. Unset, everyone signed in does (where `FLOWPY_URL` is set). |
-| `RUNOUT_TUNERS`   | (none)                  | Comma-separated usernames that can set the avalanche path model's settings in the app's Flowpy Playground (`#/flowpy-playground`) and run it on any route there. `*` is every account. Unset, no one can. Compose and `make dev-backend` set `*`; staging and production name `gnarls_von_powderborne`. |
+| `RUNOUT_TUNERS`   | (none)                  | Comma-separated usernames that can set the avalanche path model's settings in the app's Flowpy Playground (`#/flowpy-playground`) and run it on any route there. `*` is every account. Unset, no one can. Compose and `make dev-backend` set `*`; Innovate names `gnarls_von_powderborne`, and production leaves it unset. |
 
 ## Data model
 

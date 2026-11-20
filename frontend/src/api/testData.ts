@@ -10,8 +10,8 @@ import { defaultCenter } from './avalancheCenters'
 // as database rows. One source for two uses:
 //   - mock mode's Community tab and public profiles (api/mock.ts)
 //   - backend/db/seed/test_data.sql, generated from this by
-//     `npm run seed:sql` (scripts/testSeedSql.ts), for dev, staging, and
-//     production
+//     `npm run seed:sql` (scripts/testSeedSql.ts), for the local Docker
+//     database only (the cloud databases never get it)
 // Every account is marked is_test, has an @example.com address, no password
 // (nobody can sign in as one), and a username starting "test_". Every row's
 // ID starts 7e57 ("TEST"), so test data is recognizable anywhere it lands.

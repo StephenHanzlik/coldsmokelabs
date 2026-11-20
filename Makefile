@@ -1,4 +1,4 @@
-.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-flowpy flowpy-test test-data test-data-remove db-version db-migrate db-seed db-unseed db-reset indexnow
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-flowpy flowpy-test test-data test-data-remove db-version db-migrate db-reset indexnow
 
 DEV_DATABASE_URL := postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable
 # The Flow-Py runout service as `make dev-flowpy` serves it.
@@ -106,14 +106,15 @@ test-data:
 test-data-remove:
 	docker compose exec -T postgres psql -U coldsmokelabs -d coldsmokelabs -v ON_ERROR_STOP=1 -f - < backend/db/seed/remove_test_data.sql
 
-## --- Remote databases: staging or production -----------------------------
+## --- Remote databases: production and Innovate ---------------------------
 ## Each takes the database's URL in DB_URL and needs psql and golang-migrate
 ## locally (brew install libpq golang-migrate). Production's URL is in
-## NEON_DATABASE_URL; staging's goes in STAGING_DATABASE_URL. For example:
-##   make db-version DB_URL="$$STAGING_DATABASE_URL"
-## Migrate before deploying a backend that needs the change, or restart the
-## backend after: its pooled connections keep statements prepared against
-## the old tables.
+## NEON_DATABASE_URL and Innovate's in INNOVATE_DATABASE_URL. For example:
+##   make db-version DB_URL="$$INNOVATE_DATABASE_URL"
+## A deploy migrates its own database first (cloudflare/scripts/deploy.sh), so
+## db-migrate is only for a database out of step. Restart the backend after
+## migrating by hand: its pooled connections keep statements prepared against
+## the old tables. Neither database ever gets the test data.
 
 db-version:
 	@test -n "$(DB_URL)" || (echo "usage: make db-version DB_URL=postgres://..." && exit 1)
@@ -123,23 +124,13 @@ db-migrate:
 	@test -n "$(DB_URL)" || (echo "usage: make db-migrate DB_URL=postgres://..." && exit 1)
 	migrate -path backend/db/migrate -database "$(DB_URL)" up
 
-# Adds (or replaces) the test accounts and their trips. Real accounts are
-# never touched.
-db-seed:
-	@test -n "$(DB_URL)" || (echo "usage: make db-seed DB_URL=postgres://..." && exit 1)
-	psql "$(DB_URL)" -X -v ON_ERROR_STOP=1 -f backend/db/seed/test_data.sql
-
-db-unseed:
-	@test -n "$(DB_URL)" || (echo "usage: make db-unseed DB_URL=postgres://..." && exit 1)
-	psql "$(DB_URL)" -X -v ON_ERROR_STOP=1 -f backend/db/seed/remove_test_data.sql
-
-# Wipes the database and rebuilds it from db/migrate; SEED=1 adds the test
-# data. Refuses unless CONFIRM repeats the database's host, which it prints:
-#   make db-reset DB_URL="$$STAGING_DATABASE_URL" SEED=1
-#   make db-reset DB_URL="$$STAGING_DATABASE_URL" SEED=1 CONFIRM=ep-....neon.tech
+# Wipes the database and rebuilds it, empty, from db/migrate. Refuses unless
+# CONFIRM repeats the database's host, which it prints:
+#   make db-reset DB_URL="$$INNOVATE_DATABASE_URL"
+#   make db-reset DB_URL="$$INNOVATE_DATABASE_URL" CONFIRM=ep-....neon.tech
 db-reset:
-	@test -n "$(DB_URL)" || (echo "usage: make db-reset DB_URL=postgres://... [SEED=1] CONFIRM=<host>" && exit 1)
-	@DB_URL="$(DB_URL)" CONFIRM="$(CONFIRM)" SEED="$(SEED)" backend/db/reset.sh
+	@test -n "$(DB_URL)" || (echo "usage: make db-reset DB_URL=postgres://... CONFIRM=<host>" && exit 1)
+	@DB_URL="$(DB_URL)" CONFIRM="$(CONFIRM)" backend/db/reset.sh
 
 ## --- Search engines ---------------------------------------------------------
 

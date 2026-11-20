@@ -232,7 +232,7 @@ run with. Any change to a default, or to the runs Go builds, must bump
 again.
 
 **Trying settings out.** The accounts in `RUNOUT_TUNERS` (the backend's
-environment; `gnarls_von_powderborne` on staging and production, and
+environment; `gnarls_von_powderborne` on Innovate, unset in production, and
 `*`, every account, in Compose and `make dev-backend`) get the Flowpy
 Playground (`#/flowpy-playground`): the model on the Route planner's route,
 with no trip. Every setting in the table above but cell size, steep
