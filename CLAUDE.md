@@ -429,8 +429,9 @@ messages. The Oxford comma rule above still applies to STE text.
   through a `PlannerStore` (`tripStore`): the route to `trip_routes`, the
   slopes to avoid, turnaround, and check-ins into the Plan draft (the
   turnaround's name and time are Plan's turnaround point and time); on its
-  own the planner uses `sketchStore`, the browser. Plan shows the map and
-  its lists read-only, and keeps only the route file row (Add, Replace,
+  own the planner uses `sketchStore`, the browser. Plan shows the map
+  read-only (it can rename and remove the slopes to avoid, check-ins, and
+  turnaround, but not move them), and keeps only the route file row (Add, Replace,
   and Remove). The planner's classes are `.planner-*`; `.rp-*` belongs to the
   route profile. The weather on the route is
   `frontend/src/components/RouteWeather.tsx`: the route's profile (with
@@ -694,8 +695,12 @@ messages. The Oxford comma rule above still applies to STE text.
   map sits, read-only, with a link to draw in the Route planner. Under it
   are the slopes to avoid (red areas, coded AREA-01, AREA-02, ...), the
   turnaround (a solid TURN pin labelled time first), and the check-ins
-  (optional spots to stop and look again: white diamonds coded CHK-01,
-  CHK-02, ...; `useCheckInPins`), listed read-only. All three are stored in the Plan draft
+  (optional spots to stop, regroup, and reassess: white diamonds coded CHK-01,
+  CHK-02, ...; `useCheckInPins`), listed under the map. Plan can rename or remove
+  each one (the turnaround's name is the Turnaround point field), but only
+  the planner moves them. While one is missing, a small grey link in its place
+  invites drawing it, opening the planner on that tool
+  (`#/route-planner/<tripId>/<areas|check-in|turnaround>`). All three are stored in the Plan draft
   (`avoid_map_areas`, `turnaround_at`, and `check_ins`), so they share its
   browser-only caveat. Reflect's map shows them too, read-only, under a
   Plan toggle in the map's control row that hides everything planned

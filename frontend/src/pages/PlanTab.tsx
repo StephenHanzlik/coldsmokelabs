@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import {
   AvalancheProblem,
   DANGER_LEVELS,
@@ -38,7 +38,7 @@ import AreaList from '../components/AreaList'
 import CheckInList from '../components/CheckInList'
 import { TURNAROUND_CODE, TurnaroundPin } from '../map/useTurnaroundPin'
 import { useTripRoutes } from '../api/useTripRoutes'
-import { formatRoute, navigate } from '../api/route'
+import { formatRoute, navigate, type PlannerTool } from '../api/route'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
 
 const toggle = (list: string[], value: string) =>
@@ -76,6 +76,17 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
   }
 }
 
+/** A quiet invite to draw a map item: opens the Route planner on its tool. */
+function MapLink({ icon, href, children }: { icon: 'plus' | 'pin' | 'mark'; href: string; children: ReactNode }) {
+  return (
+    <a className="map-link" href={href}>
+      <Icon name={icon} size={13} />
+      {children}
+      <Icon name="external" size={11} />
+    </a>
+  )
+}
+
 export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
   const [draft, setDraft] = useState<PlanDraft>(() => loadPlanDraft(trip.id))
   const routes = useTripRoutes(trip.id)
@@ -89,6 +100,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
   // the same tab (so this form can't autosave old map items over it); here
   // it only shows what's on it.
   const plannerUrl = formatRoute({ view: 'route-planner', tripId: trip.id })
+  const plannerToolUrl = (tool: PlannerTool) => formatRoute({ view: 'route-planner', tripId: trip.id, tool })
 
   // Autosave shortly after each change. Only a real change counts: the map
   // reports its areas back as it loads, and saving then would stamp an
@@ -502,6 +514,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                     See the weather along your route for the trip day in the{' '}
                     <a className="source-link" href={plannerUrl}>
                       route planner
+                      <Icon name="external" size={11} />
                     </a>
                     , and current forecasts and SNOTEL stations on the{' '}
                     <a className="source-link" href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })} target="_blank" rel="noopener noreferrer">
@@ -586,9 +599,10 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                     <Icon name="route" size={18} />
                   </span>
                   <span>
-                    Draw the route, slopes to avoid, turnaround, and check-ins in the{' '}
+                    Draw the route, slopes to avoid, turnaround, and check-ins with the{' '}
                     <a className="source-link" href={plannerUrl}>
                       route planner
+                      <Icon name="external" size={11} />
                     </a>
                     .
                   </span>
@@ -601,22 +615,34 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 exposure={form.terrain_exposure}
               />
             </Field>
-            {form.check_ins.length > 0 && (
-              <Field label="Check-ins" help="— where the group will stop and look again">
-                <div className="plan-map-list">
-                  <CheckInList points={form.check_ins} label="Check-ins, on the trip map" />
-                </div>
-              </Field>
-            )}
             <Field label="Slopes to stay off" htmlFor={`${ids}-avoid`}>
               <textarea id={`${ids}-avoid`} className="input" rows={2} value={form.avoid_areas} onChange={(e) => update('avoid_areas', e.target.value)} />
-              {form.avoid_map_areas.length > 0 && (
+              {form.avoid_map_areas.length > 0 ? (
                 <div className="plan-map-list">
-                  <AreaList areas={form.avoid_map_areas} label="Slopes to stay off, on the trip map" />
+                  <AreaList areas={form.avoid_map_areas} onChange={(areas) => update('avoid_map_areas', areas)} label="Slopes to stay off, on the trip map" />
                 </div>
+              ) : (
+                mapReady && (
+                  <MapLink icon="plus" href={plannerToolUrl('areas')}>
+                    Outline them on the trip map
+                  </MapLink>
+                )
               )}
             </Field>
-            <Field label="Backup route" help="— a tamer line, in case the day isn’t what you expected" htmlFor={`${ids}-alt`}>
+            {(form.check_ins.length > 0 || mapReady) && (
+              <Field label="Check-ins" help="— planned stops to regroup and reassess">
+                {form.check_ins.length > 0 ? (
+                  <div className="plan-map-list">
+                    <CheckInList points={form.check_ins} onChange={(points) => update('check_ins', points)} label="Check-ins, on the trip map" />
+                  </div>
+                ) : (
+                  <MapLink icon="mark" href={plannerToolUrl('check-in')}>
+                    Mark check-ins on the trip map
+                  </MapLink>
+                )}
+              </Field>
+            )}
+            <Field label="Backup plan" help="— in case the day isn’t what you expected" htmlFor={`${ids}-alt`}>
               <textarea id={`${ids}-alt`} className="input" rows={2} value={form.alternative_route} onChange={(e) => update('alternative_route', e.target.value)} />
             </Field>
             <div className="grid-2">
@@ -627,12 +653,21 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 <input id={`${ids}-tt`} className="input" type="time" value={form.turnaround_time} onChange={(e) => update('turnaround_time', e.target.value)} />
               </Field>
             </div>
-            {form.turnaround_at && (
+            {form.turnaround_at ? (
               <div className="turnaround-row">
                 <i className="pin-key pin-key-turnaround" aria-hidden="true" />
                 <b className="area-code">{TURNAROUND_CODE}</b>
                 <span>{turnaroundTitle || 'On the trip map'}</span>
+                <button type="button" className="link-btn" onClick={() => update('turnaround_at', null)}>
+                  Remove
+                </button>
               </div>
+            ) : (
+              mapReady && (
+                <MapLink icon="pin" href={plannerToolUrl('turnaround')}>
+                  Place your turnaround on the trip map
+                </MapLink>
+              )
             )}
 
           </SectionCard>

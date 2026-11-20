@@ -152,7 +152,7 @@ export default function App() {
       <div className="page">
         <h1 className="page-title">Route planner</h1>
         {/* Keyed by trip, so a trip's link opens on its own route. */}
-        <RoutePlannerPage key={route.tripId ?? 'mine'} tripId={route.tripId} />
+        <RoutePlannerPage key={`${route.tripId ?? 'mine'}/${route.tool ?? ''}`} tripId={route.tripId} tool={route.tool} />
       </div>
     )
   } else {
