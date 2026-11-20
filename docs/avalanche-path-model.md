@@ -150,7 +150,7 @@ Each path in the answer is matched back to the problems its run stands for
 |---|---|
 | Problem aspects (the rose's cells) | Which start cells the problem's run uses: more aspects, more red paths. Bands do nothing yet: `NE:ALP` counts as NE at every elevation, since the app has no treeline elevations. |
 | Problem size | The size class, D1 to D5 (`SizeClass` in `runout.go`): the largest size named, rounded up, so "D1.5" is D2 and "D2-D3" is D3; no size is D2. The class picks the run's alpha and energy cap, so a larger avalanche runs farther and faster. |
-| Problem type | "Persistent" anywhere in it (persistent or deep persistent slab) runs one class larger, up to D5: a buried weak layer fails over a wider area than the surface suggests. No other type changes the run yet. |
+| Problem type | "Persistent" anywhere in it (persistent or deep persistent slab) runs one class larger, up to D5: a buried weak layer fails over a wider area than the surface suggests. "Loose" (dry or wet loose) raises the release floor to 35°: loose snow seldom starts on gentler slopes. "Wet" (wet loose or wet slab) raises the spread exponent to 12: wet snow is slow and dense and keeps to gullies and the fall line. Wet loose gets both. Storm slabs, wind slabs, cornices, and glide change nothing. |
 | Alpha | The run-out length, and the main control on how far paths reach: from a 500 m drop the energy line meets the ground about 1,370 m out at 20° and about 1,180 m at 23°. A lower alpha also keeps more start cells through the reach filter, since more of them can reach the route. |
 | Energy cap | The speed cap, v = √(2gz). A small cap stops a path where the terrain flattens, well before the alpha alone would. |
 | The route | The DEM window (the route plus the 1.5 km margin), the route cells the reach filter tests against, the crossings, and the steep stretches. Moving the route changes all three layers. |
@@ -215,9 +215,9 @@ the list.
 
 | Parameter | Now | Where | What it changes | Speed |
 |---|---|---|---|---|
-| Release slope | 30° to 60° | `app/model.py` | Which cells can start an avalanche. | 35° as the floor removes many start cells, and misses slabs on 30° to 35°. |
+| Release slope | 30° to 60°; 35° to 60° for loose problems, sent with each run | `app/model.py`, `backend/internal/runout/model.go` | Which cells can start an avalanche. | 35° as the floor removes many start cells, and misses slabs on 30° to 35°. |
 | Alpha | By size class: D1 30°, D2 27°, D3 23°, D4 and D5 20° | `backend/internal/runout/model.go` | Run-out length: an avalanche reaches about drop ÷ tan(alpha), so 2.75 × the drop at 20°, 2.36 × at 23°, 2.14 × at 25° (Flow-Py's GUI default). | Lower is slower: longer paths. On Red Lady Bowl the 20° run cost as much as the 23° run with fewer start cells. |
-| Exponent `exp` | 8 | `app/model.py` | Lateral spread. Higher hugs the fall line; lower fans out. 8 is Flow-Py's avalanche value. | Higher is faster. |
+| Exponent `exp` | 8; 12 for wet problems, sent with each run | `app/model.py`, `backend/internal/runout/model.go` | Lateral spread. Higher hugs the fall line; lower fans out. 8 is Flow-Py's avalanche value. | Higher is faster. |
 | Flux threshold | 0.0003 | `app/model.py` | The smallest share of an avalanche still followed: the thin fringes of each path. | Probably the biggest lever. 0.001 to 0.003 trims the fringes and keeps the core. |
 | Max energy height | By size class: D1 10 m (14 m/s), D2 18 m (19 m/s), D3 50 m (31 m/s), D4 and D5 270 m (73 m/s); sent with each run | `backend/internal/runout/model.go` | A speed cap, v = √(2gz). At 270 m it's seldom reached; 10 m to 20 m let a modeled D1 to D2 slide reach the track on Red Lady Bowl, and 5 m stopped it short. | Lower is faster: shorter paths, and the reach filter drops more. |
 | Track buffer | 10 m either side | `app/model.py` | How close a path must come to cross the route. | Wider keeps more start cells. |
@@ -257,10 +257,13 @@ thought before anyone else sees the check:
   a first guess, uncalibrated: D1 10 m and 30°, D2 18 m and 27°, D3
   50 m and 23°, D4 and D5 270 m and 20°. They want calibrating against
   observed avalanches with known sizes and runouts, and D5 its own values.
-- **Problem type.** Only persistent and deep persistent slabs change the
-  run (one size larger). Loose avalanches may want a steeper release floor
-  (they seldom start below about 35°), and wet avalanches a lower spread
-  exponent, since they follow terrain and fan out on aprons.
+- **Problem type.** Persistent slabs run one size larger, loose problems
+  start from 35°, and wet problems spread at exponent 12 (November 2026).
+  The wet exponent is the least certain: wet snow keeps to gullies, which
+  argues for a higher exponent, but it can also fan out on a flat apron,
+  which argues for a lower one. Compare it against wet debris on known
+  paths. Wet slush flows can also run far at low angles, which the alpha
+  by size doesn't capture.
 - **The risk profile.** Each terrain exposure might want its own margin
   of safety. "Some" (limited) in particular may want a wider track buffer
   than 10 m, so that a path that stops close to the track still counts,

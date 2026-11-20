@@ -50,11 +50,11 @@ func (f *fakeRunout) Calculate(ctx context.Context, req runout.Request) (json.Ra
 	var runs []string
 	for i, r := range req.Runs {
 		aspects, _ := json.Marshal(r.Aspects)
-		runs = append(runs, fmt.Sprintf(`{"id":%q,"alpha_deg":%v,"max_z_delta_m":%v,"aspects":%s,"release_cells":10,"seconds":1,"paths":[
+		runs = append(runs, fmt.Sprintf(`{"id":%q,"alpha_deg":%v,"max_z_delta_m":%v,"release_slope_min_deg":%v,"exponent":%v,"aspects":%s,"release_cells":10,"seconds":1,"paths":[
 			{"id":"%s-1","max_release_slope_deg":38,"release_aspects":%s,"area_m2":5000,
 			 "crossings":[{"from_m":%d,"to_m":%d}],
 			 "geometry":{"type":"Polygon","coordinates":[[[-105.85,39.76],[-105.86,39.76],[-105.86,39.77],[-105.85,39.76]]]}}]}`,
-			r.ID, r.AlphaDeg, r.MaxZDeltaM, aspects, r.ID, aspects, 100*(i+1), 100*(i+1)+40))
+			r.ID, r.AlphaDeg, r.MaxZDeltaM, r.ReleaseSlopeMinDeg, r.Exponent, aspects, r.ID, aspects, 100*(i+1), 100*(i+1)+40))
 	}
 	return json.RawMessage(`{"service_version":"1","flowpy_commit":"27ad81d","parameters":{},"dem":{"source":"test"},
 		"route":{"length_m":1500},

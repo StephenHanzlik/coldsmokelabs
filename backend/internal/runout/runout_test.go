@@ -46,16 +46,19 @@ func TestNewPlanRuns(t *testing.T) {
 		{ProblemType: "Storm slab", Size: "D1", Cells: []string{"E:BTL", "NE:BTL"}},
 	}
 	p := NewPlan(line, problems, DefaultModel)
+	run := func(id string, alpha, z float64, aspects ...string) Run {
+		return Run{ID: id, AlphaDeg: alpha, MaxZDeltaM: z, ReleaseSlopeMinDeg: 30, Exponent: 8, Aspects: aspects}
+	}
 	want := []Run{
-		{ID: "p1", AlphaDeg: 27, MaxZDeltaM: 18, Aspects: []string{"NE", "E"}},
-		{ID: "p2", AlphaDeg: 23, MaxZDeltaM: 50, Aspects: []string{"N", "NE"}},
-		{ID: "p3", AlphaDeg: 30, MaxZDeltaM: 10, Aspects: []string{"NE", "E"}},
+		run("p1", 27, 18, "NE", "E"),
+		run("p2", 23, 50, "N", "NE"),
+		run("p3", 30, 10, "NE", "E"),
 	}
 	if len(p.Request.Runs) != len(want) {
 		t.Fatalf("runs %+v", p.Request.Runs)
 	}
 	for i, r := range want {
-		if got := p.Request.Runs[i]; !got.same(r.AlphaDeg, r.MaxZDeltaM, r.Aspects) || got.ID != r.ID {
+		if got := p.Request.Runs[i]; !got.same(r) || got.ID != r.ID {
 			t.Errorf("run %d = %+v, want %+v", i, got, r)
 		}
 	}
@@ -63,11 +66,11 @@ func TestNewPlanRuns(t *testing.T) {
 		t.Errorf("buffer %v", p.Request.BufferM)
 	}
 
-	res := Result{Runs: []RunResult{
-		{ID: "p1", AlphaDeg: 27, MaxZDeltaM: 18, Aspects: []string{"NE", "E"}},
-		{ID: "p2", AlphaDeg: 23, MaxZDeltaM: 50, Aspects: []string{"N", "NE"}},
-		{ID: "p3", AlphaDeg: 30, MaxZDeltaM: 10, Aspects: []string{"NE", "E"}},
-	}}
+	var res Result
+	for _, r := range want {
+		res.Runs = append(res.Runs, RunResult{ID: r.ID, AlphaDeg: r.AlphaDeg, MaxZDeltaM: r.MaxZDeltaM,
+			ReleaseSlopeMinDeg: r.ReleaseSlopeMinDeg, Exponent: r.Exponent, Aspects: r.Aspects})
+	}
 	byRun := MatchRuns(res, problems, DefaultModel)
 	if !slices.Equal(byRun["p1"], []int{0, 4}) || !slices.Equal(byRun["p2"], []int{1}) || !slices.Equal(byRun["p3"], []int{5}) {
 		t.Errorf("MatchRuns = %v", byRun)
@@ -85,6 +88,55 @@ func cellsAll() []string {
 		out = append(out, a+":ALP")
 	}
 	return out
+}
+
+// A loose problem starts on steeper slopes, and a wet one spreads less;
+// wet loose does both. Other types keep the model's own settings.
+func TestLooseAndWet(t *testing.T) {
+	for _, c := range []struct {
+		typ       string
+		floor, ex float64
+	}{
+		{"Dry loose", 35, 8},
+		{"Wet loose", 35, 12},
+		{"Wet slab", 30, 12},
+		{"Wind slab", 30, 8},
+		{"Persistent slab", 30, 8},
+	} {
+		r := DefaultModel.RunFor(Problem{ProblemType: c.typ, Size: "D2"})
+		if r.ReleaseSlopeMinDeg != c.floor || r.Exponent != c.ex {
+			t.Errorf("%s: floor %v exponent %v, want %v and %v", c.typ, r.ReleaseSlopeMinDeg, r.Exponent, c.floor, c.ex)
+		}
+	}
+
+	// The same size and aspects but another type: a run of its own, and
+	// each run matches only its own problem.
+	problems := []Problem{
+		{ProblemType: "Storm slab", Size: "D2", Cells: []string{"N:ALP"}},
+		{ProblemType: "Dry loose", Size: "D2", Cells: []string{"N:ALP"}},
+		{ProblemType: "Wet slab", Size: "D2", Cells: []string{"N:ALP"}},
+	}
+	p := NewPlan(line, problems, DefaultModel)
+	if len(p.Request.Runs) != 3 {
+		t.Fatalf("runs %+v", p.Request.Runs)
+	}
+	var res Result
+	for _, r := range p.Request.Runs {
+		res.Runs = append(res.Runs, RunResult{ID: r.ID, AlphaDeg: r.AlphaDeg, MaxZDeltaM: r.MaxZDeltaM,
+			ReleaseSlopeMinDeg: r.ReleaseSlopeMinDeg, Exponent: r.Exponent, Aspects: r.Aspects})
+	}
+	byRun := MatchRuns(res, problems, DefaultModel)
+	for i, r := range p.Request.Runs {
+		if !slices.Equal(byRun[r.ID], []int{i}) {
+			t.Errorf("MatchRuns = %v", byRun)
+		}
+	}
+
+	bad := DefaultModel
+	bad.LooseReleaseSlopeMinDeg = 60
+	if bad.Check() == nil {
+		t.Error("a loose release floor at the maximum passed")
+	}
 }
 
 func TestHash(t *testing.T) {
@@ -125,12 +177,12 @@ func sampleResult() Result {
 			{FromM: 500, ToM: 520, MaxSlopeDeg: 31, Aspects: []string{"NE"}}, // on the wind slab's aspects
 		},
 		Runs: []RunResult{
-			{ID: "p1", AlphaDeg: 27, MaxZDeltaM: 18, Aspects: []string{"NE", "E"}, Paths: []Path{
+			{ID: "p1", AlphaDeg: 27, MaxZDeltaM: 18, ReleaseSlopeMinDeg: 30, Exponent: 8, Aspects: []string{"NE", "E"}, Paths: []Path{
 				{ID: "p1-1", Crossings: []Stretch{{FromM: 480, ToM: 540}, {FromM: 600, ToM: 610}}},
 				{ID: "p1-2"}, // near the route, but doesn't cross it
 			}},
 			// A run from a problem since removed from the plan.
-			{ID: "p2", AlphaDeg: 23, MaxZDeltaM: 50, Aspects: []string{"N"}, Paths: []Path{
+			{ID: "p2", AlphaDeg: 23, MaxZDeltaM: 50, ReleaseSlopeMinDeg: 30, Exponent: 8, Aspects: []string{"N"}, Paths: []Path{
 				{ID: "p2-1", Crossings: []Stretch{{FromM: 200, ToM: 260}}},
 			}},
 		},
@@ -248,7 +300,7 @@ func TestModel(t *testing.T) {
 	if p.Hash() == NewPlan(line, problems, DefaultModel).Hash() {
 		t.Error("a tuned model hashed the same as the default")
 	}
-	res := Result{Runs: []RunResult{{ID: "p1", AlphaDeg: 27, MaxZDeltaM: 15, Aspects: []string{"NE"}}}}
+	res := Result{Runs: []RunResult{{ID: "p1", AlphaDeg: 27, MaxZDeltaM: 15, ReleaseSlopeMinDeg: 30, Exponent: 8, Aspects: []string{"NE"}}}}
 	if got := MatchRuns(res, problems, tuned)["p1"]; len(got) != 1 {
 		t.Errorf("MatchRuns under the tuned model = %v", got)
 	}

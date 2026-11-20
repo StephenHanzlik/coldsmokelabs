@@ -9,10 +9,20 @@ describe('model settings scale', () => {
   })
 
   it('shows only the problem’s size class', () => {
-    const keys = specsFor(3).map((s) => s.key)
+    const keys = specsFor({ problem_type: 'Persistent slab', size: 'D2' }).map((s) => s.key)
     expect(keys).toContain('alpha_d3_deg')
     expect(keys).toContain('max_z_delta_d3_m')
     expect(keys.filter((k) => /_d\d_/.test(k))).toHaveLength(2)
+  })
+
+  it('shows the loose floor and the wet exponent only for those types', () => {
+    const keys = (problem_type: string) => specsFor({ problem_type, size: 'D2' }).map((s) => s.key)
+    expect(keys('Wind slab')).toEqual(expect.arrayContaining(['release_slope_min_deg', 'exponent']))
+    expect(keys('Wind slab')).not.toContain('loose_release_slope_min_deg')
+    expect(keys('Wind slab')).not.toContain('wet_exponent')
+    expect(keys('Wet loose')).toEqual(expect.arrayContaining(['loose_release_slope_min_deg', 'wet_exponent']))
+    expect(keys('Wet loose')).not.toContain('release_slope_min_deg')
+    expect(keys('Wet loose')).not.toContain('exponent')
   })
 
   it('puts larger paths to the right, whichever way the number runs', () => {

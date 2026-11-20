@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { alphaKey, energyKey, type SizeClass } from '../api/runoutModel'
+import { alphaKey, energyKey, isLoose, isWet, sizeClass, type SizeClass } from '../api/runoutModel'
 import type { RunoutModel } from '../api/types'
 
 // The avalanche path model's settings, on the Flow-Py playground. Each
@@ -11,7 +11,9 @@ import type { RunoutModel } from '../api/types'
 // the numbers run backwards; the slider's ends show them.
 //
 // Only the settings that change the run are shown: each size class has its
-// own alpha angle and energy cap, and only the problem's class's appear.
+// own alpha angle and energy cap, and only the problem's class's appear; a
+// loose problem shows its own release floor, and a wet one its own exponent,
+// in place of the usual ones.
 
 export { DEFAULT_MODEL } from '../api/runoutModel'
 
@@ -34,7 +36,12 @@ export interface ModelSpec {
   help: string
   // A size class's own setting, shown only for a problem of that class.
   size?: SizeClass
+  // Shown only when the problem's type does (true) or doesn't (false) read it.
+  loose?: boolean
+  wet?: boolean
 }
+
+type Problem = { problem_type: string; size: string }
 
 const CLASSES: SizeClass[] = [1, 2, 3, 4, 5]
 
@@ -43,9 +50,11 @@ export const MODEL_SPECS: ModelSpec[] = [
     { key: alphaKey(c), size: c, label: `Alpha, D${c}`, unit: '°', min: 14, max: 34, larger: 'down', step: 0.5, group: 'run', help: 'The angle from the top of a start zone to the end of its runout. Lower runs farther.' },
     { key: energyKey(c), size: c, label: `Max energy height, D${c}`, unit: 'm', min: 5, max: 500, log: true, larger: 'up', step: 1, group: 'run', help: 'Caps a path’s speed: 10 m is about 14 m/s, 270 m about 73 m/s.' },
   ]),
-  { key: 'exponent', label: 'Spread exponent', unit: '', min: 1, max: 200, log: true, larger: 'down', step: 1, group: 'spread', help: 'Lower spreads a path wide; higher keeps it to the fall line.' },
+  { key: 'exponent', wet: false, label: 'Spread exponent', unit: '', min: 1, max: 200, log: true, larger: 'down', step: 1, group: 'spread', help: 'Lower spreads a path wide; higher keeps it to the fall line.' },
+  { key: 'wet_exponent', wet: true, label: 'Spread exponent, wet', unit: '', min: 1, max: 200, log: true, larger: 'down', step: 1, group: 'spread', help: 'For wet loose and wet slabs, which keep to gullies and the fall line.' },
   { key: 'flux_threshold', label: 'Flux limit', unit: '', min: 0.00001, max: 0.05, log: true, larger: 'down', step: 0.0001, group: 'spread', help: 'A branch with less than this share of a path stops.' },
-  { key: 'release_slope_min_deg', label: 'Release slopes from', unit: '°', min: 20, max: 45, larger: 'down', step: 1, group: 'start', help: 'The gentlest slope an avalanche can start on.' },
+  { key: 'release_slope_min_deg', loose: false, label: 'Release slopes from', unit: '°', min: 20, max: 45, larger: 'down', step: 1, group: 'start', help: 'The gentlest slope an avalanche can start on.' },
+  { key: 'loose_release_slope_min_deg', loose: true, label: 'Release slopes from, loose', unit: '°', min: 20, max: 45, larger: 'down', step: 1, group: 'start', help: 'For dry and wet loose, which seldom start below about 35°.' },
   { key: 'release_slope_max_deg', label: 'Release slopes to', unit: '°', min: 40, max: 90, larger: 'up', step: 1, group: 'start', help: 'The steepest slope that still holds snow to release.' },
   { key: 'margin_m', label: 'Margin around the route', unit: 'm', min: 250, max: 3000, larger: 'up', step: 50, group: 'start', help: 'How far out to look for start zones.' },
   { key: 'track_buffer_m', label: 'Track buffer', unit: 'm', min: 0, max: 50, larger: 'up', step: 1, group: 'cross', help: 'Either side of the route. A path that comes this close crosses it.' },
@@ -188,22 +197,29 @@ function ReachSlider({ s, v, d, onChange }: { s: ModelSpec; v: number; d: number
   )
 }
 
-/** The settings a run of this size class reads. */
-export const specsFor = (size: SizeClass) => MODEL_SPECS.filter((s) => !s.size || s.size === size)
+/** The settings a run of this problem reads. */
+export function specsFor(p: Problem) {
+  const size = sizeClass(p)
+  const loose = isLoose(p.problem_type)
+  const wet = isWet(p.problem_type)
+  return MODEL_SPECS.filter(
+    (s) => (!s.size || s.size === size) && (s.loose === undefined || s.loose === loose) && (s.wet === undefined || s.wet === wet),
+  )
+}
 
 export default function RunoutModelSettings({
   model,
   defaults,
-  size,
+  problem,
   onChange,
 }: {
   model: RunoutModel
   defaults: RunoutModel
-  // The problem's size class: only its alpha and energy cap are shown.
-  size: SizeClass
+  // Only the settings its run reads are shown.
+  problem: Problem
   onChange: (model: RunoutModel) => void
 }) {
-  const specs = specsFor(size)
+  const specs = specsFor(problem)
   const leans = specs.map((s) => lean(s, model[s.key], defaults[s.key]))
   const overall = leans.reduce((a, b) => a + b, 0) / leans.length
   const atDefault = leans.every((l) => l === 0)

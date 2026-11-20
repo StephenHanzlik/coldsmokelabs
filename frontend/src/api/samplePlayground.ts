@@ -57,9 +57,9 @@ export function sampleRunout(req: RunoutPlaygroundRequest, startedAt: string, do
   }
 
   // How far and how wide, from the settings.
-  const { alphaDeg, maxZDeltaM } = runFor(model, problem)
+  const { alphaDeg, maxZDeltaM, exponent } = runFor(model, problem)
   const reachM = clamp(Math.sqrt(maxZDeltaM) * 40, 40, 700) * (21 / clamp(alphaDeg, 10, 40))
-  const widthM = clamp(60 + 260 / Math.sqrt(model.exponent), 40, 400) * clamp(Math.log10(0.05 / model.flux_threshold) / 2.2, 0.4, 2)
+  const widthM = clamp(60 + 260 / Math.sqrt(exponent), 40, 400) * clamp(Math.log10(0.05 / model.flux_threshold) / 2.2, 0.4, 2)
   const crossM = widthM + 2 * model.track_buffer_m
 
   const aspects = problem.cells.map((c) => c.split(':')[0])

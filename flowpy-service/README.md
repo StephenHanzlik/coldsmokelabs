@@ -57,7 +57,10 @@ service doesn't know the plan.
 }
 ```
 
-A run's `max_z_delta_m` is optional, and falls back to the model's.
+A run's `max_z_delta_m`, `release_slope_min_deg`, and `exponent` are
+optional, and fall back to the model's. The backend sends all three: the
+energy cap from the problem's size, a 35° floor for a loose problem, and
+exponent 12 for a wet one.
 `model` is optional, and so is each setting in it: `exponent`,
 `flux_threshold`, `max_z_delta_m`, `release_slope_min_deg`,
 `release_slope_max_deg`, and `track_buffer_m` (`app/model.py` has the
@@ -111,10 +114,10 @@ same order. The next speed-up belongs in the fork's `Cell` class.
 
 | Parameter            | Default     | Where                       |
 | -------------------- | ----------- | --------------------------- |
-| Release slope        | 30° to 60°  | `app/model.py`              |
+| Release slope        | 30° to 60° (35° floor for loose, per run) | `app/model.py` |
 | Steep route stretch  | 30° or more | `app/paths.py`              |
 | Alpha                | 30° to 20°, by size | backend `internal/runout` |
-| Exponent             | 8           | `app/model.py`              |
+| Exponent             | 8 (12 for wet, per run) | `app/model.py` |
 | Flux threshold       | 0.0003      | `app/model.py`              |
 | Max energy height    | 10 m to 270 m, by size, per run | backend `internal/runout` (270 m in `app/model.py` for a run without one) |
 | Track buffer         | 10 m        | `app/model.py`              |

@@ -6,7 +6,8 @@
 //
 //   - Here, the plan's avalanche problems become Flow-Py runs: the aspects
 //     an avalanche could start on, and how far and how fast it runs (the
-//     alpha angle and the energy cap), from the problem's size and type.
+//     alpha angle and the energy cap), from the problem's size and type,
+//     and for loose and wet problems, where they start and how they spread.
 //     There's no run over general steep terrain: a route is judged only by
 //     the problems the plan names.
 //   - The service reads the elevations, finds where each run's avalanches
@@ -33,7 +34,7 @@ import (
 
 // ModelVersion is part of every input hash. Change it when the service's
 // calculation or this package's runs change, so stored results are run again.
-const ModelVersion = "flowpy-27ad81d/4"
+const ModelVersion = "flowpy-27ad81d/5"
 
 // Aspects in compass order, as the plan's rose names them.
 var Aspects = []string{"N", "NE", "E", "SE", "S", "SW", "W", "NW"}
@@ -51,17 +52,21 @@ type Problem struct {
 	Cells       []string `json:"cells"`
 }
 
-// Run is one Flow-Py run, as the service takes it.
+// Run is one Flow-Py run, as the service takes it. The release floor and
+// the exponent replace the model's for this run.
 type Run struct {
-	ID         string   `json:"id"`
-	AlphaDeg   float64  `json:"alpha_deg"`
-	MaxZDeltaM float64  `json:"max_z_delta_m"`
-	Aspects    []string `json:"aspects"`
+	ID                 string   `json:"id"`
+	AlphaDeg           float64  `json:"alpha_deg"`
+	MaxZDeltaM         float64  `json:"max_z_delta_m"`
+	ReleaseSlopeMinDeg float64  `json:"release_slope_min_deg"`
+	Exponent           float64  `json:"exponent"`
+	Aspects            []string `json:"aspects"`
 }
 
 // same is whether two runs ask the service the same thing.
-func (r Run) same(alpha, z float64, aspects []string) bool {
-	return r.AlphaDeg == alpha && r.MaxZDeltaM == z && slices.Equal(r.Aspects, aspects)
+func (r Run) same(o Run) bool {
+	return r.AlphaDeg == o.AlphaDeg && r.MaxZDeltaM == o.MaxZDeltaM && r.ReleaseSlopeMinDeg == o.ReleaseSlopeMinDeg &&
+		r.Exponent == o.Exponent && slices.Equal(r.Aspects, o.Aspects)
 }
 
 // Request is what the service is asked.
@@ -93,7 +98,7 @@ func (p Plan) Hash() string {
 // NewPlan makes the runs for a route's lines and a plan's problems, under
 // a model: one per distinct problem. A problem counts once it has a type and
 // at least one cell, as the Plan form counts it. Problems that make the same
-// run (the same aspects, alpha angle, and energy cap) share it. A plan with
+// run (the same aspects and settings) share it. A plan with
 // no counted problem has no runs, and nothing to send the service.
 func NewPlan(lines [][][2]float64, problems []Problem, m Model) Plan {
 	plan := Plan{Request: Request{Lines: lines, Runs: []Run{}, BufferM: m.MarginM, Model: m.Flow}}
@@ -102,13 +107,13 @@ func NewPlan(lines [][][2]float64, problems []Problem, m Model) Plan {
 		if !counted {
 			continue
 		}
-		alpha, z := m.RunFor(p)
-		if slices.ContainsFunc(plan.Request.Runs, func(r Run) bool { return r.same(alpha, z, aspects) }) {
+		run := m.RunFor(p)
+		run.Aspects = aspects
+		if slices.ContainsFunc(plan.Request.Runs, run.same) {
 			continue
 		}
-		plan.Request.Runs = append(plan.Request.Runs, Run{
-			ID: "p" + strconv.Itoa(len(plan.Request.Runs)+1), AlphaDeg: alpha, MaxZDeltaM: z, Aspects: aspects,
-		})
+		run.ID = "p" + strconv.Itoa(len(plan.Request.Runs)+1)
+		plan.Request.Runs = append(plan.Request.Runs, run)
 	}
 	return plan
 }

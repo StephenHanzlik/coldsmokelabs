@@ -793,7 +793,9 @@ messages. The Oxford comma rule above still applies to STE text.
   with the bands dropped, since there are no treeline elevations yet, and
   the alpha angle and energy cap of its size class, D1 to D5: the largest
   size named, rounded up, one class larger for a persistent or deep
-  persistent slab; `SizeClass`, copied in `api/runoutModel.ts`). There's
+  persistent slab; `SizeClass`, copied in `api/runoutModel.ts`; a loose
+  problem also starts from 35° and a wet one spreads at exponent 12, sent
+  with the run, `Model.RunFor`). There's
   deliberately no run over general steep terrain, by the user's choice: a
   check answers only where the named problems reach the track, so a plan
   with no problem has nothing to run (409). The service reads 10 m

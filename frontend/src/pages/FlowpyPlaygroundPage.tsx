@@ -4,7 +4,7 @@ import { api, isNotFound } from '../api/client'
 import { ASPECTS, PROBLEM_TYPES } from '../api/planForm'
 import { formatRoute } from '../api/route'
 import { loadPlannerDraft, PLANNER_KEY, savePlannerDraft } from '../api/routePlanner'
-import { isPersistent, maxSize, runFor } from '../api/runoutModel'
+import { isLoose, isPersistent, isWet, maxSize, runFor } from '../api/runoutModel'
 import type { RouteGeoJSON, RouteRunout, RunoutModel } from '../api/types'
 import RunoutFindings, { RUNOUT_ERRORS } from '../components/RunoutFindings'
 import RunoutModelSettings, { DEFAULT_MODEL } from '../components/RunoutModelSettings'
@@ -82,11 +82,15 @@ function save(s: Saved) {
 // that class's alpha angle and energy cap.
 function problemEffect(p: PlaygroundProblem, m: RunoutModel): string {
   if (!p.aspects.length) return 'Pick at least one aspect to run.'
-  const { sizeClass, alphaDeg, maxZDeltaM } = runFor(m, p)
+  const { sizeClass, alphaDeg, maxZDeltaM, releaseSlopeMinDeg, exponent } = runFor(m, p)
   const named = Math.ceil(maxSize(p.size)) || 2
   const why = isPersistent(p.problem_type) ? ` (${p.size}, one size larger for a ${p.problem_type.toLowerCase()})` : ''
   const as = sizeClass === named && !why ? `D${sizeClass}` : `D${sizeClass}${why}`
-  return `Runs as ${as}: alpha ${alphaDeg}°, energy cap ${maxZDeltaM} m, from ${p.aspects.join(', ')} slopes.`
+  const type = [
+    isLoose(p.problem_type) && `release from ${releaseSlopeMinDeg}° (loose)`,
+    isWet(p.problem_type) && `exponent ${exponent} (wet)`,
+  ].filter(Boolean)
+  return `Runs as ${as}: alpha ${alphaDeg}°, energy cap ${maxZDeltaM} m${type.length ? `, ${type.join(', ')}` : ''}, from ${p.aspects.join(', ')} slopes.`
 }
 
 // The Plan form's shape, with every aspect in one band: the model drops the
@@ -200,7 +204,6 @@ export default function FlowpyPlaygroundPage() {
     const has = problem.aspects.includes(a)
     setProblem({ aspects: ASPECTS.filter((x) => (x === a ? !has : problem.aspects.includes(x))) })
   }
-  const { sizeClass } = runFor(model, problem)
 
   return (
     <div className="page fp">
@@ -279,8 +282,9 @@ export default function FlowpyPlaygroundPage() {
             </li>
             <li>
               <span>
-                <strong>Type</strong>: a persistent or deep persistent slab runs one size larger. No other type changes the
-                run yet.
+                <strong>Type</strong>: a persistent or deep persistent slab runs one size larger. A loose problem starts
+                only on steeper slopes. A wet problem keeps closer to the fall line. Storm slabs, wind slabs, cornices, and
+                glide don’t change the run.
               </span>
             </li>
           </ul>
@@ -320,7 +324,7 @@ export default function FlowpyPlaygroundPage() {
             Reset to defaults
           </button>
         </header>
-        <RunoutModelSettings model={model} defaults={defaults} size={sizeClass} onChange={(m) => update({ model: m })} />
+        <RunoutModelSettings model={model} defaults={defaults} problem={problem} onChange={(m) => update({ model: m })} />
       </section>
 
       <div className="fp-runbar">

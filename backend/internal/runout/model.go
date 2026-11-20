@@ -3,6 +3,7 @@ package runout
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Model is every setting a run is made with: how far each size of avalanche
@@ -13,9 +14,11 @@ import (
 // stored run keeps what it used.
 //
 // The problem decides which size's settings a run uses (SizeClass), so the
-// forecast's size changes the run, not only the aspects. The values per
-// size are a first guess, uncalibrated: they want checking against observed
-// avalanches with known sizes and runouts. See
+// forecast's size changes the run, not only the aspects. Its type changes
+// it too: a loose problem starts only on steeper slopes
+// (LooseReleaseSlopeMinDeg), and a wet one keeps closer to the fall line
+// (WetExponent). The values are a first guess, uncalibrated: they want
+// checking against observed avalanches with known sizes and runouts. See
 // docs/avalanche-path-model.md, "Settings still to decide".
 type Model struct {
 	// The alpha angle for each destructive size class: lower runs farther.
@@ -32,12 +35,21 @@ type Model struct {
 	MaxZDeltaD4M float64 `json:"max_z_delta_d4_m"`
 	MaxZDeltaD5M float64 `json:"max_z_delta_d5_m"`
 	MarginM      float64 `json:"margin_m"`
+	// The gentlest slope a loose problem (dry or wet) starts on, in place
+	// of Flow's ReleaseSlopeMinDeg: loose snow seldom releases below about
+	// 35°.
+	LooseReleaseSlopeMinDeg float64 `json:"loose_release_slope_min_deg"`
+	// The spread exponent for a wet problem (wet loose or wet slab), in
+	// place of Flow's Exponent: wet snow is slow and dense and keeps to
+	// gullies and the fall line, so it spreads less sideways.
+	WetExponent float64 `json:"wet_exponent"`
 	Flow
 }
 
 // Flow is the part of a Model the service applies to every run
 // (flowpy-service/app/model.py has the same names, defaults, and ranges).
-// The energy cap goes with each run instead (Run.MaxZDeltaM).
+// The energy cap goes with each run instead (Run.MaxZDeltaM), and so do the
+// exponent and the release floor, which a problem's type may change.
 type Flow struct {
 	Exponent           float64 `json:"exponent"`
 	FluxThreshold      float64 `json:"flux_threshold"`
@@ -48,8 +60,9 @@ type Flow struct {
 
 // DefaultModel: per size, D1 30° and 10 m, D2 27° and 18 m, D3 23° and
 // 50 m, and D4 and D5 20° and 270 m (Flow-Py's published cap); a 1.5 km
-// margin, Flow-Py's published spread settings, release on 30° to 60°, and a
-// 10 m track buffer either side of the route.
+// margin, Flow-Py's published spread settings (exponent 12 for wet
+// problems), release on 30° to 60° (35° for loose problems), and a 10 m
+// track buffer either side of the route.
 var DefaultModel = Model{
 	AlphaD1Deg:   30,
 	AlphaD2Deg:   27,
@@ -62,6 +75,8 @@ var DefaultModel = Model{
 	MaxZDeltaD4M: 270,
 	MaxZDeltaD5M: 270,
 	MarginM:      BufferM,
+	LooseReleaseSlopeMinDeg: 35,
+	WetExponent:             12,
 	Flow: Flow{
 		Exponent:           8,
 		FluxThreshold:      0.0003,
@@ -101,6 +116,8 @@ func (m Model) Check() error {
 		{"exponent", m.Exponent, 1, 200},
 		{"flux_threshold", m.FluxThreshold, 0.00001, 0.05},
 		{"release_slope_min_deg", m.ReleaseSlopeMinDeg, 15, 60},
+		{"loose_release_slope_min_deg", m.LooseReleaseSlopeMinDeg, 15, 60},
+		{"wet_exponent", m.WetExponent, 1, 200},
 		{"release_slope_max_deg", m.ReleaseSlopeMaxDeg, 20, 90},
 		{"track_buffer_m", m.TrackBufferM, 0, 100},
 	}
@@ -118,11 +135,30 @@ func (m Model) Check() error {
 	if m.ReleaseSlopeMinDeg >= m.ReleaseSlopeMaxDeg {
 		return errors.New("release_slope_min_deg must be below release_slope_max_deg")
 	}
+	if m.LooseReleaseSlopeMinDeg >= m.ReleaseSlopeMaxDeg {
+		return errors.New("loose_release_slope_min_deg must be below release_slope_max_deg")
+	}
 	return nil
 }
 
-// RunFor is the alpha angle and energy cap a problem runs with under this
-// model: its size class's (SizeClass).
-func (m Model) RunFor(p Problem) (alphaDeg, maxZDeltaM float64) {
-	return m.Size(SizeClass(p))
+// RunFor is the run a problem makes under this model, without its id or
+// aspects: its size class's alpha angle and energy cap (SizeClass), the
+// release floor (LooseReleaseSlopeMinDeg for a loose problem), and the
+// spread exponent (WetExponent for a wet one).
+func (m Model) RunFor(p Problem) Run {
+	alpha, z := m.Size(SizeClass(p))
+	r := Run{AlphaDeg: alpha, MaxZDeltaM: z, ReleaseSlopeMinDeg: m.ReleaseSlopeMinDeg, Exponent: m.Exponent}
+	if IsLoose(p) {
+		r.ReleaseSlopeMinDeg = m.LooseReleaseSlopeMinDeg
+	}
+	if IsWet(p) {
+		r.Exponent = m.WetExponent
+	}
+	return r
 }
+
+// IsLoose is a dry or wet loose problem. The type is free text.
+func IsLoose(p Problem) bool { return strings.Contains(strings.ToLower(p.ProblemType), "loose") }
+
+// IsWet is a wet loose or wet slab problem.
+func IsWet(p Problem) bool { return strings.Contains(strings.ToLower(p.ProblemType), "wet") }

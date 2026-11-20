@@ -256,12 +256,12 @@ const STEPS = [
 ]
 
 const SETTINGS = [
-  { k: 'Start zones', v: '30° to 60°', note: 'Facing your problems’ aspects' },
+  { k: 'Start zones', v: '30° to 60°', note: 'Facing your problems’ aspects; from 35° for loose snow' },
   { k: 'Alpha', v: '30° to 20°', note: 'By the problem’s size; persistent slabs count one size larger' },
   { k: 'Terrain', v: '10 m grid', note: 'USGS 3DEP, every US state' },
   { k: 'Search margin', v: '1.5 km', note: 'Around the route, for start zones far above it' },
   { k: 'Track', v: 'Route ± 10 m', note: 'A path that comes this close crosses the route' },
-  { k: 'Spreading', v: 'Exponent 8', note: 'Flow-Py’s avalanche setting; higher keeps paths narrower' },
+  { k: 'Spreading', v: 'Exponent 8', note: 'Flow-Py’s avalanche setting; 12 for wet snow, which keeps to gullies' },
   { k: 'Speed cap', v: '14 to 73 m/s', note: 'By the problem’s size: 10 m of energy height for size 1, up to 270 m for size 4 and 5' },
 ]
 
