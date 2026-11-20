@@ -22,9 +22,11 @@ import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 // shows one kind of path. Only what changes the run is offered; the route's
 // own 30°+ stretches are a map toggle, off by default. The inputs and the
 // last finished run are kept in this browser too, so a reload or a trip to
-// the planner keeps them.
+// the planner keeps them. A stored run carries the model's defaults as they
+// were then, so bump the key whenever RunoutModel gains a setting: the page
+// reads its slider defaults from that run, and a missing one crashes it.
 
-const STORE = 'coldsmokelabs.flowpy-playground.v2'
+const STORE = 'coldsmokelabs.flowpy-playground.v3'
 const POLL_MS = 5000
 
 const SIZES = ['D1', 'D1.5', 'D2', 'D2.5', 'D3', 'D3.5', 'D4']
