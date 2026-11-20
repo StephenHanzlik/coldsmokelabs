@@ -676,7 +676,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
         {/* 04 If something goes wrong */}
         <div id={`${ids}-emergency`} className="anchor">
           <SectionCard {...cardProps('emergency')}>
-            <Field label="Who has your plan at home?" help="— and when they should raise the alarm" htmlFor={`${ids}-itin`}>
+            <Field label="Who has your plan at home?" htmlFor={`${ids}-itin`}>
               <input
                 id={`${ids}-itin`}
                 className="input"
