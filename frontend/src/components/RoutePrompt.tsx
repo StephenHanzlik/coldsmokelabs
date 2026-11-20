@@ -27,7 +27,7 @@ const COPY: Record<'planned' | 'recorded' | 'both', { title: string; body: strin
 
 // "Draw it on the map" opens the Route planner, so this sells what's there.
 const DRAW_BODY =
-  'Draw it in the Route planner, over slope-angle shading, with an elevation profile and the day’s forecast at the trailhead, mid-route, and summit. Or bring a file from another app. Either way, it becomes the trip map, where your field record and GPS track build up as the trip goes on.'
+  'Draw it in the Route planner with slope angles, an elevation profile, and the day’s forecast, or add a file from another app. Either way, it becomes the trip map, where your field record and GPS track build up as the trip goes on.'
 
 const BUTTON: Record<RouteKind, string> = {
   planned: 'Add planned route',
