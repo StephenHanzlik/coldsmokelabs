@@ -6347,9 +6347,11 @@ button.link-pick:hover {
 }
 
 /* --- Technical notes (#/technical-notes) --------------------------------
-   A long read on the sheet: prose on the stone ground at a reading measure,
-   and its figure, tables, steps, and settings in white hairline cards.
-   Section numbers and codes are mono; everything else is the system sans. */
+   A note reads as a sheet, laid out like a trip: Plan's section cards in the
+   work column (mono number, title, the section's point in a well band, body
+   at the 72px edge), and a sticky white sheet card beside them with the
+   contents, reading progress, and the model's facts. Lists are coded rows
+   under a graphite rule. Codes and readings are mono; the rest is the sans. */
 
 .tn-code {
   font-family: var(--mono);
@@ -6358,18 +6360,13 @@ button.link-pick:hover {
   color: var(--ink-3);
 }
 
-.tn-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.tn-card-head,
-.tn h3.tn-card-head {
-  margin: 0;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 15px;
+.tn-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
 .badge-ink {
@@ -6387,7 +6384,6 @@ button.link-pick:hover {
   margin: -4px 0 24px;
   max-width: 62ch;
   color: var(--ink-2);
-  font-size: 15px;
   line-height: 1.55;
 }
 
@@ -6433,7 +6429,7 @@ button.link-pick:hover {
 }
 
 .tn-list-main strong {
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .tn-list-main span,
@@ -6447,17 +6443,16 @@ button.link-pick:hover {
   white-space: nowrap;
 }
 
-/* A note. */
+/* A note: header over the work column and the sheet card. */
 .tn {
-  max-width: 1000px;
-  --tn-measure: 68ch;
+  max-width: 1240px;
 }
 
 .tn-back {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-3);
@@ -6468,17 +6463,27 @@ button.link-pick:hover {
   color: var(--ink);
 }
 
-.tn-head {
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--line);
+.tn-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-areas:
+    'head sheet'
+    'work sheet';
+  grid-template-rows: auto 1fr;
+  gap: 0 28px;
+  align-items: start;
 }
 
-.tn-head .page-title {
-  font-size: 36px;
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  margin: 0 0 10px;
+.tn-head {
+  grid-area: head;
+  padding-bottom: 22px;
+}
+
+.tn-title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -6486,113 +6491,153 @@ button.link-pick:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  margin: 0 0 18px;
+  gap: 6px 14px;
+  margin: 0 0 14px;
   font-size: 13px;
   color: var(--ink-3);
 }
 
 .tn-lede {
-  max-width: var(--tn-measure);
+  max-width: 70ch;
   margin: 0;
-  font-size: 17px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.6;
   color: var(--ink-2);
 }
 
-.tn-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
-  margin: 20px 0 0;
+.tn-work {
+  grid-area: work;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* A section: Plan's section card, always open. */
+.tn .tn-part {
+  margin: 0;
+  padding: 0;
+  scroll-margin-top: calc(var(--topbar) + 16px);
+  overflow: hidden;
+}
+
+.tn-part-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0 10px;
+  align-items: baseline;
+  margin: 0;
+  padding: 16px 18px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tn-part-head .tn-code {
   font-size: 13px;
 }
 
-.tn-facts div {
-  display: flex;
-  gap: 8px;
-}
-
-.tn-facts dt {
-  color: var(--ink-3);
-}
-
-.tn-facts dd {
+.tn-part .section-rule {
   margin: 0;
-  font-weight: 700;
+  line-height: 1.5;
 }
 
-.tn-section {
-  padding-top: 48px;
+.tn-body {
+  padding: 20px 24px 22px 72px;
 }
 
-.tn-section h2 {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin: 0 0 14px;
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-wrap: balance;
+.tn-body + .tn-body,
+.tn-figure + .tn-body {
+  border-top: 1px solid var(--line-soft);
 }
 
-.tn-section h2 .tn-code {
-  font-size: 14px;
-}
-
-.tn h3 {
-  margin: 0 0 6px;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.tn-prose {
-  max-width: var(--tn-measure);
-  font-size: 15px;
-  line-height: 1.65;
+.tn-body > p {
+  max-width: 68ch;
+  margin: 0 0 12px;
+  line-height: 1.6;
   color: var(--ink-2);
 }
 
-.tn-prose p {
-  margin: 0 0 14px;
-}
-
-.tn-prose p:last-child {
+.tn-body > :last-child {
   margin-bottom: 0;
 }
 
-.tn-prose h3 {
-  margin-top: 32px;
+.tn-body > * + .tn-rows,
+.tn-body > * + .tn-table-wrap {
+  margin-top: 20px;
+}
+
+.tn a.source-link {
+  font-weight: 600;
+}
+
+/* Coded rows under a graphite rule. */
+.tn-rows ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.tn-rows li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tn-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+
+.tn-row-main strong {
+  font-size: 14px;
   color: var(--ink);
 }
 
-.tn-term {
-  color: var(--ink);
+.tn-row-main > span {
+  color: var(--ink-2);
 }
 
-.tn a:not(.tn-back) {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--field);
-  text-underline-offset: 3px;
-  transition: text-decoration-color 150ms;
+/* Flow-Py's three ideas: fact pairs across a graphite rule. */
+.tn-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 4px 0 16px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line-soft);
 }
 
-.tn a:not(.tn-back):hover {
-  text-decoration-color: var(--ink);
+.tn-trio > div {
+  padding: 12px 16px 12px 0;
 }
 
-.tn a svg {
-  margin-left: 3px;
-  color: var(--ink-3);
-  vertical-align: -1px;
+.tn-trio > div + div {
+  padding-left: 16px;
+  border-left: 1px solid var(--line-soft);
 }
 
-/* Figure 1: the energy line. */
+.tn-trio dt {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tn-trio dd {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* Figure 1: a band across its section card. */
 .tn-figure {
-  margin: 24px 0 32px;
+  margin: 0;
+  border-top: 1px solid var(--line-soft);
 }
 
 .tn-figure-head {
@@ -6600,12 +6645,18 @@ button.link-pick:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
-  padding: 12px 20px;
+  padding: 12px 24px 12px 18px;
+  background: var(--well);
   border-bottom: 1px solid var(--line-soft);
 }
 
+.tn-figure-head .tn-code {
+  width: 44px;
+  font-size: 12px;
+}
+
 .tn-figure-title {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -6666,10 +6717,13 @@ button.link-pick:hover {
   border-top: 1px solid var(--line-soft);
 }
 
-.tn-figure-foot > div,
-.tn-spec dl > div {
-  padding: 14px 20px;
+.tn-figure-foot > div {
+  padding: 12px 20px;
   min-width: 0;
+}
+
+.tn-figure-foot > div:first-child {
+  padding-left: 72px;
 }
 
 .tn-figure-foot > div + div {
@@ -6678,6 +6732,7 @@ button.link-pick:hover {
 
 .tn-figure-foot dt,
 .tn-spec dt,
+.tn-sheet-facts dt,
 .tn-table th {
   font-size: 12px;
   font-weight: 700;
@@ -6688,27 +6743,27 @@ button.link-pick:hover {
 
 .tn-figure-foot dd {
   margin: 4px 0 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 
 .tn-figure-foot dd.is-hit {
   color: var(--danger);
 }
 
-.tn-figure-foot small,
-.tn-spec small {
-  font-size: 13px;
+.tn-figure-foot small {
+  font-size: 12px;
   font-weight: 400;
   letter-spacing: 0;
   color: var(--ink-3);
 }
 
 .tn-caption {
-  max-width: 80ch;
-  margin: 10px 2px 0;
-  font-size: 13px;
+  margin: 0;
+  padding: 10px 24px 12px 72px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--ink-3);
 }
@@ -6719,22 +6774,32 @@ button.link-pick:hover {
   }
 }
 
-/* The rule of thumb: rows under a graphite rule. */
+/* The rule of thumb and its table. */
+.tn-formula p:last-child {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.tn-math {
+  font-weight: 700;
+  color: var(--ink);
+}
+
 .tn-table-wrap {
-  margin-top: 16px;
   overflow-x: auto;
 }
 
 .tn-table {
   width: 100%;
-  min-width: 480px;
+  min-width: 460px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .tn-table th,
 .tn-table td {
-  padding: 11px 20px;
+  padding: 9px 16px 9px 0;
   text-align: left;
   vertical-align: baseline;
 }
@@ -6747,13 +6812,10 @@ button.link-pick:hover {
   border-bottom: 1px solid var(--line-soft);
 }
 
-.tn-table tr:last-child td {
-  border-bottom: 0;
-}
-
-.tn-table .badge {
-  height: 20px;
-  margin-right: 10px;
+.tn-table td .badge {
+  height: 18px;
+  margin-left: 8px;
+  padding: 0 5px;
   font-size: 11px;
 }
 
@@ -6762,81 +6824,79 @@ button.link-pick:hover {
 }
 
 .tn-num {
+  width: 1%;
   font-family: var(--mono);
   font-weight: 600;
   white-space: nowrap;
 }
 
-/* Flow-Py and its credentials, side by side. */
-.tn-two {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 32px;
-  align-items: start;
-}
-
-.tn-cred dl {
-  margin: 0;
-  padding: 4px 20px;
-}
-
-.tn-cred dl > div {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  gap: 12px;
-  padding: 11px 0;
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.tn-cred dl > div + div {
-  border-top: 1px solid var(--line-soft);
-}
-
-.tn-cred dt {
-  font-weight: 700;
-  color: var(--ink-3);
-}
-
-.tn-cred dd {
-  margin: 0;
-}
-
-/* Our layer: four steps across one card. */
-.tn-steps {
+/* Our layer: the pipeline and the settings, bands across the card. */
+.tn-pipe {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 22px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tn-steps li {
-  padding: 18px 20px;
+.tn-pipe li,
+.tn-bench article {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 20px 18px;
   min-width: 0;
-}
-
-.tn-steps li + li {
-  border-left: 1px solid var(--line-soft);
-}
-
-.tn-step-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.tn-steps p {
-  margin: 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--ink-2);
 }
 
-/* The settings: a white card, read like the overview's rows. */
+.tn-pipe li + li,
+.tn-bench article + article {
+  border-left: 1px solid var(--line-soft);
+}
+
+/* A small arrowhead on each divider, so the four read as one flow. */
+.tn-pipe li + li::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  left: -5px;
+  width: 8px;
+  height: 8px;
+  border-top: 1px solid var(--field);
+  border-right: 1px solid var(--field);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+
+.tn-pipe strong,
+.tn-bench strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.tn-pipe-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.tn-pipe-top .tn-code {
+  font-size: 11px;
+}
+
+.tn-pipe-top .badge {
+  height: 20px;
+  font-size: 11px;
+}
+
 .tn-spec {
-  margin-top: 16px;
+  border-top: 1px solid var(--line-soft);
 }
 
 .tn-spec-head {
@@ -6844,168 +6904,304 @@ button.link-pick:hover {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px 12px;
-}
-
-.tn-spec-head h3 {
-  margin: 0;
+  gap: 4px 12px;
+  padding: 16px 24px 0 72px;
 }
 
 .tn-spec-head .tn-code {
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .tn-spec dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
+  margin: 0 24px 0 72px;
+  border-top: 1px solid var(--ink);
 }
 
 .tn-spec dl > div {
-  border-top: 1px solid var(--line-soft);
+  padding: 12px 14px 14px 0;
+  border-bottom: 1px solid var(--line-soft);
+  min-width: 0;
 }
 
-.tn-spec dl > div:nth-child(-n + 3) {
-  border-top: 0;
+.tn-spec dl > div:nth-last-child(-n + 3) {
+  border-bottom: 0;
 }
 
 .tn-spec dl > div:not(:nth-child(3n + 1)) {
+  padding-left: 14px;
   border-left: 1px solid var(--line-soft);
 }
 
 .tn-spec dd {
-  margin: 6px 0 0;
-  font-size: 17px;
+  margin: 4px 0 0;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.25;
 }
 
-.tn-spec small {
-  display: block;
-  margin-top: 4px;
+.tn-spec dd.tn-spec-note {
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 400;
   line-height: 1.4;
-}
-
-/* What the model can miss: the warning callout, tinted rust. */
-.tn-limits {
-  max-width: 72ch;
-  margin-top: 18px;
-  padding: 16px 20px;
-  border: 1px solid #f0c2b5;
-  border-radius: var(--radius-sm);
-  background: var(--danger-bg);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.tn-limits h3 {
-  color: var(--danger);
-}
-
-.tn-limits ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-}
-
-.tn-limits li + li {
-  margin-top: 4px;
+  color: var(--ink-3);
 }
 
 /* On the lab bench. */
 .tn-bench {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 22px;
 }
 
-.tn-exp {
-  padding: 18px 20px 20px;
-  min-width: 0;
-}
-
-.tn-exp-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.tn-exp-top .tn-code {
-  font-size: 12px;
-}
-
-.tn-exp svg {
+.tn-bench svg {
   display: block;
   width: 100%;
-  max-width: 360px;
+  max-width: 340px;
   height: auto;
-  margin: 8px 0 12px;
-}
-
-.tn-exp p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-
-.tn-refs {
-  max-width: 90ch;
-  margin: 0;
-  padding-left: 18px;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-
-.tn-refs li + li {
-  margin-top: 8px;
+  margin: 6px 0;
 }
 
 .tn-fine {
-  margin: 20px 0 0;
+  margin-top: 16px;
   font-size: 12px;
   color: var(--ink-3);
 }
 
-@media (max-width: 760px) {
-  .tn-head .page-title {
-    font-size: 30px;
+/* The sheet card: white, as the page has no graphite card, but with the
+   overview's punched hole, progress bar, and rows. */
+.tn-sheet {
+  grid-area: sheet;
+  position: sticky;
+  top: calc(var(--topbar) + 20px);
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.tn-sheet-hole {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: inset 0 1px 1px rgba(28, 31, 34, 0.18);
+}
+
+.tn-sheet-title {
+  margin: 0;
+  padding-right: 24px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tn-sheet-meta {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.tn-sheet-meta .tn-code {
+  color: var(--ink);
+}
+
+.tn-sheet-bar {
+  display: flex;
+  gap: 3px;
+  margin: 14px 0 10px;
+}
+
+.tn-sheet-bar span {
+  flex: 1;
+  height: 6px;
+  background: var(--line);
+  transition: background-color 250ms var(--ease);
+}
+
+.tn-sheet-bar .is-done {
+  background: var(--accent);
+}
+
+.tn-sheet-bar .is-current {
+  background: var(--ink);
+}
+
+.tn-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.tn-toc a {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 6px;
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13px;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+
+.tn-toc a:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+
+.tn-toc a[aria-current] {
+  background: var(--well);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tn-toc a[aria-current] .tn-code {
+  color: var(--ink);
+}
+
+.tn-sheet-facts {
+  margin: 14px 0 0;
+}
+
+.tn-sheet-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tn-sheet-facts dt {
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.tn-sheet-facts dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.tn-sheet-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 980px) {
+  .tn-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'sheet'
+      'work';
   }
 
-  .tn-two,
+  .tn-sheet {
+    position: static;
+    margin-bottom: 16px;
+  }
+
+  /* Not sticky here, so no contents to follow and no progress to show. */
+  .tn-toc,
+  .tn-sheet-bar {
+    display: none;
+  }
+
+  .tn-sheet-meta {
+    margin-bottom: 10px;
+  }
+
+  .tn-sheet-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .tn-body,
+  .tn-caption {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .tn-part-head {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+
+  .tn-part .section-rule {
+    padding-left: 18px;
+  }
+
+  .tn-trio,
+  .tn-pipe,
   .tn-bench,
-  .tn-steps,
   .tn-spec dl,
   .tn-figure-foot {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tn-steps li + li,
-  .tn-figure-foot > div + div,
-  .tn-spec dl > div:not(:nth-child(3n + 1)) {
+  .tn-trio > div + div {
+    padding-left: 0;
     border-left: 0;
     border-top: 1px solid var(--line-soft);
   }
 
-  .tn-spec dl > div:nth-child(-n + 3) {
+  .tn-pipe li + li,
+  .tn-bench article + article,
+  .tn-figure-foot > div + div {
+    border-left: 0;
     border-top: 1px solid var(--line-soft);
   }
 
-  .tn-spec dl > div:first-child {
-    border-top: 0;
+  .tn-pipe li + li::before {
+    display: none;
+  }
+
+  .tn-figure-foot > div:first-child {
+    padding-left: 20px;
+  }
+
+  .tn-spec-head {
+    padding-left: 18px;
+  }
+
+  .tn-spec dl {
+    margin: 0 18px;
+  }
+
+  .tn-spec dl > div,
+  .tn-spec dl > div:nth-last-child(-n + 3) {
+    padding-left: 0;
+    border-left: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .tn-spec dl > div:last-child {
+    border-bottom: 0;
+  }
+
+  .tn-rows li {
+    grid-template-columns: 64px minmax(0, 1fr);
   }
 
   .tn-slider {
-    margin-left: 0;
     width: 100%;
+    margin-left: 0;
   }
 
   .tn-slider input {
     flex: 1;
+  }
+
+  .tn-sheet-facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .tn-list-row {

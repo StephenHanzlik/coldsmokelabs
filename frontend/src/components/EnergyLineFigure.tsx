@@ -3,7 +3,9 @@ import { SLOPE, drop, round10, runoutEnd } from '../api/energyLine'
 
 // TN-01's figure 1: a made-up slope profile with the energy line drawn down
 // from the start zone at an alpha angle the reader picks, and where the
-// avalanche runs out against a skin track in the valley.
+// avalanche runs out against a skin track in the valley. It's a full-width
+// band of its section card (head, plot, readings, caption), not a card of
+// its own.
 
 const X0 = 60
 const Y0 = 56
@@ -38,7 +40,7 @@ export default function EnergyLineFigure() {
 
   return (
     <figure className="tn-figure" aria-labelledby={`${id}-cap`}>
-      <div className="tn-card">
+      <div className="tn-fig-frame">
         <div className="tn-figure-head">
           <span className="tn-code">FIG. 1</span>
           <span className="tn-figure-title">Energy line</span>

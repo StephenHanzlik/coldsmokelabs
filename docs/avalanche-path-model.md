@@ -9,9 +9,9 @@ are and which plan inputs move them, the model's parameters, where the time
 goes, and the improvements worth making. For the API contract and
 how to run it, see `flowpy-service/README.md`. For the reader-facing
 version (the alpha angle, Flow-Py's background, and the model's limits,
-with an interactive energy-line figure), see
-`docs/technical-notes/tn-01-avalanche-paths.html`, a self-contained page
-that opens in any browser.
+with an interactive energy-line figure), see TN-01 in the app
+(`#/technical-notes/tn-01`, `frontend/src/pages/TechnicalNotesPage.tsx`),
+shown only to the accounts that get the check.
 
 ## The stack at a glance
 

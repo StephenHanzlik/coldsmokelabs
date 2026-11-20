@@ -771,9 +771,12 @@ messages. The Oxford comma rule above still applies to STE text.
   `/api/me`'s `features.runout` (`useRunout`) says whether the caller gets it,
   by the same rule (`runoutFor`), and gates the **Technical notes** too
   (`#/technical-notes`, `pages/TechnicalNotesPage.tsx`, in the top bar for
-  those accounts only; anyone else is sent to the trips). TN-01 there is the
-  app's own port of `docs/technical-notes/tn-01-avalanche-paths.html`, in the
-  sheet style (no graphite card); keep the two saying the same thing.
+  those accounts only; anyone else is sent to the trips). A note is laid out
+  like a trip: Plan-style section cards beside a sticky white sheet card
+  (contents that follow the scroll, reading progress, and the model's
+  facts), with lists set as coded rows rather than prose bullets. TN-01 is
+  the reader-facing side of `docs/avalanche-path-model.md`; keep the two
+  agreeing when the model changes.
   `api/energyLine.test.ts` checks the numbers its figure and table quote.
   Mock mode shows the notes with `VITE_MOCK_RUNOUT=1`. The running check
   links to TN-01 ("How this works"). In the app it's the Avalanche paths panel under Plan's
