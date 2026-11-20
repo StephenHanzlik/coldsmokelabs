@@ -88,7 +88,8 @@ def calculate(body: dict, read_dem=demmod.read) -> dict:
         t0 = time.monotonic()
         mask = release.release_mask(slope, aidx, r["aspects"])
         candidates = int(mask.sum())
-        mask = release.reachable(mask, grid.dem, rc, r["alpha_deg"], grid.cell_size)
+        mask = release.reachable(mask, grid.dem, rc, r["alpha_deg"], grid.cell_size,
+                                 flowpy_run.MAX_Z_DELTA, demmod.NODATA)
         reach = flowpy_run.run(grid.dem, mask, r["alpha_deg"], grid.cell_size, demmod.NODATA)
         found = paths.paths(reach, mask, slope, aidx, grid, samples, (rows, cols), r["id"])
         seconds = round(time.monotonic() - t0, 2)

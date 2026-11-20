@@ -17,9 +17,15 @@ backend in production, a Compose service locally.
    degree COGs, warped onto a 10 m grid in the route's UTM zone.
 3. Computes slope and aspect. A run's release cells are 30° to 60° and face
    one of its aspects. Elevation bands aren't used yet.
-4. Drops the release cells whose avalanche can't reach the route under the
-   alpha angle's energy line (`app/release.py`). On real terrain this keeps
-   about one cell in twenty, and those cells are almost all the cost.
+4. Drops the release cells whose avalanche can't reach the route
+   (`app/release.py`). The check follows Flow-Py's own energy rule over
+   the ground between, under the speed cap: working back from the route,
+   it finds the least energy height a path needs at each cell, and keeps
+   a release cell only where that is 0. A ridge, a slope that drains away
+   from the route, or a rise that the capped speed can't clear drops the
+   cell. On Red Lady Bowl at alpha 20 it keeps 3,324 of 56,183 cells (a
+   straight energy line kept 5,437), and those cells are almost all the
+   cost. The check itself takes 2 to 4 seconds.
 5. Runs Flow-Py's core (`flow_core.calculation`) on the window and
    polygonizes the cells its paths reach, one polygon per connected area,
    simplified to 5 m. Each path records its steepest release slope, its

@@ -67,11 +67,23 @@ The Python service never sees the plan, only geometry and runs.
    1. **Release mask** (`release.py`): slope between 30° and 60° and
       facing one of the run's aspects. Elevation bands are not used.
    2. **Reach filter** (`release.py`, `reachable`): keep only release
-      cells that could reach some route cell under the run's energy line:
-      `z_release − z_route ≥ distance × tan(alpha) − slack`. Flow-Py's path
-      is never shorter than the straight line, so this never drops a cell
-      whose avalanche could reach the route. On Red Lady Bowl it kept 3,067
-      of 56,183 candidates.
+      cells whose path could reach a route cell, by Flow-Py's own energy
+      rule over the ground between. Flow-Py moves a path to a neighbour
+      only while `min(z_delta + z_cell − z_next − step × tan(alpha),
+      max_z_delta)` stays above 0, from `z_delta = 0` at the release.
+      `need_height` works back from the route cells (a Bellman-Ford over
+      the grid, all cells and eight neighbours a pass) to the least energy
+      height a path needs at each cell; a release cell is kept where that
+      is 0. Flow-Py also stops paths for reasons the filter leaves out
+      (flux threshold, persistence), so the filter never drops a cell
+      whose avalanche could reach the route, and no crossing is lost.
+      Flow-Py skips a start cell that an earlier path ran over, so a cell
+      that a dropped cell's path used to hide now runs its own path, which
+      can add a crossing (none did on Red Lady Bowl). A ridge between, a slope that drains
+      away, or a rise the speed cap can't clear drops the cell; a straight
+      energy line from release to route kept all of those. On Red Lady
+      Bowl at alpha 20 it keeps 3,324 of 56,183 candidates (the straight
+      line kept 5,437), in 2 to 4 seconds.
    3. **Flow-Py** (`flowpy_run.py`): write the DEM and the release mask as
       `.npy` files, call `flow_core.calculation`, read back `res_count`
       (paths through each cell). Count > 0 is "an avalanche can reach

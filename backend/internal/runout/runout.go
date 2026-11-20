@@ -30,7 +30,7 @@ import (
 
 // ModelVersion is part of every input hash. Change it when the service's
 // calculation or this package's runs change, so stored results are run again.
-const ModelVersion = "flowpy-27ad81d/1"
+const ModelVersion = "flowpy-27ad81d/2"
 
 // Aspects in compass order, as the plan's rose names them.
 var Aspects = []string{"N", "NE", "E", "SE", "S", "SW", "W", "NW"}
