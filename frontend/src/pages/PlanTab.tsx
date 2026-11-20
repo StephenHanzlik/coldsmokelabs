@@ -281,6 +281,9 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       <OvList
         rows={[
           { label: 'Terrain', value: exposureShort(form.terrain_exposure) || 'Not set', empty: !form.terrain_exposure },
+          // The trip's own start time (New trip, or Edit details), beside the
+          // turnaround it's measured against.
+          { label: 'Start time', value: trip.start_time || 'Not set', empty: !trip.start_time },
           {
             label: 'Turnaround',
             value: [form.turnaround_time, form.turnaround_point].filter(Boolean).join(' · ') || 'Not set',
