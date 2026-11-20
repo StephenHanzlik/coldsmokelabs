@@ -80,8 +80,11 @@ interface Env {
   NOINDEX?: string
   // "true" turns on the planned route's avalanche paths: the backend gets
   // FLOWPY_URL, and its requests to FLOWPY_HOST reach the Flow-Py
-  // container. Unset in production until the feature is ready.
+  // container. Production pairs it with RUNOUT_USERS.
   RUNOUT_ENABLED?: string
+  // Comma-separated usernames: with RUNOUT_ENABLED, only these accounts get
+  // the avalanche paths (the backend's RUNOUT_USERS). Unset, everyone does.
+  RUNOUT_USERS?: string
 }
 
 // The backend's paths. Production's run_worker_first sends only these to the
@@ -106,6 +109,7 @@ async function toBackend(request: Request, env: Env): Promise<Response> {
     CLOUDFLARE_EMAIL_TOKEN: env.CLOUDFLARE_EMAIL_TOKEN ?? '',
     EMAIL_FROM: env.EMAIL_FROM ?? '',
     FLOWPY_URL: env.RUNOUT_ENABLED === 'true' ? `http://${FLOWPY_HOST}` : '',
+    RUNOUT_USERS: env.RUNOUT_USERS ?? '',
   })
 
   return container.fetch(request)

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"log"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -40,6 +41,9 @@ type Options struct {
 	// service). Nil turns the routes off (they answer 404), as in
 	// production until the app shows them.
 	Runout runout.Calculator
+	// RunoutUsers, when not empty, limits the avalanche path routes to these
+	// usernames (lowercase); everyone else gets 404, as if they didn't exist.
+	RunoutUsers []string
 }
 
 type Server struct {
@@ -216,12 +220,24 @@ func (s *Server) requireCommunity(next http.Handler) http.Handler {
 }
 
 // requireRunout answers 404 for the avalanche path routes while there's no
-// Flow-Py service, as if they didn't exist.
+// Flow-Py service, or for a user not on Options.RunoutUsers when that's set,
+// as if they didn't exist. It sits behind requireUser.
 func (s *Server) requireRunout(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.runout == nil {
 			writeError(w, http.StatusNotFound, "not found")
 			return
+		}
+		if len(s.opts.RunoutUsers) > 0 {
+			u, err := s.q.GetUser(r.Context(), currentUserID(r))
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, "failed to load the user")
+				return
+			}
+			if !slices.Contains(s.opts.RunoutUsers, u.Username) {
+				writeError(w, http.StatusNotFound, "not found")
+				return
+			}
 		}
 		next.ServeHTTP(w, r)
 	})

@@ -34,8 +34,8 @@
     // The Flow-Py runout service (flowpy-service/), which only the backend
     // reaches (FLOWPY_HOST in src/index.ts). One instance, one run at a
     // time, on a whole vCPU: Flow-Py is single-threaded Python, and CPU is
-    // billed only while it runs. It sleeps when idle. Production deploys it
-    // but leaves RUNOUT_ENABLED unset, so nothing calls it yet.
+    // billed only while it runs. It sleeps when idle. Production limits it
+    // to RUNOUT_USERS (vars below).
     {
       "name": "coldsmokelabs-flowpycontainer",
       "class_name": "FlowPyContainer",
@@ -83,7 +83,12 @@
   // they're set, it offers neither sign-up nor reset.
   "vars": {
     "SIGNUP_ENABLED": "true",
-    "EMAIL_FROM": "no-reply@coldsmokelabs.io"
+    "EMAIL_FROM": "no-reply@coldsmokelabs.io",
+    // The planned route's avalanche paths (flowpy-service/), on for the
+    // listed accounts only while they're tried out. Everyone else gets 404
+    // and never sees the panel. Empty RUNOUT_USERS would open it to all.
+    "RUNOUT_ENABLED": "true",
+    "RUNOUT_USERS": "gnarls_von_powderborne"
   },
 
   "observability": {

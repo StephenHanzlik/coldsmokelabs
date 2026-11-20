@@ -764,12 +764,14 @@ messages. The Oxford comma rule above still applies to STE text.
   backend's requests to `flowpy.internal` to the `FlowPyContainer`
   (`standard-2`, asleep when idle) through an outbound intercept, which
   needs `@cloudflare/containers` 0.2 or later and `ContainerProxy` exported.
-  It's behind `RUNOUT_ENABLED`, a Worker var that production leaves unset until the feature is ready; without `FLOWPY_URL` the
-  routes answer 404. In the app it's the Avalanche paths panel under Plan's
+  It's behind `RUNOUT_ENABLED`; without `FLOWPY_URL` the routes answer
+  404. Production also sets `RUNOUT_USERS` (comma-separated usernames,
+  checked by `requireRunout`), so only those accounts get it while it's
+  tried out, and everyone else gets 404. In the app it's the Avalanche paths panel under Plan's
   route map (`components/RunoutCheck.tsx`, `api/useRouteRunout.ts`,
   `map/useRunoutLayers.ts`), which polls while a check is out and hides
-  itself on a 404, so it's absent in production and in mock mode (which
-  has no Flow-Py). Before production turns it on, add USGS 3DEP and the
+  itself on a 404, so it's absent for everyone else and in mock mode (which
+  has no Flow-Py). Before it opens to everyone (RUNOUT_USERS cleared), add USGS 3DEP and the
   modeled paths to the Terms' list of data that may be wrong, and say in the
   Privacy Policy that the server reads elevation files for the route's area.
 - **Telemetry is JSON lines on stdout**, which Workers Logs collects from

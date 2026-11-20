@@ -291,3 +291,36 @@ func TestRouteRunoutOff(t *testing.T) {
 		}
 	}
 }
+
+// With RunoutUsers set, only those usernames see the routes; everyone else
+// gets 404, as if there were no Flow-Py service.
+func TestRouteRunoutUsers(t *testing.T) {
+	q := setupTestDB(t)
+	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
+		AllowedOrigins: []string{"http://localhost:5173"},
+		AllowSignup:    true,
+		Mailer:         inbox,
+		Runout:         &fakeRunout{hold: make(chan struct{}), started: make(chan struct{}, 4)},
+		RunoutUsers:    []string{"allowed"},
+	})
+	for _, c := range []struct {
+		username string
+		want     int
+	}{{"allowed", http.StatusOK}, {"other", http.StatusNotFound}} {
+		user, _ := signUp(t, h, c.username+"@example.com", c.username)
+		rec := user.do(http.MethodPost, "/api/trips", `{"title":"Paths","state":"CO"}`)
+		var trip struct {
+			ID string `json:"id"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &trip)
+		path := "/api/trips/" + trip.ID + "/routes/planned/runout"
+		if rec := user.do(http.MethodGet, path, ""); rec.Code != c.want {
+			t.Fatalf("%s: GET %d, want %d", c.username, rec.Code, c.want)
+		}
+		if c.want == http.StatusNotFound {
+			if rec := user.do(http.MethodPost, path, ""); rec.Code != http.StatusNotFound {
+				t.Fatalf("%s: POST %d, want 404", c.username, rec.Code)
+			}
+		}
+	}
+}

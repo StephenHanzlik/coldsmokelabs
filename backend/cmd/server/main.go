@@ -71,7 +71,7 @@ func main() {
 	var paths runout.Calculator
 	if cfg.FlowPyURL != "" {
 		paths = runout.NewClient(cfg.FlowPyURL)
-		log.Printf("startup: avalanche paths via the Flow-Py service")
+		log.Printf("startup: avalanche paths via the Flow-Py service (limited to %d users; 0 means everyone)", len(cfg.RunoutUsers))
 	}
 	router := httpapi.NewRouter(queries, terrain.NewHTTPSource(), layers, httpapi.Options{
 		CookieSecure:   cfg.CookieSecure,
@@ -80,6 +80,7 @@ func main() {
 		Community:      cfg.CommunityEnabled,
 		Mailer:         mail,
 		Runout:         paths,
+		RunoutUsers:    cfg.RunoutUsers,
 	})
 
 	// Timeouts so slow or stalled clients can't hold connections open

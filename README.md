@@ -157,7 +157,8 @@ The backend reads these access settings from the environment:
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | (none) | Send the sign-up and password reset codes through Cloudflare Email Service. The token needs Email Sending's send permission. Without them, sign-up and reset are off (unless `EMAIL_LOG` is set). |
 | `EMAIL_FROM`      | `no-reply@coldsmokelabs.io` | The codes' sender, on a domain onboarded to Email Sending. `EMAIL_FROM_NAME` defaults to `ColdSmoke Labs`. |
 | `EMAIL_LOG`       | `false`                 | `true` writes each email to the log instead of sending it. Local dev only: the codes would sit in production logs. |
-| `FLOWPY_URL`      | (none)                  | The Flow-Py runout service, for the planned route's avalanche paths. Unset, those routes answer 404. Compose sets `http://flowpy:8000`, `make dev-backend` sets `http://localhost:8001`, and the Worker sets `http://flowpy.internal` where `RUNOUT_ENABLED` is `true` (unset in production for now). |
+| `FLOWPY_URL`      | (none)                  | The Flow-Py runout service, for the planned route's avalanche paths. Unset, those routes answer 404. Compose sets `http://flowpy:8000`, `make dev-backend` sets `http://localhost:8001`, and the Worker sets `http://flowpy.internal` where `RUNOUT_ENABLED` is `true`. |
+| `RUNOUT_USERS`    | (none)                  | Comma-separated usernames. Set, only those accounts get the avalanche paths; everyone else gets 404. Unset, everyone signed in does (where `FLOWPY_URL` is set). |
 
 ## Data model
 
