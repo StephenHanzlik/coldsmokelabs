@@ -18,17 +18,23 @@ import (
 
 func TestAuthOptions(t *testing.T) {
 	q := setupTestDB(t)
+	paths := &fakeRunout{}
 	for name, tc := range map[string]struct {
 		opts          httpapi.Options
 		wantSignup    bool
 		wantReset     bool
 		wantCommunity bool
+		wantRunout    bool
 	}{
-		"closed, no email":   {httpapi.Options{}, false, false, false},
-		"open, no email":     {httpapi.Options{AllowSignup: true}, false, false, false},
-		"closed, with email": {httpapi.Options{Mailer: inbox}, false, true, false},
-		"open, with email":   {httpapi.Options{AllowSignup: true, Mailer: inbox}, true, true, false},
-		"community on":       {httpapi.Options{Community: true}, false, false, true},
+		"closed, no email":   {httpapi.Options{}, false, false, false, false},
+		"open, no email":     {httpapi.Options{AllowSignup: true}, false, false, false, false},
+		"closed, with email": {httpapi.Options{Mailer: inbox}, false, true, false, false},
+		"open, with email":   {httpapi.Options{AllowSignup: true, Mailer: inbox}, true, true, false, false},
+		"community on":       {httpapi.Options{Community: true}, false, false, true, false},
+		// The legal pages describe the avalanche paths only where everyone
+		// gets them, not while RUNOUT_USERS limits them to a few accounts.
+		"runout for everyone": {httpapi.Options{Runout: paths}, false, false, false, true},
+		"runout for a few":    {httpapi.Options{Runout: paths, RunoutUsers: []string{"tester"}}, false, false, false, false},
 	} {
 		c := &client{t: t, h: httpapi.NewRouter(q, nil, httpapi.Layers{}, tc.opts)}
 		rec := c.do(http.MethodGet, "/api/auth/options", "")
@@ -36,11 +42,12 @@ func TestAuthOptions(t *testing.T) {
 			Signup        bool `json:"signup"`
 			PasswordReset bool `json:"password_reset"`
 			Community     bool `json:"community"`
+			Runout        bool `json:"runout"`
 		}
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
 			t.Fatalf("%s: %d %s", name, rec.Code, rec.Body.String())
 		}
-		if got.Signup != tc.wantSignup || got.PasswordReset != tc.wantReset || got.Community != tc.wantCommunity {
+		if got.Signup != tc.wantSignup || got.PasswordReset != tc.wantReset || got.Community != tc.wantCommunity || got.Runout != tc.wantRunout {
 			t.Errorf("%s: got %+v", name, got)
 		}
 	}

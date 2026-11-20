@@ -1,5 +1,6 @@
 import { COPYRIGHT_LINE, FEEDBACK_HREF } from '../api/legal'
 import { formatRoute } from '../api/route'
+import { INNOVATE_NOTE, IS_INNOVATE } from '../api/site'
 
 // The fine print under every page but the landing, which carries its own in
 // its graphite close: the copyright, the Terms, Privacy, and Feedback links, and the
@@ -23,6 +24,7 @@ export default function SiteFooter() {
       <span>{COPYRIGHT_LINE}</span>
       <LegalLinks />
       <span className="site-footer-note">{INDEPENDENCE_NOTE}</span>
+      {IS_INNOVATE && <span className="site-footer-note">{INNOVATE_NOTE}</span>}
     </footer>
   )
 }

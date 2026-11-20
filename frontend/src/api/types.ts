@@ -3,11 +3,13 @@ import type { FieldEntry } from './records'
 
 // What the sign-in page offers (GET /api/auth/options): sign-up when it's
 // open and the server can email codes, and password reset when it can. Also
-// whether Community is on, for the legal pages, which anyone can read.
+// whether Community is on, and whether the avalanche paths are open to
+// everyone, for the legal pages, which anyone can read.
 export interface AuthOptions {
   signup: boolean
   password_reset: boolean
   community?: boolean
+  runout?: boolean
 }
 
 // The signed-in user's own profile (GET /api/me).

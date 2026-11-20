@@ -1,9 +1,10 @@
 #!/bin/sh
-# Wipes a database and rebuilds it from db/migrate, optionally with the test
-# data (db/seed/test_data.sql). Everything in its public schema goes: every
-# account, trip, and session, and the migration history.
+# Wipes a database and rebuilds it, empty, from db/migrate. Everything in its
+# public schema goes: every account, trip, and session, and the migration
+# history. The cloud databases never get the test data (db/seed/), which is
+# for local Docker only.
 #
-#   DB_URL=postgres://... CONFIRM=<the URL's host> SEED=1 backend/db/reset.sh
+#   DB_URL=postgres://... CONFIRM=<the URL's host> backend/db/reset.sh
 #
 # CONFIRM must repeat the database's host, so a reset can't land on the
 # wrong database by a stale variable. Run through `make db-reset`. Needs psql
@@ -53,10 +54,6 @@ psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE S
 echo "Migrating ..."
 migrate -path "$here/migrate" -database "$DB_URL" up
 
-if [ -n "${SEED:-}" ]; then
-	echo "Seeding the test data ..."
-	psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$here/seed/test_data.sql"
-fi
 
 migrate -path "$here/migrate" -database "$DB_URL" version
 echo "Done. Restart the backend that uses this database."

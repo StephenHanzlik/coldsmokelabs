@@ -1,4 +1,5 @@
 import { useAuth, useRunout, useRunoutTuning } from '../api/auth'
+import { INNOVATE_NOTE, IS_INNOVATE } from '../api/site'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
@@ -51,6 +52,11 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
           ColdSmoke Labs<span className="wordmark-dot">.</span>
         </span>
       </button>
+      {IS_INNOVATE && (
+        <span className="topbar-innovate" title={INNOVATE_NOTE}>
+          Innovate
+        </span>
+      )}
 
       {view === 'home' ? (
         <nav className="topbar-nav topbar-nav-end" aria-label="Main">

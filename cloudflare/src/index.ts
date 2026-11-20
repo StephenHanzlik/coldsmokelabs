@@ -78,17 +78,17 @@ interface Env {
   CLOUDFLARE_EMAIL_TOKEN?: string
   EMAIL_FROM?: string
   SIGNUP_ENABLED?: string
-  // "true" turns Community on (the backend's COMMUNITY_ENABLED). Set on
-  // staging only; production keeps it hidden until it's ready.
+  // "true" turns Community on (the backend's COMMUNITY_ENABLED). On for
+  // Innovate only; production keeps it hidden until it's ready.
   COMMUNITY_ENABLED?: string
-  // "true" on staging only: every response, the static pages included,
-  // tells search engines not to index it, so staging never competes with
-  // the live site. Staging runs this Worker for its static files too
+  // "true" on Innovate only: every response, the static pages included,
+  // tells search engines not to index it, so Innovate never competes with
+  // the live site. Innovate runs this Worker for its static files too
   // (run_worker_first in wrangler.jsonc) so they get the header.
   NOINDEX?: string
   // "true" turns on the planned route's avalanche paths: the backend gets
   // FLOWPY_URL, and its requests to FLOWPY_HOST reach the Flow-Py
-  // container. Production pairs it with RUNOUT_USERS.
+  // container. On for Innovate only.
   RUNOUT_ENABLED?: string
   // Comma-separated usernames: with RUNOUT_ENABLED, only these accounts get
   // the avalanche paths (the backend's RUNOUT_USERS). Unset, everyone does.
@@ -99,7 +99,7 @@ interface Env {
 }
 
 // The backend's paths. Production's run_worker_first sends only these to the
-// Worker; staging sends everything, and the rest is the static frontend.
+// Worker; Innovate sends everything, and the rest is the static frontend.
 const isBackendPath = (path: string) => path.startsWith('/api/') || path === '/healthz'
 
 async function toBackend(request: Request, env: Env): Promise<Response> {
