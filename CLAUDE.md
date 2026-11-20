@@ -69,8 +69,12 @@ comment there; the Worker passes them to the backend, and the frontend
 learns them from `/api/me`'s `features` (and `/api/auth/options` when signed
 out). The frontend knows it's on Innovate only by its host name
 (`IS_INNOVATE`, `api/site.ts`), for the Innovate mark in the top bar and
-footer. Deploy with `npm run deploy:innovate`, then `npm run deploy`, from
-`cloudflare/` (README's "Production and Innovate"). A new feature that
+footer. Innovate deploys itself on each merge to `main` (Workers Builds
+runs `npm run deploy:innovate`); production is deployed by hand with
+`npm run deploy` from `cloudflare/` once the change works on Innovate
+(README's "Production and Innovate"). Production's Worker must have no
+Builds connection: a plain `wrangler deploy` skips the migrations, and
+it once ran new code on an old schema for an hour. A new feature that
 isn't ready gets a flag off in production and on in Innovate. The legal
 pages describe a flagged feature only where it's on: the avalanche paths
 when they're open to everyone (no `RUNOUT_USERS`), as on Innovate.
