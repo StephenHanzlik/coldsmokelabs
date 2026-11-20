@@ -22,6 +22,20 @@ describe('sizeClass', () => {
       sizeClass: 3,
       alphaDeg: 23,
       maxZDeltaM: 50,
+      releaseSlopeMinDeg: 30,
+      exponent: 8,
     })
+  })
+
+  // The same cases as the backend's TestLooseAndWet.
+  it.each([
+    ['Dry loose', 35, 8],
+    ['Wet loose', 35, 12],
+    ['Wet slab', 30, 12],
+    ['Wind slab', 30, 8],
+    ['Persistent slab', 30, 8],
+  ])('%s starts from %i° with exponent %i', (problem_type, floor, exponent) => {
+    const r = runFor(DEFAULT_MODEL, { problem_type, size: 'D2' })
+    expect([r.releaseSlopeMinDeg, r.exponent]).toEqual([floor, exponent])
   })
 })

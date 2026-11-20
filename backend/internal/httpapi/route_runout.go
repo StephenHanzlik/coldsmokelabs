@@ -100,11 +100,13 @@ type runoutSource struct {
 }
 
 type runoutRunInfo struct {
-	ID         string   `json:"id"`
-	AlphaDeg   float64  `json:"alpha_deg"`
-	MaxZDeltaM float64  `json:"max_z_delta_m"`
-	Aspects    []string `json:"aspects"`
-	Problems   []int    `json:"problems"`
+	ID                 string   `json:"id"`
+	AlphaDeg           float64  `json:"alpha_deg"`
+	MaxZDeltaM         float64  `json:"max_z_delta_m"`
+	ReleaseSlopeMinDeg float64  `json:"release_slope_min_deg"`
+	Exponent           float64  `json:"exponent"`
+	Aspects            []string `json:"aspects"`
+	Problems           []int    `json:"problems"`
 }
 
 type featureSet struct {
@@ -418,7 +420,8 @@ func runoutAnswerFor(row db.RouteRunout, in runoutInputs, hasRoute bool) runoutA
 	source := &runoutSource{ServiceVersion: extra.ServiceVersion, FlowPyCommit: extra.FlowPyCommit, DEM: extra.DEM, Parameters: extra.Parameters, Runs: []runoutRunInfo{}}
 	for _, run := range res.Runs {
 		ids := byRun[run.ID]
-		source.Runs = append(source.Runs, runoutRunInfo{ID: run.ID, AlphaDeg: run.AlphaDeg, MaxZDeltaM: run.MaxZDeltaM, Aspects: run.Aspects, Problems: ids})
+		source.Runs = append(source.Runs, runoutRunInfo{ID: run.ID, AlphaDeg: run.AlphaDeg, MaxZDeltaM: run.MaxZDeltaM,
+			ReleaseSlopeMinDeg: run.ReleaseSlopeMinDeg, Exponent: run.Exponent, Aspects: run.Aspects, Problems: ids})
 		for _, p := range run.Paths {
 			crossings := p.Crossings
 			if crossings == nil {

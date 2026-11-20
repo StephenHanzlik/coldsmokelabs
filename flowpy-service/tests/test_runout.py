@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app import model as modelmod
 from app import runout
 from app.main import app
 from tests.conftest import BUFFER_M
@@ -47,9 +48,11 @@ def test_south_facing_slope_runs_over_the_route(slope_above_route):
 def test_bad_runs_are_refused():
     for runs in ([], [{"id": "a", "alpha_deg": 5, "aspects": ["N"]}], [{"id": "a", "alpha_deg": 23, "aspects": ["UP"]}],
                  [{"id": "a", "alpha_deg": 23, "aspects": ["N"]}] * 2,
-                 [{"id": "a", "alpha_deg": 23, "aspects": ["N"], "max_z_delta_m": 0}]):
+                 [{"id": "a", "alpha_deg": 23, "aspects": ["N"], "max_z_delta_m": 0}],
+                 [{"id": "a", "alpha_deg": 23, "aspects": ["N"], "exponent": 0}],
+                 [{"id": "a", "alpha_deg": 23, "aspects": ["N"], "release_slope_min_deg": 60}]):
         with pytest.raises(runout.BadRequest):
-            runout.check_runs(runs, 270)
+            runout.check_runs(runs, modelmod.DEFAULT)
 
 
 def test_each_run_takes_its_own_energy_cap(slope_above_route):
@@ -64,6 +67,21 @@ def test_each_run_takes_its_own_energy_cap(slope_above_route):
     # A lower cap can only keep fewer release cells: some paths can no
     # longer carry the energy to reach the route.
     assert runs["small"]["release_cells"] <= runs["default"]["release_cells"]
+
+
+def test_each_run_takes_its_own_release_floor_and_exponent(slope_above_route):
+    line, reader = slope_above_route
+    out = calc(line, reader, [
+        {"id": "default", "alpha_deg": 23, "aspects": ["S"]},
+        # The slope is about 38 degrees: a 40 degree floor releases nothing.
+        {"id": "loose", "alpha_deg": 23, "aspects": ["S"], "release_slope_min_deg": 40},
+        {"id": "wet", "alpha_deg": 23, "aspects": ["S"], "exponent": 12},
+    ])
+    runs = {r["id"]: r for r in out["runs"]}
+    assert runs["default"]["release_slope_min_deg"] == 30 and runs["default"]["exponent"] == 8
+    assert runs["default"]["release_cells"] > 0
+    assert runs["loose"]["release_cells"] == 0
+    assert runs["wet"]["exponent"] == 12 and runs["wet"]["paths"]
 
 
 def test_http_errors():

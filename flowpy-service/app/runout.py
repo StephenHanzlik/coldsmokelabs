@@ -32,10 +32,20 @@ def _log(**fields):
     print(json.dumps({"msg": "runout", **fields}), file=sys.stdout, flush=True)
 
 
-def check_runs(runs, default_max_z_delta: float) -> list[dict]:
-    """Each run's id, alpha angle, aspects, and energy cap (the model's
-    max_z_delta_m when a run leaves it out). The backend sends the cap with
-    each run, since it follows the problem's size."""
+# What a run may set for itself, in place of the model's: the energy cap
+# (from the problem's size), the release floor (steeper for loose problems),
+# and the spread exponent (for wet ones). Ranges as in app/model.py.
+_PER_RUN = {
+    "max_z_delta_m": (1.0, 500.0),
+    "release_slope_min_deg": (15.0, 60.0),
+    "exponent": (1.0, 200.0),
+}
+
+
+def check_runs(runs, model) -> list[dict]:
+    """Each run's id, alpha angle, aspects, and its own settings (_PER_RUN),
+    each the model's when a run leaves it out. The backend sends them with
+    each run, since they follow the problem's size and type."""
     if not isinstance(runs, list) or not runs:
         raise BadRequest("runs needs at least one run")
     if len(runs) > MAX_RUNS:
@@ -52,11 +62,16 @@ def check_runs(runs, default_max_z_delta: float) -> list[dict]:
         aspects = r.get("aspects")
         if not isinstance(aspects, list) or not aspects or any(a not in ASPECTS for a in aspects):
             raise BadRequest("aspects must name some of " + ", ".join(ASPECTS))
-        z = r.get("max_z_delta_m", default_max_z_delta)
-        if isinstance(z, bool) or not isinstance(z, (int, float)) or not 1 <= z <= 500:
-            raise BadRequest("max_z_delta_m must be between 1 and 500")
-        out.append({"id": rid, "alpha_deg": float(alpha), "max_z_delta_m": float(z),
-                    "aspects": [a for a in ASPECTS if a in aspects]})
+        run = {"id": rid, "alpha_deg": float(alpha)}
+        for k, (lo, hi) in _PER_RUN.items():
+            v = r.get(k, getattr(model, k))
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:
+                raise BadRequest(f"{k} must be between {lo:g} and {hi:g}")
+            run[k] = float(v)
+        if run["release_slope_min_deg"] >= model.release_slope_max_deg:
+            raise BadRequest("release_slope_min_deg must be below release_slope_max_deg")
+        run["aspects"] = [a for a in ASPECTS if a in aspects]
+        out.append(run)
     return out
 
 
@@ -70,7 +85,7 @@ def calculate(body: dict, read_dem=demmod.read) -> dict:
         model = modelmod.parse(body.get("model"))
     except modelmod.ModelError as e:
         raise BadRequest(str(e)) from e
-    runs = check_runs(body.get("runs"), model.max_z_delta_m)
+    runs = check_runs(body.get("runs"), model)
     buffer_m = body.get("buffer_m", DEFAULT_BUFFER_M)
     if not isinstance(buffer_m, (int, float)) or not 0 <= buffer_m <= MAX_BUFFER_M:
         raise BadRequest(f"buffer_m must be between 0 and {MAX_BUFFER_M:g}")
@@ -100,13 +115,13 @@ def calculate(body: dict, read_dem=demmod.read) -> dict:
     out_runs = []
     for r in runs:
         t0 = time.monotonic()
-        mask = release.release_mask(slope, aidx, r["aspects"], model.release_slope_min_deg, model.release_slope_max_deg)
+        mask = release.release_mask(slope, aidx, r["aspects"], r["release_slope_min_deg"], model.release_slope_max_deg)
         candidates = int(mask.sum())
         # Rule 1: only release cells whose path can reach the track.
         need = release.need_height(grid.dem, rc, r["alpha_deg"], grid.cell_size, r["max_z_delta_m"], demmod.NODATA)
         mask = mask & (need <= release.EPS)
         reached, z_delta = flowpy_run.run(grid.dem, mask, r["alpha_deg"], grid.cell_size, demmod.NODATA,
-                                          model.exponent, model.flux_threshold, r["max_z_delta_m"])
+                                          r["exponent"], model.flux_threshold, r["max_z_delta_m"])
         # Rule 2: only the cells a path can go on from to the track.
         reach = release.toward_route(reached, z_delta, need)
         # Rule 3 (in paths): only the paths that touch the track.
@@ -116,12 +131,15 @@ def calculate(body: dict, read_dem=demmod.read) -> dict:
             "id": r["id"],
             "alpha_deg": r["alpha_deg"],
             "max_z_delta_m": r["max_z_delta_m"],
+            "release_slope_min_deg": r["release_slope_min_deg"],
+            "exponent": r["exponent"],
             "aspects": r["aspects"],
             "release_cells": int(mask.sum()),
             "seconds": seconds,
             "paths": found,
         })
-        _log(event="run", alpha_deg=r["alpha_deg"], max_z_delta_m=r["max_z_delta_m"], aspects=len(r["aspects"]), candidate_cells=candidates,
+        _log(event="run", alpha_deg=r["alpha_deg"], max_z_delta_m=r["max_z_delta_m"],
+             release_slope_min_deg=r["release_slope_min_deg"], exponent=r["exponent"], aspects=len(r["aspects"]), candidate_cells=candidates,
              release_cells=int(mask.sum()), reached_cells=int(reached.sum()), kept_cells=int(reach.sum()),
              paths=len(found), seconds=seconds)
 

@@ -560,6 +560,10 @@ export interface RunoutModel {
   max_z_delta_d4_m: number
   max_z_delta_d5_m: number
   margin_m: number
+  // In place of release_slope_min_deg for a loose problem, and of exponent
+  // for a wet one.
+  loose_release_slope_min_deg: number
+  wet_exponent: number
   exponent: number
   flux_threshold: number
   release_slope_min_deg: number

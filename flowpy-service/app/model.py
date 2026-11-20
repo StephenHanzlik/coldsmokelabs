@@ -14,7 +14,8 @@ from dataclasses import asdict, dataclass
 # Each setting's default and allowed range.
 _SETTINGS = {
     # How strongly a path keeps to the steepest way down: 8 is Flow-Py's
-    # published avalanche value; higher spreads less sideways.
+    # published avalanche value; higher spreads less sideways. A run may
+    # send its own (the backend does, for wet problems).
     "exponent": (8.0, 1.0, 200.0),
     # A branch whose share of a path's flux falls below this stops.
     "flux_threshold": (3e-4, 1e-5, 0.05),
@@ -23,7 +24,8 @@ _SETTINGS = {
     # that doesn't send its own: the backend sends one with each run, from
     # the problem's size.
     "max_z_delta_m": (270.0, 1.0, 500.0),
-    # The slopes a release cell can be on.
+    # The slopes a release cell can be on. A run may send its own floor (the
+    # backend does, for loose problems).
     "release_slope_min_deg": (30.0, 15.0, 60.0),
     "release_slope_max_deg": (60.0, 20.0, 90.0),
     # The route counts as this wide either side: a path that comes within

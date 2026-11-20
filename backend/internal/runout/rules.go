@@ -22,11 +22,18 @@ type Steep struct {
 }
 
 type RunResult struct {
-	ID         string   `json:"id"`
-	AlphaDeg   float64  `json:"alpha_deg"`
-	MaxZDeltaM float64  `json:"max_z_delta_m"`
-	Aspects    []string `json:"aspects"`
-	Paths      []Path   `json:"paths"`
+	ID                 string   `json:"id"`
+	AlphaDeg           float64  `json:"alpha_deg"`
+	MaxZDeltaM         float64  `json:"max_z_delta_m"`
+	ReleaseSlopeMinDeg float64  `json:"release_slope_min_deg"`
+	Exponent           float64  `json:"exponent"`
+	Aspects            []string `json:"aspects"`
+	Paths              []Path   `json:"paths"`
+}
+
+// asRun is what the run asked, to compare with a problem's.
+func (r RunResult) asRun() Run {
+	return Run{AlphaDeg: r.AlphaDeg, MaxZDeltaM: r.MaxZDeltaM, ReleaseSlopeMinDeg: r.ReleaseSlopeMinDeg, Exponent: r.Exponent, Aspects: r.Aspects}
 }
 
 // Path is an area a run's avalanches reach: one or more merged paths.
@@ -105,9 +112,8 @@ type Finding struct {
 }
 
 // MatchRuns says which of the plan's problems each of a result's runs
-// stands for: the problems that make a run with the same aspects, alpha
-// angle, and energy cap (NewPlan, under the model the result was run
-// with). Matching by what was run, not by run id, keeps a
+// stands for: the problems that make a run with the same aspects and
+// settings (NewPlan, under the model the result was run with). Matching by what was run, not by run id, keeps a
 // stored result's paths tied to the right problems after the plan's
 // problems are reordered or edited; a problem with no matching run (added
 // since) has no paths yet. Every run in the result has an entry.
@@ -121,9 +127,10 @@ func MatchRuns(res Result, problems []Problem, m Model) map[string][]int {
 		if !counted {
 			continue
 		}
-		alpha, z := m.RunFor(p)
+		want := m.RunFor(p)
+		want.Aspects = aspects
 		for _, run := range res.Runs {
-			if (Run{AlphaDeg: run.AlphaDeg, MaxZDeltaM: run.MaxZDeltaM, Aspects: run.Aspects}).same(alpha, z, aspects) {
+			if run.asRun().same(want) {
 				out[run.ID] = append(out[run.ID], i)
 				break
 			}
