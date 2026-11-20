@@ -7,7 +7,11 @@ Plan (`frontend/src/components/RunoutCheck.tsx`). This note covers the
 Python side in depth: what each piece does, what the map's three layers
 are and which plan inputs move them, the model's parameters, where the time
 goes, and the improvements worth making. For the API contract and
-how to run it, see `flowpy-service/README.md`.
+how to run it, see `flowpy-service/README.md`. For the reader-facing
+version (the alpha angle, Flow-Py's background, and the model's limits,
+with an interactive energy-line figure), see
+`docs/technical-notes/tn-01-avalanche-paths.html`, a self-contained page
+that opens in any browser.
 
 ## The stack at a glance
 
