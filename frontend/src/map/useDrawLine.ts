@@ -15,7 +15,8 @@ import type { DrawMode } from './useDrawAreas'
 
 // A route line drawn by hand, with Terra Draw (a proof of concept in the map
 // lab). Draw adds a point with each click and finishes on a double-click, a
-// click on the last point, or Enter; Edit drags a point, drags the dot
+// click on the last point, Enter, or the caller's Finish (`finish`), which
+// touch screens need: a tap on the last point is easy to miss. Edit drags a point, drags the dot
 // between two points (adding one there), or right-clicks a point to remove
 // it. There's one line: drawing another replaces it once it's finished.
 //
@@ -99,22 +100,28 @@ export function useDrawLine(
   const syncing = useRef(false)
   const [drawing, setDrawing] = useState(false)
   const [canUndo, setCanUndo] = useState(false)
+  const [canFinish, setCanFinish] = useState(false)
+  const lineModeRef = useRef<TerraDrawLineStringMode | null>(null)
   const latest = useRef({ line, mode, onChange, onCommit, onFinish })
   latest.current = { line, mode, onChange, onCommit, onFinish }
 
   useEffect(() => {
     if (!map) return
+    const coarse = !!window.matchMedia?.('(pointer: coarse)').matches
+    const lineMode = new TerraDrawLineStringMode({
+      styles: LINE_STYLES,
+      keyEvents: { cancel: 'Escape', finish: 'Enter' },
+      // A click this close (px) to the last point finishes the line. Terra
+      // Draw's 40 px ended lines when a point was only placed nearby; this
+      // still catches a double-click or a click on the end dot. A finger
+      // needs more room to hit the dot.
+      pointerDistance: coarse ? 16 : 6,
+    })
+    lineModeRef.current = lineMode
     const draw = new TerraDraw({
       adapter: new TerraDrawMapLibreGLAdapter({ map, prefixId: 'line' }),
       modes: [
-        new TerraDrawLineStringMode({
-          styles: LINE_STYLES,
-          keyEvents: { cancel: 'Escape', finish: 'Enter' },
-          // A click this close (px) to the last point finishes the line. Terra
-          // Draw's 40 px ended lines when a point was only placed nearby; this
-          // still catches a double-click or a click on the end dot.
-          pointerDistance: 6,
-        }),
+        lineMode,
         new TerraDrawSelectMode({
           flags: {
             linestring: {
@@ -144,13 +151,19 @@ export function useDrawLine(
     }
 
     draw.on('change', (_ids, type) => {
-      setDrawing(draw.getModeState() === 'drawing')
-      setCanUndo(draw.getModeState() === 'drawing' && draw.canUndo())
+      const isDrawing = draw.getModeState() === 'drawing'
+      setDrawing(isDrawing)
+      setCanUndo(isDrawing && draw.canUndo())
+      // The line being drawn ends in the point that follows the pointer, so
+      // two placed points make three positions.
+      const current = lineFeatures(draw).find((f) => f.properties.currentlyDrawing)
+      setCanFinish(isDrawing && !!current && (current.geometry as LineString).coordinates.length >= 3)
       if (type !== 'styling' && !syncing.current) emit()
     })
     draw.on('finish', (id, context) => {
       setDrawing(false)
       setCanUndo(false)
+      setCanFinish(false)
       if (context.action === 'draw') {
         // The new line replaces the old.
         const old = lineFeatures(draw).filter((f) => f.id !== id).map((f) => f.id!)
@@ -175,6 +188,7 @@ export function useDrawLine(
 
     return () => {
       drawRef.current = null
+      lineModeRef.current = null
       try {
         draw.stop()
       } catch {
@@ -228,6 +242,7 @@ export function useDrawLine(
     draw.setMode(modeName(mode))
     setDrawing(false)
     setCanUndo(false)
+    setCanFinish(false)
     // Edit shows the line's points straight away, as there's only one.
     const id = lineFeatures(draw)[0]?.id
     if (mode === 'edit' && id !== undefined) draw.selectFeature(id)
@@ -239,6 +254,17 @@ export function useDrawLine(
     /** There's a point to take back. */
     canUndo,
     undo: () => drawRef.current?.undo(),
+    /** The line has two points or more, so it can be finished. */
+    canFinish,
+    /** Finishes the line being drawn, as Enter does. */
+    finish: () => key('Enter'),
+    /** Drops the line being drawn, as Escape does; a finished line stays. */
+    cancel: () => key('Escape'),
+  }
+
+  // Terra Draw finishes and cancels only from its keys, so the buttons press them.
+  function key(k: string) {
+    lineModeRef.current?.onKeyUp({ key: k, heldKeys: [], preventDefault: () => {} })
   }
 }
 

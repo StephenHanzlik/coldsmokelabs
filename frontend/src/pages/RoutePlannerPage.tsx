@@ -371,13 +371,21 @@ function Planner({ store, trip, initialTool = 'route' }: { store: PlannerStore; 
   const undoLinks = canUndo ? [link('Undo', undo)] : []
   const cancel = link('Cancel', () => pick('route'))
   let links: ReactNode[]
-  const finishLine = coarse ? 'Tap the last point again to finish.' : 'Double-click, or press Enter, to finish.'
+  const finishLine = coarse
+    ? 'Tap Finish, or the last point again, to end the route.'
+    : 'Double-click, press Enter, or choose Finish to end the route.'
   if (tool === 'route' && lineMode === 'draw') {
     hint = hasRoute
       ? `Draw the new route: it replaces the old one once you finish. ${finishLine}`
       : `${act} the map to add points along your route. ${finishLine}`
-    const away = hasRoute ? link('Cancel', () => setRedrawing(false)) : link('Add a file instead', () => file.current?.click())
-    links = drawing.drawing ? [link('Undo point', drawing.undo, !drawing.canUndo), away] : [...undoLinks, away]
+    // Cancel drops the points put down; over a route, it also goes back to that route.
+    const cancelDraw = link('Cancel', () => {
+      drawing.cancel()
+      setRedrawing(false)
+    })
+    links = drawing.drawing
+      ? [link('Undo point', drawing.undo, !drawing.canUndo), link('Finish', drawing.finish, !drawing.canFinish), cancelDraw]
+      : [...undoLinks, hasRoute ? cancelDraw : link('Add a file instead', () => file.current?.click())]
   } else if (tool === 'route' && removing && savedLine) {
     hint =
       savedLine.length > 2
