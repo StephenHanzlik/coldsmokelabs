@@ -242,13 +242,13 @@ const STEPS = [
   {
     ours: true,
     title: 'Only what can reach you',
-    text: 'Before anything runs, we drop every start zone whose energy line can’t touch your route. That keeps about one in twenty.',
+    text: 'Before anything runs, we drop every start zone whose avalanche can’t reach your route over the ground between. That keeps about one in twenty.',
   },
   { ours: false, title: 'The paths', text: 'Flow-Py runs each avalanche from those start zones down across the 10 m terrain.' },
   {
     ours: true,
     title: 'Judged against your plan',
-    text: 'We find every crossing and every steep pitch, then flag them against the terrain you said you’d take on.',
+    text: 'We keep only the paths that reach your track, counted as 10 m either side of the route, and only the parts of them headed for it. Then we flag every crossing and every steep pitch against the terrain you said you’d take on.',
   },
 ]
 
@@ -257,6 +257,7 @@ const SETTINGS = [
   { k: 'Alpha', v: '20° or 23°', note: 'Lower for persistent slabs and big avalanches' },
   { k: 'Terrain', v: '10 m grid', note: 'USGS 3DEP, every US state' },
   { k: 'Search margin', v: '1.5 km', note: 'Around the route, for start zones far above it' },
+  { k: 'Track', v: 'Route ± 10 m', note: 'A path that comes this close crosses the route' },
   { k: 'Spreading', v: 'Exponent 8', note: 'Flow-Py’s avalanche setting; higher keeps paths narrower' },
   { k: 'Speed cap', v: 'About 73 m/s', note: '270 m of energy height; seldom reached' },
 ]
@@ -271,7 +272,7 @@ function AvalanchePaths({ note }: { note: Note }) {
         ['Model', 'Flow-Py + our route layer'],
         ['Terrain', '10 m USGS 3DEP'],
         ['Alpha', '20° or 23°'],
-        ['Version', <span className="tn-code">v1 · 27AD81D</span>],
+        ['Version', <span className="tn-code">v3 · 27AD81D</span>],
       ]}
     >
       <Part part={PARTS[0]} point="How far an avalanche runs comes down to one angle: from where it stopped, back up to where it started.">

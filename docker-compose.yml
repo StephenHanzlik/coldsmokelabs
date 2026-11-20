@@ -73,6 +73,8 @@ services:
       COMMUNITY_ENABLED: "true"
       EMAIL_LOG: "true"
       FLOWPY_URL: http://flowpy:8000
+      # Every account can set the avalanche path model's settings.
+      RUNOUT_TUNERS: "*"
     ports:
       - "8080:8080"
     depends_on:

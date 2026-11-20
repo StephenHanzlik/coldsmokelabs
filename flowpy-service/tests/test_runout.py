@@ -58,3 +58,24 @@ def test_http_errors():
     assert r.status_code == 400
     r = client.post("/runout", json={"lines": [[[0, 0]]], "runs": [{"id": "a", "alpha_deg": 23, "aspects": ["N"]}]})
     assert r.status_code == 400 and r.json()["error"] == "bad_request"
+
+
+def test_model_settings_are_checked_and_echoed(slope_above_route):
+    line, reader = slope_above_route
+    with pytest.raises(runout.BadRequest):
+        calc_model(line, reader, {"exponent": 0})
+    with pytest.raises(runout.BadRequest):
+        calc_model(line, reader, {"release_slope_min_deg": 50, "release_slope_max_deg": 40})
+    with pytest.raises(runout.BadRequest):
+        calc_model(line, reader, {"speed": 3})
+    # A release range that leaves out the 38 degree slope releases nothing.
+    out = calc_model(line, reader, {"release_slope_min_deg": 40, "track_buffer_m": 0})
+    assert out["runs"][0]["release_cells"] == 0
+    assert out["parameters"]["release_slope_min_deg"] == 40
+    assert out["parameters"]["track_buffer_m"] == 0
+    assert out["parameters"]["exponent"] == 8
+
+
+def calc_model(line, reader, model):
+    return runout.calculate({"lines": [line], "runs": [{"id": "a", "alpha_deg": 23, "aspects": ["S"]}],
+                             "buffer_m": BUFFER_M, "model": model}, read_dem=reader)

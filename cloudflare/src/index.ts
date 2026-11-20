@@ -93,6 +93,9 @@ interface Env {
   // Comma-separated usernames: with RUNOUT_ENABLED, only these accounts get
   // the avalanche paths (the backend's RUNOUT_USERS). Unset, everyone does.
   RUNOUT_USERS?: string
+  // Comma-separated usernames that can set the model's settings from the
+  // app (the backend's RUNOUT_TUNERS). Unset, no one can.
+  RUNOUT_TUNERS?: string
 }
 
 // The backend's paths. Production's run_worker_first sends only these to the
@@ -118,6 +121,7 @@ async function toBackend(request: Request, env: Env): Promise<Response> {
     EMAIL_FROM: env.EMAIL_FROM ?? '',
     FLOWPY_URL: env.RUNOUT_ENABLED === 'true' ? `http://${FLOWPY_HOST}` : '',
     RUNOUT_USERS: env.RUNOUT_USERS ?? '',
+    RUNOUT_TUNERS: env.RUNOUT_TUNERS ?? '',
   })
 
   return container.fetch(request)

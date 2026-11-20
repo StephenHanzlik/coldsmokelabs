@@ -747,7 +747,11 @@ messages. The Oxford comma rule above still applies to STE text.
   field record into the track as waypoints.
 - **The planned route's avalanche paths** (`POST`/`GET
   /api/trips/{id}/routes/planned/runout`, `internal/httpapi/route_runout.go`,
-  `internal/runout`, and `flowpy-service/`). A run takes minutes, so POST
+  `internal/runout`, and `flowpy-service/`). **No screen calls the trip
+  endpoints now**: Plan's Avalanche paths panel (`RunoutCheck`) was removed
+  once the Flowpy Playground (below) took over trying the model, so the
+  model is seen only there. The endpoints, `route_runouts`, and their tests
+  stay for when a trip check comes back. A run takes minutes, so POST
   starts a job and answers 202, and GET reads the trip's one stored run
   (`route_runouts`, keyed by trip). The run reads the planned route from
   `trip_routes` and the problems and terrain exposure from the stored Plan
@@ -757,10 +761,40 @@ messages. The Oxford comma rule above still applies to STE text.
   alpha angle: 20° for persistent and deep persistent slabs or size 3 and
   up, else 23°), plus one run over all steep terrain. The service reads 10 m
   USGS 3DEP over the route plus 1.5 km (public COGs, by range requests, all
-  50 states; not the AWS Terrain Tiles the maps use), keeps only the release
-  cells whose avalanche could reach the route, runs Flow-Py, and answers the
+  50 states; not the AWS Terrain Tiles the maps use) and aims everything at
+  the track: the route plus a buffer (10 m either side by default). Three
+  rules keep the answer to what matters: before Flow-Py, only release cells
+  whose path can reach the track over the ground between, by Flow-Py's own
+  energy rule under its speed cap (`need_height`, a Bellman-Ford back from
+  the track, not Dijkstra, since a drop lowers the energy a path needs);
+  after it, only the cells with the energy to go on to the track (no flow
+  down the far side of a crest, no runout past the track, nothing that
+  stops short); and only the paths that touch the track. It answers those
   paths as polygons with where the route crosses them, and the route's own
-  stretches on 30°+ slopes. The input hash covers the route, the runs, and
+  stretches on 30°+ slopes. Every setting (alpha angles, margin, Flow-Py's
+  exponent, flux threshold, and energy cap, the release slopes, and the
+  track buffer) is a `runout.Model`; `DefaultModel` and the service's
+  `app/model.py` hold the same defaults, so change both. The accounts in
+  `RUNOUT_TUNERS` (`gnarls_von_powderborne` on staging and production, `*`
+  for every account in Compose and `make dev-backend`) get the **Flowpy
+  Playground** (`#/flowpy-playground`, `pages/FlowpyPlaygroundPage.tsx`, in
+  the top bar for them only): the model with no trip. Its route is the Route
+  planner's own (kept in the browser; the page links there to draw or load
+  one), and its problems, terrain exposure, and every setting are set on the
+  page and sent whole to `POST /api/runout/playground`
+  (`internal/httpapi/runout_playground.go`; 404 for anyone else). Each
+  tester's last run is kept in memory only (one backend instance), and the
+  page keeps its inputs and last finished run in the browser. The settings
+  (`components/RunoutModelSettings.tsx`) are sliders grouped by what they
+  do, each from smaller paths (blue) to larger ones (red) with larger
+  always to the right, so the alpha angles, spread exponent, flux limit, and
+  gentlest release slope run backwards. The trip POST also takes a tuner's
+  `model`; anyone else who sends one gets 403. A trip run
+  keeps the model it used (`route_runouts.model`, migration 0004, NULL for
+  the default) and is judged stale under it. The defaults are a first pass:
+  sizes, exposures, and a thin snowpack still need deciding
+  (`docs/avalanche-path-model.md`, "Settings still to decide"). The input
+  hash covers the route, the runs, the model, and
   `runout.ModelVersion` (bump it when the model changes); the exposure is
   left out, because the rules (`runout.Findings`) are applied on every read:
   avoid flags every steep stretch and every path crossed; limited flags the
@@ -795,11 +829,11 @@ messages. The Oxford comma rule above still applies to STE text.
   agreeing when the model changes.
   `api/energyLine.test.ts` checks the numbers its figure and table quote.
   Mock mode shows the notes with `VITE_MOCK_RUNOUT=1`. The running check
-  links to TN-01 ("How this works"). In the app it's the Avalanche paths panel under Plan's
-  route map (`components/RunoutCheck.tsx`, `api/useRouteRunout.ts`,
-  `map/useRunoutLayers.ts`), which polls while a check is out and hides
-  itself on a 404, so it's absent for everyone else and in mock mode (which
-  has no Flow-Py). Before it opens to everyone (RUNOUT_USERS cleared), add USGS 3DEP and the
+  links to TN-01 ("How this works"). The playground draws the paths with
+  `map/useRunoutLayers.ts` and lists the findings with
+  `components/RunoutFindings.tsx`, and polls while a run is out. Mock mode
+  shows it with `VITE_MOCK_RUNOUT=1` and makes up a run's paths
+  (`api/samplePlayground.ts`). Before the check opens to everyone (RUNOUT_USERS cleared), add USGS 3DEP and the
   modeled paths to the Terms' list of data that may be wrong, and say in the
   Privacy Policy that the server reads elevation files for the route's area.
 - **Telemetry is JSON lines on stdout**, which Workers Logs collects from

@@ -30,7 +30,7 @@ import (
 
 // ModelVersion is part of every input hash. Change it when the service's
 // calculation or this package's runs change, so stored results are run again.
-const ModelVersion = "flowpy-27ad81d/1"
+const ModelVersion = "flowpy-27ad81d/3"
 
 // Aspects in compass order, as the plan's rose names them.
 var Aspects = []string{"N", "NE", "E", "SE", "S", "SW", "W", "NW"}
@@ -45,7 +45,8 @@ const (
 	AlphaShort = 23.0
 )
 
-// BufferM is how far around the route the service looks for start zones.
+// BufferM is how far around the route the service looks for start zones
+// (DefaultModel's MarginM).
 const BufferM = 1500.0
 
 // TerrainRunID names the run over all steep terrain, whatever the problems.
@@ -73,6 +74,7 @@ type Request struct {
 	Lines   [][][2]float64 `json:"lines"`
 	Runs    []Run          `json:"runs"`
 	BufferM float64        `json:"buffer_m"`
+	Model   Flow           `json:"model"`
 }
 
 // Plan is the request a route and a plan's problems make. Which problems
@@ -92,20 +94,20 @@ func (p Plan) Hash() string {
 	return hex.EncodeToString(sum[:])
 }
 
-// NewPlan makes the runs for a route's lines and a plan's problems: the
-// terrain run, then one per distinct problem. A problem counts once it has
-// a type and at least one cell, as the Plan form counts it. Problems that
-// make the same run share it; one that makes the terrain run's (all
-// aspects at 23°) shares that.
-func NewPlan(lines [][][2]float64, problems []Problem) Plan {
-	terrain := Run{ID: TerrainRunID, AlphaDeg: AlphaShort, Aspects: slices.Clone(Aspects)}
-	plan := Plan{Request: Request{Lines: lines, Runs: []Run{terrain}, BufferM: BufferM}}
+// NewPlan makes the runs for a route's lines and a plan's problems, under
+// a model: the terrain run, then one per distinct problem. A problem counts
+// once it has a type and at least one cell, as the Plan form counts it.
+// Problems that make the same run share it; one that makes the terrain
+// run's (all aspects at the short alpha) shares that.
+func NewPlan(lines [][][2]float64, problems []Problem, m Model) Plan {
+	terrain := Run{ID: TerrainRunID, AlphaDeg: m.AlphaShortDeg, Aspects: slices.Clone(Aspects)}
+	plan := Plan{Request: Request{Lines: lines, Runs: []Run{terrain}, BufferM: m.MarginM, Model: m.Flow}}
 	for _, p := range problems {
 		aspects, counted := countedAspects(p)
 		if !counted {
 			continue
 		}
-		run := Run{AlphaDeg: Alpha(p), Aspects: aspects}
+		run := Run{AlphaDeg: m.Alpha(p), Aspects: aspects}
 		if slices.ContainsFunc(plan.Request.Runs, func(r Run) bool {
 			return r.AlphaDeg == run.AlphaDeg && slices.Equal(r.Aspects, run.Aspects)
 		}) {
@@ -141,14 +143,15 @@ func problemAspects(p Problem) []string {
 
 var sizeNumber = regexp.MustCompile(`\d+(?:\.\d+)?`)
 
-// Alpha is a problem's alpha angle: AlphaLong for a persistent or deep
-// persistent slab, or for any problem whose size reaches 3 ("D2-D3",
-// "D3"), AlphaShort otherwise. The type and size are free text.
-func Alpha(p Problem) float64 {
-	if strings.Contains(strings.ToLower(p.ProblemType), "persistent") || MaxSize(p.Size) >= 3 {
-		return AlphaLong
-	}
-	return AlphaShort
+// Alpha is a problem's alpha angle under DefaultModel: AlphaLong for a
+// persistent or deep persistent slab, or for any problem whose size reaches
+// 3 ("D2-D3", "D3"), AlphaShort otherwise. The type and size are free text.
+func Alpha(p Problem) float64 { return DefaultModel.Alpha(p) }
+
+// longRunning is a problem that gets the long alpha: a persistent or deep
+// persistent slab, or anything size 3 or larger.
+func longRunning(p Problem) bool {
+	return strings.Contains(strings.ToLower(p.ProblemType), "persistent") || MaxSize(p.Size) >= 3
 }
 
 // MaxSize is the largest destructive size a size field names, 1 to 5, or 0

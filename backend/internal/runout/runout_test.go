@@ -40,7 +40,7 @@ func TestNewPlanRuns(t *testing.T) {
 		// All aspects at 23°: the terrain run's.
 		{ProblemType: "Dry loose", Cells: cellsAll()},
 	}
-	p := NewPlan(line, problems)
+	p := NewPlan(line, problems, DefaultModel)
 	want := []Run{
 		{ID: TerrainRunID, AlphaDeg: AlphaShort, Aspects: Aspects},
 		{ID: "p1", AlphaDeg: AlphaShort, Aspects: []string{"NE", "E"}},
@@ -64,7 +64,7 @@ func TestNewPlanRuns(t *testing.T) {
 		{ID: "p1", AlphaDeg: AlphaShort, Aspects: []string{"NE", "E"}},
 		{ID: "p2", AlphaDeg: AlphaLong, Aspects: []string{"N", "NE"}},
 	}}
-	byRun := MatchRuns(res, problems)
+	byRun := MatchRuns(res, problems, DefaultModel)
 	if !slices.Equal(byRun[TerrainRunID], []int{5}) || !slices.Equal(byRun["p1"], []int{0, 4}) || !slices.Equal(byRun["p2"], []int{1}) {
 		t.Errorf("MatchRuns = %v", byRun)
 	}
@@ -79,10 +79,10 @@ func cellsAll() []string {
 }
 
 func TestHash(t *testing.T) {
-	a := NewPlan(line, []Problem{{ProblemType: "Wind slab", Cells: []string{"NE:ALP"}}})
+	a := NewPlan(line, []Problem{{ProblemType: "Wind slab", Cells: []string{"NE:ALP"}}}, DefaultModel)
 	// Text the runs don't use doesn't change the hash.
-	b := NewPlan(line, []Problem{{ProblemType: "wind slab", Size: "D1", Cells: []string{"NE:NTL"}}})
-	c := NewPlan(line, []Problem{{ProblemType: "Wind slab", Cells: []string{"N:ALP"}}})
+	b := NewPlan(line, []Problem{{ProblemType: "wind slab", Size: "D1", Cells: []string{"NE:NTL"}}}, DefaultModel)
+	c := NewPlan(line, []Problem{{ProblemType: "Wind slab", Cells: []string{"N:ALP"}}}, DefaultModel)
 	if a.Hash() != b.Hash() {
 		t.Error("the same runs should hash the same")
 	}
@@ -168,9 +168,9 @@ func TestFindingsByExposure(t *testing.T) {
 	} {
 		want := c.want
 		if c.exposure == "" {
-			want = briefs(Findings(res, ExposureAvoid, windSlab))
+			want = briefs(Findings(res, ExposureAvoid, windSlab, DefaultModel))
 		}
-		got := briefs(Findings(res, RulesFor(c.exposure), windSlab))
+		got := briefs(Findings(res, RulesFor(c.exposure), windSlab, DefaultModel))
 		if !slices.Equal(got, want) {
 			t.Errorf("%q:\n got %v\nwant %v", c.exposure, got, want)
 		}
@@ -178,7 +178,7 @@ func TestFindingsByExposure(t *testing.T) {
 }
 
 func TestFindingsNameTheProblems(t *testing.T) {
-	fs := Findings(sampleResult(), ExposureLimited, windSlab)
+	fs := Findings(sampleResult(), ExposureLimited, windSlab, DefaultModel)
 	for _, f := range fs {
 		if f.Reason == ReasonSteep35 && len(f.Problems) != 0 {
 			t.Errorf("an off-aspect pitch names no problem: %+v", f)
@@ -192,7 +192,7 @@ func TestFindingsNameTheProblems(t *testing.T) {
 // After the wind slab is removed from the plan, its stored run no longer
 // counts, and its aspect no longer flags.
 func TestFindingsWithoutTheProblem(t *testing.T) {
-	got := briefs(Findings(sampleResult(), ExposureLimited, nil))
+	got := briefs(Findings(sampleResult(), ExposureLimited, nil, DefaultModel))
 	want := []brief{{KindSteepSlope, SeverityFlag, ReasonSteep35, 300}}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
@@ -205,7 +205,7 @@ func TestFindingsForAProblemOnTheTerrainRun(t *testing.T) {
 	everywhere := []Problem{{ProblemType: "Dry loose", Size: "D1", Cells: cellsAll()}}
 	for _, rules := range []string{ExposureLimited, ExposureCommitting} {
 		var paths []Finding
-		for _, f := range Findings(sampleResult(), rules, everywhere) {
+		for _, f := range Findings(sampleResult(), rules, everywhere, DefaultModel) {
 			if f.Kind == KindRunoutPath {
 				paths = append(paths, f)
 			}
@@ -213,5 +213,42 @@ func TestFindingsForAProblemOnTheTerrainRun(t *testing.T) {
 		if len(paths) != 1 || paths[0].PathID != "terrain-1" || paths[0].Reason != ReasonProblemPath || !slices.Equal(paths[0].Problems, []int{0}) {
 			t.Errorf("%s: got %+v", rules, paths)
 		}
+	}
+}
+
+func TestModel(t *testing.T) {
+	if err := DefaultModel.Check(); err != nil {
+		t.Fatalf("DefaultModel: %v", err)
+	}
+	bad := DefaultModel
+	bad.ReleaseSlopeMinDeg = 61
+	if bad.Check() == nil {
+		t.Error("a release minimum over the range passed")
+	}
+	bad = DefaultModel
+	bad.ReleaseSlopeMinDeg, bad.ReleaseSlopeMaxDeg = 45, 40
+	if bad.Check() == nil {
+		t.Error("a release minimum above the maximum passed")
+	}
+
+	// A tuned model changes the runs, what the service is sent, and so the
+	// hash, and MatchRuns matches by the tuned alpha.
+	line := [][][2]float64{{{-107, 38.9}, {-107.01, 38.9}}}
+	problems := []Problem{{ProblemType: "Wind slab", Size: "D1", Cells: []string{"NE:ALP"}}}
+	tuned := DefaultModel
+	tuned.AlphaShortDeg, tuned.MaxZDeltaM, tuned.MarginM = 27, 15, 1000
+	p := NewPlan(line, problems, tuned)
+	if p.Request.Runs[1].AlphaDeg != 27 || p.Request.Model.MaxZDeltaM != 15 || p.Request.BufferM != 1000 {
+		t.Errorf("tuned plan = %+v", p.Request)
+	}
+	if p.Hash() == NewPlan(line, problems, DefaultModel).Hash() {
+		t.Error("a tuned model hashed the same as the default")
+	}
+	res := Result{Runs: []RunResult{{ID: "p1", AlphaDeg: 27, Aspects: []string{"NE"}}}}
+	if got := MatchRuns(res, problems, tuned)["p1"]; len(got) != 1 {
+		t.Errorf("MatchRuns under the tuned model = %v", got)
+	}
+	if got := MatchRuns(res, problems, DefaultModel)["p1"]; len(got) != 0 {
+		t.Errorf("MatchRuns under the default model = %v", got)
 	}
 }

@@ -2,8 +2,11 @@
 
 The planned route's avalanche paths come from Flow-Py, run in its own
 Python container (`flowpy-service/`), called by the Go backend
-(`backend/internal/runout`, `internal/httpapi/route_runout.go`), and shown in
-Plan (`frontend/src/components/RunoutCheck.tsx`). This note covers the
+(`backend/internal/runout`, `internal/httpapi/route_runout.go` and
+`runout_playground.go`), and shown on the Flowpy Playground
+(`frontend/src/pages/FlowpyPlaygroundPage.tsx`). Plan had its own panel
+until the playground replaced it; the trip endpoints remain, unused by the
+app. This note covers the
 Python side in depth: what each piece does, what the map's three layers
 are and which plan inputs move them, the model's parameters, where the time
 goes, and the improvements worth making. For the API contract and
@@ -16,11 +19,14 @@ shown only to the accounts that get the check.
 ## The stack at a glance
 
 ```
-browser (Plan → Avalanche paths)
-  └─ POST/GET /api/trips/{id}/routes/planned/runout       Go backend
-       ├─ reads the planned route (trip_routes) and the Plan draft
+browser (Flowpy Playground)
+  └─ POST/GET /api/runout/playground                      Go backend
+       ├─ route, problems, exposure, and settings from the request
+       │  (the trip endpoints, /api/trips/{id}/routes/planned/runout,
+       │   read them from trip_routes and the Plan draft; no screen calls them now)
        ├─ internal/runout: problems → runs (aspects + alpha), input hash
-       ├─ background job, one at a time, result in route_runouts
+       ├─ background job, one at a time, result in memory
+       │  (route_runouts for a trip's run)
        └─ POST http://flowpy.internal/runout ─┐          (Worker intercept)
                                               ▼
                                flowpy-service (FastAPI, one CPU)
@@ -67,20 +73,46 @@ The Python service never sees the plan, only geometry and runs.
    1. **Release mask** (`release.py`): slope between 30° and 60° and
       facing one of the run's aspects. Elevation bands are not used.
    2. **Reach filter** (`release.py`, `reachable`): keep only release
-      cells that could reach some route cell under the run's energy line:
-      `z_release − z_route ≥ distance × tan(alpha) − slack`. Flow-Py's path
-      is never shorter than the straight line, so this never drops a cell
-      whose avalanche could reach the route. On Red Lady Bowl it kept 3,067
-      of 56,183 candidates.
+      cells whose path could reach a route cell, by Flow-Py's own energy
+      rule over the ground between. Flow-Py moves a path to a neighbour
+      only while `min(z_delta + z_cell − z_next − step × tan(alpha),
+      max_z_delta)` stays above 0, from `z_delta = 0` at the release.
+      `need_height` works back from the route cells (a Bellman-Ford over
+      the grid, all cells and eight neighbours a pass) to the least energy
+      height a path needs at each cell; a release cell is kept where that
+      is 0. Flow-Py also stops paths for reasons the filter leaves out
+      (flux threshold, persistence), so the filter never drops a cell
+      whose avalanche could reach the route, and no crossing is lost.
+      Flow-Py skips a start cell that an earlier path ran over, so a cell
+      that a dropped cell's path used to hide now runs its own path, which
+      can add a crossing (none did on Red Lady Bowl). A ridge between, a slope that drains
+      away, or a rise the speed cap can't clear drops the cell; a straight
+      energy line from release to route kept all of those. On Red Lady
+      Bowl at alpha 20 it keeps 3,324 of 56,183 candidates (the straight
+      line kept 5,437), in 2 to 4 seconds.
    3. **Flow-Py** (`flowpy_run.py`): write the DEM and the release mask as
       `.npy` files, call `flow_core.calculation`, read back `res_count`
-      (paths through each cell). Count > 0 is "an avalanche can reach
-      here."
-   4. **Paths** (`paths.py`): label the reached cells into 8-connected
-      areas (`scipy.ndimage.label`), polygonize each (`rasterio.features`),
-      simplify to 5 m, and record the steepest release slope, the release
-      aspects, the area, and the crossings: runs of route samples inside
-      the area.
+      (paths through each cell) and `res_z_delta` (the largest energy
+      height any path carried in each cell). Count > 0 is "an avalanche
+      can reach here."
+   4. **Trim** (`release.py`, `toward_route`): keep a reached cell only
+      where its energy height is at least the height `need_height` says a
+      path there needs to go on to the track. This drops the parts of a
+      path that can't come back to the track: a crest cell's flow down the
+      far side, the runout past the track, and a slide that stops short.
+      Every track cell has need 0, so every crossing stays.
+   5. **Paths** (`paths.py`): label the trimmed cells into 8-connected
+      areas (`scipy.ndimage.label`), keep only the areas that touch the
+      track, polygonize each (`rasterio.features`), simplify to 5 m, and
+      record the steepest release slope, the release aspects, the area,
+      and the crossings: runs of route samples with one of the area's
+      cells within the track buffer.
+
+   **The track** is the route's cells and every cell whose centre is
+   within the track buffer (10 m by default) plus half a cell of them: on
+   the 10 m grid, the eight neighbours. It stands in for a GPS track's
+   error, a skin track's width, and kick turns. The filter, the trim, and
+   the crossings all aim at the track, not the bare line.
 6. **Steep stretches** (`paths.py`): runs of route samples on 30°+
    slopes, joined across gaps of 15 m or less, with the steepest slope and
    the aspects of the steep samples.
@@ -180,19 +212,59 @@ the list.
 
 | Parameter | Now | Where | What it changes | Speed |
 |---|---|---|---|---|
-| Release slope | 30° to 60° | `app/release.py` | Which cells can start an avalanche. | 35° as the floor removes many start cells, and misses slabs on 30° to 35°. |
+| Release slope | 30° to 60° | `app/model.py` | Which cells can start an avalanche. | 35° as the floor removes many start cells, and misses slabs on 30° to 35°. |
 | Alpha | 20° for persistent and deep persistent slabs or size 3 and up; 23° otherwise; 23° for the terrain run | `backend/internal/runout/runout.go` | Run-out length: an avalanche reaches about drop ÷ tan(alpha), so 2.75 × the drop at 20°, 2.36 × at 23°, 2.14 × at 25° (Flow-Py's GUI default). | Lower is slower: longer paths. On Red Lady Bowl the 20° run cost as much as the 23° run with fewer start cells. |
-| Exponent `exp` | 8 | `app/flowpy_run.py` | Lateral spread. Higher hugs the fall line; lower fans out. 8 is Flow-Py's avalanche value. | Higher is faster. |
-| Flux threshold | 0.0003 | `app/flowpy_run.py` | The smallest share of an avalanche still followed: the thin fringes of each path. | Probably the biggest lever. 0.001 to 0.003 trims the fringes and keeps the core. |
-| Max energy height | 270 m (about 73 m/s) | `app/flowpy_run.py` | A speed cap; seldom reached on slopes this size. | Little. |
+| Exponent `exp` | 8 | `app/model.py` | Lateral spread. Higher hugs the fall line; lower fans out. 8 is Flow-Py's avalanche value. | Higher is faster. |
+| Flux threshold | 0.0003 | `app/model.py` | The smallest share of an avalanche still followed: the thin fringes of each path. | Probably the biggest lever. 0.001 to 0.003 trims the fringes and keeps the core. |
+| Max energy height | 270 m (about 73 m/s) | `app/model.py` | A speed cap, v = √(2gz). At 270 m it's seldom reached; for a thin early-season snowpack, 10 m to 20 m (14 to 20 m/s) let a modeled D1 to D2 slide reach the track on Red Lady Bowl, and 5 m stopped it short. | Lower is faster: shorter paths, and the reach filter drops more. |
+| Track buffer | 10 m either side | `app/model.py` | How close a path must come to cross the route. | Wider keeps more start cells. |
 | Margin | 1,500 m | `backend/internal/runout/runout.go` | How far from the route to look for start zones. | Small, because of the reach filter. |
 | Cell size | 10 m | `app/dem.py` | Detail. | 20 m is about 8× faster and loses small slopes. |
 | Steep stretch | 30°+ | `app/paths.py` | What counts as the route itself in avalanche terrain. | None. |
 | Simplify | 5 m | `app/paths.py` | Polygon detail in the answer. | None; smaller answers. |
 
-Any change to these, or to the runs Go builds, must bump
+The defaults live twice, and must agree: `DefaultModel` in
+`backend/internal/runout/model.go` (with the alpha angles and margin) and
+`app/model.py` in the service (with the ranges it accepts). The backend
+sends every setting with each request, so a stored result says what it was
+run with. Any change to a default, or to the runs Go builds, must bump
 `ModelVersion` in `backend/internal/runout/runout.go` so stored results run
 again.
+
+**Trying settings out.** The accounts in `RUNOUT_TUNERS` (the backend's
+environment; `gnarls_von_powderborne` on staging and production, and
+`*`, every account, in Compose and `make dev-backend`) get the Flowpy
+Playground (`#/flowpy-playground`): the model on the Route planner's route,
+with no trip. Every setting in the table above but cell size, steep
+stretch, and simplify is a slider there, from smaller paths to larger
+ones, and the problems and terrain exposure are set on the page too. Each
+run sends all of it (`POST /api/runout/playground`); the backend keeps
+each tester's last run in memory only. A trip's own run still takes a
+tuner's settings through its POST, keeps what it used
+(`route_runouts.model`), and says so in its answer (`model` and
+`default_model`), though no screen calls the trip endpoints now.
+
+## Settings still to decide
+
+The defaults are a first pass, and tying them to the plan wants more
+thought before anyone else sees the check:
+
+- **Avalanche size.** The forecast's destructive size (D1 to D5) should
+  probably set the energy cap and the alpha angle per problem, instead of
+  one cap for every run and two alphas. A first guess, uncalibrated: D1
+  about 10 m and 30°, D2 about 15 m to 20 m and 27°, D3 about 50 m and
+  23°, D4 and up 270 m and 20°. It wants calibrating against observed
+  avalanches with known sizes and runouts.
+- **The risk profile.** Each terrain exposure might want its own margin
+  of safety. "Some" (limited) in particular may want a wider track buffer
+  than 10 m, so that a path that stops close to the track still counts,
+  while "Committing" could keep the narrow one.
+- **A thin snowpack.** Early in the season the ground holds the snow;
+  a higher release floor (35°, say) stands in for that today, but snow
+  depth from a nearby SNOTEL station could set it.
+- **Who sets them.** Today only `RUNOUT_TUNERS` can change them, for
+  testing. If the settings ever follow the plan instead, the tuning panel
+  stays a testing tool.
 
 ## Improvements, in the order worth doing
 

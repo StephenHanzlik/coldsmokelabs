@@ -38,6 +38,9 @@ type features struct {
 	// Runout: this user gets the avalanche path check and its technical
 	// notes (runoutFor).
 	Runout bool `json:"runout"`
+	// RunoutTuning: this user may set the check's model settings
+	// (runoutTuningFor).
+	RunoutTuning bool `json:"runout_tuning"`
 }
 
 func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uuid.UUID, status int) {
@@ -54,7 +57,7 @@ func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uui
 		State:       p.State,
 		ProductNews: p.ProductNewsAt.Valid,
 		CreatedAt:   p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
-		Features:    features{Community: s.opts.Community, Runout: s.runoutFor(p.Username)},
+		Features:    features{Community: s.opts.Community, Runout: s.runoutFor(p.Username), RunoutTuning: s.runoutTuningFor(p.Username)},
 	}
 	if p.AvatarUpdatedAt.Valid {
 		// The version changes with each upload, so browsers can cache an

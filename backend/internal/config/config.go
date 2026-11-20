@@ -43,6 +43,10 @@ type Config struct {
 	// avalanche paths to those accounts while they're tried out in
 	// production. Unset, everyone signed in has them (where FlowPyURL is set).
 	RunoutUsers []string
+	// RunoutTuners (RUNOUT_TUNERS, comma-separated usernames) can set the
+	// avalanche path model's settings from the app, to try it out. "*" is
+	// everyone (local development). Unset, no one can.
+	RunoutTuners []string
 }
 
 func Load() Config {
@@ -60,6 +64,7 @@ func Load() Config {
 		EmailLog:             getEnv("EMAIL_LOG", "false") == "true",
 		FlowPyURL:            getEnv("FLOWPY_URL", ""),
 		RunoutUsers:          splitList(strings.ToLower(getEnv("RUNOUT_USERS", ""))),
+		RunoutTuners:         splitList(strings.ToLower(getEnv("RUNOUT_TUNERS", ""))),
 	}
 }
 

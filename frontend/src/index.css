@@ -7308,26 +7308,6 @@ button.link-pick:hover {
   }
 }
 
-/* Plan's avalanche path check (RunoutCheck), under the route map. */
-.runout {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.runout-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 4px;
-}
-
-.runout-head h4 {
-  margin: 0;
-  font-size: 14px;
-}
-
 .runout-pending {
   align-items: center;
   gap: 12px;
@@ -7404,17 +7384,13 @@ button.link-pick:hover {
 }
 
 @keyframes runout-shimmer {
-  0%, 30%, 100% { color: var(--ink); }
-  12% { color: #5f7318; text-shadow: 0 0 6px rgb(214 242 92 / 0.4); }
+  0%, 30%, 100% { color: var(--rw-ink, var(--ink)); }
+  12% { color: var(--rw-glow, #5f7318); text-shadow: 0 0 6px rgb(214 242 92 / 0.4); }
 }
 
 @keyframes runout-ellipsis {
   0%, 100% { opacity: 0.25; }
   50% { opacity: 1; }
-}
-
-.runout-map {
-  margin-top: 12px;
 }
 
 .runout-key {
@@ -7567,4 +7543,567 @@ button.link-pick:hover {
   52% { opacity: 1; transform: rotate(0deg) scale(1); }
   80% { opacity: 1; transform: rotate(60deg) scale(1); }
   92%, 100% { opacity: 0; transform: rotate(150deg) scale(0.4); }
+}
+
+/* The avalanche path model's settings (RunoutModelSettings), on the Flow-Py
+   playground. One scale throughout: smaller paths blue, the default grey,
+   larger paths red. Every slider puts larger paths on the right. */
+.rm {
+  --rm-small: #2f6aa3;
+  --rm-large: #a3321b;
+  --rm-scale: linear-gradient(90deg, #2f6aa3 0%, #9fb7cf 32%, #d9dcdb 50%, #e5ad9f 68%, #a3321b 100%);
+}
+
+.rm-help {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
+.rm-meter {
+  padding: 12px 14px;
+  background: var(--well);
+  border-radius: var(--radius);
+}
+
+.rm-meter-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.rm-meter-label span,
+.fp-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rm-meter-bar {
+  position: relative;
+  height: 10px;
+  margin: 10px 10px 6px;
+  border-radius: 5px;
+  background: var(--rm-scale);
+}
+
+.rm-meter-mid {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 1px;
+  height: 16px;
+  background: var(--ink-3);
+}
+
+.rm-meter-pin {
+  position: absolute;
+  top: -5px;
+  left: calc((var(--o) + 1) / 2 * 100% - 10px);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  transition: left 0.2s var(--ease);
+}
+
+.rm-meter-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.rm-meter-ends span:first-child {
+  color: var(--rm-small);
+}
+
+.rm-meter-ends span:last-child {
+  color: var(--rm-large);
+}
+
+.rm-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 12px 0 4px;
+}
+
+.rm-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.rm-group {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+}
+
+.rm-group header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.rm-group h4 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.rm-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rm-field-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rm-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.rm-num {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.rm-num input {
+  width: 88px;
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-unit {
+  width: 1.2em;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rm-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rm-tag.is-default {
+  background: var(--well);
+  border-color: var(--line-soft);
+  color: var(--ink-3);
+}
+
+.rm-tag.is-larger {
+  color: var(--rm-large);
+  background: color-mix(in srgb, var(--rm-large) calc(8% + var(--a) * 14%), white);
+}
+
+.rm-tag.is-smaller {
+  color: var(--rm-small);
+  background: color-mix(in srgb, var(--rm-small) calc(8% + var(--a) * 14%), white);
+}
+
+.rm-slider-track {
+  position: relative;
+  height: 20px;
+}
+
+.rm-slider-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rm-scale);
+}
+
+.rm-slider-default {
+  position: absolute;
+  top: 2px;
+  left: calc(var(--d) * (100% - 16px) + 7px);
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.rm-slider input[type="range"] {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.rm-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 20px;
+  background: transparent;
+}
+
+.rm-slider input[type="range"]::-moz-range-track {
+  height: 20px;
+  background: transparent;
+}
+
+.rm-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+.rm-slider input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+}
+
+.rm-slider input[type="range"]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.rm-slider-ends {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.rm-slider-mark {
+  position: absolute;
+  left: calc(var(--d) * (100% - 16px) + 8px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+/* The Flow-Py playground page. */
+.fp-lede {
+  max-width: 68ch;
+  margin-bottom: 20px;
+  color: var(--ink-2);
+}
+
+.fp-card {
+  margin-bottom: 16px;
+  padding: 16px 20px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.fp-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.fp-card-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.fp-help {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.fp-map {
+  height: 460px;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.fp-results {
+  margin-top: 12px;
+}
+
+.fp-problems {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 8px 10px;
+  background: var(--well);
+  border-radius: var(--radius);
+}
+
+.fp-aspects {
+  display: inline-flex;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.fp-aspects button {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  font: 600 12px var(--font);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.fp-aspects button:first-child {
+  border-left: 0;
+}
+
+.fp-aspects button.is-on {
+  background: var(--ink);
+  color: #fff;
+}
+
+.fp-alpha {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.fp-alpha.is-long {
+  color: #a3321b;
+}
+
+.fp-sub {
+  margin: 18px 0 2px;
+}
+
+.fp .chip-row {
+  margin-top: 8px;
+}
+
+.fp-runbar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 10px 12px 10px 18px;
+  background: var(--ov);
+  color: var(--ov-ink);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+.fp-runbar-status {
+  min-width: 0;
+  font-size: 13px;
+}
+
+.fp-error {
+  color: #f4a08c;
+}
+
+.fp-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+
+/* Mock mode's banner sits bottom right; keep the run bar's button clear of it. */
+.app:has(.mock-banner) .fp-runbar {
+  bottom: 48px;
+}
+
+/* The playground's note on how the problems shape the paths. */
+.fp-explain {
+  max-width: 76ch;
+  margin-bottom: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.fp-explain ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-explain li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.fp-explain li i {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0.75;
+}
+
+.fp-alpha {
+  font-family: var(--font);
+}
+
+/* The playground's table of what each terrain exposure flags; the picked one is lit. */
+.fp-rules {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.fp-rules caption {
+  margin-bottom: 6px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.fp-rules th,
+.fp-rules td {
+  padding: 7px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.fp-rules thead th {
+  font-weight: 600;
+  color: var(--ink-2);
+  border-bottom-color: var(--line);
+  white-space: nowrap;
+}
+
+.fp-rules thead i {
+  display: inline-block;
+  width: 12px;
+  height: 9px;
+  margin-right: 4px;
+  border-radius: 2px;
+  opacity: 0.75;
+}
+
+.fp-rules thead i.fp-rules-line {
+  height: 4px;
+  vertical-align: middle;
+  opacity: 1;
+}
+
+.fp-rules tbody th {
+  font-weight: 600;
+}
+
+.fp-rules tr.is-on {
+  background: var(--step-done);
+}
+
+.fp-rules tr.is-on th {
+  box-shadow: inset 3px 0 0 var(--step-done-ink);
+}
+
+@media (max-width: 640px) {
+  .fp-rules thead th {
+    white-space: normal;
+  }
+}
+
+/* The run bar carries the same working mark, phrases, and timer as Plan's
+   check, on the bar's graphite instead of a callout. Once a run is done the
+   mark holds on the mountain and the timer shows the total time. */
+.fp-working {
+  display: flex;
+  --rw-ink: var(--ov-ink);
+  --rw-glow: var(--accent);
+}
+
+.fp-working .working-mark {
+  background: #2a2e32;
+  box-shadow: 0 0 0 1px rgb(214 242 92 / 0.28), 0 0 18px rgb(214 242 92 / 0.12);
+}
+
+.fp-working .runout-phrase {
+  color: var(--ov-ink);
+}
+
+.fp-working .runout-elapsed {
+  color: var(--accent);
+}
+
+.fp-working .runout-note {
+  font-size: 12px;
+  color: #a9afb3;
+}
+
+.fp-working .runout-note a {
+  color: var(--ov-ink);
+  text-decoration-color: #6b7276;
+}
+
+.fp-working .runout-note a:hover {
+  text-decoration-color: var(--ov-ink);
+}
+
+.runout-pending.is-done .wm-mountain,
+.runout-pending.is-done .wm-flake {
+  animation: none;
+}
+
+.runout-pending.is-done .runout-letter {
+  animation-iteration-count: 1, 0;
 }

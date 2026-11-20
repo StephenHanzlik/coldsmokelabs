@@ -2,8 +2,12 @@
 
 Each connected area a run reaches is one path (one polygon, which can hold
 several merged paths), with the steepest release slope and the aspects of
-the release cells inside it. A crossing is a stretch of route samples that
-fall in the path's cells, from_m to to_m along the route.
+the release cells inside it. A crossing is a stretch of route samples with
+one of the path's cells within the track buffer, from_m to to_m along the
+route. Only paths that cross the route are answered: the reach has already
+been trimmed to the cells that can go on to the track (release.toward_route),
+so what's left of a path that never touches it is a slope beside the route,
+not one over it.
 
 A steep stretch is a run of route samples on slopes of 30 degrees or more:
 the route itself in avalanche terrain, with the aspects it faces there.
@@ -89,7 +93,10 @@ def steep_stretches(samples: Samples, slope_at: np.ndarray, aspect_idx_at: np.nd
 
 
 def paths(reach: np.ndarray, release: np.ndarray, slope: np.ndarray, aspect_idx: np.ndarray,
-          grid, samples: Samples, sample_rc, run_id: str) -> list[dict]:
+          grid, samples: Samples, sample_rc, run_id: str, offsets: np.ndarray | None = None) -> list[dict]:
+    """The paths that cross the route. offsets are the cells around each
+    route sample that count as on the track (release.buffer_offsets); the
+    sample's own cell alone by default."""
     labels, n = ndimage.label(reach, structure=np.ones((3, 3), dtype=int))
     if n == 0:
         return []
@@ -97,10 +104,18 @@ def paths(reach: np.ndarray, release: np.ndarray, slope: np.ndarray, aspect_idx:
     rel = release & reach
     max_slope = ndimage.maximum(np.where(rel, slope, -1), labels, ids)
 
+    # Which paths each route sample has within its buffer.
+    if offsets is None:
+        offsets = np.zeros((1, 2), dtype=int)
     rows, cols = sample_rc
-    inside = (rows >= 0) & (rows < labels.shape[0]) & (cols >= 0) & (cols < labels.shape[1])
-    sample_label = np.zeros(len(rows), dtype=labels.dtype)
-    sample_label[inside] = labels[rows[inside], cols[inside]]
+    hits = np.zeros((n + 1, len(rows)), dtype=bool)
+    for dr, dc in offsets:
+        r, c = rows + dr, cols + dc
+        inside = (r >= 0) & (r < labels.shape[0]) & (c >= 0) & (c < labels.shape[1])
+        lab = np.zeros(len(rows), dtype=labels.dtype)
+        lab[inside] = labels[r[inside], c[inside]]
+        hits[lab, np.arange(len(rows))] = True
+    hits[0] = False
 
     rel_labels = labels[rel]
     rel_aspects = aspect_idx[rel]
@@ -115,11 +130,11 @@ def paths(reach: np.ndarray, release: np.ndarray, slope: np.ndarray, aspect_idx:
     for k in ids:
         k = int(k)
         poly = geoms.get(k)
-        if not poly:
+        if not poly or not hits[k].any():
             continue
         g = poly[0] if len(poly) == 1 else unary_union(poly)
         g = g.simplify(SIMPLIFY_M, preserve_topology=True)
-        crossings = [_stretch(samples, a, b) for a, b in _runs(sample_label == k, samples, 0.0)]
+        crossings = [_stretch(samples, a, b) for a, b in _runs(hits[k], samples, 0.0)]
         out.append({
             "id": f"{run_id}-{len(out) + 1}",
             "max_release_slope_deg": round(float(max_slope[k - 1]), 1) if max_slope[k - 1] >= 0 else None,

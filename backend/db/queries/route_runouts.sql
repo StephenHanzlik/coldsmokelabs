@@ -3,10 +3,11 @@ SELECT * FROM route_runouts WHERE trip_id = $1;
 
 -- Starts a run, replacing the trip's last one.
 -- name: StartRouteRunout :one
-INSERT INTO route_runouts (trip_id, input_hash, status, started_at)
-VALUES ($1, $2, 'pending', now())
+INSERT INTO route_runouts (trip_id, input_hash, model, status, started_at)
+VALUES (@trip_id, @input_hash, sqlc.narg('model'), 'pending', now())
 ON CONFLICT (trip_id) DO UPDATE SET
     input_hash = EXCLUDED.input_hash,
+    model = EXCLUDED.model,
     status = 'pending',
     result = NULL,
     error = NULL,

@@ -14,6 +14,7 @@ import TopBar, { View } from './components/TopBar'
 import SiteFooter from './components/SiteFooter'
 import { PrivacyPage, TermsPage } from './pages/LegalPage'
 import TechnicalNotesPage from './pages/TechnicalNotesPage'
+import FlowpyPlaygroundPage from './pages/FlowpyPlaygroundPage'
 
 // `?capture` hides the mock banner, for product screenshots taken in mock mode.
 const SHOW_MOCK_BANNER = USING_MOCK_API && !new URLSearchParams(window.location.search).has('capture')
@@ -21,7 +22,9 @@ const SHOW_MOCK_BANNER = USING_MOCK_API && !new URLSearchParams(window.location.
 // Pages that need an account. Signed out, they show the sign-in form in
 // their place and open once you're in.
 const needsAccount = (r: Route) =>
-  r.view === 'trips' || r.view === 'profile' || r.view === 'user' || r.view === 'conditions' || r.view === 'route-planner' || r.view === 'technical-notes'
+  r.view === 'trips' || r.view === 'profile' || r.view === 'user' || r.view === 'conditions' || r.view === 'route-planner' ||
+  r.view === 'technical-notes' ||
+  r.view === 'flowpy-playground'
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
@@ -144,6 +147,14 @@ export default function App() {
     // goes to the trips, as if the page didn't exist.
     page = authState.status === 'signed-in' && authState.user.features?.runout ? (
       <TechnicalNotesPage key={route.note ?? 'index'} note={route.note} />
+    ) : (
+      <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
+    )
+  } else if (route.view === 'flowpy-playground') {
+    // Only for the accounts that tune the avalanche path model; anyone else
+    // goes to the trips, as if the page didn't exist.
+    page = authState.status === 'signed-in' && authState.user.features?.runout_tuning ? (
+      <FlowpyPlaygroundPage />
     ) : (
       <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
     )

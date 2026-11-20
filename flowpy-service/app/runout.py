@@ -11,6 +11,7 @@ import numpy as np
 
 from . import dem as demmod
 from . import flowpy_run, paths, release, route
+from . import model as modelmod
 from .terrain import ASPECTS, aspect_index, slope_aspect
 
 SERVICE_VERSION = "1"
@@ -59,6 +60,10 @@ def calculate(body: dict, read_dem=demmod.read) -> dict:
     except route.RouteError as e:
         raise BadRequest(str(e)) from e
     runs = check_runs(body.get("runs"))
+    try:
+        model = modelmod.parse(body.get("model"))
+    except modelmod.ModelError as e:
+        raise BadRequest(str(e)) from e
     buffer_m = body.get("buffer_m", DEFAULT_BUFFER_M)
     if not isinstance(buffer_m, (int, float)) or not 0 <= buffer_m <= MAX_BUFFER_M:
         raise BadRequest(f"buffer_m must be between 0 and {MAX_BUFFER_M:g}")
@@ -80,17 +85,25 @@ def calculate(body: dict, read_dem=demmod.read) -> dict:
     aidx_at = np.full(len(rows), -1, dtype=np.int8)
     aidx_at[inside] = aidx[rows[inside], cols[inside]]
 
+    offsets = release.buffer_offsets(model.track_buffer_m, grid.cell_size)
     rc = release.route_cells(rows, cols, grid.dem.shape)
+    rc = release.track_cells(rc, grid.dem.shape, model.track_buffer_m, grid.cell_size)
     rc = rc[grid.dem[rc[:, 0], rc[:, 1]] != demmod.NODATA]
 
     out_runs = []
     for r in runs:
         t0 = time.monotonic()
-        mask = release.release_mask(slope, aidx, r["aspects"])
+        mask = release.release_mask(slope, aidx, r["aspects"], model.release_slope_min_deg, model.release_slope_max_deg)
         candidates = int(mask.sum())
-        mask = release.reachable(mask, grid.dem, rc, r["alpha_deg"], grid.cell_size)
-        reach = flowpy_run.run(grid.dem, mask, r["alpha_deg"], grid.cell_size, demmod.NODATA)
-        found = paths.paths(reach, mask, slope, aidx, grid, samples, (rows, cols), r["id"])
+        # Rule 1: only release cells whose path can reach the track.
+        need = release.need_height(grid.dem, rc, r["alpha_deg"], grid.cell_size, model.max_z_delta_m, demmod.NODATA)
+        mask = mask & (need <= release.EPS)
+        reached, z_delta = flowpy_run.run(grid.dem, mask, r["alpha_deg"], grid.cell_size, demmod.NODATA,
+                                          model.exponent, model.flux_threshold, model.max_z_delta_m)
+        # Rule 2: only the cells a path can go on from to the track.
+        reach = release.toward_route(reached, z_delta, need)
+        # Rule 3 (in paths): only the paths that touch the track.
+        found = paths.paths(reach, mask, slope, aidx, grid, samples, (rows, cols), r["id"], offsets)
         seconds = round(time.monotonic() - t0, 2)
         out_runs.append({
             "id": r["id"],
@@ -101,7 +114,8 @@ def calculate(body: dict, read_dem=demmod.read) -> dict:
             "paths": found,
         })
         _log(event="run", alpha_deg=r["alpha_deg"], aspects=len(r["aspects"]), candidate_cells=candidates,
-             release_cells=int(mask.sum()), paths=len(found), seconds=seconds)
+             release_cells=int(mask.sum()), reached_cells=int(reached.sum()), kept_cells=int(reach.sum()),
+             paths=len(found), seconds=seconds)
 
     total = round(time.monotonic() - started, 2)
     _log(event="done", cells=int(grid.dem.size), runs=len(runs), dem_read_s=round(dem_read_s, 2), seconds=total)
@@ -109,11 +123,9 @@ def calculate(body: dict, read_dem=demmod.read) -> dict:
         "service_version": SERVICE_VERSION,
         "flowpy_commit": FLOWPY_COMMIT,
         "parameters": {
-            "release_slope_deg": [release.MIN_RELEASE_SLOPE, release.MAX_RELEASE_SLOPE],
+            **model.as_dict(),
+            "release_slope_deg": [model.release_slope_min_deg, model.release_slope_max_deg],
             "steep_slope_deg": paths.STEEP_SLOPE,
-            "exponent": flowpy_run.EXPONENT,
-            "flux_threshold": flowpy_run.FLUX_THRESHOLD,
-            "max_z_delta_m": flowpy_run.MAX_Z_DELTA,
             "buffer_m": float(buffer_m),
         },
         "dem": {

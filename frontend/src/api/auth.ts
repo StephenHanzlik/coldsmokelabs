@@ -36,6 +36,13 @@ export function useRunout(): boolean {
   return state.status === 'signed-in' && !!state.user.features?.runout
 }
 
+// The avalanche path check's model settings, for the accounts that try the
+// model out (RUNOUT_TUNERS on the backend).
+export function useRunoutTuning(): boolean {
+  const { state } = useAuth()
+  return state.status === 'signed-in' && !!state.user.features?.runout_tuning
+}
+
 // The signed-in user, for components only shown when someone is.
 export function useUser(): Profile {
   const { state } = useAuth()

@@ -17,14 +17,25 @@ backend in production, a Compose service locally.
    degree COGs, warped onto a 10 m grid in the route's UTM zone.
 3. Computes slope and aspect. A run's release cells are 30° to 60° and face
    one of its aspects. Elevation bands aren't used yet.
-4. Drops the release cells whose avalanche can't reach the route under the
-   alpha angle's energy line (`app/release.py`). On real terrain this keeps
-   about one cell in twenty, and those cells are almost all the cost.
-5. Runs Flow-Py's core (`flow_core.calculation`) on the window and
-   polygonizes the cells its paths reach, one polygon per connected area,
-   simplified to 5 m. Each path records its steepest release slope, its
-   release aspects, and where the route crosses it.
-6. Samples slope and aspect every 5 m along the route, and reports the
+4. Drops the release cells whose avalanche can't reach the route
+   (`app/release.py`). The check follows Flow-Py's own energy rule over
+   the ground between, under the speed cap: working back from the route,
+   it finds the least energy height a path needs at each cell, and keeps
+   a release cell only where that is 0. A ridge, a slope that drains away
+   from the route, or a rise that the capped speed can't clear drops the
+   cell. On Red Lady Bowl at alpha 20 it keeps 3,324 of 56,183 cells (a
+   straight energy line kept 5,437), and those cells are almost all the
+   cost. The check itself takes 2 to 4 seconds. "The route" here is the
+   track: its cells and those within the track buffer (10 m by default).
+5. Runs Flow-Py's core (`flow_core.calculation`) on the window, then
+   trims the cells its paths reach to those with the energy to go on to
+   the track (no flow over the far side of a crest, no runout past the
+   track, nothing that stops short).
+6. Polygonizes what's left, one polygon per connected area, keeps only
+   the areas that touch the track, and simplifies them to 5 m. Each path
+   records its steepest release slope, its release aspects, and where the
+   route crosses it.
+7. Samples slope and aspect every 5 m along the route, and reports the
    stretches of 30° or more.
 
 The backend applies the plan's terrain exposure rules to the answer. This
@@ -41,9 +52,16 @@ service doesn't know the plan.
     {"id": "terrain", "alpha_deg": 23, "aspects": ["N","NE","E","SE","S","SW","W","NW"]},
     {"id": "p1", "alpha_deg": 20, "aspects": ["N","NE","E"]}
   ],
-  "buffer_m": 1500
+  "buffer_m": 1500,
+  "model": {"max_z_delta_m": 20, "track_buffer_m": 10}
 }
 ```
+
+`model` is optional, and so is each setting in it: `exponent`,
+`flux_threshold`, `max_z_delta_m`, `release_slope_min_deg`,
+`release_slope_max_deg`, and `track_buffer_m` (`app/model.py` has the
+defaults and the ranges; anything else is a 400). The backend always sends
+all of them, and the answer's `parameters` echo what was used.
 
 Answers `200` with `dem` (source, tiles, grid), `route.length_m`, `steep`
 (stretches of the route on 30°+ slopes, with their aspects and a line), and
@@ -90,16 +108,18 @@ same order. The next speed-up belongs in the fork's `Cell` class.
 
 ## Parameters
 
-| Parameter            | Value       | Where                       |
+| Parameter            | Default     | Where                       |
 | -------------------- | ----------- | --------------------------- |
-| Release slope        | 30° to 60°  | `app/release.py`            |
+| Release slope        | 30° to 60°  | `app/model.py`              |
 | Steep route stretch  | 30° or more | `app/paths.py`              |
 | Alpha                | 20° or 23°  | backend `internal/runout`   |
-| Exponent             | 8           | `app/flowpy_run.py`         |
-| Flux threshold       | 0.0003      | `app/flowpy_run.py`         |
-| Max energy height    | 270 m       | `app/flowpy_run.py`         |
+| Exponent             | 8           | `app/model.py`              |
+| Flux threshold       | 0.0003      | `app/model.py`              |
+| Max energy height    | 270 m       | `app/model.py`              |
+| Track buffer         | 10 m        | `app/model.py`              |
 | Margin               | 1,500 m     | backend `internal/runout`   |
 | Cell size            | 10 m        | `app/dem.py`                |
 
-Change any of them, and bump `ModelVersion` in
+Change a default here and in the backend's `DefaultModel`
+(`internal/runout/model.go`), and bump `ModelVersion` in
 `backend/internal/runout/runout.go` so stored results are run again.

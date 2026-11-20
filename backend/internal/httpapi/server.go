@@ -44,6 +44,10 @@ type Options struct {
 	// RunoutUsers, when not empty, limits the avalanche path routes to these
 	// usernames (lowercase); everyone else gets 404, as if they didn't exist.
 	RunoutUsers []string
+	// RunoutTuners are the usernames (lowercase) that may send their own
+	// model settings with a run (runoutTuningFor); "*" is everyone. Empty,
+	// no one may.
+	RunoutTuners []string
 }
 
 type Server struct {
@@ -64,6 +68,8 @@ type Server struct {
 	runout       runout.Calculator
 	runoutStarts *auth.Limiter
 	runoutSlots  chan struct{}
+	// Each tester's last Flow-Py playground run (runout_playground.go).
+	playground playgroundRuns
 }
 
 func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
@@ -154,6 +160,14 @@ func (s *Server) routes() http.Handler {
 			r.Get("/api/users/{username}/avatar", s.getUserAvatar)
 		})
 
+		// The Flow-Py playground (runout_playground.go): the avalanche
+		// path model on any route, with no trip, for RUNOUT_TUNERS only.
+		r.Route("/api/runout/playground", func(r chi.Router) {
+			r.Use(s.requireRunoutTuning)
+			r.Get("/", s.getRunoutPlayground)
+			r.Post("/", s.postRunoutPlayground)
+		})
+
 		r.Route("/api/trips", func(r chi.Router) {
 			r.Post("/", s.createTrip)
 			r.Get("/", s.listTrips)
@@ -226,6 +240,15 @@ func (s *Server) requireCommunity(next http.Handler) http.Handler {
 // and the technical notes to exactly the users the routes answer.
 func (s *Server) runoutFor(username string) bool {
 	return s.runout != nil && (len(s.opts.RunoutUsers) == 0 || slices.Contains(s.opts.RunoutUsers, username))
+}
+
+// runoutTuningFor says whether a user may send their own model settings
+// with a run: they get the check, and Options.RunoutTuners names them, or
+// holds "*" for everyone (local development). The POST and the profile's
+// features.runout_tuning both read it.
+func (s *Server) runoutTuningFor(username string) bool {
+	return s.runoutFor(username) &&
+		(slices.Contains(s.opts.RunoutTuners, "*") || slices.Contains(s.opts.RunoutTuners, username))
 }
 
 // requireRunout answers 404 for the avalanche path routes to anyone

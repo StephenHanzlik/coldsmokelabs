@@ -32,6 +32,8 @@ export interface Features {
   community: boolean
   // This account gets the avalanche path check and the technical notes.
   runout?: boolean
+  // This account can set the check's model settings (RUNOUT_TUNERS).
+  runout_tuning?: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'
@@ -527,4 +529,31 @@ export interface RouteRunout {
   paths: FeatureCollection<Polygon | MultiPolygon, RunoutPathProps> | null
   steep: FeatureCollection<LineString, RunoutSteepProps> | null
   route?: { length_m: number }
+  // The settings this check was run with, and the defaults.
+  model?: RunoutModel
+  default_model?: RunoutModel
+}
+
+// A Flow-Py playground run (backend runout_playground.go): everything a
+// trip's run reads from the database, sent instead.
+export interface RunoutPlaygroundRequest {
+  route: RouteGeoJSON
+  problems: { problem_type: string; size: string; cells: string[] }[]
+  // A TERRAIN_EXPOSURES value, or '' (judged as 'avoid').
+  exposure: string
+  model: RunoutModel
+}
+
+// The avalanche path model's settings (backend internal/runout, Model). Only
+// the accounts in RUNOUT_TUNERS can send their own.
+export interface RunoutModel {
+  alpha_long_deg: number
+  alpha_short_deg: number
+  margin_m: number
+  exponent: number
+  flux_threshold: number
+  max_z_delta_m: number
+  release_slope_min_deg: number
+  release_slope_max_deg: number
+  track_buffer_m: number
 }

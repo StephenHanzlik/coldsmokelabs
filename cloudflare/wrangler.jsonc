@@ -89,7 +89,10 @@
     // and never sees the panel or the technical notes. Empty RUNOUT_USERS
     // would open them to all.
     "RUNOUT_ENABLED": "true",
-    "RUNOUT_USERS": "gnarls_von_powderborne"
+    "RUNOUT_USERS": "gnarls_von_powderborne",
+    // Can set the model's settings from the app (Model settings, under
+    // the avalanche paths), to try it out. Unset, no one can.
+    "RUNOUT_TUNERS": "gnarls_von_powderborne"
   },
 
   "observability": {
@@ -167,6 +170,7 @@
         // technical notes, for the same one account as production.
         "RUNOUT_ENABLED": "true",
         "RUNOUT_USERS": "gnarls_von_powderborne",
+        "RUNOUT_TUNERS": "gnarls_von_powderborne",
         "NOINDEX": "true"
       }
     }

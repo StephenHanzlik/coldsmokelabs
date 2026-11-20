@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -25,11 +26,14 @@ import (
 //     still filling in the route's elevations, it answers 409 with
 //     Retry-After: the fill densifies the lines, which changes the hash.
 //     With ?force=true it skips the stored run and always runs again, even
-//     over one still out (whose outcome is then dropped).
+//     over one still out (whose outcome is then dropped). An account in
+//     RUNOUT_TUNERS may send {"model": {...}} with its own settings
+//     (runout.Model; any left out keep the default), and anyone else who
+//     sends one gets 403. The run keeps the model it used.
 //   - GET answers the trip's last run, or null before the first. Each
 //     answer is judged against the plan's terrain exposure as stored now,
 //     and says whether the route or the problems have changed since the
-//     run ("stale").
+//     run ("stale"), under the model the run used.
 //
 // The run reads the planned route from trip_routes and the problems and
 // exposure from the Plan draft the browser syncs (plans.draft), so it sees
@@ -80,6 +84,10 @@ type runoutAnswer struct {
 	// Flow-Py's commit, and its parameters.
 	Route  json.RawMessage `json:"route,omitempty"`
 	Source *runoutSource   `json:"source,omitempty"`
+	// The settings this run used, and the defaults, for the app's model
+	// settings (RUNOUT_TUNERS).
+	Model        runout.Model `json:"model"`
+	DefaultModel runout.Model `json:"default_model"`
 }
 
 type runoutSource struct {
@@ -130,6 +138,7 @@ type steepProperties struct {
 // problems, and its exposure. ok is false when the trip has no planned
 // route with a line.
 type runoutInputs struct {
+	model    runout.Model
 	plan     runout.Plan
 	problems []runout.Problem
 	exposure string
@@ -139,7 +148,7 @@ type runoutInputs struct {
 	filling bool
 }
 
-func (s *Server) loadRunoutInputs(ctx context.Context, tripID uuid.UUID) (in runoutInputs, ok bool, err error) {
+func (s *Server) loadRunoutInputs(ctx context.Context, tripID uuid.UUID, model runout.Model) (in runoutInputs, ok bool, err error) {
 	route, err := s.q.GetTripRoute(ctx, db.GetTripRouteParams{TripID: tripID, Kind: db.RouteKindPlanned})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return in, false, nil
@@ -165,7 +174,8 @@ func (s *Server) loadRunoutInputs(ctx context.Context, tripID uuid.UUID) (in run
 		_ = json.Unmarshal(plan.Draft, &draft)
 	}
 	return runoutInputs{
-		plan:     runout.NewPlan(lines, draft.AvalancheProblems),
+		model:    model,
+		plan:     runout.NewPlan(lines, draft.AvalancheProblems, model),
 		problems: draft.AvalancheProblems,
 		exposure: draft.TerrainExposure,
 		filling:  route.ElevationLookup != nil && *route.ElevationLookup == lookupPending,
@@ -183,7 +193,7 @@ func (s *Server) getRouteRunout(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load the avalanche paths")
 		return
 	}
-	in, ok, err := s.loadRunoutInputs(r.Context(), tripID)
+	in, ok, err := s.loadRunoutInputs(r.Context(), tripID, runoutModelOf(row))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load the route")
 		return
@@ -191,9 +201,77 @@ func (s *Server) getRouteRunout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, runoutAnswerFor(row, in, ok))
 }
 
+// runoutModelOf is the model a stored run used: its own settings, any it
+// lacks at the default, or the default.
+func runoutModelOf(row db.RouteRunout) runout.Model {
+	m := runout.DefaultModel
+	if row.Model != nil {
+		_ = json.Unmarshal(row.Model, &m)
+	}
+	return m
+}
+
+// decodeRunoutModel reads model settings (runout.Model): any left out keep
+// the default, an unknown one is refused, and the result must pass Check.
+// No settings at all are the default.
+func decodeRunoutModel(raw json.RawMessage) (runout.Model, error) {
+	m := runout.DefaultModel
+	if len(raw) == 0 || string(raw) == "null" {
+		return m, nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&m); err != nil {
+		return m, errors.New("invalid model settings")
+	}
+	return m, m.Check()
+}
+
+// runoutModelFromBody reads a POST's optional {"model": {...}}: nil when
+// there's no body or no model. On an error it has written the answer.
+func (s *Server) runoutModelFromBody(w http.ResponseWriter, r *http.Request) (*runout.Model, bool) {
+	if r.ContentLength == 0 {
+		return nil, true
+	}
+	var body struct {
+		Model json.RawMessage `json:"model"`
+	}
+	if !decodeBody(w, r, &body) {
+		return nil, false
+	}
+	if len(body.Model) == 0 || string(body.Model) == "null" {
+		return nil, true
+	}
+	u, err := s.q.GetUser(r.Context(), currentUserID(r))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load the user")
+		return nil, false
+	}
+	if !s.runoutTuningFor(u.Username) {
+		writeError(w, http.StatusForbidden, "only the model's testers can change its settings")
+		return nil, false
+	}
+	m, err := decodeRunoutModel(body.Model)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return nil, false
+	}
+	return &m, true
+}
+
 func (s *Server) postRouteRunout(w http.ResponseWriter, r *http.Request) {
 	tripID := currentTrip(r).ID
-	in, ok, err := s.loadRunoutInputs(r.Context(), tripID)
+	tuned, ok := s.runoutModelFromBody(w, r)
+	if !ok {
+		return
+	}
+	model := runout.DefaultModel
+	var storedModel json.RawMessage
+	if tuned != nil {
+		model = *tuned
+		storedModel, _ = json.Marshal(model)
+	}
+	in, ok, err := s.loadRunoutInputs(r.Context(), tripID, model)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load the route")
 		return
@@ -229,7 +307,7 @@ func (s *Server) postRouteRunout(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusTooManyRequests, "You’ve checked a lot of routes in a short time. Try again "+inAbout(wait)+".")
 		return
 	}
-	row, err = s.q.StartRouteRunout(r.Context(), db.StartRouteRunoutParams{TripID: tripID, InputHash: hash})
+	row, err = s.q.StartRouteRunout(r.Context(), db.StartRouteRunoutParams{TripID: tripID, InputHash: hash, Model: storedModel})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to start the avalanche paths")
 		return
@@ -245,13 +323,29 @@ func runoutCutOff(row db.RouteRunout) bool {
 }
 
 // runRouteRunout runs a started run and records the outcome. It runs after
-// the POST's response is sent, so it uses its own context. If a later run
-// replaced it meanwhile, the outcome is dropped.
+// the POST's response is sent. If a later run replaced it meanwhile, the
+// outcome is dropped.
 func (s *Server) runRouteRunout(row db.RouteRunout, req runout.Request) {
+	status, result, code := s.calculateRunout(req, "trip "+row.TripID.String())
+	params := db.FinishRouteRunoutParams{TripID: row.TripID, InputHash: row.InputHash, StartedAt: row.StartedAt,
+		Status: status, Result: result, Error: code}
+	// A fresh context: the run's may have run out, but the outcome still
+	// needs recording.
+	saveCtx, saveCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer saveCancel()
+	if _, err := s.q.FinishRouteRunout(saveCtx, params); err != nil {
+		log.Printf("trip %s: recording avalanche paths: %v", row.TripID, err)
+	}
+}
+
+// calculateRunout runs a request through the service, one at a time across
+// the backend, with its own context: it runs after a POST has answered. It
+// answers the run's status, and the result when done or the error code when
+// failed. what names the run in the log.
+func (s *Server) calculateRunout(req runout.Request, what string) (status string, result json.RawMessage, code *string) {
 	queued, cancelQueue := context.WithTimeout(context.Background(), runoutQueueWait)
 	defer cancelQueue()
-
-	params := db.FinishRouteRunoutParams{TripID: row.TripID, InputHash: row.InputHash, StartedAt: row.StartedAt, Status: runoutDone}
+	failed := runoutErrFailed
 	select {
 	case s.runoutSlots <- struct{}{}:
 		defer func() { <-s.runoutSlots }()
@@ -259,29 +353,17 @@ func (s *Server) runRouteRunout(row db.RouteRunout, req runout.Request) {
 		defer cancel()
 		result, err := s.runout.Calculate(ctx, req)
 		if err == nil {
-			params.Result = result
-			break
+			return runoutDone, result, nil
 		}
-		code := runoutErrFailed
 		var refused *runout.RefusedError
 		if errors.As(err, &refused) {
-			code = refused.Code
-		} else {
-			log.Printf("trip %s: avalanche paths: %v", row.TripID, err)
+			return runoutFailed, nil, &refused.Code
 		}
-		params.Status, params.Error = runoutFailed, &code
+		log.Printf("%s: avalanche paths: %v", what, err)
+		return runoutFailed, nil, &failed
 	case <-queued.Done():
-		code := runoutErrFailed
-		log.Printf("trip %s: avalanche paths: timed out waiting for another run", row.TripID)
-		params.Status, params.Error = runoutFailed, &code
-	}
-
-	// A fresh context: the run's may have run out, but the outcome still
-	// needs recording.
-	saveCtx, saveCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer saveCancel()
-	if _, err := s.q.FinishRouteRunout(saveCtx, params); err != nil {
-		log.Printf("trip %s: recording avalanche paths: %v", row.TripID, err)
+		log.Printf("%s: avalanche paths: timed out waiting for another run", what)
+		return runoutFailed, nil, &failed
 	}
 }
 
@@ -299,6 +381,8 @@ func runoutAnswerFor(row db.RouteRunout, in runoutInputs, hasRoute bool) runoutA
 		TerrainExposure: in.exposure,
 		Rules:           rules,
 		Findings:        []runout.Finding{},
+		Model:           in.model,
+		DefaultModel:    runout.DefaultModel,
 	}
 	if runoutCutOff(row) {
 		code := runoutErrFailed
@@ -321,8 +405,8 @@ func runoutAnswerFor(row db.RouteRunout, in runoutInputs, hasRoute bool) runoutA
 	}
 	_ = json.Unmarshal(row.Result, &extra)
 
-	a.Findings = runout.Findings(res, rules, in.problems)
-	byRun := runout.MatchRuns(res, in.problems)
+	a.Findings = runout.Findings(res, rules, in.problems, in.model)
+	byRun := runout.MatchRuns(res, in.problems, in.model)
 
 	paths := &featureSet{Type: "FeatureCollection", Features: []feature{}}
 	source := &runoutSource{ServiceVersion: extra.ServiceVersion, FlowPyCommit: extra.FlowPyCommit, DEM: extra.DEM, Parameters: extra.Parameters, Runs: []runoutRunInfo{}}
