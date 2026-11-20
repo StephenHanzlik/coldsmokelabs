@@ -2614,31 +2614,12 @@ legend {
 /* In the route prompt, the tile sits a little higher than the card's
    padding, closer to its top edge. */
 .route-invite > .invite-tile {
-  margin-top: -4px;
+  margin-top: -6px;
 }
 
 /* A weather icon takes the tile's lime, not its own snow blue. */
 .invite-tile .wx-icon {
   color: inherit;
-}
-
-/* The tile's icon spins in once, when the invite first shows, to draw the
-   eye; then it holds still. */
-@media (prefers-reduced-motion: no-preference) {
-  .invite-tile > svg {
-    animation: tile-spin-in 1800ms var(--ease) 500ms both;
-  }
-}
-
-@keyframes tile-spin-in {
-  from {
-    opacity: 0;
-    transform: rotate(-200deg) scale(0.4);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 .route-invite > div {
