@@ -1,27 +1,19 @@
 import { useEffect, useState } from 'react'
+import { alphaKey, energyKey, type SizeClass } from '../api/runoutModel'
 import type { RunoutModel } from '../api/types'
 
 // The avalanche path model's settings, on the Flow-Py playground. Each
 // setting is a slider from smaller paths (blue) to larger ones (red), with a
 // notch at the default, and a number box for an exact value. The settings
-// are grouped by what they do, under a meter of how far the whole set leans
+// are grouped by what they do, under a meter of how far the shown set leans
 // from the default. Larger paths are always to the right, so for the alpha
-// angles, the spread exponent, the flux limit, and the gentlest release
-// slope the numbers run backwards; the slider's ends show them.
+// angle, the spread exponent, the flux limit, and the gentlest release slope
+// the numbers run backwards; the slider's ends show them.
+//
+// Only the settings that change the run are shown: each size class has its
+// own alpha angle and energy cap, and only the problem's class's appear.
 
-// The backend's DefaultModel (internal/runout/model.go), until a run
-// answers its own default_model.
-export const DEFAULT_MODEL: RunoutModel = {
-  alpha_long_deg: 20,
-  alpha_short_deg: 23,
-  margin_m: 1500,
-  exponent: 8,
-  flux_threshold: 0.0003,
-  max_z_delta_m: 270,
-  release_slope_min_deg: 30,
-  release_slope_max_deg: 60,
-  track_buffer_m: 10,
-}
+export { DEFAULT_MODEL } from '../api/runoutModel'
 
 type Key = keyof RunoutModel
 type Group = 'run' | 'spread' | 'start' | 'cross'
@@ -40,12 +32,17 @@ export interface ModelSpec {
   step: number
   group: Group
   help: string
+  // A size class's own setting, shown only for a problem of that class.
+  size?: SizeClass
 }
 
+const CLASSES: SizeClass[] = [1, 2, 3, 4, 5]
+
 export const MODEL_SPECS: ModelSpec[] = [
-  { key: 'alpha_long_deg', label: 'Alpha, long-running problems', unit: '°', min: 14, max: 30, larger: 'down', step: 0.5, group: 'run', help: 'Persistent and deep persistent slabs, and size 3 and up. The angle from the top of a start zone to the end of its runout.' },
-  { key: 'alpha_short_deg', label: 'Alpha, other problems and terrain', unit: '°', min: 14, max: 30, larger: 'down', step: 0.5, group: 'run', help: 'Every other problem, and the run over all steep terrain.' },
-  { key: 'max_z_delta_m', label: 'Max energy height', unit: 'm', min: 5, max: 500, larger: 'up', step: 1, group: 'run', help: 'Caps a path’s speed.' },
+  ...CLASSES.flatMap((c): ModelSpec[] => [
+    { key: alphaKey(c), size: c, label: `Alpha, D${c}`, unit: '°', min: 14, max: 34, larger: 'down', step: 0.5, group: 'run', help: 'The angle from the top of a start zone to the end of its runout. Lower runs farther.' },
+    { key: energyKey(c), size: c, label: `Max energy height, D${c}`, unit: 'm', min: 5, max: 500, log: true, larger: 'up', step: 1, group: 'run', help: 'Caps a path’s speed: 10 m is about 14 m/s, 270 m about 73 m/s.' },
+  ]),
   { key: 'exponent', label: 'Spread exponent', unit: '', min: 1, max: 200, log: true, larger: 'down', step: 1, group: 'spread', help: 'Lower spreads a path wide; higher keeps it to the fall line.' },
   { key: 'flux_threshold', label: 'Flux limit', unit: '', min: 0.00001, max: 0.05, log: true, larger: 'down', step: 0.0001, group: 'spread', help: 'A branch with less than this share of a path stops.' },
   { key: 'release_slope_min_deg', label: 'Release slopes from', unit: '°', min: 20, max: 45, larger: 'down', step: 1, group: 'start', help: 'The gentlest slope an avalanche can start on.' },
@@ -54,23 +51,35 @@ export const MODEL_SPECS: ModelSpec[] = [
   { key: 'track_buffer_m', label: 'Track buffer', unit: 'm', min: 0, max: 50, larger: 'up', step: 1, group: 'cross', help: 'Either side of the route. A path that comes this close crosses it.' },
 ]
 
+
 const GROUPS: { id: Group; title: string; hint: string }[] = [
-  { id: 'run', title: 'How far a path runs', hint: 'Alpha and energy' },
+  { id: 'run', title: 'How far a path runs', hint: 'Alpha and energy, for the problem’s size' },
   { id: 'spread', title: 'How wide it spreads', hint: 'Exponent and flux' },
   { id: 'start', title: 'Where it can start', hint: 'Release slopes and margin' },
   { id: 'cross', title: 'What counts as crossing', hint: 'Track buffer' },
 ]
 
-// Starting points, each a whole set of settings.
+// Starting points, each a whole set of settings, every size class included.
+const eachClass = (d: RunoutModel, f: (alpha: number, energy: number) => [number, number]): Partial<RunoutModel> =>
+  Object.fromEntries(
+    CLASSES.flatMap((c) => {
+      const [alpha, energy] = f(d[alphaKey(c)], d[energyKey(c)])
+      return [
+        [alphaKey(c), alpha],
+        [energyKey(c), energy],
+      ]
+    }),
+  )
+
 const PRESETS: { name: string; model: (d: RunoutModel) => RunoutModel }[] = [
   {
     name: 'Thin early-season snowpack',
-    model: (d) => ({ ...d, max_z_delta_m: 15, alpha_long_deg: 24, alpha_short_deg: 26, release_slope_min_deg: 32 }),
+    model: (d) => ({ ...d, ...eachClass(d, (a, e) => [Math.min(40, a + 2), Math.max(1, Math.round(e / 2))]), release_slope_min_deg: 32 }),
   },
   { name: 'Default', model: (d) => d },
   {
     name: 'Historic-size paths',
-    model: (d) => ({ ...d, alpha_long_deg: 18, alpha_short_deg: 20, max_z_delta_m: 400, exponent: 4, track_buffer_m: 25 }),
+    model: (d) => ({ ...d, ...eachClass(d, (a, e) => [Math.max(10, a - 2), Math.min(500, Math.round(e * 1.5))]), exponent: 4, track_buffer_m: 25 }),
   },
 ]
 
@@ -179,16 +188,23 @@ function ReachSlider({ s, v, d, onChange }: { s: ModelSpec; v: number; d: number
   )
 }
 
+/** The settings a run of this size class reads. */
+export const specsFor = (size: SizeClass) => MODEL_SPECS.filter((s) => !s.size || s.size === size)
+
 export default function RunoutModelSettings({
   model,
   defaults,
+  size,
   onChange,
 }: {
   model: RunoutModel
   defaults: RunoutModel
+  // The problem's size class: only its alpha and energy cap are shown.
+  size: SizeClass
   onChange: (model: RunoutModel) => void
 }) {
-  const leans = MODEL_SPECS.map((s) => lean(s, model[s.key], defaults[s.key]))
+  const specs = specsFor(size)
+  const leans = specs.map((s) => lean(s, model[s.key], defaults[s.key]))
   const overall = leans.reduce((a, b) => a + b, 0) / leans.length
   const atDefault = leans.every((l) => l === 0)
   const set = (k: Key, v: number) => onChange({ ...model, [k]: v })
@@ -231,13 +247,13 @@ export default function RunoutModelSettings({
               <h4>{g.title}</h4>
               <span className="rm-help">{g.hint}</span>
             </header>
-            {MODEL_SPECS.filter((s) => s.group === g.id).map((s) => (
+            {specs.filter((s) => s.group === g.id).map((s) => (
               <div key={s.key} className="rm-field">
                 <div className="rm-field-top">
                   <label className="rm-label" htmlFor={`rm-${s.key}`}>
                     {s.label}
                   </label>
-                  <LeanTag l={leans[MODEL_SPECS.indexOf(s)]} />
+                  <LeanTag l={leans[specs.indexOf(s)]} />
                   <NumberBox s={s} v={model[s.key]} onChange={(v) => set(s.key, v)} />
                 </div>
                 <ReachSlider s={s} v={model[s.key]} d={defaults[s.key]} onChange={(v) => set(s.key, v)} />

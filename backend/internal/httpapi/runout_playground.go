@@ -14,9 +14,11 @@ import (
 )
 
 // The Flow-Py playground (#/flowpy-playground): the avalanche path model
-// with no trip. The request carries everything a trip's run reads from the
-// database (the route, the problems, and the terrain exposure) and the
-// model settings, so testers can try settings on any route. Only accounts
+// with no trip, on one set of inputs: a route, one avalanche problem, and
+// the model settings, so testers can try settings on any route. The problem
+// makes exactly one run. There's no terrain exposure: the findings are
+// judged as "avoid", so every crossing of the problem's paths is flagged
+// (and every steep stretch, which the page shows only on request). Only accounts
 // in RUNOUT_TUNERS get it; everyone else gets 404.
 //
 //   - POST starts a run and answers 202 with the pending run. It always
@@ -103,10 +105,9 @@ func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		// A GeoJSON FeatureCollection with at least one LineString, as the
 		// Route planner keeps it.
-		Route    json.RawMessage  `json:"route"`
-		Problems []runout.Problem `json:"problems"`
-		Exposure string           `json:"exposure"`
-		Model    json.RawMessage  `json:"model"`
+		Route   json.RawMessage `json:"route"`
+		Problem runout.Problem  `json:"problem"`
+		Model   json.RawMessage `json:"model"`
 	}
 	if !decodeBodyMax(w, r, maxRouteBodyBytes, &body) {
 		return
@@ -116,15 +117,15 @@ func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "the route needs at least one line")
 		return
 	}
-	switch body.Exposure {
-	case "", runout.ExposureAvoid, runout.ExposureLimited, runout.ExposureCommitting:
-	default:
-		writeError(w, http.StatusBadRequest, "exposure must be avoid, limited, or committing")
-		return
-	}
 	model, err := decodeRunoutModel(body.Model)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	problems := []runout.Problem{body.Problem}
+	plan := runout.NewPlan(lines, problems, model)
+	if len(plan.Request.Runs) == 0 {
+		writeError(w, http.StatusBadRequest, "the problem needs a type and at least one aspect")
 		return
 	}
 
@@ -134,14 +135,13 @@ func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusTooManyRequests, "You’ve run the model a lot in a short time. Try again "+inAbout(wait)+".")
 		return
 	}
-	plan := runout.NewPlan(lines, body.Problems, model)
 	run := &playgroundRun{
 		row: db.RouteRunout{
 			InputHash: plan.Hash(),
 			Status:    runoutPending,
 			StartedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
 		},
-		in: runoutInputs{model: model, plan: plan, problems: body.Problems, exposure: body.Exposure},
+		in: runoutInputs{model: model, plan: plan, problems: problems},
 	}
 	s.playground.put(user, run)
 	answer := runoutAnswerFor(run.row, run.in, true)

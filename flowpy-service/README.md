@@ -9,9 +9,10 @@ backend in production, a Compose service locally.
 ## What a run does
 
 1. Takes the route's lines (lon, lat) and a list of runs. Each run is an
-   alpha angle and the aspects an avalanche can start on. The backend makes
-   one run over all steep terrain, plus one for each distinct avalanche
-   problem in the plan.
+   alpha angle, an energy cap (`max_z_delta_m`), and the aspects an
+   avalanche can start on. The backend makes one run for each distinct
+   avalanche problem in the plan, with the alpha and cap of the problem's
+   size; there's no run over general steep terrain.
 2. Reads the 10 m USGS 3DEP DEM over the route's bounding box plus 1.5 km
    (overhead start zones), by HTTP range requests into the public 1 x 1
    degree COGs, warped onto a 10 m grid in the route's UTM zone.
@@ -49,14 +50,14 @@ service doesn't know the plan.
 {
   "lines": [[[-107.023111, 38.868446], [-107.024313, 38.868579]]],
   "runs": [
-    {"id": "terrain", "alpha_deg": 23, "aspects": ["N","NE","E","SE","S","SW","W","NW"]},
-    {"id": "p1", "alpha_deg": 20, "aspects": ["N","NE","E"]}
+    {"id": "p1", "alpha_deg": 23, "max_z_delta_m": 50, "aspects": ["N","NE","E"]}
   ],
   "buffer_m": 1500,
-  "model": {"max_z_delta_m": 20, "track_buffer_m": 10}
+  "model": {"track_buffer_m": 10}
 }
 ```
 
+A run's `max_z_delta_m` is optional, and falls back to the model's.
 `model` is optional, and so is each setting in it: `exponent`,
 `flux_threshold`, `max_z_delta_m`, `release_slope_min_deg`,
 `release_slope_max_deg`, and `track_buffer_m` (`app/model.py` has the
@@ -112,10 +113,10 @@ same order. The next speed-up belongs in the fork's `Cell` class.
 | -------------------- | ----------- | --------------------------- |
 | Release slope        | 30° to 60°  | `app/model.py`              |
 | Steep route stretch  | 30° or more | `app/paths.py`              |
-| Alpha                | 20° or 23°  | backend `internal/runout`   |
+| Alpha                | 30° to 20°, by size | backend `internal/runout` |
 | Exponent             | 8           | `app/model.py`              |
 | Flux threshold       | 0.0003      | `app/model.py`              |
-| Max energy height    | 270 m       | `app/model.py`              |
+| Max energy height    | 10 m to 270 m, by size, per run | backend `internal/runout` (270 m in `app/model.py` for a run without one) |
 | Track buffer         | 10 m        | `app/model.py`              |
 | Margin               | 1,500 m     | backend `internal/runout`   |
 | Cell size            | 10 m        | `app/dem.py`                |

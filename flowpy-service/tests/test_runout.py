@@ -46,9 +46,24 @@ def test_south_facing_slope_runs_over_the_route(slope_above_route):
 
 def test_bad_runs_are_refused():
     for runs in ([], [{"id": "a", "alpha_deg": 5, "aspects": ["N"]}], [{"id": "a", "alpha_deg": 23, "aspects": ["UP"]}],
-                 [{"id": "a", "alpha_deg": 23, "aspects": ["N"]}] * 2):
+                 [{"id": "a", "alpha_deg": 23, "aspects": ["N"]}] * 2,
+                 [{"id": "a", "alpha_deg": 23, "aspects": ["N"], "max_z_delta_m": 0}]):
         with pytest.raises(runout.BadRequest):
-            runout.check_runs(runs)
+            runout.check_runs(runs, 270)
+
+
+def test_each_run_takes_its_own_energy_cap(slope_above_route):
+    line, reader = slope_above_route
+    out = calc(line, reader, [
+        {"id": "default", "alpha_deg": 23, "aspects": ["S"]},
+        {"id": "small", "alpha_deg": 23, "aspects": ["S"], "max_z_delta_m": 10},
+    ])
+    runs = {r["id"]: r for r in out["runs"]}
+    assert runs["default"]["max_z_delta_m"] == 270
+    assert runs["small"]["max_z_delta_m"] == 10
+    # A lower cap can only keep fewer release cells: some paths can no
+    # longer carry the energy to reach the route.
+    assert runs["small"]["release_cells"] <= runs["default"]["release_cells"]
 
 
 def test_http_errors():

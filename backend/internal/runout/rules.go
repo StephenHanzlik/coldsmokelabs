@@ -22,10 +22,11 @@ type Steep struct {
 }
 
 type RunResult struct {
-	ID       string   `json:"id"`
-	AlphaDeg float64  `json:"alpha_deg"`
-	Aspects  []string `json:"aspects"`
-	Paths    []Path   `json:"paths"`
+	ID         string   `json:"id"`
+	AlphaDeg   float64  `json:"alpha_deg"`
+	MaxZDeltaM float64  `json:"max_z_delta_m"`
+	Aspects    []string `json:"aspects"`
+	Paths      []Path   `json:"paths"`
 }
 
 // Path is an area a run's avalanches reach: one or more merged paths.
@@ -77,9 +78,8 @@ const (
 	ReasonProblemAspect = "problem_aspect"
 	// ... of 35° or more, whatever it faces.
 	ReasonSteep35 = "steep_35"
-	// The route crosses where avalanches from steep terrain could reach.
-	ReasonTerrainPath = "terrain_path"
-	// ... from a problem's start zones.
+	// The route crosses where avalanches from a problem's start zones could
+	// reach.
 	ReasonProblemPath = "problem_path"
 )
 
@@ -105,8 +105,9 @@ type Finding struct {
 }
 
 // MatchRuns says which of the plan's problems each of a result's runs
-// stands for: the problems that make a run with the same alpha angle and
-// aspects (NewPlan, under the model the result was run with). Matching by what was run, not by run id, keeps a
+// stands for: the problems that make a run with the same aspects, alpha
+// angle, and energy cap (NewPlan, under the model the result was run
+// with). Matching by what was run, not by run id, keeps a
 // stored result's paths tied to the right problems after the plan's
 // problems are reordered or edited; a problem with no matching run (added
 // since) has no paths yet. Every run in the result has an entry.
@@ -120,9 +121,9 @@ func MatchRuns(res Result, problems []Problem, m Model) map[string][]int {
 		if !counted {
 			continue
 		}
-		alpha := m.Alpha(p)
+		alpha, z := m.RunFor(p)
 		for _, run := range res.Runs {
-			if run.AlphaDeg == alpha && slices.Equal(run.Aspects, aspects) {
+			if (Run{AlphaDeg: run.AlphaDeg, MaxZDeltaM: run.MaxZDeltaM, Aspects: run.Aspects}).same(alpha, z, aspects) {
 				out[run.ID] = append(out[run.ID], i)
 				break
 			}
@@ -137,7 +138,7 @@ func MatchRuns(res Result, problems []Problem, m Model) map[string][]int {
 //   - limited flags steep stretches on a problem's aspects, steep
 //     stretches of SteepLimit or more on any aspect, and the route's
 //     crossings of the problems' paths. Moderate pitches off the problems'
-//     aspects, and paths only from general terrain, pass.
+//     aspects pass.
 //   - committing looks at the same problem aspects and problem paths as
 //     limited, but warns instead of flagging, and lets steep pitches off
 //     the problems' aspects pass.
@@ -168,20 +169,14 @@ func Findings(res Result, rules string, problems []Problem, m Model) []Finding {
 	byRun := MatchRuns(res, problems, m)
 	for _, run := range res.Runs {
 		ids := byRun[run.ID]
-		// A run no current problem matches is general terrain: the terrain
-		// run, or a problem's run since removed or changed. Only avoid looks
-		// at those, and only the terrain run's. A problem on every aspect
-		// at 23° shares the terrain run, which then counts as its.
-		reason := ReasonProblemPath
+		// A run no current problem matches is a problem's run since
+		// removed or changed: it no longer counts.
 		if len(ids) == 0 {
-			if run.ID != TerrainRunID || rules != ExposureAvoid {
-				continue
-			}
-			reason = ReasonTerrainPath
+			continue
 		}
 		for _, p := range run.Paths {
 			for _, c := range p.Crossings {
-				out = append(out, Finding{Kind: KindRunoutPath, Severity: severity, Reason: reason,
+				out = append(out, Finding{Kind: KindRunoutPath, Severity: severity, Reason: ReasonProblemPath,
 					FromM: c.FromM, ToM: c.ToM, Problems: slices.Clone(ids), PathID: p.ID})
 			}
 		}

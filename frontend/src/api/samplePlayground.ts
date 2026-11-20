@@ -1,12 +1,14 @@
 import type { Feature, LineString, Polygon } from 'geojson'
+import { runFor } from './runoutModel'
 import type { RouteRunout, RunoutFinding, RunoutPathProps, RunoutPlaygroundRequest, RunoutSteepProps } from './types'
 
 // Mock mode's Flow-Py playground: no Flow-Py, so a run makes up its paths.
-// Each problem with aspects gets a path beside the route, and the general
-// terrain run one more. Their length and width follow the settings, roughly
-// as the model's would (lower alpha and more energy run farther, a lower
-// exponent spreads wider, a wider track buffer crosses more of the route),
-// so the sliders visibly do something. Nothing here is a real model.
+// The problem gets two paths beside the route. Their length and width follow
+// the settings, roughly as the model's would (the problem's size class's
+// lower alpha and more energy run farther, a lower exponent spreads wider, a
+// wider track buffer crosses more of the route), so the size and the sliders
+// visibly do something. Nothing here is a real model. As the backend does
+// with no exposure, every crossing and every steep stretch is flagged.
 
 export const MOCK_RUN_MS = 6000
 
@@ -27,15 +29,15 @@ const offset = ([lon, lat]: number[], east: number, north: number): [number, num
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 export function sampleRunout(req: RunoutPlaygroundRequest, startedAt: string, done: boolean): RouteRunout {
-  const { model, exposure } = req
+  const { model, problem } = req
   const base: RouteRunout = {
     status: done ? 'done' : 'pending',
     error: null,
     stale: false,
     started_at: startedAt,
     finished_at: done ? new Date(Date.parse(startedAt) + MOCK_RUN_MS).toISOString() : null,
-    terrain_exposure: exposure,
-    rules: exposure === 'limited' || exposure === 'committing' ? exposure : 'avoid',
+    terrain_exposure: '',
+    rules: 'avoid',
     findings: [],
     paths: null,
     steep: null,
@@ -55,14 +57,13 @@ export function sampleRunout(req: RunoutPlaygroundRequest, startedAt: string, do
   }
 
   // How far and how wide, from the settings.
-  const reachM = clamp(model.max_z_delta_m * 1.4, 40, 700) * (21 / clamp(Math.min(model.alpha_long_deg, model.alpha_short_deg), 10, 40))
+  const { alphaDeg, maxZDeltaM } = runFor(model, problem)
+  const reachM = clamp(Math.sqrt(maxZDeltaM) * 40, 40, 700) * (21 / clamp(alphaDeg, 10, 40))
   const widthM = clamp(60 + 260 / Math.sqrt(model.exponent), 40, 400) * clamp(Math.log10(0.05 / model.flux_threshold) / 2.2, 0.4, 2)
   const crossM = widthM + 2 * model.track_buffer_m
 
-  const runs = [
-    ...req.problems.flatMap((p, i) => (p.cells.length ? [{ id: `p${i + 1}`, problems: [i], aspects: p.cells.map((c) => c.split(':')[0]) }] : [])),
-    { id: 'terrain', problems: [] as number[], aspects: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] },
-  ]
+  const aspects = problem.cells.map((c) => c.split(':')[0])
+  const runs = [0, 1].map(() => ({ id: 'p1', problems: [0], aspects }))
 
   const paths: Feature<Polygon, RunoutPathProps>[] = runs.map((run, k) => {
     const { i, d } = at(0.25 + (0.5 * k) / Math.max(1, runs.length - 1))
@@ -86,9 +87,9 @@ export function sampleRunout(req: RunoutPlaygroundRequest, startedAt: string, do
       type: 'Feature',
       geometry: { type: 'Polygon', coordinates: [ring] },
       properties: {
-        id: `${run.id}-1`,
+        id: `${run.id}-${k + 1}`,
         run: run.id,
-        alpha_deg: run.problems.length ? model.alpha_long_deg : model.alpha_short_deg,
+        alpha_deg: alphaDeg,
         problems: run.problems,
         max_release_slope_deg: 38,
         release_aspects: run.aspects.slice(0, 2),
@@ -107,33 +108,26 @@ export function sampleRunout(req: RunoutPlaygroundRequest, startedAt: string, do
     },
   ]
 
-  const warn = exposure === 'committing'
   const findings: RunoutFinding[] = [
-    ...paths
-      .filter((p) => exposure !== 'committing' || p.properties.problems.length)
-      .map((p) => ({
-        kind: 'runout_path' as const,
-        severity: warn ? ('warn' as const) : ('flag' as const),
-        reason: p.properties.problems.length ? ('problem_path' as const) : ('terrain_path' as const),
-        from_m: p.properties.crossings[0].from_m,
-        to_m: p.properties.crossings[0].to_m,
-        problems: p.properties.problems,
-        path_id: p.properties.id,
-      })),
-    ...(exposure === 'committing'
-      ? []
-      : [
-          {
-            kind: 'steep_slope' as const,
-            severity: 'flag' as const,
-            reason: exposure === 'limited' ? ('problem_aspect' as const) : ('avalanche_terrain' as const),
-            from_m: steep[0].properties.from_m,
-            to_m: steep[0].properties.to_m,
-            problems: [],
-            max_slope_deg: 34,
-            aspects: ['NE'],
-          },
-        ]),
+    ...paths.map((p) => ({
+      kind: 'runout_path' as const,
+      severity: 'flag' as const,
+      reason: 'problem_path' as const,
+      from_m: p.properties.crossings[0].from_m,
+      to_m: p.properties.crossings[0].to_m,
+      problems: [0],
+      path_id: p.properties.id,
+    })),
+    {
+      kind: 'steep_slope' as const,
+      severity: 'flag' as const,
+      reason: aspects.includes('NE') ? ('problem_aspect' as const) : ('avalanche_terrain' as const),
+      from_m: steep[0].properties.from_m,
+      to_m: steep[0].properties.to_m,
+      problems: aspects.includes('NE') ? [0] : [],
+      max_slope_deg: 34,
+      aspects: ['NE'],
+    },
   ].sort((x, y) => x.from_m - y.from_m)
 
   return {

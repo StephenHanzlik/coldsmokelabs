@@ -123,24 +123,25 @@ The Python service never sees the plan, only geometry and runs.
 
 The runs come from the plan (`NewPlan` in `internal/runout/runout.go`):
 
-- **The terrain run**, always: all 8 aspects at 23°.
 - **One run per avalanche problem** that has a type and at least one cell
-  on its rose: the problem's aspects at its alpha (20° or 23°, see
-  Parameters). A problem that would make the same run as another (same
-  aspects and alpha) shares it, and one on all 8 aspects at 23° shares the
-  terrain run.
+  on its rose: the problem's aspects, at the alpha angle and energy cap of
+  its size class (see Parameters). A problem that would make the same run
+  as another (the same aspects, alpha, and cap) shares it.
+- **No run over general steep terrain.** There used to be one, on every
+  aspect at 23°, drawn in a paler red so a plan with no problems still
+  showed paths. It was dropped (November 2026) so a check answers one
+  question: where the problems the plan names could reach the track. A
+  plan with no problem has nothing to run, and the trip endpoint answers
+  409. The Flowpy Playground takes exactly one problem, so it makes one run.
 
 Each path in the answer is matched back to the problems its run stands for
 (`MatchRuns` in `rules.go`), and the map's key reads:
 
 | Key | What it is | Drawn |
 |---|---|---|
-| Path from a problem's start zones | A polygon from a problem's run: start cells on that problem's aspects only, run out at its alpha. | Dark red (`RUNOUT_RED`), fill 0.38, wherever the path's `problems` list isn't empty. |
-| Path from other steep terrain | A polygon from the terrain run: any 30° to 60° slope on any aspect, at 23°. It's the terrain that can slide whether or not the plan named a problem there. When a problem shares the terrain run, these turn red. | Light red (`RUNOUT_TERRAIN`), fill 0.22. |
-| Route on a 30°+ slope | Not Flow-Py at all: each steep stretch, where the route's own 5 m samples sit on slopes of 30° or more, joined across gaps of 15 m or less, with the steepest slope and the aspects faced there. | Orange line (`RUNOUT_STEEP`) on the route. |
+| Path from the problem's start zones | A polygon from a problem's run: start cells on that problem's aspects only, run out at its size's alpha and energy cap. | Red (`RUNOUT_RED`), fill 0.38. |
+| Route on a 30°+ slope | Not Flow-Py at all: each steep stretch, where the route's own 5 m samples sit on slopes of 30° or more, joined across gaps of 15 m or less, with the steepest slope and the aspects faced there. The service always answers them (they cost nothing); the playground draws and lists them only when its toggle is on, which it isn't by default. | Orange line (`RUNOUT_STEEP`) on the route. |
 
-The terrain run covers every aspect, so its polygons usually contain the
-problems' polygons; the red reads on top because it's more opaque.
 (`frontend/src/map/useRunoutLayers.ts`.)
 
 ### Which inputs move it
@@ -148,15 +149,17 @@ problems' polygons; the red reads on top because it's more opaque.
 | Input | What it changes |
 |---|---|
 | Problem aspects (the rose's cells) | Which start cells the problem's run uses: more aspects, more red paths. Bands do nothing yet: `NE:ALP` counts as NE at every elevation, since the app has no treeline elevations. |
-| Problem type | "Persistent" anywhere in it (persistent or deep persistent slab) sets alpha to 20°; anything else is 23°. |
-| Problem size | A size reaching D3 ("D2-D3", "D3") also sets 20°. |
+| Problem size | The size class, D1 to D5 (`SizeClass` in `runout.go`): the largest size named, rounded up, so "D1.5" is D2 and "D2-D3" is D3; no size is D2. The class picks the run's alpha and energy cap, so a larger avalanche runs farther and faster. |
+| Problem type | "Persistent" anywhere in it (persistent or deep persistent slab) runs one class larger, up to D5: a buried weak layer fails over a wider area than the surface suggests. No other type changes the run yet. |
 | Alpha | The run-out length, and the main control on how far paths reach: from a 500 m drop the energy line meets the ground about 1,370 m out at 20° and about 1,180 m at 23°. A lower alpha also keeps more start cells through the reach filter, since more of them can reach the route. |
+| Energy cap | The speed cap, v = √(2gz). A small cap stops a path where the terrain flattens, well before the alpha alone would. |
 | The route | The DEM window (the route plus the 1.5 km margin), the route cells the reach filter tests against, the crossings, and the steep stretches. Moving the route changes all three layers. |
-| Terrain exposure (avoid, limited, or committing) | Nothing on the map. It only changes the findings (`rules.go`), applied on every read, so it never starts a new run. |
+| Terrain exposure (avoid, limited, or committing) | Nothing on the map. It only changes a trip's findings (`rules.go`), applied on every read, so it never starts a new run. The playground has none: it judges as "avoid", so every crossing is flagged. |
 | Danger rating, likelihood, and timing | Nothing: the model doesn't read them. |
 
 Everything else (the 30° to 60° release range, the margin, the cell size,
-and Flow-Py's spread settings) is fixed for every plan; see Parameters.
+and Flow-Py's spread settings) is the same for every problem; see
+Parameters.
 
 ### What it can't see
 
@@ -213,10 +216,10 @@ the list.
 | Parameter | Now | Where | What it changes | Speed |
 |---|---|---|---|---|
 | Release slope | 30° to 60° | `app/model.py` | Which cells can start an avalanche. | 35° as the floor removes many start cells, and misses slabs on 30° to 35°. |
-| Alpha | 20° for persistent and deep persistent slabs or size 3 and up; 23° otherwise; 23° for the terrain run | `backend/internal/runout/runout.go` | Run-out length: an avalanche reaches about drop ÷ tan(alpha), so 2.75 × the drop at 20°, 2.36 × at 23°, 2.14 × at 25° (Flow-Py's GUI default). | Lower is slower: longer paths. On Red Lady Bowl the 20° run cost as much as the 23° run with fewer start cells. |
+| Alpha | By size class: D1 30°, D2 27°, D3 23°, D4 and D5 20° | `backend/internal/runout/model.go` | Run-out length: an avalanche reaches about drop ÷ tan(alpha), so 2.75 × the drop at 20°, 2.36 × at 23°, 2.14 × at 25° (Flow-Py's GUI default). | Lower is slower: longer paths. On Red Lady Bowl the 20° run cost as much as the 23° run with fewer start cells. |
 | Exponent `exp` | 8 | `app/model.py` | Lateral spread. Higher hugs the fall line; lower fans out. 8 is Flow-Py's avalanche value. | Higher is faster. |
 | Flux threshold | 0.0003 | `app/model.py` | The smallest share of an avalanche still followed: the thin fringes of each path. | Probably the biggest lever. 0.001 to 0.003 trims the fringes and keeps the core. |
-| Max energy height | 270 m (about 73 m/s) | `app/model.py` | A speed cap, v = √(2gz). At 270 m it's seldom reached; for a thin early-season snowpack, 10 m to 20 m (14 to 20 m/s) let a modeled D1 to D2 slide reach the track on Red Lady Bowl, and 5 m stopped it short. | Lower is faster: shorter paths, and the reach filter drops more. |
+| Max energy height | By size class: D1 10 m (14 m/s), D2 18 m (19 m/s), D3 50 m (31 m/s), D4 and D5 270 m (73 m/s); sent with each run | `backend/internal/runout/model.go` | A speed cap, v = √(2gz). At 270 m it's seldom reached; 10 m to 20 m let a modeled D1 to D2 slide reach the track on Red Lady Bowl, and 5 m stopped it short. | Lower is faster: shorter paths, and the reach filter drops more. |
 | Track buffer | 10 m either side | `app/model.py` | How close a path must come to cross the route. | Wider keeps more start cells. |
 | Margin | 1,500 m | `backend/internal/runout/runout.go` | How far from the route to look for start zones. | Small, because of the reach filter. |
 | Cell size | 10 m | `app/dem.py` | Detail. | 20 m is about 8× faster and loses small slopes. |
@@ -249,12 +252,15 @@ tuner's settings through its POST, keeps what it used
 The defaults are a first pass, and tying them to the plan wants more
 thought before anyone else sees the check:
 
-- **Avalanche size.** The forecast's destructive size (D1 to D5) should
-  probably set the energy cap and the alpha angle per problem, instead of
-  one cap for every run and two alphas. A first guess, uncalibrated: D1
-  about 10 m and 30°, D2 about 15 m to 20 m and 27°, D3 about 50 m and
-  23°, D4 and up 270 m and 20°. It wants calibrating against observed
-  avalanches with known sizes and runouts.
+- **Avalanche size.** The forecast's destructive size now sets each
+  problem's alpha angle and energy cap (November 2026). The values are
+  a first guess, uncalibrated: D1 10 m and 30°, D2 18 m and 27°, D3
+  50 m and 23°, D4 and D5 270 m and 20°. They want calibrating against
+  observed avalanches with known sizes and runouts, and D5 its own values.
+- **Problem type.** Only persistent and deep persistent slabs change the
+  run (one size larger). Loose avalanches may want a steeper release floor
+  (they seldom start below about 35°), and wet avalanches a lower spread
+  exponent, since they follow terrain and fan out on aprons.
 - **The risk profile.** Each terrain exposure might want its own margin
   of safety. "Some" (limited) in particular may want a wider track buffer
   than 10 m, so that a path that stops close to the track still counts,
@@ -286,10 +292,9 @@ thought before anyone else sees the check:
    path ends shortly past the route. Cheap to add inside the faster loop,
    or now as a `Cell` subclass from the wrapper. Probably 2 to 4× on its
    own.
-4. **The terrain run** stays: it's how a plan that says "No avalanche
-   terrain" shows paths it would cross. It could be skipped for "Some" and
-   "Committing," whose rules don't read it, at the cost of a new check if
-   the exposure later changes to "No avalanche terrain."
+4. **The terrain run** is gone (see What the map shows). If a plan that
+   says "No avalanche terrain" needs to see paths no problem names, bring
+   it back as its own question, not as a second overlay.
 5. **Parallel runs** on a bigger container (standard-3 or -4): each
    problem's run on its own core, so a check takes as long as its slowest
    run.

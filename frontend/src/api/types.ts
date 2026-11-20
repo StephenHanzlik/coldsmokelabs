@@ -486,7 +486,7 @@ export interface RunoutFinding {
   // A flag is terrain the plan said it would stay out of; a warn is what a
   // committing plan takes on knowingly.
   severity: 'flag' | 'warn'
-  reason: 'avalanche_terrain' | 'problem_aspect' | 'steep_35' | 'terrain_path' | 'problem_path'
+  reason: 'avalanche_terrain' | 'problem_aspect' | 'steep_35' | 'problem_path'
   // Along the route, in metres, as the route profile measures it.
   from_m: number
   to_m: number
@@ -536,25 +536,32 @@ export interface RouteRunout {
   default_model?: RunoutModel
 }
 
-// A Flow-Py playground run (backend runout_playground.go): everything a
-// trip's run reads from the database, sent instead.
+// A Flow-Py playground run (backend runout_playground.go): a route, one
+// problem, and the settings. The problem makes one run; there's no terrain
+// exposure, so the findings are judged as 'avoid'.
 export interface RunoutPlaygroundRequest {
   route: RouteGeoJSON
-  problems: { problem_type: string; size: string; cells: string[] }[]
-  // A TERRAIN_EXPOSURES value, or '' (judged as 'avoid').
-  exposure: string
+  problem: { problem_type: string; size: string; cells: string[] }
   model: RunoutModel
 }
 
 // The avalanche path model's settings (backend internal/runout, Model). Only
-// the accounts in RUNOUT_TUNERS can send their own.
+// the accounts in RUNOUT_TUNERS can send their own. Each size class (D1 to
+// D5) has its own alpha angle and energy cap; a run uses its problem's.
 export interface RunoutModel {
-  alpha_long_deg: number
-  alpha_short_deg: number
+  alpha_d1_deg: number
+  alpha_d2_deg: number
+  alpha_d3_deg: number
+  alpha_d4_deg: number
+  alpha_d5_deg: number
+  max_z_delta_d1_m: number
+  max_z_delta_d2_m: number
+  max_z_delta_d3_m: number
+  max_z_delta_d4_m: number
+  max_z_delta_d5_m: number
   margin_m: number
   exponent: number
   flux_threshold: number
-  max_z_delta_m: number
   release_slope_min_deg: number
   release_slope_max_deg: number
   track_buffer_m: number

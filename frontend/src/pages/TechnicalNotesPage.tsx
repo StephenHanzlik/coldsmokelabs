@@ -226,11 +226,14 @@ const PARTS: Part[] = [
   { id: 'tn-refs', no: '06', title: 'Further reading' },
 ]
 
+// By the problem's size; a persistent or deep persistent slab counts one
+// size larger (backend internal/runout, DefaultModel and SizeClass).
 const ALPHAS = [
-  { alpha: 20, use: 'Persistent and deep persistent slabs, and anything size 3 or larger', ours: true },
-  { alpha: 23, use: 'Wind slabs, storm slabs, and the rest; also our check of all steep terrain', ours: true },
+  { alpha: 20, use: 'Size 4 and 5, and size 3 persistent slabs', ours: true },
+  { alpha: 23, use: 'Size 3, and size 2 persistent slabs', ours: true },
   { alpha: 25, use: 'A common default in hazard mapping', ours: false },
-  { alpha: 30, use: 'Small, short-running slides', ours: false },
+  { alpha: 27, use: 'Size 2, and size 1 persistent slabs', ours: true },
+  { alpha: 30, use: 'Size 1: small, short-running slides', ours: true },
 ]
 
 const STEPS = [
@@ -253,13 +256,13 @@ const STEPS = [
 ]
 
 const SETTINGS = [
-  { k: 'Start zones', v: '30° to 60°', note: 'Facing your problems’ aspects, or every aspect for the terrain check' },
-  { k: 'Alpha', v: '20° or 23°', note: 'Lower for persistent slabs and big avalanches' },
+  { k: 'Start zones', v: '30° to 60°', note: 'Facing your problems’ aspects' },
+  { k: 'Alpha', v: '30° to 20°', note: 'By the problem’s size; persistent slabs count one size larger' },
   { k: 'Terrain', v: '10 m grid', note: 'USGS 3DEP, every US state' },
   { k: 'Search margin', v: '1.5 km', note: 'Around the route, for start zones far above it' },
   { k: 'Track', v: 'Route ± 10 m', note: 'A path that comes this close crosses the route' },
   { k: 'Spreading', v: 'Exponent 8', note: 'Flow-Py’s avalanche setting; higher keeps paths narrower' },
-  { k: 'Speed cap', v: 'About 73 m/s', note: '270 m of energy height; seldom reached' },
+  { k: 'Speed cap', v: '14 to 73 m/s', note: 'By the problem’s size: 10 m of energy height for size 1, up to 270 m for size 4 and 5' },
 ]
 
 function AvalanchePaths({ note }: { note: Note }) {
@@ -271,8 +274,8 @@ function AvalanchePaths({ note }: { note: Note }) {
       facts={[
         ['Model', 'Flow-Py + our route layer'],
         ['Terrain', '10 m USGS 3DEP'],
-        ['Alpha', '20° or 23°'],
-        ['Version', <span className="tn-code">v3 · 27AD81D</span>],
+        ['Alpha', '30° to 20°, by size'],
+        ['Version', <span className="tn-code">v4 · 27AD81D</span>],
       ]}
     >
       <Part part={PARTS[0]} point="How far an avalanche runs comes down to one angle: from where it stopped, back up to where it started.">

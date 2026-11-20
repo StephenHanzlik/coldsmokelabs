@@ -20,7 +20,8 @@ import (
 // Flow-Py service in flowpy-service/). A run takes minutes, so it's a job:
 //
 //   - POST starts a run for the route and the plan as stored now, and
-//     answers 202 with the pending run. If the trip's last run was for the
+//     answers 202 with the pending run. Each of the plan's avalanche
+//     problems is one run; a plan with none answers 409. If the trip's last run was for the
 //     same route and problems, it answers that instead (200 when it's done,
 //     202 while it's still out), and nothing runs. While the backend is
 //     still filling in the route's elevations, it answers 409 with
@@ -99,10 +100,11 @@ type runoutSource struct {
 }
 
 type runoutRunInfo struct {
-	ID       string   `json:"id"`
-	AlphaDeg float64  `json:"alpha_deg"`
-	Aspects  []string `json:"aspects"`
-	Problems []int    `json:"problems"`
+	ID         string   `json:"id"`
+	AlphaDeg   float64  `json:"alpha_deg"`
+	MaxZDeltaM float64  `json:"max_z_delta_m"`
+	Aspects    []string `json:"aspects"`
+	Problems   []int    `json:"problems"`
 }
 
 type featureSet struct {
@@ -280,6 +282,10 @@ func (s *Server) postRouteRunout(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "the trip needs a planned route first")
 		return
 	}
+	if len(in.plan.Request.Runs) == 0 {
+		writeError(w, http.StatusConflict, "the plan needs an avalanche problem with a type and at least one aspect first")
+		return
+	}
 	if in.filling {
 		w.Header().Set("Retry-After", "10")
 		writeError(w, http.StatusConflict, "the route's elevations are still being filled in; try again in a few seconds")
@@ -412,7 +418,7 @@ func runoutAnswerFor(row db.RouteRunout, in runoutInputs, hasRoute bool) runoutA
 	source := &runoutSource{ServiceVersion: extra.ServiceVersion, FlowPyCommit: extra.FlowPyCommit, DEM: extra.DEM, Parameters: extra.Parameters, Runs: []runoutRunInfo{}}
 	for _, run := range res.Runs {
 		ids := byRun[run.ID]
-		source.Runs = append(source.Runs, runoutRunInfo{ID: run.ID, AlphaDeg: run.AlphaDeg, Aspects: run.Aspects, Problems: ids})
+		source.Runs = append(source.Runs, runoutRunInfo{ID: run.ID, AlphaDeg: run.AlphaDeg, MaxZDeltaM: run.MaxZDeltaM, Aspects: run.Aspects, Problems: ids})
 		for _, p := range run.Paths {
 			crossings := p.Crossings
 			if crossings == nil {
