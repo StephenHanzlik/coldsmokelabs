@@ -20,4 +20,4 @@ export const COPYRIGHT_LINE = `© ${COPYRIGHT_YEARS} ${LEGAL_ENTITY}, d/b/a ${TR
 // When the Terms or the Privacy Policy last changed in substance. Bump it
 // with any such change.
 export const TERMS_UPDATED = 'November 19, 2026'
-export const PRIVACY_UPDATED = 'November 19, 2026'
+export const PRIVACY_UPDATED = 'November 20, 2026'

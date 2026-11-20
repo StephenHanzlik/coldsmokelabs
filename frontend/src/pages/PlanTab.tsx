@@ -635,9 +635,6 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 )}
               </Field>
             )}
-            <Field label="Backup plan" help="— in case the day isn’t what you expected" htmlFor={`${ids}-alt`}>
-              <textarea id={`${ids}-alt`} className="input" rows={2} value={form.alternative_route} onChange={(e) => update('alternative_route', e.target.value)} />
-            </Field>
             <div className="grid-2">
               <Field label="Turnaround point" htmlFor={`${ids}-tp`}>
                 <input id={`${ids}-tp`} className="input" value={form.turnaround_point} onChange={(e) => update('turnaround_point', e.target.value)} />
@@ -662,6 +659,9 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
                 </MapLink>
               )
             )}
+            <Field label="Backup plan" help="— in case the day isn’t what you expected" htmlFor={`${ids}-alt`}>
+              <textarea id={`${ids}-alt`} className="input" rows={2} value={form.alternative_route} onChange={(e) => update('alternative_route', e.target.value)} />
+            </Field>
 
           </SectionCard>
         </div>

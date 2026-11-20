@@ -381,6 +381,7 @@ const sampleProfile = (): Profile => ({
   city: 'Crested Butte',
   state: 'CO',
   avatar_url: null,
+  product_news: false,
   created_at: '2026-01-04T17:00:00Z',
   features: MOCK_FEATURES,
 })
@@ -389,7 +390,7 @@ function loadAuth(): MockAuth {
     const raw = localStorage.getItem(AUTH_KEY)
     if (raw) {
       const stored = JSON.parse(raw) as MockAuth
-      return { ...stored, profile: { ...stored.profile, features: MOCK_FEATURES } }
+      return { ...stored, profile: { ...stored.profile, product_news: stored.profile.product_news ?? false, features: MOCK_FEATURES } }
     }
   } catch {
     // fall through
@@ -419,6 +420,7 @@ const readAsDataUrl = (blob: Blob) =>
   })
 
 export const MOCK_CODE = '000000'
+let pendingProductNews = false
 const checkMockCode = (code: string) =>
   code.replace(/[\s-]/g, '') === MOCK_CODE ? delay(undefined) : Promise.reject(new Error('incorrect code'))
 
@@ -427,8 +429,16 @@ export const mockApi: Api = {
   login: () => delay(saveAuth({ ...getAuth(), signedIn: true })),
   // No email in mock mode: every code is MOCK_CODE, and the form says so.
   authOptions: () => delay({ signup: true, password_reset: true, community: MOCK_FEATURES.community }),
-  signup: (input) => delay({ email: input.email.trim().toLowerCase() }),
-  verifySignup: (input) => checkMockCode(input.code).then(() => saveAuth({ ...getAuth(), signedIn: true })),
+  // The sign-up form's product news choice, held until the code comes back,
+  // as the backend holds it with the pending account.
+  signup: (input) => {
+    pendingProductNews = input.product_news
+    return delay({ email: input.email.trim().toLowerCase() })
+  },
+  verifySignup: (input) =>
+    checkMockCode(input.code).then(() =>
+      saveAuth({ ...getAuth(), signedIn: true, profile: { ...getAuth().profile, product_news: pendingProductNews } }),
+    ),
   requestPasswordReset: (input) => delay({ email: input.email.trim().toLowerCase() }),
   resetPassword: (input) => checkMockCode(input.code).then(() => saveAuth({ ...getAuth(), signedIn: true })),
   logout: () => {
@@ -439,6 +449,7 @@ export const mockApi: Api = {
     delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, username: input.username.trim().toLowerCase(), city: input.city.trim() || null, state: input.state || null } })),
   changeEmail: (input) => delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, email: input.email.trim().toLowerCase() } })),
   changePassword: () => delay(undefined),
+  setProductNews: (subscribed) => delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, product_news: subscribed } })),
   uploadAvatar: async (image) => {
     const url = await readAsDataUrl(image)
     return delay(saveAuth({ ...getAuth(), profile: { ...getAuth().profile, avatar_url: url } }))

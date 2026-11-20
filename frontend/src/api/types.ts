@@ -19,6 +19,8 @@ export interface Profile {
   state: string | null
   // Relative to the API; null shows the default avatar.
   avatar_url: string | null
+  // Opted in to email about new features (off unless turned on).
+  product_news: boolean
   created_at: string
   // The deployment's feature flags. Community (the shared trips list, public
   // profiles, and sharing from Reflect) is off unless the backend sets

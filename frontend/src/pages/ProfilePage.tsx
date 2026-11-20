@@ -396,6 +396,54 @@ function DeleteAccountCard() {
   )
 }
 
+// Product news: the account's opt-in to email about new features. It saves
+// as soon as the box changes, as there's nothing else in the card to save.
+function ProductNewsCard() {
+  const id = useId()
+  const user = useUser()
+  const { setUser } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+
+  async function change(subscribed: boolean) {
+    setBusy(true)
+    setError(null)
+    setSaved(null)
+    try {
+      setUser(await api.setProductNews(subscribed))
+      setSaved(subscribed ? 'You’ll get product news.' : 'You won’t get product news.')
+    } catch (err) {
+      setError(message(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card title="Product news">
+      <div className="card-body product-news-card">
+        <label className="check" htmlFor={`${id}-news`}>
+          <input
+            id={`${id}-news`}
+            type="checkbox"
+            checked={user.product_news}
+            disabled={busy}
+            onChange={(e) => void change(e.target.checked)}
+          />
+          <span>
+            Email me about new features
+            <span className="check-help">
+              Now and then, when something new ships, sent to {user.email}.
+            </span>
+          </span>
+        </label>
+        <Status error={error} saved={saved} />
+      </div>
+    </Card>
+  )
+}
+
 // Where to send a bug, a feature idea, or any other feedback. The address is
 // shown as well as linked, for anyone without a mail app set up.
 function FeedbackCard() {
@@ -448,6 +496,7 @@ export default function ProfilePage() {
       <PhotoAndDetails />
       <EmailCard />
       <PasswordCard />
+      <ProductNewsCard />
       <FeedbackCard />
       <DeleteAccountCard />
     </div>

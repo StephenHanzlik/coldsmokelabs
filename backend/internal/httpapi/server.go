@@ -130,6 +130,7 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/", s.deleteMe)
 			r.Put("/email", s.changeEmail)
 			r.Put("/password", s.changePassword)
+			r.Put("/product-news", s.setProductNews)
 			r.Get("/avatar", s.getAvatar)
 			r.Put("/avatar", s.putAvatar)
 			r.Delete("/avatar", s.deleteAvatar)

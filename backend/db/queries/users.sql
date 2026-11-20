@@ -1,6 +1,6 @@
 -- name: CreateUser :one
-INSERT INTO users (email, username, password_hash)
-VALUES ($1, $2, $3)
+INSERT INTO users (email, username, password_hash, product_news_at)
+VALUES ($1, $2, $3, CASE WHEN sqlc.arg(product_news)::bool THEN now() END)
 RETURNING *;
 
 -- name: GetUser :one
@@ -10,7 +10,7 @@ SELECT * FROM users WHERE id = $1;
 SELECT * FROM users WHERE email = $1;
 
 -- name: GetProfile :one
-SELECT u.id, u.email, u.username, u.city, u.state, u.created_at, u.updated_at,
+SELECT u.id, u.email, u.username, u.city, u.state, u.product_news_at, u.created_at, u.updated_at,
        a.updated_at AS avatar_updated_at
 FROM users u
 LEFT JOIN user_avatars a ON a.user_id = u.id
@@ -19,6 +19,14 @@ WHERE u.id = $1;
 -- name: UpdateProfile :exec
 UPDATE users SET username = $2, city = $3, state = $4, updated_at = now()
 WHERE id = $1;
+
+-- Turns product news on or off. Turning it on again keeps the time it was
+-- first turned on.
+-- name: SetProductNews :exec
+UPDATE users SET
+    product_news_at = CASE WHEN sqlc.arg(subscribed)::bool THEN COALESCE(product_news_at, now()) END,
+    updated_at = now()
+WHERE id = sqlc.arg(id);
 
 -- name: UpdateUserEmail :exec
 UPDATE users SET email = $2, updated_at = now()

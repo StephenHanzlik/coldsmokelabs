@@ -25,8 +25,10 @@ type profileResponse struct {
 	City      *string   `json:"city"`
 	State     *string   `json:"state"`
 	AvatarURL *string   `json:"avatar_url"`
-	CreatedAt string    `json:"created_at"`
-	Features  features  `json:"features"`
+	// ProductNews: the account opted in to email about new features.
+	ProductNews bool     `json:"product_news"`
+	CreatedAt   string   `json:"created_at"`
+	Features    features `json:"features"`
 }
 
 // features are the deployment's feature flags that the app needs to know,
@@ -48,13 +50,14 @@ func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uui
 		return
 	}
 	resp := profileResponse{
-		ID:        p.ID,
-		Email:     p.Email,
-		Username:  p.Username,
-		City:      p.City,
-		State:     p.State,
-		CreatedAt: p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
-		Features:  features{Community: s.opts.Community, Runout: s.runoutFor(p.Username), RunoutTuning: s.runoutTuningFor(p.Username)},
+		ID:          p.ID,
+		Email:       p.Email,
+		Username:    p.Username,
+		City:        p.City,
+		State:       p.State,
+		ProductNews: p.ProductNewsAt.Valid,
+		CreatedAt:   p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
+		Features:    features{Community: s.opts.Community, Runout: s.runoutFor(p.Username), RunoutTuning: s.runoutTuningFor(p.Username)},
 	}
 	if p.AvatarUpdatedAt.Valid {
 		// The version changes with each upload, so browsers can cache an
@@ -127,6 +130,27 @@ func (s *Server) updateMe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeError(w, http.StatusInternalServerError, "failed to save profile")
+		return
+	}
+	s.writeProfile(w, r, currentUserID(r), http.StatusOK)
+}
+
+type productNewsRequest struct {
+	Subscribed *bool `json:"subscribed"`
+}
+
+// setProductNews turns the account's product news email on or off.
+func (s *Server) setProductNews(w http.ResponseWriter, r *http.Request) {
+	var req productNewsRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	if req.Subscribed == nil {
+		writeError(w, http.StatusBadRequest, "subscribed must be true or false")
+		return
+	}
+	if err := s.q.SetProductNews(r.Context(), db.SetProductNewsParams{ID: currentUserID(r), Subscribed: *req.Subscribed}); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to save product news choice")
 		return
 	}
 	s.writeProfile(w, r, currentUserID(r), http.StatusOK)

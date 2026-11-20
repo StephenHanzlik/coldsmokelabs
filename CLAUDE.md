@@ -271,7 +271,17 @@ messages. The Oxford comma rule above still applies to STE text.
   (and everything under them), its entries and memberships on other people's
   trips, its sessions, and its avatar. Any new table that references `users`
   must be `ON DELETE CASCADE` too, or deleting an account starts failing;
-  `TestDeleteAccount` covers it. Not built yet:
+  `TestDeleteAccount` covers it. **Product news** is an opt-in to email
+  about new features, the start of a mailing list for next season's
+  releases. Sign-up's box starts ticked but is always shown (held in
+  `email_codes.product_news` until the code comes back); never turn it on
+  with no box, which also isn't consent under GDPR or CASL. The Profile
+  page's Product news card turns it on or off
+  (`PUT /api/me/product-news`). `users.product_news_at` is when the account
+  opted in (null when it hasn't), kept as the record of consent; turning it
+  on again keeps the first time. Nothing sends it yet. The list is
+  `SELECT email FROM users WHERE product_news_at IS NOT NULL AND NOT is_test`;
+  a sender must add an unsubscribe link and honor it. Not built yet:
   confirming a changed email address by code.
 - **Trip status: four values, three tabs.** `trips.status` is `plan`,
   `tour`, `reflect`, or `submitted` (`STATUSES` in
@@ -780,7 +790,7 @@ messages. The Oxford comma rule above still applies to STE text.
   always to the right, so the alpha angles, spread exponent, flux limit, and
   gentlest release slope run backwards. The trip POST also takes a tuner's
   `model`; anyone else who sends one gets 403. A trip run
-  keeps the model it used (`route_runouts.model`, migration 0003, NULL for
+  keeps the model it used (`route_runouts.model`, migration 0004, NULL for
   the default) and is judged stale under it. The defaults are a first pass:
   sizes, exposures, and a thin snowpack still need deciding
   (`docs/avalanche-path-model.md`, "Settings still to decide"). The input
