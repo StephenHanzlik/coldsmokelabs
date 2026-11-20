@@ -302,5 +302,16 @@ thought before anyone else sees the check:
    problem's run on its own core, so a check takes as long as its slowest
    run.
 6. **Model questions for later:** treeline elevations so bands count; a
-   forest layer (Flow-Py supports one, and forest shortens runout); per-band
-   alpha; and whether 30° is the right release floor for every problem.
+   forest layer; per-band alpha; and whether 30° is the right release
+   floor for every problem.
+7. **A forest layer.** The pinned commit has none: `flow_core.calculation`'s
+   docstring lists a forest input, but nothing reads one. The upstream
+   repo's `forest_friction` and `foreste_detrainment` branches have one
+   (about 60 lines in `flow_class.py`): each cell carries a forest value
+   from 0 to 1, which adds 2° to 10° to the alpha angle, more for slow
+   flow and less for fast, plus an optional detrainment of flux.
+   AvaFrame's `com4FlowPy` carries the same method, with its settings in
+   its config. Bringing it in means porting those lines onto the fork's
+   master (the branches split off before tiling), a new pinned commit, and
+   a forest raster for the window, such as a 30 m tree canopy cover layer
+   scaled to 0 to 1.
