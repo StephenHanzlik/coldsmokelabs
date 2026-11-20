@@ -33,6 +33,9 @@ type profileResponse struct {
 // sent with the profile so the app has them as soon as someone signs in.
 type features struct {
 	Community bool `json:"community"`
+	// Runout: this user gets the avalanche path check and its technical
+	// notes (runoutFor).
+	Runout bool `json:"runout"`
 }
 
 func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uuid.UUID, status int) {
@@ -48,7 +51,7 @@ func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uui
 		City:      p.City,
 		State:     p.State,
 		CreatedAt: p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
-		Features:  features{Community: s.opts.Community},
+		Features:  features{Community: s.opts.Community, Runout: s.runoutFor(p.Username)},
 	}
 	if p.AvatarUpdatedAt.Valid {
 		// The version changes with each upload, so browsers can cache an

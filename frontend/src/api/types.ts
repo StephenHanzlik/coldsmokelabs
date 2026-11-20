@@ -28,6 +28,8 @@ export interface Profile {
 
 export interface Features {
   community: boolean
+  // This account gets the avalanche path check and the technical notes.
+  runout?: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'

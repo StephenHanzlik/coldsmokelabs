@@ -313,6 +313,15 @@ func TestRouteRunoutUsers(t *testing.T) {
 			ID string `json:"id"`
 		}
 		_ = json.Unmarshal(rec.Body.Bytes(), &trip)
+		var me struct {
+			Features struct {
+				Runout bool `json:"runout"`
+			} `json:"features"`
+		}
+		_ = json.Unmarshal(user.do(http.MethodGet, "/api/me", "").Body.Bytes(), &me)
+		if me.Features.Runout != (c.want == http.StatusOK) {
+			t.Fatalf("%s: features.runout %v", c.username, me.Features.Runout)
+		}
 		path := "/api/trips/" + trip.ID + "/routes/planned/runout"
 		if rec := user.do(http.MethodGet, path, ""); rec.Code != c.want {
 			t.Fatalf("%s: GET %d, want %d", c.username, rec.Code, c.want)

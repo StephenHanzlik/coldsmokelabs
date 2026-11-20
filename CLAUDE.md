@@ -767,7 +767,16 @@ messages. The Oxford comma rule above still applies to STE text.
   It's behind `RUNOUT_ENABLED`; without `FLOWPY_URL` the routes answer
   404. Production also sets `RUNOUT_USERS` (comma-separated usernames,
   checked by `requireRunout`), so only those accounts get it while it's
-  tried out, and everyone else gets 404. In the app it's the Avalanche paths panel under Plan's
+  tried out, and everyone else gets 404 (staging names the same account).
+  `/api/me`'s `features.runout` (`useRunout`) says whether the caller gets it,
+  by the same rule (`runoutFor`), and gates the **Technical notes** too
+  (`#/technical-notes`, `pages/TechnicalNotesPage.tsx`, in the top bar for
+  those accounts only; anyone else is sent to the trips). TN-01 there is the
+  app's own port of `docs/technical-notes/tn-01-avalanche-paths.html`, in the
+  sheet style (no graphite card); keep the two saying the same thing.
+  `api/energyLine.test.ts` checks the numbers its figure and table quote.
+  Mock mode shows the notes with `VITE_MOCK_RUNOUT=1`. The running check
+  links to TN-01 ("How this works"). In the app it's the Avalanche paths panel under Plan's
   route map (`components/RunoutCheck.tsx`, `api/useRouteRunout.ts`,
   `map/useRunoutLayers.ts`), which polls while a check is out and hides
   itself on a 404, so it's absent for everyone else and in mock mode (which

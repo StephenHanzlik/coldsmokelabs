@@ -365,7 +365,12 @@ interface MockAuth {
 }
 // Community is on in mock mode; VITE_MOCK_COMMUNITY=0 turns it off, to see
 // the app as production shows it while COMMUNITY_ENABLED is unset.
-const MOCK_FEATURES = { community: import.meta.env.VITE_MOCK_COMMUNITY !== '0' }
+// Mock mode has no Flow-Py service, so the technical notes are off unless
+// VITE_MOCK_RUNOUT=1 turns them on.
+const MOCK_FEATURES = {
+  community: import.meta.env.VITE_MOCK_COMMUNITY !== '0',
+  runout: import.meta.env.VITE_MOCK_RUNOUT === '1',
+}
 const sampleProfile = (): Profile => ({
   id: USER,
   email: 'demo@coldsmokelabs.local',

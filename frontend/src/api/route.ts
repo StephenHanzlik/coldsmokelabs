@@ -20,6 +20,8 @@ import { avalancheCenter } from './avalancheCenters'
 //   #/profile               your profile
 //   #/u/<username>          someone's public profile
 //   #/terms, #/privacy      the Terms of Service and the Privacy Policy
+//   #/technical-notes       the technical notes (for RUNOUT_USERS only)
+//   #/technical-notes/<id>  one note, such as tn-01
 
 export type TripsRoute =
   | { kind: 'home' }
@@ -37,6 +39,7 @@ export type Route =
   | { view: 'profile' }
   | { view: 'terms' }
   | { view: 'privacy' }
+  | { view: 'technical-notes'; note?: string }
   | { view: 'user'; username: string }
   | { view: 'trips'; sub: TripsRoute }
 
@@ -50,6 +53,7 @@ export function parseRoute(hash: string): Route {
     return { view: parts[0] }
   if (parts[0] === 'weather') return { view: 'conditions' }
   if (parts[0] === 'route-planner') return parts[1] ? { view: 'route-planner', tripId: parts[1] } : { view: 'route-planner' }
+  if (parts[0] === 'technical-notes') return parts[1] ? { view: 'technical-notes', note: parts[1] } : { view: 'technical-notes' }
   if (parts[0] === 'u' && parts[1]) return { view: 'user', username: parts[1] }
   if (parts[0] !== 'trips') return { view: 'home' }
   if (!parts[1]) return { view: 'trips', sub: { kind: 'home' } }
@@ -64,6 +68,7 @@ export function formatRoute(r: Route): string {
   if (r.view === 'user') return `#/u/${encodeURIComponent(r.username)}`
   if (r.view === 'conditions') return r.center ? `#/conditions/${encodeURIComponent(r.center)}` : '#/conditions'
   if (r.view === 'route-planner') return r.tripId ? `#/route-planner/${encodeURIComponent(r.tripId)}` : '#/route-planner'
+  if (r.view === 'technical-notes') return r.note ? `#/technical-notes/${encodeURIComponent(r.note)}` : '#/technical-notes'
   if (r.view !== 'trips') return `#/${r.view}`
   const s = r.sub
   if (s.kind === 'home') return '#/trips'
