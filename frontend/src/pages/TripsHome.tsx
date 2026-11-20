@@ -285,7 +285,9 @@ export default function TripsHome({
   useFreshReports()
   return (
     <div className="trips-home">
-      <header className="trips-head">
+      {/* With Community off there's nothing to switch to, so the title is a
+          plain page title, as on Conditions and the Route planner. */}
+      <header className={community ? 'trips-head' : 'trips-head trips-head-plain'}>
         {community ? (
           <>
             <h1 className="sr-only">Trips</h1>
@@ -299,7 +301,7 @@ export default function TripsHome({
             </div>
           </>
         ) : (
-          <h1 className="title-tabs title-tabs-one">Your trips</h1>
+          <h1 className="page-title">Your trips</h1>
         )}
         {scope === 'yours' && (
           <button className="btn btn-accent" onClick={onNew}>

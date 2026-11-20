@@ -50,6 +50,7 @@ export default function RouteMapField({
   id,
   planToggle = false,
   onDraw: drawElsewhere,
+  promptWithMap = true,
 }: {
   routes: TripRoutes
   // The routes this phase draws and prompts for.
@@ -65,6 +66,10 @@ export default function RouteMapField({
   planToggle?: boolean
   /** Draw the planned route somewhere else (Plan: the Route planner). */
   onDraw?: () => void
+  /** False: the prompt gives way once there's a map (Plan, where the slopes
+      to avoid or a pin can come before the route), and a missing route gets
+      a file row under the map instead. Tour and Reflect ask above the map. */
+  promptWithMap?: boolean
 }) {
   const [showPlan, setShowPlan] = useState(true)
   const planned = expects.includes('planned') || expects.includes('recorded') ? routes.planned : null
@@ -127,7 +132,7 @@ export default function RouteMapField({
 
   return (
     <div className="route-map">
-      <RoutePrompt missing={missing} routes={routes} onDraw={onDraw} />
+      {(promptWithMap || !hasMap) && <RoutePrompt missing={missing} routes={routes} onDraw={onDraw} />}
 
       {hasMap && (
         <figure className="route-figure" id={id}>
@@ -165,6 +170,8 @@ export default function RouteMapField({
           {files.map((r) => (
             <RouteFileRow key={r.kind} route={r} routes={routes} edit={edit} />
           ))}
+          {!promptWithMap &&
+            missing.map((k) => <MissingFileRow key={k} kind={k} routes={routes} />)}
         </figure>
       )}
 
@@ -240,6 +247,33 @@ export function RouteFileRow({ route, routes, edit }: { route: TripRoute; routes
             Remove
           </button>
         </>
+      )}
+    </div>
+  )
+}
+
+/** A route the phase expects but the trip lacks, under a map that's already
+ * up for other things: its file row, with a way to add one. */
+function MissingFileRow({ kind, routes }: { kind: RouteKind; routes: TripRoutes }) {
+  const input = useRef<HTMLInputElement>(null)
+
+  function onFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) routes.add(kind, file)
+  }
+
+  return (
+    <div className="route-file-row">
+      <input ref={input} type="file" accept={ROUTE_FILE_ACCEPT} onChange={onFile} hidden aria-label={`Add a ${ROUTE_LABEL[kind].toLowerCase()} file (GPX, KML, or GeoJSON)`} />
+      <span className="route-file-kind">{ROUTE_LABEL[kind]}</span>
+      <span>None yet</span>
+      {routes.busy === kind ? (
+        <span>Saving…</span>
+      ) : (
+        <button type="button" className="link-btn" onClick={() => input.current?.click()} disabled={routes.busy !== null}>
+          Add a file
+        </button>
       )}
     </div>
   )

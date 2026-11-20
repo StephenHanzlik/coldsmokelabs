@@ -25,8 +25,9 @@ const COPY: Record<'planned' | 'recorded' | 'both', { title: string; body: strin
   },
 }
 
+// "Draw it on the map" opens the Route planner, so this sells what's there.
 const DRAW_BODY =
-  'Add the file from a mapping tool, or draw the route on the map here. It starts the trip map: Tour’s field record and your GPS track build up on it.'
+  'Draw it in the Route planner with slope angles, an elevation profile, and the day’s forecast, or add a file from another app. Either way, it becomes the trip map, where your field record and GPS track build up as the trip goes on.'
 
 const BUTTON: Record<RouteKind, string> = {
   planned: 'Add planned route',
@@ -55,13 +56,24 @@ export default function RoutePrompt({
     if (file) routes.add(kind, file)
   }
 
+  // Plan's prompt leads with the Route planner, as the main action; Tour and
+  // Reflect only take files.
+  const drawFirst = canDraw && missing.length === 1
+
   return (
     <div className="route-invite">
-      <Icon name="mark" size={18} />
+      <span className="invite-tile" aria-hidden="true">
+        <Icon name="mark" size={18} />
+      </span>
       <div>
         <p className="route-invite-title">{copy.title}</p>
-        <p>{canDraw && missing.length === 1 ? DRAW_BODY : copy.body}</p>
+        <p>{drawFirst ? DRAW_BODY : copy.body}</p>
         <div className="route-empty">
+          {drawFirst && (
+            <button type="button" className="btn btn-sm btn-accent" onClick={onDraw} disabled={routes.busy !== null}>
+              Draw it in the Route planner
+            </button>
+          )}
           {missing.map((kind, i) => (
             <span key={kind} className="route-invite-add">
               <input
@@ -74,22 +86,22 @@ export default function RoutePrompt({
               />
               <button
                 type="button"
-                className={`btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-quiet'}`}
+                className={`btn btn-sm ${i === 0 && !drawFirst ? 'btn-primary' : 'btn-quiet'}`}
                 onClick={() => inputs[kind].current?.click()}
                 disabled={routes.busy !== null}
               >
                 <Icon name="plus" size={14} />
-                {routes.busy === kind ? 'Saving…' : BUTTON[kind]}
+                {routes.busy === kind ? 'Saving…' : drawFirst ? 'Add a file' : BUTTON[kind]}
               </button>
             </span>
           ))}
-          {canDraw && (
+          {canDraw && !drawFirst && (
             <button type="button" className="btn btn-sm btn-quiet" onClick={onDraw} disabled={routes.busy !== null}>
               <Icon name="route" size={14} />
               Draw it on the map
             </button>
           )}
-          <span className="help">A GPX, KML, or GeoJSON file. Most tracking apps export GPX.</span>
+          <span className="help">{drawFirst ? 'GPX, KML, or GeoJSON.' : 'A GPX, KML, or GeoJSON file. Most tracking apps export GPX.'}</span>
         </div>
       </div>
     </div>

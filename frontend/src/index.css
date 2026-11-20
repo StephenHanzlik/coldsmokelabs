@@ -2591,16 +2591,35 @@ legend {
   align-items: flex-start;
   padding: 14px 16px;
   border: 1px solid var(--ink);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   background: var(--well);
   font-size: 13px;
   color: var(--ink-2);
 }
 
-.route-invite > svg {
+/* An invite's icon: lime on a rounded graphite tile, the sheet card's
+   palette, marking a box that opens one of the app's tools. */
+.invite-tile {
+  display: grid;
+  place-items: center;
   flex: none;
-  margin-top: 1px;
-  color: var(--ink);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--ov);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+/* In the route prompt, the tile sits a little higher than the card's
+   padding, closer to its top edge. */
+.route-invite > .invite-tile {
+  margin-top: -6px;
+}
+
+/* A weather icon takes the tile's lime, not its own snow blue. */
+.invite-tile .wx-icon {
+  color: inherit;
 }
 
 .route-invite > div {
@@ -3546,6 +3565,41 @@ button.link-pick:hover {
 .source-invite-glyph {
   display: grid;
   flex: none;
+}
+
+/* Plan's Conditions invite: framed like the route prompt, with its icon
+   tile and padding, and a lime button to the Conditions map. */
+.source-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--well);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.source-box-text {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.source-box > .btn {
+  flex: none;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .source-box {
+    flex-wrap: wrap;
+  }
+
+  .source-box > .btn {
+    margin-left: 46px;
+  }
 }
 
 .overview-hole {
@@ -4666,15 +4720,23 @@ button.link-pick:hover {
 }
 
 /* Your trips alone, with Community off: the same title, without the tab. */
-.title-tabs-one {
-  margin: 0 0 -1px;
-  padding: 4px 0 11px;
-  border-bottom: 2px solid var(--ink);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-  color: var(--ink);
+/* Community off: a plain page title, as on Conditions and the Route planner,
+   with New trip level with it. */
+.trips-head-plain {
+  align-items: center;
+  min-height: 0;
+  /* .trips-home's 22px plus 6px meets .page's 28px, so the title sits
+     where the other pages' titles do. */
+  margin: 6px 0 12px;
+  border-bottom: 0;
+}
+
+.trips-head-plain .page-title {
+  margin: 0;
+}
+
+.trips-head-plain .btn {
+  margin-bottom: 0;
 }
 
 .title-tabs button:hover {
@@ -5319,8 +5381,7 @@ button.link-pick:hover {
     gap: 20px;
   }
 
-  .title-tabs button,
-  .title-tabs-one {
+  .title-tabs button {
     font-size: 19px;
   }
 }
@@ -5766,7 +5827,8 @@ button.link-pick:hover {
 
 /* A quiet prompt to draw or place something on the trip map. */
 .map-link {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   align-self: flex-start;
   justify-self: start;
@@ -5782,6 +5844,18 @@ button.link-pick:hover {
   text-decoration-color: var(--line);
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+/* Every prompt sits 6px under what it belongs to: straight under a field's
+   label (which brings its own 6px), and pulled up under a pair of fields
+   past the fields' 20px bottom margin, which it then keeps for itself. */
+.field-label + .map-link {
+  margin-top: 0;
+}
+
+.grid-2 + .map-link {
+  margin-top: -14px;
+  margin-bottom: 20px;
 }
 
 .map-link:hover {
