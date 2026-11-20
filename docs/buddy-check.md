@@ -241,79 +241,10 @@ doesn't prescribe how.
 ## Compute
 
 The user is willing to spend compute for accuracy. Buddy Check runs in the
-path service (`flowpy-service/`) and can take minutes. The com4FlowPy
-plan's Numba step is what makes it practical.
-
-### What runs where
-
-| Work | Where | Why |
-|---|---|---|
-| com4FlowPy runs for the named problems | On demand, in the path service | Depends on the plan; minutes with Numba. |
-| Canopy cover, treeline, AutoATES release areas and classes | On demand at first, then cached per tile (below) | Properties of the ground, not of the day or the plan. Measure AutoATES's wind shelter and roughness filters before relying on them on demand. |
-| Back-calculation (`infra`) | On demand only where a slow answer is fine | It forces com4FlowPy's Python engine (see `docs/com4flowpy-plan.md`). |
-| com1DFA, com8, and com9 (full flow models) | Not in the service | Minutes to hours a run, and the full AvaFrame package (numpy 1, Cython, about 20 more dependencies). Use offline, to check Flow-Py on known paths. |
-| ana4 and ana6 (probability maps, calibration) | Offline, on a laptop or a batch job started by hand | Work done once to choose defaults. |
-
-### The container
-
-Cloudflare Containers allow up to 4 vCPU, 12 GiB of memory, and 20 GB of
-disk an instance (`standard-4`, or a custom type up to that; defaults that
-Cloudflare can raise), with images as large as the disk (checked November
-2026). The path service runs on `standard-2` (1 vCPU, 6 GiB) with
-`max_instances: 1` today.
-
-- Move to `standard-4`, and run each problem on its own core.
-- Compile Numba while building the image (a warm-up run in the Dockerfile),
-  since its on-disk cache is lost with each instance.
-- Check com4FlowPy's `handleMemoryAvailability`: `psutil` can report the
-  host's memory rather than the container's limit, and the function waits
-  for free memory.
-
-### Durable jobs
-
-Containers have no fixed run time limit, but a host restart can stop one at
-any time (`SIGTERM`, up to 15 minutes, then `SIGKILL`), and so can a deploy
-or a sleep. A check that takes minutes must survive that:
-
-- **Job state lives in the existing Neon database**, owned by the Go
-  backend, as `route_runouts` holds the path check's runs: queued, running,
-  done, or failed, with the result. No new database.
-- **The path service stays stateless.** It takes a request, does the work,
-  and answers. Work in progress lives in its memory and temporary disk and
-  is lost when it stops; the backend sees the job unfinished and sends it
-  again.
-- **Handle `SIGTERM`** in the service, so a stopped run fails fast rather
-  than hanging until `SIGKILL`.
-
-### More than one check at a time
-
-Most groups plan the evening before, so checks bunch up. With one instance
-and one request at a time, the last group waits for every other. Before
-Buddy Check is open to everyone: a queue in the backend, more instances
-(`max_instances`), and each job on its own instance.
-
-### Caching the terrain in R2
-
-The ground-only layers (canopy cover, treeline, release areas, and ATES
-classes) are the same for every trip in an area. Calculate them once per
-tile and keep them in **R2**, Cloudflare's object storage:
-
-- R2 is durable file storage, like Amazon S3, not an in-memory cache and
-  not a database. Files stay until deleted, through deploys and stopped
-  containers.
-- Store each layer as a Cloud Optimized GeoTIFF, named by tile (for example
-  `terrain/z12/655/1583/canopy.tif`). rasterio reads them by range requests
-  through R2's S3 API, as it reads 3DEP now. (Containers can also mount a
-  bucket as a folder through FUSE.)
-- The first check in a new area calculates and stores the tiles; later
-  checks there read them. A check then does only what depends on the plan:
-  the problems' Flow-Py runs and the comparison with the plan.
-- Later, a scheduled batch job can fill whole forecast zones ahead of time,
-  overnight. That's where extra compute helps most.
-- R2 charges for storage and requests, not for egress. The container needs
-  an R2 API token as a Worker secret, like the email token.
-- A tile's layers carry the version of the method that made them, so a
-  change to the method recalculates them rather than mixing old and new.
+path service (`flowpy-service/`) and can take minutes; the com4FlowPy
+plan's Numba step is what makes it practical. Where each part of the work
+runs, durable jobs, more than one check at a time, and the terrain layers
+cached in R2 are in `docs/buddy-check-compute-plan.md`.
 
 ## Scope of the first release
 
