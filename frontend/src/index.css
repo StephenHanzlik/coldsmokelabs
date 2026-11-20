@@ -7224,26 +7224,6 @@ button.link-pick:hover {
   }
 }
 
-/* Plan's avalanche path check (RunoutCheck), under the route map. */
-.runout {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.runout-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 4px;
-}
-
-.runout-head h4 {
-  margin: 0;
-  font-size: 14px;
-}
-
 .runout-pending {
   align-items: center;
   gap: 12px;
@@ -7327,10 +7307,6 @@ button.link-pick:hover {
 @keyframes runout-ellipsis {
   0%, 100% { opacity: 0.25; }
   50% { opacity: 1; }
-}
-
-.runout-map {
-  margin-top: 12px;
 }
 
 .runout-key {

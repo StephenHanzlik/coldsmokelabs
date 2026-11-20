@@ -564,8 +564,6 @@ export const mockApi: Api = {
   },
   // No avalanche paths in mock mode: it has no Flow-Py, so it answers as a
   // server without the service does, and the Plan panel stays hidden.
-  getRouteRunout: () => notFound('route runout'),
-  startRouteRunout: () => notFound('route runout'),
   // No Flow-Py in mock mode: a playground run makes up its paths
   // (samplePlayground.ts), after a few seconds' wait.
   getRunoutPlayground: () =>

@@ -5,9 +5,9 @@ import { boundsOf } from '../map/useRouteLayers'
 import { RUNOUT_RED, RUNOUT_STEEP, RUNOUT_TERRAIN } from '../map/useRunoutLayers'
 import type { LngLatBoundsLike } from 'maplibre-gl'
 
-// A finished avalanche path check's map key, summary, and findings, under
-// its map: Plan's check (RunoutCheck) and the Flow-Py playground. A finding
-// clicked calls onShow with the key to outline and the bounds to fit.
+// A finished avalanche path run's map key, summary, and findings, under the
+// Flow-Py playground's map. A finding clicked calls onShow with the key to
+// outline and the bounds to fit.
 
 const MI = 1609.344
 const miles = (m: number) => (m / MI).toFixed(1)

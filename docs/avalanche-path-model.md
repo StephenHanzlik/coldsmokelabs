@@ -2,8 +2,11 @@
 
 The planned route's avalanche paths come from Flow-Py, run in its own
 Python container (`flowpy-service/`), called by the Go backend
-(`backend/internal/runout`, `internal/httpapi/route_runout.go`), and shown in
-Plan (`frontend/src/components/RunoutCheck.tsx`). This note covers the
+(`backend/internal/runout`, `internal/httpapi/route_runout.go` and
+`runout_playground.go`), and shown on the Flowpy Playground
+(`frontend/src/pages/FlowpyPlaygroundPage.tsx`). Plan had its own panel
+until the playground replaced it; the trip endpoints remain, unused by the
+app. This note covers the
 Python side in depth: what each piece does, what the map's three layers
 are and which plan inputs move them, the model's parameters, where the time
 goes, and the improvements worth making. For the API contract and
@@ -16,11 +19,14 @@ shown only to the accounts that get the check.
 ## The stack at a glance
 
 ```
-browser (Plan → Avalanche paths)
-  └─ POST/GET /api/trips/{id}/routes/planned/runout       Go backend
-       ├─ reads the planned route (trip_routes) and the Plan draft
+browser (Flowpy Playground)
+  └─ POST/GET /api/runout/playground                      Go backend
+       ├─ route, problems, exposure, and settings from the request
+       │  (the trip endpoints, /api/trips/{id}/routes/planned/runout,
+       │   read them from trip_routes and the Plan draft; no screen calls them now)
        ├─ internal/runout: problems → runs (aspects + alpha), input hash
-       ├─ background job, one at a time, result in route_runouts
+       ├─ background job, one at a time, result in memory
+       │  (route_runouts for a trip's run)
        └─ POST http://flowpy.internal/runout ─┐          (Worker intercept)
                                               ▼
                                flowpy-service (FastAPI, one CPU)
@@ -236,7 +242,7 @@ run sends all of it (`POST /api/runout/playground`); the backend keeps
 each tester's last run in memory only. A trip's own run still takes a
 tuner's settings through its POST, keeps what it used
 (`route_runouts.model`), and says so in its answer (`model` and
-`default_model`), but Plan no longer offers them.
+`default_model`), though no screen calls the trip endpoints now.
 
 ## Settings still to decide
 
