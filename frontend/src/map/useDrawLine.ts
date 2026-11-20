@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Map as MapLibreMap } from 'maplibre-gl'
-import type { LineString } from 'geojson'
+import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl'
+import type { FeatureCollection, LineString, Point } from 'geojson'
 import {
   TerraDraw,
   TerraDrawLineStringMode,
@@ -60,6 +60,39 @@ const SELECT_STYLES = {
   midPointWidth: 2.5,
   midPointOutlineWidth: 1,
 } as const
+
+// Terra Draw shows a dot only on the last point, and only from the second
+// point on. Before that, the line is the first point and the point that
+// follows the pointer: on a desktop it follows the mouse out from the first
+// point, but a tap moves no pointer, so nothing showed. This dot marks the
+// first point until the second is down, styled as Terra Draw's end dot.
+const START_SOURCE = 'line-start'
+
+const startData = (at: LinePoint | null): FeatureCollection<Point> => ({
+  type: 'FeatureCollection',
+  features: at ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: at }, properties: {} }] : [],
+})
+
+function addStartDot(map: MapLibreMap) {
+  if (map.getSource(START_SOURCE)) return
+  map.addSource(START_SOURCE, { type: 'geojson', data: startData(null) })
+  map.addLayer({
+    id: START_SOURCE,
+    type: 'circle',
+    source: START_SOURCE,
+    paint: {
+      'circle-radius': LINE_STYLES.closingPointWidth,
+      'circle-color': LINE_STYLES.closingPointColor,
+      'circle-stroke-color': LINE_STYLES.closingPointOutlineColor,
+      'circle-stroke-width': LINE_STYLES.closingPointOutlineWidth,
+    },
+  })
+}
+
+function removeStartDot(map: MapLibreMap) {
+  if (map.getLayer(START_SOURCE)) map.removeLayer(START_SOURCE)
+  if (map.getSource(START_SOURCE)) map.removeSource(START_SOURCE)
+}
 
 // Terra Draw only takes UUIDs as ids, so each line gets a fresh one.
 const toFeature = (line: LinePoint[]): GeoJSONStoreFeatures => ({
@@ -136,6 +169,14 @@ export function useDrawLine(
       undoRedo: { modeLevel: new TerraDrawModeUndoRedo(), keyboardShortcuts: new TerraDrawUndoRedoKeyboardShortcuts() },
     })
     draw.start()
+    // Added after Terra Draw's layers, so the dot sits on top of them.
+    addStartDot(map)
+    let startAt: LinePoint | null = null
+    const showStart = (at: LinePoint | null) => {
+      if (same(at && [at], startAt && [startAt])) return
+      startAt = at
+      ;(map.getSource(START_SOURCE) as GeoJSONSource | undefined)?.setData(startData(at))
+    }
     const initial = latest.current.line
     if (initial && initial.length >= 2) draw.addFeatures([toFeature(initial)])
     draw.setMode(modeName(latest.current.mode))
@@ -150,20 +191,37 @@ export function useDrawLine(
       if (!same(next, latest.current.line)) latest.current.onChange(next)
     }
 
-    draw.on('change', (_ids, type) => {
+    // Terra Draw reports a new line before it marks itself drawing and
+    // records the point for undo, so the drawing state is read once the
+    // click is done. A mouse moves after a click and reported again anyway;
+    // a tap doesn't, which left the first point with no dot on a phone.
+    let pending = false
+    const readDrawing = () => {
+      pending = false
+      if (drawRef.current !== draw) return
       const isDrawing = draw.getModeState() === 'drawing'
       setDrawing(isDrawing)
       setCanUndo(isDrawing && draw.canUndo())
       // The line being drawn ends in the point that follows the pointer, so
       // two placed points make three positions.
       const current = lineFeatures(draw).find((f) => f.properties.currentlyDrawing)
-      setCanFinish(isDrawing && !!current && (current.geometry as LineString).coordinates.length >= 3)
+      const coords = current ? coordsOf(current) : []
+      setCanFinish(isDrawing && coords.length >= 3)
+      showStart(isDrawing && coords.length === 2 ? coords[0] : null)
+    }
+
+    draw.on('change', (_ids, type) => {
+      if (!pending) {
+        pending = true
+        queueMicrotask(readDrawing)
+      }
       if (type !== 'styling' && !syncing.current) emit()
     })
     draw.on('finish', (id, context) => {
       setDrawing(false)
       setCanUndo(false)
       setCanFinish(false)
+      showStart(null)
       if (context.action === 'draw') {
         // The new line replaces the old.
         const old = lineFeatures(draw).filter((f) => f.id !== id).map((f) => f.id!)
@@ -191,6 +249,7 @@ export function useDrawLine(
       lineModeRef.current = null
       try {
         draw.stop()
+        removeStartDot(map)
       } catch {
         // The map may already be gone.
       }
