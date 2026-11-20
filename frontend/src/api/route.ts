@@ -24,6 +24,7 @@ import { avalancheCenter } from './avalancheCenters'
 //   #/terms, #/privacy      the Terms of Service and the Privacy Policy
 //   #/technical-notes       the technical notes (for RUNOUT_USERS only)
 //   #/technical-notes/<id>  one note, such as tn-01
+//   #/flowpy-playground     the avalanche path model with no trip (for RUNOUT_TUNERS only)
 
 export type TripsRoute =
   | { kind: 'home' }
@@ -42,6 +43,7 @@ export type Route =
   | { view: 'terms' }
   | { view: 'privacy' }
   | { view: 'technical-notes'; note?: string }
+  | { view: 'flowpy-playground' }
   | { view: 'user'; username: string }
   | { view: 'trips'; sub: TripsRoute }
 
@@ -55,7 +57,14 @@ export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
   // Only a known center counts; anything else (an old trip id) is the plain page.
   if (parts[0] === 'conditions') return avalancheCenter(parts[1]) ? { view: 'conditions', center: parts[1] } : { view: 'conditions' }
-  if (parts[0] === 'signin' || parts[0] === 'signup' || parts[0] === 'profile' || parts[0] === 'terms' || parts[0] === 'privacy')
+  if (
+    parts[0] === 'signin' ||
+    parts[0] === 'signup' ||
+    parts[0] === 'profile' ||
+    parts[0] === 'terms' ||
+    parts[0] === 'privacy' ||
+    parts[0] === 'flowpy-playground'
+  )
     return { view: parts[0] }
   if (parts[0] === 'weather') return { view: 'conditions' }
   if (parts[0] === 'route-planner') {

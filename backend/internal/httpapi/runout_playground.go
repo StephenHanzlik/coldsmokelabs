@@ -1,0 +1,153 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"coldsmokelabs/internal/db"
+	"coldsmokelabs/internal/runout"
+)
+
+// The Flow-Py playground (#/flowpy-playground): the avalanche path model
+// with no trip. The request carries everything a trip's run reads from the
+// database (the route, the problems, and the terrain exposure) and the
+// model settings, so testers can try settings on any route. Only accounts
+// in RUNOUT_TUNERS get it; everyone else gets 404.
+//
+//   - POST starts a run and answers 202 with the pending run. It always
+//     runs (there's no stored run to answer instead), and replaces the
+//     caller's run still out, whose outcome is then dropped. It counts
+//     against the same hourly limit as a trip's runs.
+//   - GET answers the caller's last run, or null.
+//
+// Each user's last run is kept in memory only, which assumes the single
+// backend instance (as the rate limits do): a restart forgets it. The page
+// keeps a finished run in the browser.
+
+type playgroundRun struct {
+	row db.RouteRunout
+	in  runoutInputs
+}
+
+type playgroundRuns struct {
+	mu   sync.Mutex
+	runs map[uuid.UUID]*playgroundRun
+}
+
+func (p *playgroundRuns) get(user uuid.UUID) *playgroundRun {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if run := p.runs[user]; run != nil {
+		copied := *run
+		return &copied
+	}
+	return nil
+}
+
+func (p *playgroundRuns) put(user uuid.UUID, run *playgroundRun) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.runs == nil {
+		p.runs = map[uuid.UUID]*playgroundRun{}
+	}
+	p.runs[user] = run
+}
+
+// finish records a run's outcome, unless a later run replaced it.
+func (p *playgroundRuns) finish(user uuid.UUID, run *playgroundRun, status string, result json.RawMessage, errCode *string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.runs[user] != run {
+		return
+	}
+	run.row.Status, run.row.Result, run.row.Error = status, result, errCode
+	run.row.FinishedAt = pgtype.Timestamptz{Time: time.Now(), Valid: true}
+}
+
+// requireRunoutTuning answers 404 to anyone runoutTuningFor turns away, as
+// if the routes didn't exist. It sits behind requireUser.
+func (s *Server) requireRunoutTuning(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.runout == nil {
+			writeError(w, http.StatusNotFound, "not found")
+			return
+		}
+		u, err := s.q.GetUser(r.Context(), currentUserID(r))
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to load the user")
+			return
+		}
+		if !s.runoutTuningFor(u.Username) {
+			writeError(w, http.StatusNotFound, "not found")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) getRunoutPlayground(w http.ResponseWriter, r *http.Request) {
+	run := s.playground.get(currentUserID(r))
+	if run == nil {
+		writeJSON(w, http.StatusOK, nil)
+		return
+	}
+	writeJSON(w, http.StatusOK, runoutAnswerFor(run.row, run.in, true))
+}
+
+func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		// A GeoJSON FeatureCollection with at least one LineString, as the
+		// Route planner keeps it.
+		Route    json.RawMessage  `json:"route"`
+		Problems []runout.Problem `json:"problems"`
+		Exposure string           `json:"exposure"`
+		Model    json.RawMessage  `json:"model"`
+	}
+	if !decodeBodyMax(w, r, maxRouteBodyBytes, &body) {
+		return
+	}
+	lines := runout.RouteLines(body.Route)
+	if len(lines) == 0 {
+		writeError(w, http.StatusBadRequest, "the route needs at least one line")
+		return
+	}
+	switch body.Exposure {
+	case "", runout.ExposureAvoid, runout.ExposureLimited, runout.ExposureCommitting:
+	default:
+		writeError(w, http.StatusBadRequest, "exposure must be avoid, limited, or committing")
+		return
+	}
+	model, err := decodeRunoutModel(body.Model)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	user := currentUserID(r)
+	if ok, wait := s.runoutStarts.Take(user.String()); !ok {
+		setRetryAfter(w, wait)
+		writeError(w, http.StatusTooManyRequests, "You’ve run the model a lot in a short time. Try again "+inAbout(wait)+".")
+		return
+	}
+	plan := runout.NewPlan(lines, body.Problems, model)
+	run := &playgroundRun{
+		row: db.RouteRunout{
+			InputHash: plan.Hash(),
+			Status:    runoutPending,
+			StartedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
+		},
+		in: runoutInputs{model: model, plan: plan, problems: body.Problems, exposure: body.Exposure},
+	}
+	s.playground.put(user, run)
+	answer := runoutAnswerFor(run.row, run.in, true)
+	go func() {
+		status, result, code := s.calculateRunout(plan.Request, "playground")
+		s.playground.finish(user, run, status, result, code)
+	}()
+	writeJSON(w, http.StatusAccepted, answer)
+}

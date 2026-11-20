@@ -1,5 +1,6 @@
+import { MOCK_RUN_MS, sampleRunout } from './samplePlayground'
 import type { Api } from './client'
-import type { CommunityTripRow, Reflection, Observation, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
+import type { CommunityTripRow, RunoutPlaygroundRequest, Reflection, Observation, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
 import { hasPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
@@ -365,11 +366,13 @@ interface MockAuth {
 }
 // Community is on in mock mode; VITE_MOCK_COMMUNITY=0 turns it off, to see
 // the app as production shows it while COMMUNITY_ENABLED is unset.
-// Mock mode has no Flow-Py service, so the technical notes are off unless
-// VITE_MOCK_RUNOUT=1 turns them on.
+// Mock mode has no Flow-Py service, so the technical notes and the Flow-Py
+// playground are off unless VITE_MOCK_RUNOUT=1 turns them on (the
+// playground's runs then make up their paths).
 const MOCK_FEATURES = {
   community: import.meta.env.VITE_MOCK_COMMUNITY !== '0',
   runout: import.meta.env.VITE_MOCK_RUNOUT === '1',
+  runout_tuning: import.meta.env.VITE_MOCK_RUNOUT === '1',
 }
 const sampleProfile = (): Profile => ({
   id: USER,
@@ -403,6 +406,8 @@ function saveAuth(next: MockAuth): Profile {
   return next.profile
 }
 let auth: MockAuth | null = null
+// The playground's last run, for this page load.
+let playgroundRun: { req: RunoutPlaygroundRequest; at: string } | null = null
 const getAuth = () => (auth ??= loadAuth())
 
 const readAsDataUrl = (blob: Blob) =>
@@ -559,8 +564,14 @@ export const mockApi: Api = {
   },
   // No avalanche paths in mock mode: it has no Flow-Py, so it answers as a
   // server without the service does, and the Plan panel stays hidden.
-  getRouteRunout: () => notFound('route runout'),
-  startRouteRunout: () => notFound('route runout'),
+  // No Flow-Py in mock mode: a playground run makes up its paths
+  // (samplePlayground.ts), after a few seconds' wait.
+  getRunoutPlayground: () =>
+    delay(playgroundRun ? sampleRunout(playgroundRun.req, playgroundRun.at, Date.now() - Date.parse(playgroundRun.at) >= MOCK_RUN_MS) : null),
+  startRunoutPlayground: (req: RunoutPlaygroundRequest) => {
+    playgroundRun = { req, at: new Date().toISOString() }
+    return delay(sampleRunout(req, playgroundRun.at, false))
+  },
   // The Route planner's route: the same made-up storm, around its day.
   getPlannerRouteForecast: (geojson, date) => delay(sampleRouteForecast(geojson, date)),
   saveRoute: (tripId, kind, input) => {
