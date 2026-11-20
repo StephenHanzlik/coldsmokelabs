@@ -154,7 +154,7 @@ export interface PlanningForm {
   turnaround_time: string
   // The turnaround point on the trip map, [lon, lat].
   turnaround_at: [number, number] | null
-  // Spots on the route to stop and look again, on the trip map. Optional.
+  // Spots on the route to stop, regroup, and reassess, on the trip map. Optional.
   check_ins: MapPoint[]
   itinerary_shared_with: string
   // Who carries what (GEAR_ITEMS). Optional.

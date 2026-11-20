@@ -18,42 +18,53 @@ import { maplibregl } from './maplibre'
 
 export type DrawMode = 'off' | 'draw' | 'edit'
 
-const RED = '#c8102e'
+const GREY = '#4a5056'
 const INK = '#1c1f22'
-const FILL_OPACITY = 0.35
-// The edge is as light as the map's contours (0.5 to 1 px at 55% to 80%), so
-// the red fill carries the area and the edge only marks where it stops.
+// The fill is a pattern (below), so Terra Draw's own fill colour and opacity
+// only matter where the pattern isn't loaded yet.
+const FILL_OPACITY = 1
+// A dashed grey edge, as light as the map's contours, marks where an area
+// stops; the hatching carries the area itself.
 const EDGE_WIDTH = 1.2
-const EDGE_OPACITY = 0.55
+const EDGE_OPACITY = 0.9
 /** Dashes in line widths: about 5 px on and 4 px off at EDGE_WIDTH. */
 const EDGE_DASH = [4, 3.5]
 
+// Hatching: a light grey wash with a thin dark line every HATCH_GAP px,
+// drawn at twice the size for sharp lines on high-density screens. The
+// lines stay level on screen as the map turns. `.area-key` in index.css
+// repeats it for the lists' keys.
+const HATCH_IMAGE = 'area-hatch'
+const HATCH_GAP = 6
+const HATCH_WASH = 'rgba(90, 96, 102, 0.18)'
+const HATCH_LINE = 'rgba(40, 44, 48, 0.55)'
+
 const POLYGON_STYLES = {
-  fillColor: RED,
+  fillColor: GREY,
   fillOpacity: FILL_OPACITY,
-  outlineColor: RED,
+  outlineColor: GREY,
   outlineWidth: EDGE_WIDTH,
   outlineOpacity: EDGE_OPACITY,
   closingPointColor: '#ffffff',
-  closingPointOutlineColor: RED,
+  closingPointOutlineColor: GREY,
   closingPointWidth: 5,
   closingPointOutlineWidth: 2,
   coordinatePointColor: '#ffffff',
-  coordinatePointOutlineColor: RED,
+  coordinatePointOutlineColor: GREY,
   coordinatePointWidth: 4,
   coordinatePointOutlineWidth: 2,
 } as const
 
 const SELECT_STYLES = {
-  selectedPolygonColor: RED,
-  selectedPolygonFillOpacity: FILL_OPACITY + 0.1,
+  selectedPolygonColor: GREY,
+  selectedPolygonFillOpacity: FILL_OPACITY,
   selectedPolygonOutlineColor: INK,
   selectedPolygonOutlineWidth: 2.5,
   selectionPointColor: '#ffffff',
   selectionPointOutlineColor: INK,
   selectionPointWidth: 5,
   selectionPointOutlineWidth: 2,
-  midPointColor: RED,
+  midPointColor: GREY,
   midPointOutlineColor: '#ffffff',
   midPointWidth: 3.5,
   midPointOutlineWidth: 1.5,
@@ -63,10 +74,31 @@ const SELECT_STYLES = {
 // plain line layer, so they're set there.
 const OUTLINE_LAYER = 'areas-polygon-outline'
 
+const FILL_LAYER = 'areas-polygon'
+
 function dashEdges(map: MapLibreMap) {
   if (!map.getLayer(OUTLINE_LAYER)) return
   map.setLayoutProperty(OUTLINE_LAYER, 'line-join', 'round')
   map.setPaintProperty(OUTLINE_LAYER, 'line-dasharray', EDGE_DASH)
+}
+
+/** Fills Terra Draw's polygon layer with the hatching. */
+function hatchFill(map: MapLibreMap) {
+  if (!map.getLayer(FILL_LAYER)) return
+  if (!map.hasImage(HATCH_IMAGE)) {
+    const ratio = 2
+    const size = HATCH_GAP * ratio
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size
+    const g = canvas.getContext('2d')
+    if (!g) return
+    g.fillStyle = HATCH_WASH
+    g.fillRect(0, 0, size, size)
+    g.fillStyle = HATCH_LINE
+    g.fillRect(0, 0, size, ratio)
+    map.addImage(HATCH_IMAGE, g.getImageData(0, 0, size, size), { pixelRatio: ratio })
+  }
+  map.setPaintProperty(FILL_LAYER, 'fill-pattern', HATCH_IMAGE)
 }
 
 // --- Geometry ----------------------------------------------------------------
@@ -265,6 +297,7 @@ export function useDrawAreas(
     })
     draw.start()
     dashEdges(map)
+    hatchFill(map)
     const initial = latest.current.areas
     if (initial.length) draw.addFeatures(initial.map(toFeature))
     draw.setMode(modeName(latest.current.mode))

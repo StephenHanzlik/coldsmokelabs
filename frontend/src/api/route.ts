@@ -15,6 +15,8 @@ import { avalancheCenter } from './avalancheCenters'
 //   #/route-planner         the Route planner: one route, kept in this browser
 //   #/route-planner/<id>    a trip's planned route and trip-day forecast, read-only
 //                           (Plan's Conditions section's link)
+//   #/route-planner/<id>/<tool>  the same, opened on one tool (areas,
+//                           check-in, or turnaround: Plan's invites to draw them)
 //   #/signin                sign in (or reset a forgotten password)
 //   #/signup                create an account (sign-in when sign-up is closed)
 //   #/profile               your profile
@@ -33,7 +35,7 @@ export type TripsRoute =
 export type Route =
   | { view: 'home' }
   | { view: 'conditions'; center?: string }
-  | { view: 'route-planner'; tripId?: string }
+  | { view: 'route-planner'; tripId?: string; tool?: PlannerTool }
   | { view: 'signin' }
   | { view: 'signup' }
   | { view: 'profile' }
@@ -45,6 +47,10 @@ export type Route =
 
 const PHASE_IDS: Phase[] = ['plan', 'tour', 'reflect']
 
+/** The Route planner tools a link can open it on. */
+export type PlannerTool = 'areas' | 'check-in' | 'turnaround'
+const PLANNER_TOOLS: PlannerTool[] = ['areas', 'check-in', 'turnaround']
+
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
   // Only a known center counts; anything else (an old trip id) is the plain page.
@@ -52,7 +58,11 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'signin' || parts[0] === 'signup' || parts[0] === 'profile' || parts[0] === 'terms' || parts[0] === 'privacy')
     return { view: parts[0] }
   if (parts[0] === 'weather') return { view: 'conditions' }
-  if (parts[0] === 'route-planner') return parts[1] ? { view: 'route-planner', tripId: parts[1] } : { view: 'route-planner' }
+  if (parts[0] === 'route-planner') {
+    if (!parts[1]) return { view: 'route-planner' }
+    const tool = PLANNER_TOOLS.find((t) => t === parts[2])
+    return tool ? { view: 'route-planner', tripId: parts[1], tool } : { view: 'route-planner', tripId: parts[1] }
+  }
   if (parts[0] === 'technical-notes') return parts[1] ? { view: 'technical-notes', note: parts[1] } : { view: 'technical-notes' }
   if (parts[0] === 'u' && parts[1]) return { view: 'user', username: parts[1] }
   if (parts[0] !== 'trips') return { view: 'home' }
@@ -67,7 +77,8 @@ export function formatRoute(r: Route): string {
   if (r.view === 'home') return '#/'
   if (r.view === 'user') return `#/u/${encodeURIComponent(r.username)}`
   if (r.view === 'conditions') return r.center ? `#/conditions/${encodeURIComponent(r.center)}` : '#/conditions'
-  if (r.view === 'route-planner') return r.tripId ? `#/route-planner/${encodeURIComponent(r.tripId)}` : '#/route-planner'
+  if (r.view === 'route-planner')
+    return r.tripId ? `#/route-planner/${encodeURIComponent(r.tripId)}${r.tool ? `/${r.tool}` : ''}` : '#/route-planner'
   if (r.view === 'technical-notes') return r.note ? `#/technical-notes/${encodeURIComponent(r.note)}` : '#/technical-notes'
   if (r.view !== 'trips') return `#/${r.view}`
   const s = r.sub

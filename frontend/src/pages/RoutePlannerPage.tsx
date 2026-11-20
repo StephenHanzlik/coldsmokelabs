@@ -4,7 +4,7 @@ import { api, isNotFound } from '../api/client'
 import { DRAWN_ROUTE_NAME, drawnPoints, drawnRouteGeoJSON } from '../api/drawnRoute'
 import { formatTripDay } from '../api/format'
 import { loadPlanDraft, savePlanDraft, syncPlanDraft } from '../api/planStore'
-import { formatRoute, navigate } from '../api/route'
+import { formatRoute, navigate, type PlannerTool } from '../api/route'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile } from '../api/routeFile'
 import { placeRoutePoints } from '../api/routeForecast'
 import { PlannerDraft, hasPlannerWork, loadPlannerDraft, localDay, savePlannerDraft } from '../api/routePlanner'
@@ -95,8 +95,8 @@ function oneLine(geojson: RouteGeoJSON): RouteGeoJSON {
 /** The turnaround's label: its time first, which the pin is for, then its name. */
 const turnaroundTitle = (title: string, time: string) => [time, title.trim()].filter(Boolean).join(' · ')
 
-export default function RoutePlannerPage({ tripId }: { tripId?: string }) {
-  return tripId ? <TripRouteView tripId={tripId} /> : <Planner store={sketchStore} />
+export default function RoutePlannerPage({ tripId, tool }: { tripId?: string; tool?: PlannerTool }) {
+  return tripId ? <TripRouteView tripId={tripId} tool={tool} /> : <Planner store={sketchStore} />
 }
 
 /**
@@ -130,12 +130,12 @@ const UNDO_GAP_MS = 800
 /** How many steps back Undo reaches. */
 const UNDO_DEPTH = 20
 
-function Planner({ store, trip }: { store: PlannerStore; trip?: PlannerTrip }) {
+function Planner({ store, trip, initialTool = 'route' }: { store: PlannerStore; trip?: PlannerTrip; initialTool?: Tool }) {
   const ids = useId()
   const [draft, setDraftState] = useState<PlannerDraft>(() => store.load())
   const draftRef = useRef(draft)
   draftRef.current = draft
-  const [tool, setTool] = useState<Tool>('route')
+  const [tool, setTool] = useState<Tool>(initialTool)
   // Drawing a new route over the one there is; it replaces the old once it's finished.
   const [redrawing, setRedrawing] = useState(false)
   const [reshapingAreas, setReshapingAreas] = useState(false)
@@ -412,7 +412,7 @@ function Planner({ store, trip }: { store: PlannerStore; trip?: PlannerTrip }) {
       cancel,
     ]
   } else if (tool === 'check-in') {
-    hint = `${act} the map where the group will stop and look again.`
+    hint = `${act} the map where the group will stop to regroup and reassess.`
     links = [...undoLinks, cancel]
   } else {
     hint = draft.turnaround ? `${act} the map to move the turnaround, or drag its pin.` : `${act} the map where you’ll turn around.`
@@ -684,7 +684,7 @@ function tripStore(trip: Trip, route: TripRoute | null): PlannerStore {
 // A trip's map, opened from Plan in the same tab: the planner, saving to
 // the trip as it goes. It's the one place a trip's route, slopes to avoid,
 // turnaround, and check-ins are drawn; Plan shows them and links here.
-function TripRouteView({ tripId }: { tripId: string }) {
+function TripRouteView({ tripId, tool }: { tripId: string; tool?: PlannerTool }) {
   const [state, setState] = useState<TripState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
@@ -714,5 +714,5 @@ function TripRouteView({ tripId }: { tripId: string }) {
       </p>
     )
   }
-  return <Planner key={state.trip.id} store={store} trip={state.trip} />
+  return <Planner key={state.trip.id} store={store} trip={state.trip} initialTool={tool} />
 }

@@ -34,7 +34,7 @@ const TOOL_HINT: Record<Exclude<MapTool, 'off'>, string> = {
   draw: 'Click the map to add corners around the slope. Click the first corner, or press Enter, to close it.',
   edit: 'Click an area, then drag it, a corner, or the dot between two corners. Right-click a corner to remove it.',
   turnaround: 'Click the map where you’ll turn around.',
-  'check-in': 'Click the map where the group will stop and look again.',
+  'check-in': 'Click the map where the group will stop to regroup and reassess.',
   line: 'Click the map to add points along your route. Double-click, or press Enter, to finish.',
   'line-edit': 'Drag a point, or the dot between two points (which adds one). Right-click a point to remove it.',
 }
