@@ -2600,6 +2600,9 @@ legend {
 .route-invite-glyph {
   display: grid;
   flex: none;
+  margin-top: 1px;
+  /* The snow blue of the forecast and SNOTEL glyphs. */
+  color: var(--snow-ink);
 }
 
 /* A soft shimmer across the title, to draw the eye to the invite: one slow

@@ -3,7 +3,6 @@ import { ROUTE_FILE_ACCEPT } from '../api/routeFile'
 import type { RouteKind } from '../api/types'
 import type { TripRoutes } from '../api/useTripRoutes'
 import Icon from './Icon'
-import WeatherIcon from './WeatherIcon'
 
 // The prompt to add a trip's route files, above its map: the planned route on
 // Plan, the GPS track on Tour and Reflect, or both when neither is in yet.
@@ -60,7 +59,7 @@ export default function RoutePrompt({
   return (
     <div className="route-invite">
       <span className="route-invite-glyph" aria-hidden="true">
-        <WeatherIcon sky="snow" size={20} />
+        <Icon name="mark" size={18} />
       </span>
       <div>
         <p className="route-invite-title">{copy.title}</p>
