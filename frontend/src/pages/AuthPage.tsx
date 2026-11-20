@@ -41,6 +41,7 @@ export default function AuthPage({
   const [step, setStep] = useState<'form' | 'code'>('form')
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
+  const [productNews, setProductNews] = useState(true)
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [sentTo, setSentTo] = useState('')
@@ -111,7 +112,7 @@ export default function AuthPage({
   async function sendCode() {
     const res =
       shown === 'signup'
-        ? await api.signup({ email: email.trim(), username: username.trim(), password })
+        ? await api.signup({ email: email.trim(), username: username.trim(), password, product_news: productNews })
         : await api.requestPasswordReset({ email: email.trim() })
     setSentTo(res.email)
     setSentAt(Date.now())
@@ -227,6 +228,17 @@ export default function AuthPage({
             </Field>
           )}
           {step === 'form' && shown !== 'reset' && passwordField}
+          {step === 'form' && signup && (
+            // Ticked to start, but always shown, so each account sees the
+            // choice before it's made.
+            <label className="check">
+              <input type="checkbox" checked={productNews} onChange={(e) => setProductNews(e.target.checked)} />
+              <span>
+                Email me about new features
+                <span className="check-help">Now and then, when something new ships.</span>
+              </span>
+            </label>
+          )}
           {step === 'form' && shown === 'signin' && options?.password_reset && (
             <p className="auth-aside">
               <button type="button" className="link-btn" onClick={() => switchMode('reset')}>
