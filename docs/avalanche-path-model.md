@@ -4,8 +4,9 @@ The planned route's avalanche paths come from Flow-Py, run in its own
 Python container (`flowpy-service/`), called by the Go backend
 (`backend/internal/runout`, `internal/httpapi/route_runout.go`), and shown in
 Plan (`frontend/src/components/RunoutCheck.tsx`). This note covers the
-Python side in depth: what each piece does, the model's parameters, where
-the time goes, and the improvements worth making. For the API contract and
+Python side in depth: what each piece does, what the map's three layers
+are and which plan inputs move them, the model's parameters, where the time
+goes, and the improvements worth making. For the API contract and
 how to run it, see `flowpy-service/README.md`.
 
 ## The stack at a glance
@@ -82,6 +83,54 @@ The Python service never sees the plan, only geometry and runs.
 7. **Answer** about 50 to 100 KB of JSON, and log one line per run and one
    per request (cell counts and seconds, never coordinates).
 
+## What the map shows
+
+The runs come from the plan (`NewPlan` in `internal/runout/runout.go`):
+
+- **The terrain run**, always: all 8 aspects at 23°.
+- **One run per avalanche problem** that has a type and at least one cell
+  on its rose: the problem's aspects at its alpha (20° or 23°, see
+  Parameters). A problem that would make the same run as another (same
+  aspects and alpha) shares it, and one on all 8 aspects at 23° shares the
+  terrain run.
+
+Each path in the answer is matched back to the problems its run stands for
+(`MatchRuns` in `rules.go`), and the map's key reads:
+
+| Key | What it is | Drawn |
+|---|---|---|
+| Path from a problem's start zones | A polygon from a problem's run: start cells on that problem's aspects only, run out at its alpha. | Dark red (`RUNOUT_RED`), fill 0.38, wherever the path's `problems` list isn't empty. |
+| Path from other steep terrain | A polygon from the terrain run: any 30° to 60° slope on any aspect, at 23°. It's the terrain that can slide whether or not the plan named a problem there. When a problem shares the terrain run, these turn red. | Light red (`RUNOUT_TERRAIN`), fill 0.22. |
+| Route on a 30°+ slope | Not Flow-Py at all: each steep stretch, where the route's own 5 m samples sit on slopes of 30° or more, joined across gaps of 15 m or less, with the steepest slope and the aspects faced there. | Orange line (`RUNOUT_STEEP`) on the route. |
+
+The terrain run covers every aspect, so its polygons usually contain the
+problems' polygons; the red reads on top because it's more opaque.
+(`frontend/src/map/useRunoutLayers.ts`.)
+
+### Which inputs move it
+
+| Input | What it changes |
+|---|---|
+| Problem aspects (the rose's cells) | Which start cells the problem's run uses: more aspects, more red paths. Bands do nothing yet: `NE:ALP` counts as NE at every elevation, since the app has no treeline elevations. |
+| Problem type | "Persistent" anywhere in it (persistent or deep persistent slab) sets alpha to 20°; anything else is 23°. |
+| Problem size | A size reaching D3 ("D2-D3", "D3") also sets 20°. |
+| Alpha | The run-out length, and the main control on how far paths reach: from a 500 m drop the energy line meets the ground about 1,370 m out at 20° and about 1,180 m at 23°. A lower alpha also keeps more start cells through the reach filter, since more of them can reach the route. |
+| The route | The DEM window (the route plus the 1.5 km margin), the route cells the reach filter tests against, the crossings, and the steep stretches. Moving the route changes all three layers. |
+| Terrain exposure (avoid, limited, or committing) | Nothing on the map. It only changes the findings (`rules.go`), applied on every read, so it never starts a new run. |
+| Danger rating, likelihood, and timing | Nothing: the model doesn't read them. |
+
+Everything else (the 30° to 60° release range, the margin, the cell size,
+and Flow-Py's spread settings) is fixed for every plan; see Parameters.
+
+### What it can't see
+
+- Features smaller than the 10 m grid resolves: cornices, rollovers, and
+  gullies narrower than about 20 m.
+- Forest. A forested 35° slope counts as a start zone, and trees don't
+  shorten a runout.
+- Snow. The model is terrain only: the problems choose aspects and an
+  alpha, and nothing about the snowpack enters the calculation.
+
 ## Inside Flow-Py's loop
 
 `flow_core.calculation` (in the fork) runs one path at a time:
@@ -100,6 +149,9 @@ The Python service never sees the plan, only geometry and runs.
    | Steepness | `calc_tanbeta` | Weights each neighbour by how steeply it lies below, raised to the power `exp`, and normalized. |
    | Share the flux | `calc_distribution` | Splits the cell's flux by inertia × steepness. Shares under `flux_threshold` are dropped and their flux goes to the others. |
    | Next cells | the loop | A neighbour already on the path gets the extra flux and the higher energy; a new one becomes a new `Cell`. |
+
+   The loop also records each cell's highest energy, highest flux, and a
+   count of paths through it. Only the count is used.
 
 3. **Absorb start cells.** Any start cell this path reached is removed
    from the start list: its avalanche counts as part of this one. Then the
@@ -125,7 +177,7 @@ the list.
 | Parameter | Now | Where | What it changes | Speed |
 |---|---|---|---|---|
 | Release slope | 30° to 60° | `app/release.py` | Which cells can start an avalanche. | 35° as the floor removes many start cells, and misses slabs on 30° to 35°. |
-| Alpha | 20° for persistent and deep persistent slabs or size 3 and up; 23° otherwise; 23° for the terrain run | `backend/internal/runout/runout.go` | Run-out length: an avalanche reaches about drop ÷ tan(alpha), so 2.75 × the drop at 20°, 2.36 × at 23°, 2.14 × at 25° (Flow-Py's GUI default). | Lower is slower: longer paths. |
+| Alpha | 20° for persistent and deep persistent slabs or size 3 and up; 23° otherwise; 23° for the terrain run | `backend/internal/runout/runout.go` | Run-out length: an avalanche reaches about drop ÷ tan(alpha), so 2.75 × the drop at 20°, 2.36 × at 23°, 2.14 × at 25° (Flow-Py's GUI default). | Lower is slower: longer paths. On Red Lady Bowl the 20° run cost as much as the 23° run with fewer start cells. |
 | Exponent `exp` | 8 | `app/flowpy_run.py` | Lateral spread. Higher hugs the fall line; lower fans out. 8 is Flow-Py's avalanche value. | Higher is faster. |
 | Flux threshold | 0.0003 | `app/flowpy_run.py` | The smallest share of an avalanche still followed: the thin fringes of each path. | Probably the biggest lever. 0.001 to 0.003 trims the fringes and keeps the core. |
 | Max energy height | 270 m (about 73 m/s) | `app/flowpy_run.py` | A speed cap; seldom reached on slopes this size. | Little. |
