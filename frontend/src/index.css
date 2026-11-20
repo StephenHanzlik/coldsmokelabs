@@ -2620,7 +2620,7 @@ legend {
    eye; then it holds still. */
 @media (prefers-reduced-motion: no-preference) {
   .invite-tile > svg {
-    animation: tile-spin-in 900ms var(--ease) 150ms both;
+    animation: tile-spin-in 1400ms var(--ease) 500ms both;
   }
 }
 
