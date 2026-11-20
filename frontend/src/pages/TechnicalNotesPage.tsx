@@ -7,12 +7,13 @@ import Icon from '../components/Icon'
 // The technical notes (#/technical-notes): how the app's models work, for
 // the accounts that get the avalanche path check (features.runout).
 //
-// A note is laid out like a trip, not like an article: its sections are
-// Plan's section cards (mono number, title, and the section's point in a
-// well band under the head, body at the 72px edge), and a sticky white sheet
-// card beside them holds the note's code, reading progress, contents that
-// follow the scroll, and the model's facts. Lists are coded rows under a
-// graphite rule, as the field record's are, not prose bullets.
+// A note reads like a post on the app's own sheet: a large masthead, prose
+// on the stone ground at a reading size, and its figure, table, pipeline,
+// settings, and lab bench in white hairline cards. The app's instrument
+// details keep it technical: mono section numbers and codes, lists as coded
+// rows under a graphite rule (as the field record's are), and a sticky white
+// sheet card with the contents (following the scroll), reading progress,
+// and the model's facts.
 // TN-01 is the reader-facing side of docs/avalanche-path-model.md.
 
 interface Note {
@@ -181,12 +182,12 @@ function Sheet({
 
 function Part({ part, point, children }: { part: Part; point: ReactNode; children: ReactNode }) {
   return (
-    <section className="card tn-part" id={part.id} aria-labelledby={`${part.id}-h`}>
+    <section className="tn-part" id={part.id} aria-labelledby={`${part.id}-h`}>
       <h2 className="tn-part-head" id={`${part.id}-h`}>
         <span className="tn-code">{part.no}</span>
         {part.title}
       </h2>
-      <p className="section-rule">{point}</p>
+      <p className="tn-point">{point}</p>
       {children}
     </section>
   )
@@ -298,7 +299,7 @@ function AvalanchePaths({ note }: { note: Note }) {
               Run-out ≈ <span className="tn-math">fall height ÷ tan α</span>, in a straight line from where it started.
             </p>
           </div>
-          <div className="tn-table-wrap">
+          <div className="tn-box tn-table-wrap">
             <table className="tn-table">
               <thead>
                 <tr>
@@ -386,7 +387,7 @@ function AvalanchePaths({ note }: { note: Note }) {
         part={PARTS[2]}
         point="Flow-Py answers “where could avalanches go?” Our route layer answers “which of them reach my route, and does that fit my plan?”"
       >
-        <ol className="tn-pipe">
+        <ol className="tn-box tn-pipe">
           {STEPS.map((s, i) => (
             <li key={s.title}>
               <span className="tn-pipe-top">
@@ -398,7 +399,7 @@ function AvalanchePaths({ note }: { note: Note }) {
             </li>
           ))}
         </ol>
-        <div className="tn-spec">
+        <div className="tn-box tn-spec">
           <div className="tn-spec-head">
             <p className="tn-label">Settings we run with</p>
             <span className="tn-code">MODEL v1 · FLOW-PY 27AD81D</span>
@@ -445,7 +446,7 @@ function AvalanchePaths({ note }: { note: Note }) {
         part={PARTS[4]}
         point="Terrain is the part of the avalanche problem that never changes. Snow and wind change every day. These come next; they aren’t in the app yet."
       >
-        <div className="tn-bench">
+        <div className="tn-box tn-bench">
           <article>
             <span className="tn-pipe-top">
               <span className="tn-code">LAB-02 · SNOWPACK</span>
