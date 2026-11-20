@@ -141,6 +141,24 @@ npm run deploy:innovate     # migrates INNOVATE_DATABASE_URL, then deploys
 npm run deploy              # migrates NEON_DATABASE_URL, then deploys
 ```
 
+Innovate also deploys itself on every merge to `main`, through Workers
+Builds. Production never does: its Worker has no Builds connection, and the
+script refuses to deploy production on Builds. The `coldsmokelabs-innovate`
+Worker's settings (**Settings** > **Build**):
+
+| Setting                        | Value                                          |
+| ------------------------------ | ---------------------------------------------- |
+| Git branch                     | `main`                                         |
+| Root directory                 | `cloudflare`                                   |
+| Build command                  | (none)                                         |
+| Deploy command                 | `npm run deploy:innovate`                      |
+| Non-production branch builds   | Off                                            |
+| Build variables and secrets    | `INNOVATE_DATABASE_URL`, as a secret           |
+
+On Builds the script downloads golang-migrate (a pinned release, checked
+against its checksum), installs the frontend's packages, and deploys only
+from `main`.
+
 The database targets take a URL in `DB_URL`:
 
 ```bash
