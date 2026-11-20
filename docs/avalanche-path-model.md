@@ -311,7 +311,6 @@ thought before anyone else sees the check:
    from 0 to 1, which adds 2° to 10° to the alpha angle, more for slow
    flow and less for fast, plus an optional detrainment of flux.
    AvaFrame's `com4FlowPy` carries the same method, with its settings in
-   its config. Bringing it in means porting those lines onto the fork's
-   master (the branches split off before tiling), a new pinned commit, and
-   a forest raster for the window, such as a 30 m tree canopy cover layer
-   scaled to 0 to 1.
+   its config. The plan is to move to com4FlowPy, which brings forest with
+   it, rather than port those lines onto the fork:
+   `docs/com4flowpy-plan.md`.
