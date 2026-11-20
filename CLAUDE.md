@@ -247,6 +247,18 @@ messages. The Oxford comma rule above still applies to STE text.
    old `pgdata` volume is the 16 database from before the clean start,
    left for branches on the old migrations (`docker volume rm
    coldsmokelabs_pgdata` once none are left).
+10. **The Worker bundles whatever is in `cloudflare/node_modules`.** A
+    checkout's copy can lag the lockfile: in November 2026 the main
+    checkout still had `@cloudflare/containers` 0.0.13 against the
+    lockfile's 0.3.7, and a hand deploy shipped a Worker with no outbound
+    interception and no `ContainerProxy`. The backend's calls to
+    `flowpy.internal` then went to public DNS ("no such host" in the
+    backend's log), and the playground said only "The check didn't
+    finish." `deploy.sh` now runs `npm ci` in `cloudflare/` before every
+    hand deploy. To see what is live, read the deployed script (the
+    observability tools' `workers_get_worker_code`). Container stdout is in
+    Workers Logs under the container application's ID as the service, not
+    the Worker's name.
 
 ## Where things stand / deliberately deferred
 
