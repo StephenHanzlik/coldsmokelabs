@@ -36,13 +36,21 @@ export class BackendContainer extends Container {
   // The backend's requests to the runout service. Its other outbound
   // traffic (the weather, snow, and avalanche data sources) goes straight
   // out, as before.
-  static outboundByHost = {
-    [FLOWPY_HOST]: async (request: Request, env: Env): Promise<Response> => {
-      if (env.RUNOUT_ENABLED !== 'true') return new Response('not found', { status: 404 })
-      const flowpy = env.FLOWPY.getByName(INSTANCE_NAME)
-      await flowpy.startAndWaitForPorts()
-      return flowpy.fetch(request)
-    },
+  //
+  // Assigned in a static block, not declared as `static outboundByHost =`:
+  // with target ES2022 a static field is defined as the subclass's own
+  // property, which skips Container's setter, so the library never
+  // registers the handler. ContainerProxy then finds nothing for the host,
+  // falls back to the internet, and the DNS lookup fails (Cloudflare's 530).
+  static {
+    this.outboundByHost = {
+      [FLOWPY_HOST]: async (request: Request, env: Env): Promise<Response> => {
+        if (env.RUNOUT_ENABLED !== 'true') return new Response('not found', { status: 404 })
+        const flowpy = env.FLOWPY.getByName(INSTANCE_NAME)
+        await flowpy.startAndWaitForPorts()
+        return flowpy.fetch(request)
+      },
+    }
   }
 }
 
