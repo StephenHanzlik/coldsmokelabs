@@ -5,7 +5,10 @@
 // The work is split in three:
 //
 //   - Here, the plan's avalanche problems become Flow-Py runs: the aspects
-//     an avalanche could start on and how far it runs (the alpha angle).
+//     an avalanche could start on, and how far and how fast it runs (the
+//     alpha angle and the energy cap), from the problem's size and type.
+//     There's no run over general steep terrain: a route is judged only by
+//     the problems the plan names.
 //   - The service reads the elevations, finds where each run's avalanches
 //     reach, and answers the paths as polygons, with the stretches of route
 //     that cross them and the stretches on slopes of 30° or more.
@@ -30,27 +33,14 @@ import (
 
 // ModelVersion is part of every input hash. Change it when the service's
 // calculation or this package's runs change, so stored results are run again.
-const ModelVersion = "flowpy-27ad81d/3"
+const ModelVersion = "flowpy-27ad81d/4"
 
 // Aspects in compass order, as the plan's rose names them.
 var Aspects = []string{"N", "NE", "E", "SE", "S", "SW", "W", "NW"}
 
-// The alpha angles: how far below its start an avalanche can run, as the
-// angle from the top of the start to the end of the runout. Lower runs
-// farther. 20° is for the wide-running ones (persistent and deep persistent
-// slabs, and anything size 3 or larger); 23° for the rest, and for the
-// general terrain run.
-const (
-	AlphaLong  = 20.0
-	AlphaShort = 23.0
-)
-
 // BufferM is how far around the route the service looks for start zones
 // (DefaultModel's MarginM).
 const BufferM = 1500.0
-
-// TerrainRunID names the run over all steep terrain, whatever the problems.
-const TerrainRunID = "terrain"
 
 // Problem is an avalanche problem from the Plan form
 // (frontend/src/api/planForm.ts, AvalancheProblem); only the fields used
@@ -63,9 +53,15 @@ type Problem struct {
 
 // Run is one Flow-Py run, as the service takes it.
 type Run struct {
-	ID       string   `json:"id"`
-	AlphaDeg float64  `json:"alpha_deg"`
-	Aspects  []string `json:"aspects"`
+	ID         string   `json:"id"`
+	AlphaDeg   float64  `json:"alpha_deg"`
+	MaxZDeltaM float64  `json:"max_z_delta_m"`
+	Aspects    []string `json:"aspects"`
+}
+
+// same is whether two runs ask the service the same thing.
+func (r Run) same(alpha, z float64, aspects []string) bool {
+	return r.AlphaDeg == alpha && r.MaxZDeltaM == z && slices.Equal(r.Aspects, aspects)
 }
 
 // Request is what the service is asked.
@@ -95,26 +91,24 @@ func (p Plan) Hash() string {
 }
 
 // NewPlan makes the runs for a route's lines and a plan's problems, under
-// a model: the terrain run, then one per distinct problem. A problem counts
-// once it has a type and at least one cell, as the Plan form counts it.
-// Problems that make the same run share it; one that makes the terrain
-// run's (all aspects at the short alpha) shares that.
+// a model: one per distinct problem. A problem counts once it has a type and
+// at least one cell, as the Plan form counts it. Problems that make the same
+// run (the same aspects, alpha angle, and energy cap) share it. A plan with
+// no counted problem has no runs, and nothing to send the service.
 func NewPlan(lines [][][2]float64, problems []Problem, m Model) Plan {
-	terrain := Run{ID: TerrainRunID, AlphaDeg: m.AlphaShortDeg, Aspects: slices.Clone(Aspects)}
-	plan := Plan{Request: Request{Lines: lines, Runs: []Run{terrain}, BufferM: m.MarginM, Model: m.Flow}}
+	plan := Plan{Request: Request{Lines: lines, Runs: []Run{}, BufferM: m.MarginM, Model: m.Flow}}
 	for _, p := range problems {
 		aspects, counted := countedAspects(p)
 		if !counted {
 			continue
 		}
-		run := Run{AlphaDeg: m.Alpha(p), Aspects: aspects}
-		if slices.ContainsFunc(plan.Request.Runs, func(r Run) bool {
-			return r.AlphaDeg == run.AlphaDeg && slices.Equal(r.Aspects, run.Aspects)
-		}) {
+		alpha, z := m.RunFor(p)
+		if slices.ContainsFunc(plan.Request.Runs, func(r Run) bool { return r.same(alpha, z, aspects) }) {
 			continue
 		}
-		run.ID = "p" + strconv.Itoa(len(plan.Request.Runs))
-		plan.Request.Runs = append(plan.Request.Runs, run)
+		plan.Request.Runs = append(plan.Request.Runs, Run{
+			ID: "p" + strconv.Itoa(len(plan.Request.Runs)+1), AlphaDeg: alpha, MaxZDeltaM: z, Aspects: aspects,
+		})
 	}
 	return plan
 }
@@ -143,15 +137,21 @@ func problemAspects(p Problem) []string {
 
 var sizeNumber = regexp.MustCompile(`\d+(?:\.\d+)?`)
 
-// Alpha is a problem's alpha angle under DefaultModel: AlphaLong for a
-// persistent or deep persistent slab, or for any problem whose size reaches
-// 3 ("D2-D3", "D3"), AlphaShort otherwise. The type and size are free text.
-func Alpha(p Problem) float64 { return DefaultModel.Alpha(p) }
-
-// longRunning is a problem that gets the long alpha: a persistent or deep
-// persistent slab, or anything size 3 or larger.
-func longRunning(p Problem) bool {
-	return strings.Contains(strings.ToLower(p.ProblemType), "persistent") || MaxSize(p.Size) >= 3
+// SizeClass is the size class, 1 to 5, whose settings a problem runs
+// with: the largest destructive size its size field names, rounded up
+// ("D1.5" is 2, "D2-D3" is 3), or 2 when it names none. A persistent or deep
+// persistent slab runs one class larger (up to 5): a buried weak layer
+// gives way over a wider area than the surface suggests, so its avalanches
+// run farther than others of their size. The type and size are free text.
+func SizeClass(p Problem) int {
+	class := int(math.Ceil(MaxSize(p.Size)))
+	if class == 0 {
+		class = 2
+	}
+	if strings.Contains(strings.ToLower(p.ProblemType), "persistent") {
+		class++
+	}
+	return min(class, 5)
 }
 
 // MaxSize is the largest destructive size a size field names, 1 to 5, or 0

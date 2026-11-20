@@ -19,7 +19,9 @@ _SETTINGS = {
     # A branch whose share of a path's flux falls below this stops.
     "flux_threshold": (3e-4, 1e-5, 0.05),
     # The cap on the energy line height, so on a path's speed:
-    # v = sqrt(2 g z), 270 m is about 73 m/s.
+    # v = sqrt(2 g z), 270 m is about 73 m/s. Only the default for a run
+    # that doesn't send its own: the backend sends one with each run, from
+    # the problem's size.
     "max_z_delta_m": (270.0, 1.0, 500.0),
     # The slopes a release cell can be on.
     "release_slope_min_deg": (30.0, 15.0, 60.0),

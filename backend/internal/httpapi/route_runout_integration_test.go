@@ -50,11 +50,11 @@ func (f *fakeRunout) Calculate(ctx context.Context, req runout.Request) (json.Ra
 	var runs []string
 	for i, r := range req.Runs {
 		aspects, _ := json.Marshal(r.Aspects)
-		runs = append(runs, fmt.Sprintf(`{"id":%q,"alpha_deg":%v,"aspects":%s,"release_cells":10,"seconds":1,"paths":[
+		runs = append(runs, fmt.Sprintf(`{"id":%q,"alpha_deg":%v,"max_z_delta_m":%v,"aspects":%s,"release_cells":10,"seconds":1,"paths":[
 			{"id":"%s-1","max_release_slope_deg":38,"release_aspects":%s,"area_m2":5000,
 			 "crossings":[{"from_m":%d,"to_m":%d}],
 			 "geometry":{"type":"Polygon","coordinates":[[[-105.85,39.76],[-105.86,39.76],[-105.86,39.77],[-105.85,39.76]]]}}]}`,
-			r.ID, r.AlphaDeg, aspects, r.ID, aspects, 100*(i+1), 100*(i+1)+40))
+			r.ID, r.AlphaDeg, r.MaxZDeltaM, aspects, r.ID, aspects, 100*(i+1), 100*(i+1)+40))
 	}
 	return json.RawMessage(`{"service_version":"1","flowpy_commit":"27ad81d","parameters":{},"dem":{"source":"test"},
 		"route":{"length_m":1500},
@@ -157,6 +157,13 @@ func TestRouteRunout(t *testing.T) {
 	if rec := owner.do(http.MethodPut, base+"/routes/planned", `{"file_name":"plan.json","geojson":`+sampleRoute+`}`); rec.Code != http.StatusOK {
 		t.Fatalf("save route: %d %s", rec.Code, rec.Body.String())
 	}
+	// A route but no problem with aspects: nothing to run either.
+	if rec := owner.do(http.MethodPut, base+"/plan/draft", planDraft("limited")); rec.Code != http.StatusOK {
+		t.Fatalf("save plan: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := owner.do(http.MethodPost, path, ""); rec.Code != http.StatusConflict || fake.calls() != 0 {
+		t.Fatalf("no problem: got %d, %d calls", rec.Code, fake.calls())
+	}
 	if rec := owner.do(http.MethodPut, base+"/plan/draft", planDraft("limited", "NE:ALP", "E:ALP")); rec.Code != http.StatusOK {
 		t.Fatalf("save plan: %d %s", rec.Code, rec.Body.String())
 	}
@@ -176,13 +183,14 @@ func TestRouteRunout(t *testing.T) {
 		t.Fatalf("want one run, got %d", fake.calls())
 	}
 	asked := fake.asked[0]
-	if len(asked.Lines) != 1 || len(asked.Runs) != 2 || asked.Runs[0].ID != runout.TerrainRunID ||
-		asked.Runs[1].AlphaDeg != runout.AlphaShort || strings.Join(asked.Runs[1].Aspects, ",") != "NE,E" {
+	// One run, for the D1.5 wind slab: D2's settings.
+	if len(asked.Lines) != 1 || len(asked.Runs) != 1 || asked.Runs[0].AlphaDeg != runout.DefaultModel.AlphaD2Deg ||
+		asked.Runs[0].MaxZDeltaM != runout.DefaultModel.MaxZDeltaD2M || strings.Join(asked.Runs[0].Aspects, ",") != "NE,E" {
 		t.Fatalf("asked %+v", asked)
 	}
 
 	// "Some avalanche terrain": the wind slab's path (p1) and the NE pitch
-	// are flagged; the general terrain path isn't.
+	// are flagged.
 	if got.Status != "done" || got.Stale || got.Rules != "limited" || got.TerrainExposure != "limited" {
 		t.Fatalf("got %+v", got)
 	}
@@ -192,8 +200,8 @@ func TestRouteRunout(t *testing.T) {
 		fmt.Sprint(got.Findings[1].Problems) != "[0]" {
 		t.Fatalf("findings %+v", got.Findings)
 	}
-	if got.Paths == nil || len(got.Paths.Features) != 2 || got.Paths.Features[1].Properties.Run != "p1" ||
-		fmt.Sprint(got.Paths.Features[1].Properties.Problems) != "[0]" || got.Steep == nil || len(got.Steep.Features) != 1 {
+	if got.Paths == nil || len(got.Paths.Features) != 1 || got.Paths.Features[0].Properties.Run != "p1" ||
+		fmt.Sprint(got.Paths.Features[0].Properties.Problems) != "[0]" || got.Steep == nil || len(got.Steep.Features) != 1 {
 		t.Fatalf("paths %+v steep %+v", got.Paths, got.Steep)
 	}
 
@@ -265,6 +273,9 @@ func TestRouteRunoutRefused(t *testing.T) {
 	base := "/api/trips/" + trip.ID
 	if rec := owner.do(http.MethodPut, base+"/routes/planned", `{"file_name":"plan.json","geojson":`+sampleRoute+`}`); rec.Code != http.StatusOK {
 		t.Fatalf("save route: %d", rec.Code)
+	}
+	if rec := owner.do(http.MethodPut, base+"/plan/draft", planDraft("", "NE:ALP")); rec.Code != http.StatusOK {
+		t.Fatalf("save plan: %d", rec.Code)
 	}
 	if rec := owner.do(http.MethodPost, base+"/routes/planned/runout", ""); rec.Code != http.StatusAccepted {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
@@ -387,7 +398,7 @@ func TestRouteRunoutTuning(t *testing.T) {
 		t.Fatal(`no features.runout_tuning with RunoutTuners "*"`)
 	}
 	path := newTrip(other)
-	if rec := other.do(http.MethodPost, path, `{"model":{"max_z_delta_m":15}}`); rec.Code != http.StatusForbidden {
+	if rec := other.do(http.MethodPost, path, `{"model":{"max_z_delta_d2_m":15}}`); rec.Code != http.StatusForbidden {
 		t.Fatalf("settings from a non-tuner: %d %s", rec.Code, rec.Body.String())
 	}
 
@@ -396,19 +407,19 @@ func TestRouteRunoutTuning(t *testing.T) {
 		t.Fatal("no features.runout_tuning for a tuner")
 	}
 	path = newTrip(tuner)
-	for _, body := range []string{`{"model":{"max_z_delta_m":0}}`, `{"model":{"speed":3}}`,
+	for _, body := range []string{`{"model":{"max_z_delta_d2_m":0}}`, `{"model":{"max_z_delta_m":15}}`,
 		`{"model":{"release_slope_min_deg":45,"release_slope_max_deg":40}}`} {
 		if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusBadRequest {
 			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
 		}
 	}
-	rec := tuner.do(http.MethodPost, path, `{"model":{"max_z_delta_m":15,"alpha_short_deg":27,"track_buffer_m":20}}`)
+	rec := tuner.do(http.MethodPost, path, `{"model":{"max_z_delta_d2_m":15,"alpha_d2_deg":25,"track_buffer_m":20}}`)
 	if rec.Code != http.StatusAccepted {
 		t.Fatalf("tuned start: %d %s", rec.Code, rec.Body.String())
 	}
 	waitRunout(t, tuner, path)
 	asked := fake.asked[len(fake.asked)-1]
-	if asked.Model.MaxZDeltaM != 15 || asked.Model.TrackBufferM != 20 || asked.Model.Exponent != 8 || asked.Runs[1].AlphaDeg != 27 {
+	if asked.Model.TrackBufferM != 20 || asked.Model.Exponent != 8 || asked.Runs[0].AlphaDeg != 25 || asked.Runs[0].MaxZDeltaM != 15 {
 		t.Fatalf("asked %+v", asked)
 	}
 	var got struct {
@@ -423,14 +434,14 @@ func TestRouteRunoutTuning(t *testing.T) {
 		} `json:"paths"`
 	}
 	_ = json.Unmarshal(tuner.do(http.MethodGet, path, "").Body.Bytes(), &got)
-	if got.Stale || got.Model.MaxZDeltaM != 15 || got.Model.AlphaShortDeg != 27 ||
-		got.Paths == nil || len(got.Paths.Features) != 2 || fmt.Sprint(got.Paths.Features[1].Properties.Problems) != "[0]" {
+	if got.Stale || got.Model.MaxZDeltaD2M != 15 || got.Model.AlphaD2Deg != 25 ||
+		got.Paths == nil || len(got.Paths.Features) != 1 || fmt.Sprint(got.Paths.Features[0].Properties.Problems) != "[0]" {
 		t.Fatalf("got %+v", got)
 	}
 
 	// The same settings again answer the stored run; the default runs anew.
 	calls := fake.calls()
-	if rec := tuner.do(http.MethodPost, path, `{"model":{"max_z_delta_m":15,"alpha_short_deg":27,"track_buffer_m":20}}`); rec.Code != http.StatusOK || fake.calls() != calls {
+	if rec := tuner.do(http.MethodPost, path, `{"model":{"max_z_delta_d2_m":15,"alpha_d2_deg":25,"track_buffer_m":20}}`); rec.Code != http.StatusOK || fake.calls() != calls {
 		t.Fatalf("same settings: %d, %d calls", rec.Code, fake.calls())
 	}
 	if rec := tuner.do(http.MethodPost, path, ""); rec.Code != http.StatusAccepted {
@@ -442,9 +453,9 @@ func TestRouteRunoutTuning(t *testing.T) {
 	}
 }
 
-// The Flow-Py playground runs the model on a route, problems, and settings
-// sent in the request, with no trip. Only tuners get it; a bad route, an
-// unknown exposure, or a bad setting is a 400.
+// The Flow-Py playground runs the model on a route, one problem, and
+// settings sent in the request, with no trip: one run. Only tuners get it;
+// a bad route, a problem with no aspects, or a bad setting is a 400.
 func TestRunoutPlayground(t *testing.T) {
 	q := setupTestDB(t)
 	fake := &fakeRunout{}
@@ -471,18 +482,20 @@ func TestRunoutPlayground(t *testing.T) {
 	}
 	for _, body := range []string{
 		`{"route":{"type":"FeatureCollection","features":[]}}`,
-		`{"route":` + sampleRoute + `,"exposure":"some"}`,
-		`{"route":` + sampleRoute + `,"model":{"max_z_delta_m":0}}`,
-		`{"route":` + sampleRoute + `,"model":{"speed":3}}`,
+		`{"route":` + sampleRoute + `}`,
+		`{"route":` + sampleRoute + `,"problem":{"problem_type":"Wind slab","size":"D2","cells":[]}}`,
+		`{"route":` + sampleRoute + `,"problem":{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]},"model":{"max_z_delta_d2_m":0}}`,
+		`{"route":` + sampleRoute + `,"problem":{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]},"model":{"speed":3}}`,
 	} {
 		if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusBadRequest {
 			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
 		}
 	}
 
-	body := `{"route":` + sampleRoute + `,"exposure":"limited",
-		"problems":[{"problem_type":"Persistent slab","size":"D2","cells":["NE:ALP","N:BTL"]}],
-		"model":{"alpha_long_deg":18,"max_z_delta_m":15,"track_buffer_m":20}}`
+	// A D2 persistent slab runs as D3.
+	body := `{"route":` + sampleRoute + `,
+		"problem":{"problem_type":"Persistent slab","size":"D2","cells":["NE:ALP","N:BTL"]},
+		"model":{"alpha_d3_deg":18,"max_z_delta_d3_m":15,"track_buffer_m":20}}`
 	if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusAccepted {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
 	}
@@ -491,8 +504,8 @@ func TestRunoutPlayground(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 	asked := fake.asked[len(fake.asked)-1]
-	if asked.Model.MaxZDeltaM != 15 || asked.Model.TrackBufferM != 20 || len(asked.Runs) != 2 ||
-		asked.Runs[1].AlphaDeg != 18 || fmt.Sprint(asked.Runs[1].Aspects) != "[N NE]" {
+	if asked.Model.TrackBufferM != 20 || len(asked.Runs) != 1 || asked.Runs[0].MaxZDeltaM != 15 ||
+		asked.Runs[0].AlphaDeg != 18 || fmt.Sprint(asked.Runs[0].Aspects) != "[N NE]" {
 		t.Fatalf("asked %+v", asked)
 	}
 	var answer struct {
@@ -501,7 +514,7 @@ func TestRunoutPlayground(t *testing.T) {
 		Findings []json.RawMessage `json:"findings"`
 	}
 	_ = json.Unmarshal(tuner.do(http.MethodGet, path, "").Body.Bytes(), &answer)
-	if answer.Rules != "limited" || answer.Model.AlphaLongDeg != 18 || len(answer.Findings) == 0 {
+	if answer.Rules != "avoid" || answer.Model.AlphaD3Deg != 18 || len(answer.Findings) == 0 {
 		t.Fatalf("answer %+v", answer)
 	}
 }

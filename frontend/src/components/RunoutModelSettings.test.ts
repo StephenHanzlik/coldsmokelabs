@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_MODEL, MODEL_SPECS, fromPos, lean, leanWord, toPos } from './RunoutModelSettings'
+import { DEFAULT_MODEL, MODEL_SPECS, fromPos, lean, leanWord, specsFor, toPos } from './RunoutModelSettings'
 
 const spec = (key: string) => MODEL_SPECS.find((s) => s.key === key)!
 
@@ -8,12 +8,19 @@ describe('model settings scale', () => {
     expect(MODEL_SPECS.map((s) => s.key).sort()).toEqual(Object.keys(DEFAULT_MODEL).sort())
   })
 
+  it('shows only the problem’s size class', () => {
+    const keys = specsFor(3).map((s) => s.key)
+    expect(keys).toContain('alpha_d3_deg')
+    expect(keys).toContain('max_z_delta_d3_m')
+    expect(keys.filter((k) => /_d\d_/.test(k))).toHaveLength(2)
+  })
+
   it('puts larger paths to the right, whichever way the number runs', () => {
     // A lower alpha runs farther: the slider's right end is its smallest angle.
-    expect(toPos(spec('alpha_long_deg'), 14)).toBe(1)
-    expect(toPos(spec('alpha_long_deg'), 30)).toBe(0)
+    expect(toPos(spec('alpha_d4_deg'), 14)).toBe(1)
+    expect(toPos(spec('alpha_d4_deg'), 34)).toBe(0)
     // More energy runs farther.
-    expect(toPos(spec('max_z_delta_m'), 500)).toBe(1)
+    expect(toPos(spec('max_z_delta_d4_m'), 500)).toBe(1)
     // A lower flux limit lets thinner branches go on.
     expect(toPos(spec('flux_threshold'), 0.00001)).toBeCloseTo(1)
   })
@@ -27,14 +34,14 @@ describe('model settings scale', () => {
 
   it('pins values past the slider at its ends', () => {
     expect(toPos(spec('track_buffer_m'), 100)).toBe(1)
-    expect(toPos(spec('alpha_short_deg'), 40)).toBe(0)
+    expect(toPos(spec('alpha_d2_deg'), 40)).toBe(0)
   })
 
   it('says how far a value leans from the default', () => {
-    const s = spec('alpha_long_deg')
+    const s = spec('alpha_d4_deg')
     expect(lean(s, 20, 20)).toBe(0)
     expect(lean(s, 14, 20)).toBe(1)
-    expect(lean(s, 30, 20)).toBe(-1)
+    expect(lean(s, 34, 20)).toBe(-1)
     expect(leanWord(0)).toBe('Default')
     expect(leanWord(0.2)).toBe('A bit larger')
     expect(leanWord(-0.5)).toBe('Smaller')

@@ -790,9 +790,13 @@ messages. The Oxford comma rule above still applies to STE text.
   `trip_routes` and the problems and terrain exposure from the stored Plan
   draft, so it sees the plan as last synced. `internal/runout` turns each
   distinct problem into a Flow-Py run (its aspects, from the rose's cells
-  with the bands dropped, since there are no treeline elevations yet, and an
-  alpha angle: 20° for persistent and deep persistent slabs or size 3 and
-  up, else 23°), plus one run over all steep terrain. The service reads 10 m
+  with the bands dropped, since there are no treeline elevations yet, and
+  the alpha angle and energy cap of its size class, D1 to D5: the largest
+  size named, rounded up, one class larger for a persistent or deep
+  persistent slab; `SizeClass`, copied in `api/runoutModel.ts`). There's
+  deliberately no run over general steep terrain, by the user's choice: a
+  check answers only where the named problems reach the track, so a plan
+  with no problem has nothing to run (409). The service reads 10 m
   USGS 3DEP over the route plus 1.5 km (public COGs, by range requests, all
   50 states; not the AWS Terrain Tiles the maps use) and aims everything at
   the track: the route plus a buffer (10 m either side by default). Three
@@ -813,19 +817,22 @@ messages. The Oxford comma rule above still applies to STE text.
   Playground** (`#/flowpy-playground`, `pages/FlowpyPlaygroundPage.tsx`, in
   the top bar for them only): the model with no trip. Its route is the Route
   planner's own (kept in the browser; the page links there to draw or load
-  one), and its problems, terrain exposure, and every setting are set on the
-  page and sent whole to `POST /api/runout/playground`
+  one), and one problem (one run, one kind of path) and the settings are
+  set on the page and sent whole to `POST /api/runout/playground`
   (`internal/httpapi/runout_playground.go`; 404 for anyone else). Each
   tester's last run is kept in memory only (one backend instance), and the
-  page keeps its inputs and last finished run in the browser. The settings
+  page keeps its inputs and last finished run in the browser. The page
+  shows only what changes the run: no terrain exposure (it judges as
+  "avoid"), only the problem's size class's alpha and energy cap, and the
+  route's own 30°+ stretches as a map toggle, off by default. The settings
   (`components/RunoutModelSettings.tsx`) are sliders grouped by what they
   do, each from smaller paths (blue) to larger ones (red) with larger
-  always to the right, so the alpha angles, spread exponent, flux limit, and
+  always to the right, so the alpha angle, spread exponent, flux limit, and
   gentlest release slope run backwards. The trip POST also takes a tuner's
   `model`; anyone else who sends one gets 403. A trip run
   keeps the model it used (`route_runouts.model`, migration 0004, NULL for
   the default) and is judged stale under it. The defaults are a first pass:
-  sizes, exposures, and a thin snowpack still need deciding
+  the per-size values, exposures, and a thin snowpack still need deciding
   (`docs/avalanche-path-model.md`, "Settings still to decide"). The input
   hash covers the route, the runs, the model, and
   `runout.ModelVersion` (bump it when the model changes); the exposure is

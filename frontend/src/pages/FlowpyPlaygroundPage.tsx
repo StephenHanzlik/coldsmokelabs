@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl'
 import { api, isNotFound } from '../api/client'
-import { ASPECTS, PROBLEM_TYPES, TERRAIN_EXPOSURES, exposureShort, type AvalancheProblem } from '../api/planForm'
+import { ASPECTS, PROBLEM_TYPES } from '../api/planForm'
 import { formatRoute } from '../api/route'
 import { loadPlannerDraft, PLANNER_KEY, savePlannerDraft } from '../api/routePlanner'
+import { isPersistent, maxSize, runFor } from '../api/runoutModel'
 import type { RouteGeoJSON, RouteRunout, RunoutModel } from '../api/types'
 import RunoutFindings, { RUNOUT_ERRORS } from '../components/RunoutFindings'
 import RunoutModelSettings, { DEFAULT_MODEL } from '../components/RunoutModelSettings'
@@ -11,16 +12,19 @@ import RunoutWorking from '../components/RunoutWorking'
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from '../map/PickMap'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
-import { RUNOUT_RED, RUNOUT_STEEP, RUNOUT_TERRAIN, useRunoutLayers } from '../map/useRunoutLayers'
+import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 
 // The Flow-Py playground (#/flowpy-playground), for the accounts that tune
-// the avalanche path model (RUNOUT_TUNERS). No trip: the route is the Route
-// planner's own (kept in this browser), and the problems, the terrain
-// exposure, and every model setting are set here and sent with the run
-// (POST /api/runout/playground). The inputs and the last finished run are
-// kept in this browser too, so a reload or a trip to the planner keeps them.
+// the avalanche path model (RUNOUT_TUNERS). No trip, and one set of inputs:
+// the route is the Route planner's own (kept in this browser), and one
+// avalanche problem and the model settings are set here and sent with the
+// run (POST /api/runout/playground). The problem makes one run, so the map
+// shows one kind of path. Only what changes the run is offered; the route's
+// own 30°+ stretches are a map toggle, off by default. The inputs and the
+// last finished run are kept in this browser too, so a reload or a trip to
+// the planner keeps them.
 
-const STORE = 'coldsmokelabs.flowpy-playground.v1'
+const STORE = 'coldsmokelabs.flowpy-playground.v2'
 const POLL_MS = 5000
 
 const SIZES = ['D1', 'D1.5', 'D2', 'D2.5', 'D3', 'D3.5', 'D4']
@@ -32,18 +36,19 @@ interface PlaygroundProblem {
 }
 
 interface Saved {
-  problems: PlaygroundProblem[]
-  exposure: string
+  problem: PlaygroundProblem
   model: RunoutModel
+  // Draw and list where the route itself is on a 30°+ slope.
+  showSteep: boolean
   last: RouteRunout | null
   // The inputs the last run was started with (inputKey), to tell when they've changed.
   ran: string
 }
 
 const START: Saved = {
-  problems: [{ problem_type: 'Persistent slab', size: 'D2', aspects: ['N', 'NE', 'E'] }],
-  exposure: 'limited',
+  problem: { problem_type: 'Persistent slab', size: 'D2', aspects: ['N', 'NE', 'E'] },
   model: DEFAULT_MODEL,
+  showSteep: false,
   last: null,
   ran: '',
 }
@@ -54,9 +59,9 @@ function load(): Saved {
     if (!raw) return START
     const s = JSON.parse(raw) as Partial<Saved>
     return {
-      problems: Array.isArray(s.problems) ? s.problems : START.problems,
-      exposure: typeof s.exposure === 'string' ? s.exposure : START.exposure,
+      problem: s.problem && Array.isArray(s.problem.aspects) ? s.problem : START.problem,
       model: { ...DEFAULT_MODEL, ...(s.model ?? {}) },
+      showSteep: s.showSteep === true,
       last: s.last?.status === 'done' ? s.last : null,
       ran: typeof s.ran === 'string' ? s.ran : '',
     }
@@ -73,37 +78,20 @@ function save(s: Saved) {
   }
 }
 
-// As the backend reads it (runout.longRunning): a persistent or deep
-// persistent slab, or anything size 3 or larger.
-const longRunning = (p: PlaygroundProblem) =>
-  p.problem_type.toLowerCase().includes('persistent') || Math.max(0, ...(p.size.match(/\d+(\.\d+)?/g) ?? []).map(Number)) >= 3
-
-// What each terrain exposure flags (backend runout.Findings). Every path is
-// run and drawn whatever the exposure; it only judges them.
-const RULES = [
-  { value: 'avoid', problem: 'Flag', terrain: 'Flag', steep: 'Flag, on any aspect' },
-  { value: 'limited', problem: 'Flag', terrain: 'Drawn, not flagged', steep: 'Flag on a problem’s aspects, or at 35° or more' },
-  { value: 'committing', problem: 'Warn', terrain: 'Drawn, not flagged', steep: 'Warn on a problem’s aspects only' },
-]
-
-// What a problem adds to the run, in a line.
+// What the problem does to the run, in a line: its size class and why, and
+// that class's alpha angle and energy cap.
 function problemEffect(p: PlaygroundProblem, m: RunoutModel): string {
-  if (!p.aspects.length) return 'No aspects: adds no paths.'
-  const why = p.problem_type.toLowerCase().includes('persistent') ? p.problem_type.toLowerCase() : `size ${p.size}`
-  const alpha = longRunning(p) ? `${m.alpha_long_deg}°, long-running (${why})` : `${m.alpha_short_deg}°`
-  return `Paths start on ${p.aspects.join(', ')} slopes and run to ${alpha}.`
+  if (!p.aspects.length) return 'Pick at least one aspect to run.'
+  const { sizeClass, alphaDeg, maxZDeltaM } = runFor(m, p)
+  const named = Math.ceil(maxSize(p.size)) || 2
+  const why = isPersistent(p.problem_type) ? ` (${p.size}, one size larger for a ${p.problem_type.toLowerCase()})` : ''
+  const as = sizeClass === named && !why ? `D${sizeClass}` : `D${sizeClass}${why}`
+  return `Runs as ${as}: alpha ${alphaDeg}°, energy cap ${maxZDeltaM} m, from ${p.aspects.join(', ')} slopes.`
 }
 
 // The Plan form's shape, with every aspect in one band: the model drops the
 // bands, so one is as good as another.
-const asPlanProblems = (problems: PlaygroundProblem[]): AvalancheProblem[] =>
-  problems.map((p) => ({
-    problem_type: p.problem_type,
-    size: p.size,
-    cells: p.aspects.map((a) => `${a}:ALP`),
-    terrain_features: '',
-    danger_trend_timing: '',
-  }))
+const asPlanProblem = (p: PlaygroundProblem) => ({ problem_type: p.problem_type, size: p.size, cells: p.aspects.map((a) => `${a}:ALP`) })
 
 // The Red Lady Bowl plan (public/samples), put into the Route planner, for
 // trying the playground without drawing a route first.
@@ -131,7 +119,7 @@ function useRoute(): [RouteGeoJSON | null, () => void] {
 
 export default function FlowpyPlaygroundPage() {
   const [saved, setSaved] = useState<Saved>(load)
-  const { problems, exposure, model } = saved
+  const { problem, model, showSteep } = saved
   const update = useCallback((patch: Partial<Saved>) => {
     setSaved((s) => {
       const next = { ...s, ...patch }
@@ -174,13 +162,14 @@ export default function FlowpyPlaygroundPage() {
     return () => window.clearInterval(t)
   }, [pending, read])
 
-  const key = JSON.stringify([route, problems, exposure, model])
+  const key = JSON.stringify([route, problem, model])
+  const ready = !!route && problem.aspects.length > 0
   const run = async () => {
-    if (!route) return
+    if (!route || !ready) return
     setStarting(true)
     setError(null)
     try {
-      const r = await api.startRunoutPlayground({ route, problems: asPlanProblems(problems), exposure, model })
+      const r = await api.startRunoutPlayground({ route, problem: asPlanProblem(problem), model })
       update({ ran: key })
       if (alive.current) setRunout(r)
     } catch (e) {
@@ -194,7 +183,7 @@ export default function FlowpyPlaygroundPage() {
   const [focus, setFocus] = useState<string | null>(null)
   const { bounds } = useRouteLayers(map, route)
   const done = runout?.status === 'done' ? runout : null
-  useRunoutLayers(map, done, focus)
+  useRunoutLayers(map, done, focus, showSteep)
   // Fit the route when it changes (the map opened on whatever it had then).
   const boundsKey = JSON.stringify(bounds)
   useEffect(() => {
@@ -206,20 +195,19 @@ export default function FlowpyPlaygroundPage() {
   }
 
   const defaults = runout?.default_model ?? DEFAULT_MODEL
-  const planProblems = asPlanProblems(problems)
-  const setProblem = (i: number, p: Partial<PlaygroundProblem>) =>
-    update({ problems: problems.map((q, j) => (j === i ? { ...q, ...p } : q)) })
-  const toggleAspect = (i: number, a: string) => {
-    const has = problems[i].aspects.includes(a)
-    setProblem(i, { aspects: ASPECTS.filter((x) => (x === a ? !has : problems[i].aspects.includes(x))) })
+  const setProblem = (p: Partial<PlaygroundProblem>) => update({ problem: { ...problem, ...p } })
+  const toggleAspect = (a: string) => {
+    const has = problem.aspects.includes(a)
+    setProblem({ aspects: ASPECTS.filter((x) => (x === a ? !has : problem.aspects.includes(x))) })
   }
+  const { sizeClass } = runFor(model, problem)
 
   return (
     <div className="page fp">
       <h1 className="page-title">Flowpy Playground</h1>
       <p className="fp-lede">
-        Try the avalanche path model on any route, with no trip. Draw or load the route in the Route planner, set the problems
-        and the model here, and run it. Each run takes a few minutes.
+        Try the avalanche path model on any route, with no trip. Draw or load the route in the Route planner, set one
+        avalanche problem and the model here, and run it. Each run takes a few minutes.
       </p>
       {off && (
         <p className="callout callout-error" role="alert">
@@ -243,6 +231,11 @@ export default function FlowpyPlaygroundPage() {
           fit={FIT}
           veil={route ? null : { label: 'No route yet' }}
         />
+        <label className="fp-check">
+          <input type="checkbox" checked={showSteep} onChange={(e) => update({ showSteep: e.target.checked })} />
+          <i style={{ background: RUNOUT_STEEP }} />
+          Show where the route is on a 30°+ slope
+        </label>
         {!route && (
           <p className="fp-help fp-sample">
             The playground uses the Route planner’s route, kept in this browser.{' '}
@@ -258,125 +251,66 @@ export default function FlowpyPlaygroundPage() {
         {done && (
           <div className="fp-results">
             {saved.ran !== key && (
-              <p className="callout">The route, problems, exposure, or settings have changed since this run. Run again to see them.</p>
+              <p className="callout">The route, the problem, or the settings have changed since this run. Run again to see them.</p>
             )}
-            <RunoutFindings runout={done} problems={planProblems} focus={focus} onShow={show} />
+            <RunoutFindings runout={done} problem={problem.problem_type} showSteep={showSteep} focus={focus} onShow={show} />
           </div>
         )}
       </section>
 
-      <section className="fp-card" aria-labelledby="fp-problems">
+      <section className="fp-card" aria-labelledby="fp-problem">
         <header className="fp-card-head">
-          <h2 id="fp-problems">Avalanche problems</h2>
+          <h2 id="fp-problem">Avalanche problem</h2>
         </header>
         <div className="fp-explain">
-          <p>Each problem decides where paths can start and how far they run. The map draws two kinds of path:</p>
+          <p>The problem decides where paths can start and how far they run:</p>
           <ul>
             <li>
-              <i style={{ background: RUNOUT_RED }} />
               <span>
-                <strong>A problem’s paths</strong> start only on slopes facing its aspects. A persistent or deep persistent
-                slab, or any size 3 or larger, runs to the long-running alpha; the rest run to the other alpha. A lower
-                alpha runs farther. Two problems with the same aspects and alpha share one run.{' '}
-                <em>Run and drawn under every terrain exposure; flagged under all three (a warning under Committing).</em>
+                <strong>Aspects</strong>: paths start only on slopes facing them. Elevation bands aren’t used yet, so the
+                aspects count at every elevation.
               </span>
             </li>
             <li>
-              <i style={{ background: RUNOUT_TERRAIN }} />
               <span>
-                <strong>Other steep terrain</strong> is always run as well, on every aspect at the other alpha, so a
-                route with no problems still shows its paths.{' '}
-                <em>Run and drawn under every terrain exposure; flagged only under No avalanche terrain.</em>
+                <strong>Size</strong>: picks a size class, D1 to D5, rounding half sizes up. Each class has its own alpha
+                angle and energy cap under Model settings; only this problem’s are shown.
+              </span>
+            </li>
+            <li>
+              <span>
+                <strong>Type</strong>: a persistent or deep persistent slab runs one size larger. No other type changes the
+                run yet.
               </span>
             </li>
           </ul>
-          <p>
-            Elevation bands aren’t used yet, so a problem covers its aspects at every elevation. A problem with no aspects
-            adds nothing. The terrain exposure below never changes what is run or drawn, only what is flagged.
-          </p>
         </div>
-        <ol className="fp-problems">
-          {problems.map((p, i) => (
-            <li key={i} className="fp-problem">
-              <select aria-label="Problem type" value={p.problem_type} onChange={(e) => setProblem(i, { problem_type: e.target.value })}>
-                {PROBLEM_TYPES.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-              <select aria-label="Size" value={p.size} onChange={(e) => setProblem(i, { size: e.target.value })}>
-                {SIZES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-              <div className="fp-aspects" role="group" aria-label="Aspects">
-                {ASPECTS.map((a) => (
-                  <button
-                    key={a}
-                    type="button"
-                    className={p.aspects.includes(a) ? 'is-on' : ''}
-                    aria-pressed={p.aspects.includes(a)}
-                    onClick={() => toggleAspect(i, a)}
-                  >
-                    {a}
-                  </button>
-                ))}
-              </div>
-              <span className={`fp-alpha${longRunning(p) ? ' is-long' : ''}`}>{problemEffect(p, model)}</span>
-              <button
-                type="button"
-                className="btn btn-quiet btn-sm"
-                onClick={() => update({ problems: problems.filter((_, j) => j !== i) })}
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ol>
-        <button
-          type="button"
-          className="btn btn-quiet btn-sm"
-          onClick={() => update({ problems: [...problems, { problem_type: 'Wind slab', size: 'D1.5', aspects: [] }] })}
-        >
-          Add a problem
-        </button>
-
-        <h3 className="fp-sub">Terrain exposure</h3>
-        <p className="fp-help">The same paths are run and drawn for each. It decides only what the findings flag.</p>
-        <div className="chip-row" role="radiogroup" aria-label="Terrain exposure">
-          {TERRAIN_EXPOSURES.map((m) => (
-            <label key={m.value} className="chip-radio">
-              <input type="radio" name="fp-exposure" checked={exposure === m.value} onChange={() => update({ exposure: m.value })} />
-              <span>{m.short}</span>
-            </label>
-          ))}
-        </div>
-        <table className="fp-rules">
-          <caption>What each terrain exposure flags</caption>
-          <thead>
-            <tr>
-              <th scope="col">Terrain exposure</th>
-              <th scope="col">
-                <i style={{ background: RUNOUT_RED }} /> A problem’s paths
-              </th>
-              <th scope="col">
-                <i style={{ background: RUNOUT_TERRAIN }} /> Other steep terrain
-              </th>
-              <th scope="col">
-                <i className="fp-rules-line" style={{ background: RUNOUT_STEEP }} /> Route on a 30°+ slope
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {RULES.map((r) => (
-              <tr key={r.value} className={exposure === r.value ? 'is-on' : ''}>
-                <th scope="row">{exposureShort(r.value)}</th>
-                <td>{r.problem}</td>
-                <td>{r.terrain}</td>
-                <td>{r.steep}</td>
-              </tr>
+        <div className="fp-problem">
+          <select aria-label="Problem type" value={problem.problem_type} onChange={(e) => setProblem({ problem_type: e.target.value })}>
+            {PROBLEM_TYPES.map((t) => (
+              <option key={t}>{t}</option>
             ))}
-          </tbody>
-        </table>
+          </select>
+          <select aria-label="Size" value={problem.size} onChange={(e) => setProblem({ size: e.target.value })}>
+            {SIZES.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          <div className="fp-aspects" role="group" aria-label="Aspects">
+            {ASPECTS.map((a) => (
+              <button
+                key={a}
+                type="button"
+                className={problem.aspects.includes(a) ? 'is-on' : ''}
+                aria-pressed={problem.aspects.includes(a)}
+                onClick={() => toggleAspect(a)}
+              >
+                {a}
+              </button>
+            ))}
+          </div>
+          <span className="fp-alpha">{problemEffect(problem, model)}</span>
+        </div>
       </section>
 
       <section className="fp-card" aria-labelledby="fp-model">
@@ -386,7 +320,7 @@ export default function FlowpyPlaygroundPage() {
             Reset to defaults
           </button>
         </header>
-        <RunoutModelSettings model={model} defaults={defaults} onChange={(m) => update({ model: m })} />
+        <RunoutModelSettings model={model} defaults={defaults} size={sizeClass} onChange={(m) => update({ model: m })} />
       </section>
 
       <div className="fp-runbar">
@@ -399,13 +333,15 @@ export default function FlowpyPlaygroundPage() {
             <span className="fp-error" role="alert">{RUNOUT_ERRORS[runout.error ?? 'failed'] ?? RUNOUT_ERRORS.failed}</span>
           ) : !route ? (
             <span>Add a route in the Route planner first.</span>
+          ) : !ready ? (
+            <span>Pick at least one aspect for the problem.</span>
           ) : done ? (
             <RunoutWorking className="fp-working" startedAt={done.started_at} finishedAt={done.finished_at} />
           ) : (
             <span>Ready to run.</span>
           )}
         </div>
-        <button type="button" className="btn btn-accent" onClick={() => void run()} disabled={!route || starting || pending || off}>
+        <button type="button" className="btn btn-accent" onClick={() => void run()} disabled={!ready || starting || pending || off}>
           {starting ? 'Starting…' : pending ? 'Running…' : 'Run the model'}
         </button>
       </div>
