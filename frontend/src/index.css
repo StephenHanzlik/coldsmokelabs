@@ -2611,6 +2611,12 @@ legend {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
 
+/* In the route prompt, the tile sits a little higher than the card's
+   padding, closer to its top edge. */
+.route-invite > .invite-tile {
+  margin-top: -4px;
+}
+
 /* A weather icon takes the tile's lime, not its own snow blue. */
 .invite-tile .wx-icon {
   color: inherit;
@@ -2620,7 +2626,7 @@ legend {
    eye; then it holds still. */
 @media (prefers-reduced-motion: no-preference) {
   .invite-tile > svg {
-    animation: tile-spin-in 1400ms var(--ease) 500ms both;
+    animation: tile-spin-in 1800ms var(--ease) 500ms both;
   }
 }
 
