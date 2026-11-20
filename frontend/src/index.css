@@ -5681,9 +5681,12 @@ button.link-pick:hover {
   height: 12px;
   vertical-align: -1px;
   box-sizing: border-box;
-  border: 1px dashed rgb(200 16 46 / 0.55);
+  border: 1px dashed rgb(74 80 86 / 0.9);
   border-radius: 2px;
-  background: rgb(200 16 46 / 0.35);
+  /* The map's hatching (HATCH_* in map/useDrawAreas.ts). */
+  background:
+    repeating-linear-gradient(to bottom, rgb(40 44 48 / 0.55) 0 1px, transparent 1px 6px),
+    rgb(90 96 102 / 0.18);
 }
 
 /* An area's label on the map: the field record pins' white card, centred on the area. */

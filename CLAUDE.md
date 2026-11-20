@@ -693,7 +693,7 @@ messages. The Oxford comma rule above still applies to STE text.
 - **Plan shows what the planner drew on the trip map.** Route and terrain
   leads with the Route field, where the planned route goes in and the trip
   map sits, read-only, with a link to draw in the Route planner. Under it
-  are the slopes to avoid (red areas, coded AREA-01, AREA-02, ...), the
+  are the slopes to avoid (grey hatched areas, coded AREA-01, AREA-02, ...), the
   turnaround (a solid TURN pin labelled time first), and the check-ins
   (optional spots to stop, regroup, and reassess: white diamonds coded CHK-01,
   CHK-02, ...; `useCheckInPins`), listed under the map. Plan can rename or remove
