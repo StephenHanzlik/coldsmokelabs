@@ -96,8 +96,8 @@ Buddy Check has two levels:
   that a 10 m grid may smooth over.
 
 A rule that can't reach red-flag confidence with the data it has produces
-warnings, not red flags. A check is promoted to red flags only after it has
-been measured (see Measuring false positives).
+warnings, not red flags. Each rule's level is set when the rule is
+validated (see Validation).
 
 Names: "red flag" is also the name of a Tour observation type. Decide
 whether the shared name helps (a red flag is a red flag) or confuses before
@@ -232,22 +232,11 @@ own terms where the licence allows.
   user chose to use it. Record that exception in CLAUDE.md when ATES terms
   first appear in the app.
 
-## Measuring false positives
+## Validation
 
-"As few false positives as possible" needs a number.
-
-- **A reference set of trips**: real routes with known terrain (Red Lady
-  Bowl first, then routes the user knows well), each flag marked by hand as
-  right or wrong.
-- **Each rule ships with its measured rate.** A rule is a red flag only
-  after it holds up on the set; otherwise it's a warning.
-- **A misses list**: conflicts a careful person finds that Buddy Check
-  doesn't. Every miss becomes a test.
-- **In the app**: each flag can be marked "Not right" with an optional
-  reason, kept with the result. It's how false positives are found once
-  people use it.
-- Later: calibrate against real avalanches (observed polygons), with
-  AvaFrame's optimisation tools offline.
+The team validates each rule with its own methods before it ships, and
+sets the rule's level (red flag or warning) from that work. This brief
+doesn't prescribe how.
 
 ## Compute
 
@@ -264,12 +253,11 @@ The low-hanging fruit, with data the app already has:
 1. The page, the button beside Sign off, the recorded result, and the "out
    of date" state.
 2. Terrain against the exposure choice, from the path check's existing
-   rules, as warnings until measured.
+   rules.
 3. Problems against the route, by aspect only (no bands until treeline).
 4. The danger against the exposure choice.
 5. Recent weather from Open-Meteo and SNOTEL against the problems, as
    warnings.
-6. The reference set of trips and the "Not right" mark.
 
 Then, in order: forest cover, treeline, AutoATES release areas and classes,
 the avalanche center's forecast, the time plan, and running the same checks
