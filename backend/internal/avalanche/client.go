@@ -29,7 +29,16 @@ const DefaultURL = "https://api.avalanche.org/v2/public/products/map-layer"
 // ExtraURLs are centers' own layers, for centers that aren't on DefaultURL.
 var ExtraURLs = []string{DefaultURL + "/CBAC"}
 
-const cacheTTL = time.Hour
+// cacheTTL is how long a fetched layer is served before the next request
+// fetches it again. Centers publish mostly from 6 to 10 a.m. Mountain Time,
+// when people plan their tours, so a new rating shows within ten minutes.
+// The fetch is lazy: no request, no fetch.
+const cacheTTL = 10 * time.Minute
+
+// maxStale is how old a copy can be and still stand in while Avalanche.org
+// is failing. The browser greys each zone past its own end_date, so an old
+// copy never shows an expired rating; past a day it's dropped all the same.
+const maxStale = 24 * time.Hour
 
 // maxBytes bounds the upstream body; the all-centers layer is a few hundred KB.
 const maxBytes = 8 << 20
@@ -39,6 +48,9 @@ type Client struct {
 	url        string
 	extraURLs  []string
 	userAgent  string
+
+	// now is the clock, replaced in tests.
+	now func() time.Time
 
 	mu      sync.Mutex
 	body    []byte
@@ -55,28 +67,29 @@ func NewClient() *Client {
 		url:       DefaultURL,
 		extraURLs: ExtraURLs,
 		userAgent: "coldsmokelabs",
+		now:       time.Now,
 	}
 }
 
 // Layer returns the map layer as GeoJSON bytes, from the cache while it's
 // fresh. If a refresh fails, the last good copy is served rather than an
-// error, except over budget, which is an error (and a 503).
+// error, while it's under maxStale; over budget is always an error (a 503).
 func (c *Client) Layer(ctx context.Context) ([]byte, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if c.body != nil && time.Since(c.fetched) < cacheTTL {
+	if c.body != nil && c.now().Sub(c.fetched) < cacheTTL {
 		return c.body, nil
 	}
 	body, err := c.fetchAll(ctx)
 	if err != nil {
-		if c.body != nil && !errors.Is(err, upstream.ErrOverBudget) {
+		if c.body != nil && !errors.Is(err, upstream.ErrOverBudget) && c.now().Sub(c.fetched) < maxStale {
 			return c.body, nil
 		}
 		return nil, err
 	}
 	c.body = body
-	c.fetched = time.Now()
+	c.fetched = c.now()
 	return body, nil
 }
 

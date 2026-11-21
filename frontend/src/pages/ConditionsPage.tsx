@@ -15,6 +15,8 @@ import { snotelLabel, stationFeatures } from '../map/conditionLayers'
 import { snotelPopup } from '../map/conditionPopups'
 import { useLayerData, useMapView, useStationLayer } from '../map/useConditionLayers'
 import { useHome } from '../map/useHome'
+import { expiredCount, warningCount } from '../api/centerForecast'
+import { PREVIEW_CENTER, previewZones } from '../map/zonePreview'
 
 // Conditions page: one large map with three layers, each a chip in the map's
 // control row: a point forecast, Avalanche.org's forecast zones, and SNOTEL
@@ -126,7 +128,10 @@ export default function ConditionsPage({ center }: { center?: string }) {
     const s = snotel.data?.stations.find((x) => x.triplet === id)
     return s ? snotelPopup(s) : null
   })
-  useForecastZones(map, zones, layers.zones)
+  // Development only: every zone state on one center's zones (map/zonePreview.ts).
+  const [preview, setPreview] = useState(false)
+  const shownZones = useMemo(() => (zones && preview ? previewZones(zones) : zones), [zones, preview])
+  useForecastZones(map, shownZones, layers.zones)
 
   // With the point forecast on, a click opens one.
   usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, (lat, lon) => {
@@ -205,6 +210,31 @@ export default function ConditionsPage({ center }: { center?: string }) {
       .catch((e) => setZonesError(String(e)))
   }, [layers.zones, zones])
 
+  // While the zones are shown, fetched again every ten minutes (the
+  // backend's own copy is that fresh), so a new morning's ratings arrive on
+  // an open page. A failed refresh keeps what's on the map: the map greys
+  // each zone itself as its rating expires. The clock ticks each minute
+  // for the note's count of expired zones.
+  const [now, setNow] = useState(() => new Date())
+  const zonesShown = layers.zones && !!zones
+  useEffect(() => {
+    if (!zonesShown) return
+    const tick = window.setInterval(() => setNow(new Date()), 60_000)
+    const refresh = window.setInterval(() => {
+      api
+        .getAvalancheZones()
+        .then((z) => {
+          setZones(z)
+          setZonesError(null)
+        })
+        .catch(() => {})
+    }, 10 * 60_000)
+    return () => {
+      window.clearInterval(tick)
+      window.clearInterval(refresh)
+    }
+  }, [zonesShown])
+
 
   // A layer on its way greys the map and spins: the zones' first fetch, and
   // SNOTEL's while it has no stations to show (AWDB is slow to answer). A
@@ -221,8 +251,10 @@ export default function ConditionsPage({ center }: { center?: string }) {
           ? { label: 'Zoom in to see SNOTEL stations' }
           : null
 
-  // The forecast's issue date, from the first zone that has one.
-  const zonesIssued = zones?.features.map((f) => f.properties.start_date).find((d) => d) ?? null
+  // Zones whose rating ran out before the next came in. Each zone's own
+  // dates are on its card.
+  const expired = shownZones ? expiredCount(shownZones, now) : 0
+  const warned = shownZones ? warningCount(shownZones, now) : 0
 
   return (
     <div className="cx-page">
@@ -267,10 +299,28 @@ export default function ConditionsPage({ center }: { center?: string }) {
         <p className="help cx-zones-note" role="status">
           {zonesError
             ? 'The avalanche forecast couldn’t be loaded.'
-            : `Avalanche forecast from Avalanche.org, each zone’s highest danger rating for the day${
-                zonesIssued ? `, issued ${new Date(zonesIssued).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : ''
-              }.`}
+            : `${warned ? `${warned === 1 ? '1 zone has an avalanche warning' : `${warned} zones have avalanche warnings`}. ` : ''}Avalanche forecast from Avalanche.org, each zone’s highest danger rating for the day. Click a zone for its dates.${
+                expired
+                  ? ` ${expired === 1 ? '1 zone’s rating has expired and shows' : `${expired} zones’ ratings have expired and show`} as no rating until the next forecast.`
+                  : ''
+              }`}
         </p>
+      )}
+      {import.meta.env.DEV && (
+        <div className="zone-preview" aria-label="Zone preview (development only)">
+          <label className="zone-preview-toggle">
+            <input
+              type="checkbox"
+              checked={preview}
+              onChange={(e) => {
+                setPreview(e.target.checked)
+                if (e.target.checked) setLayer('zones')
+              }}
+            />
+            Preview every zone state on {PREVIEW_CENTER}’s zones
+          </label>
+          <span className="zone-preview-note">Development only</span>
+        </div>
       )}
     </div>
   )

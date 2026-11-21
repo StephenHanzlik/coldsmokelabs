@@ -8437,3 +8437,165 @@ header .demo-guide {
   font-size: 13px;
   color: var(--ink-3);
 }
+
+/* --- A forecast zone's card (map/zoneCard.ts) ------------------------------ */
+
+.zc-popup .maplibregl-popup-content {
+  padding: 12px;
+  border-radius: var(--radius);
+  box-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.45);
+}
+
+/* The close button sits over the card's head, whatever its color. */
+.zc-popup .maplibregl-popup-close-button {
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.9);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.zone-card {
+  min-width: 230px;
+  max-width: 280px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+/* An avalanche warning leads the card, in the app's danger red. */
+.zc-warning {
+  display: grid;
+  gap: 2px;
+  margin: -12px -12px 12px;
+  padding: 10px 40px 10px 12px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--danger);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.zc-warning strong {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+
+.zc-level {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* The head: the danger's name over the five steps of the scale, the
+   rating's step lit, taller, in its color. */
+.zc-head {
+  padding: 10px 36px 12px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--ov);
+  color: var(--ov-ink);
+}
+
+.zc-steps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  gap: 3px;
+  margin-top: 10px;
+}
+
+.zc-step {
+  height: 4px;
+  border-radius: 2px;
+  background: #3a3f44;
+}
+
+.zc-step.is-on {
+  height: 10px;
+}
+
+/* Extreme rings the whole head in the map's red, as the zone is ringed on
+   the map; its black step gets a faint light ring so it reads on graphite. */
+.is-extreme .zc-head {
+  box-shadow: inset 0 0 0 3px #d0021b;
+}
+
+.is-extreme .zc-step.is-on {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+.zc-zone {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.zc-center {
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.zc-when {
+  margin-top: 8px;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.zc-note {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.zc-link {
+  display: block;
+  margin-top: 10px;
+  padding: 9px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.zc-link:hover {
+  background: #33383c;
+}
+
+/* The Conditions page's development-only preview panel. */
+.zone-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px dashed var(--field);
+  border-radius: var(--radius);
+  background: var(--well);
+}
+
+.zone-preview-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.zone-preview-note {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 12px;
+}
