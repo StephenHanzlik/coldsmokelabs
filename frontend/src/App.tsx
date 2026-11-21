@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SIGNED_OUT_EVENT, USING_MOCK_API, api } from './api/client'
+import { IS_DEMO } from './api/demo'
+import DemoGuide from './components/DemoGuide'
 import { Auth, AuthContext, AuthState } from './api/auth'
 import { Route, navigate, parseRoute } from './api/route'
 import type { Profile } from './api/types'
@@ -17,7 +19,8 @@ import TechnicalNotesPage from './pages/TechnicalNotesPage'
 import FlowpyPlaygroundPage from './pages/FlowpyPlaygroundPage'
 
 // `?capture` hides the mock banner, for product screenshots taken in mock mode.
-const SHOW_MOCK_BANNER = USING_MOCK_API && !new URLSearchParams(window.location.search).has('capture')
+// The demo says so in the top bar instead.
+const SHOW_MOCK_BANNER = USING_MOCK_API && !IS_DEMO && !new URLSearchParams(window.location.search).has('capture')
 
 // Pages that need an account. Signed out, they show the sign-in form in
 // their place and open once you're in.
@@ -162,6 +165,7 @@ export default function App() {
     page = (
       <div className="page">
         <h1 className="page-title">Route planner</h1>
+        {!route.tripId && <DemoGuide id="route-planner" />}
         {/* Keyed by trip, so a trip's link opens on its own route. */}
         <RoutePlannerPage key={`${route.tripId ?? 'mine'}/${route.tool ?? ''}`} tripId={route.tripId} tool={route.tool} />
       </div>
@@ -170,6 +174,7 @@ export default function App() {
     page = (
       <div className="page">
         <h1 className="page-title">Conditions</h1>
+        <DemoGuide id="conditions" />
         {/* Keyed by center, so another trip's link opens on its own center. */}
         <ConditionsPage key={route.center ?? 'all'} center={route.center} />
       </div>

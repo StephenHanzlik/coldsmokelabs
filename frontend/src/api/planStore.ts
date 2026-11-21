@@ -1,4 +1,5 @@
 import { PlanningForm, normalizePlanningForm } from './planForm'
+import { demoKey } from './demo'
 
 // Plan drafts, one per trip. The browser keeps a copy in localStorage, so the
 // Plan tab reads and writes it instantly, and syncs it with the trip's saved
@@ -14,7 +15,7 @@ export interface PlanDraft {
 }
 
 // v2 since the clean start: v1 copies are of trips that no longer exist.
-const key = (tripId: string) => `coldsmokelabs.plan.v2.${tripId}`
+const key = (tripId: string) => demoKey(`coldsmokelabs.plan.v2.${tripId}`)
 
 export function loadPlanDraft(tripId: string): PlanDraft {
   try {

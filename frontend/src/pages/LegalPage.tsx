@@ -225,6 +225,11 @@ export function PrivacyPage() {
         account only when you start a trip with it; until then, only the three points on it that are forecast reach our server. Clearing
         your browser’s site data removes all of these from that browser.
       </p>
+      <p>
+        The demo, which needs no account, runs on sample trips kept in your browser’s local storage. Nothing you enter in it is sent to
+        our server or saved to an account; the only thing it asks our server for is the avalanche forecast zones. Its weather and SNOTEL
+        readings are made up.
+      </p>
 
       <h2>Who can see it</h2>
       <ul>

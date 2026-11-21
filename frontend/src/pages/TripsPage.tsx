@@ -19,6 +19,7 @@ import Icon from '../components/Icon'
 import { OverviewCard } from '../components/Overview'
 import TripWorkspace, { PhaseFrame } from './TripWorkspace'
 import TripsHome from './TripsHome'
+import DemoGuide from '../components/DemoGuide'
 
 /** The Route planner's work, once it has a route to start a trip with. */
 type Planned = PlannerDraft & { geojson: RouteGeoJSON }
@@ -315,6 +316,7 @@ export default function TripsPage({
             onBack={home}
           />
         )}
+        {listing && route.kind === 'home' && <DemoGuide id="trips" />}
         {listing && (
           <TripsHome
             scope={route.kind === 'community' && community ? 'community' : 'yours'}

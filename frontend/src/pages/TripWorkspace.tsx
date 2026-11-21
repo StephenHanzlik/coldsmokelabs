@@ -8,6 +8,7 @@ import type { TripDetailsInput } from '../api/client'
 import { useCommunity } from '../api/auth'
 import TripDetailsFields, { TripDetailsDraft, detailsInput, detailsOf, detailsReady } from '../components/TripDetailsFields'
 import Icon from '../components/Icon'
+import DemoGuide from '../components/DemoGuide'
 import PlanTab from './PlanTab'
 import TourTab from './TourTab'
 import ReflectTab from './ReflectTab'
@@ -135,6 +136,7 @@ export default function TripWorkspace({
       </div>
       {editing && <EditTripDetails key={trip.id} trip={trip} onUpdate={onUpdate} onDone={() => setEditing(false)} />}
       {confirming && <DeleteTripConfirm key={trip.id} title={trip.title} onDelete={onDelete} onCancel={() => setConfirming(false)} />}
+      <DemoGuide key={shown} id={shown} />
     </header>
   )
 
