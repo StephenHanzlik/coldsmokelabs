@@ -63,7 +63,11 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
   const trips = view !== 'signin' && view !== 'signup'
   return (
     <header className="topbar">
-      <button className="wordmark" onClick={() => onNavigate('home')} aria-label="ColdSmoke Labs home">
+      <button
+        className={`wordmark${IS_INNOVATE ? ' is-innovate' : ''}`}
+        onClick={() => onNavigate('home')}
+        aria-label="ColdSmoke Labs home"
+      >
         <Icon name="mark" size={20} />
         <span>
           ColdSmoke Labs<span className="wordmark-dot">.</span>
