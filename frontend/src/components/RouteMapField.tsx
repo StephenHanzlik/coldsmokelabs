@@ -286,13 +286,19 @@ function useGpxUrl(route: TripRoute | null): string | null {
 
 /** The same for a route that isn't a trip's (the Route planner's). */
 export function useRouteGpxUrl(geojson: RouteGeoJSON | null, name: string): string | null {
-  const url = useMemo(
-    () => (geojson ? URL.createObjectURL(new Blob([routeToGpx(geojson, name)], { type: 'application/gpx+xml' })) : null),
-    [geojson, name],
-  )
-  useEffect(() => () => {
-    if (url) URL.revokeObjectURL(url)
-  }, [url])
+  // The effect makes the URL and revokes that same one. A URL made in a memo
+  // and revoked by an effect's cleanup was dead on arrival in development,
+  // where StrictMode runs every effect's cleanup once on mount.
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!geojson) {
+      setUrl(null)
+      return
+    }
+    const made = URL.createObjectURL(new Blob([routeToGpx(geojson, name)], { type: 'application/gpx+xml' }))
+    setUrl(made)
+    return () => URL.revokeObjectURL(made)
+  }, [geojson, name])
   return url
 }
 

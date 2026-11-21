@@ -21,7 +21,7 @@ import { zonesOfCenter } from './centerForecast'
 
 const USER = '00000000-0000-0000-0000-000000000001'
 // The demo keeps its own database, under its own key (api/demo.ts).
-const STORE_KEY = IS_DEMO ? demoKey('coldsmokelabs.db.v1') : 'coldsmokelabs.mock.v3'
+const STORE_KEY = IS_DEMO ? demoKey('coldsmokelabs.db.v3') : 'coldsmokelabs.mock.v3'
 
 interface Db {
   trips: Trip[]
@@ -298,10 +298,11 @@ function seed(): Db {
 }
 
 // The demo's database: the demo trips (api/demoData.ts), with their plans
-// written to the browser's Plan drafts, as the real app keeps them.
+// written to the browser's Plan drafts, as the real app keeps them. A fresh
+// demo database replaces any drafts left from an older demo.
 function seedDemo(): Db {
   const d = demoSeed(USER)
-  for (const p of d.plans) if (!hasPlanDraft(p.tripId)) savePlanDraft(p.tripId, { form: p.form, savedAt: p.savedAt, signedOffAt: p.signedOffAt, snapshot: p.signedOffAt ? { taken_at: p.signedOffAt, danger_level: p.form.forecast_danger, center: null, route: null } : null })
+  for (const p of d.plans) savePlanDraft(p.tripId, { form: p.form, savedAt: p.savedAt, signedOffAt: p.signedOffAt, snapshot: p.signedOffAt ? { taken_at: p.signedOffAt, danger_level: p.form.forecast_danger, center: null, route: null } : null })
   return { trips: d.trips, observations: d.observations, tests: d.tests, reflections: d.reflections, routes: d.routes, shares: [] }
 }
 

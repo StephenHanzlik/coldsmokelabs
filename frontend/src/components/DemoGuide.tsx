@@ -19,7 +19,7 @@ const GUIDES: Record<GuideId, Guide> = {
   trips: {
     icon: 'mark',
     title: 'Four sample trips, one in each phase',
-    body: 'Each trip goes from Plan to Tour to Reflect, and ends submitted as one connected record. Open Berthoud Pass to see a plan before the day, or Red Mountain Pass to see where it all ends up.',
+    body: 'Each trip goes from Plan to Tour to Reflect, and ends submitted as one connected record. Open Berthoud Pass to see a plan before the day, or Red Lady Bowl to see where it all ends up.',
   },
   plan: {
     icon: 'phase-plan',

@@ -80,7 +80,11 @@ export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: 
       {main ? (
         <figure className={`report-figure${report.problems.length === 0 && !report.side ? ' is-map-only' : ''}`}>
           <div className="report-map">
-            <RouteMap geojson={main} overlay={overlay} fitKey={mapKey} pins={pins} />
+            <RouteMap geojson={main} overlay={overlay} fitKey={mapKey} pins={pins}
+              areas={report.plan?.areas}
+              turnaround={report.plan?.turnaround}
+              checkIns={report.plan?.checkIns}
+            />
             <p className="route-legend">
               {overlay ? (
                 <>
