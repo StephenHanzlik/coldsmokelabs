@@ -13,7 +13,8 @@ import { ZoneRating, zoneClock, zoneRating } from '../api/centerForecast'
 // orange or green isn't), over the five steps of the danger scale with
 // the rating's step lit, taller, in its color. Plan's ratings card shows
 // a rating the same way, as text over a bar of its color. Extreme rings the
-// whole head in red, as the map rings the zone.
+// whole head in red, as the map rings the zone, and its step is striped red
+// and grey like caution tape, since the feed's near-black vanishes on graphite.
 
 // The danger scale's colors, for a rated zone whose feed color is missing.
 // The feed's own color wins.
@@ -37,7 +38,8 @@ function head(p: ForecastZoneProperties, r: ZoneRating): HTMLElement {
     const step = el('span', 'zc-step')
     if (r.level === i) {
       step.classList.add('is-on')
-      step.style.background = p.color || SCALE[i - 1]
+      // Extreme's step is caution tape (index.css), not the feed's near-black.
+      if (i < 5) step.style.background = p.color || SCALE[i - 1]
     }
     steps.append(step)
   }

@@ -399,7 +399,8 @@ messages. The Oxford comma rule above still applies to STE text.
   over the five steps of the scale, the rating's step lit and taller in its
   color; Extreme rings the whole head in the map's red (a ring on the step
   alone was too easy to miss, and one around the whole card ran into the
-  warning bar). A head in the danger color was tried and dropped: white on the
+  warning bar), and its step is translucent red and grey caution tape, since
+  the feed's near-black step vanished on graphite. A head in the danger color was tried and dropped: white on the
   feed's orange (Considerable) and green (Low) is about 2:1. It's open to anyone signed in; it was
   once limited to the usernames in a `CONDITIONS_USERS` variable, with a
   `can_see_conditions` flag on `/api/me`, and both are gone. The page is intentionally decoupled
