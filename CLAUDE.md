@@ -761,7 +761,10 @@ messages. The Oxford comma rule above still applies to STE text.
   (`trip_routes`) stay exactly as imported; a trip's own entries are drawn
   over them as labelled pins (`frontend/src/map/useRecordPins.ts`), from the
   points stored on the entries themselves (`observations.latitude/longitude`,
-  `snow_profile_tests.latitude/longitude`). Nothing is written into the route
+  `snow_profile_tests.latitude/longitude`). Pins within 24 px of each other
+  on screen (a pit and its imported tests share one point) stack their
+  labels in a column beside them, each with a leader to its dot, restacked
+  on zoom and kept inside the map (`frontend/src/map/pinStack.ts`). Nothing is written into the route
   GeoJSON, so replacing a route keeps every pin, and each phase adds its own
   layer. On Tour, the map in the entry form
   (`frontend/src/components/TripMap.tsx`) is the trip map, and an entry's

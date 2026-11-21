@@ -3143,7 +3143,7 @@ legend {
   position: absolute;
   top: 50%;
   left: 18px;
-  transform: translateY(-50%);
+  transform: translate(var(--label-dx, 0px), calc(-50% + var(--label-dy, 0px)));
   max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3159,6 +3159,22 @@ legend {
 
 .record-pin b {
   font: 700 10.5px/1.3 var(--mono);
+}
+
+/* A stacked label's leader: a thin line from the dot's centre to the
+   label's left edge, drawn as a rotated hairline sized by the offsets. */
+.record-pin.is-stacked::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(0px, calc(hypot(calc(var(--label-dx) + 11px), var(--label-dy)) - 7px));
+  height: 1px;
+  background: var(--ink);
+  transform-origin: 0 0;
+  /* Starts at the dot's edge, not its centre. */
+  transform: rotate(atan2(var(--label-dy), calc(var(--label-dx) + 11px))) translateX(7px);
+  pointer-events: none;
 }
 
 /* Hovering a pin brings its label over its neighbours'. */
