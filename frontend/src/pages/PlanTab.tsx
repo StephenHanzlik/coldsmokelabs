@@ -311,9 +311,18 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       title: s.title,
       rule: s.rule,
       links: id === 'hazard' && centerSource.length ? centerSource : s.links,
+      // Under the prompt (and the ratings, when the trip has a center), a
+      // reminder that the app's shortcuts don't do the thinking. It stays
+      // when the ratings card is folded.
       ruleAside:
-        id === 'hazard' && center ? (
-          <CenterRatings center={center} tripDate={trip.start_date} route={routes.planned?.geojson} />
+        id === 'hazard' ? (
+          <>
+            {center && <CenterRatings center={center} tripDate={trip.start_date} route={routes.planned?.geojson} />}
+            <p className="judgment-note">
+              Read the full forecast, think it through, and talk it over with your partners before you settle on a
+              plan. Nothing in this app replaces avalanche training and your own judgment.
+            </p>
+          </>
         ) : undefined,
       status: <Count done={p.done} total={p.total} />,
       summary: sectionSummary(form, id),

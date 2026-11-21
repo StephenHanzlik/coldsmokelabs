@@ -2138,6 +2138,15 @@ legend {
   color: inherit;
 }
 
+/* Conditions' reminder under the prompt and the ratings: quiet, but read in full. */
+.judgment-note {
+  max-width: 640px;
+  margin: 8px 0 2px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
 /* An avalanche center's abbreviation (CAIC), its full name on hover. */
 .center-abbr {
   text-decoration: none;
@@ -8419,6 +8428,14 @@ header .demo-guide {
   .demo-guide {
     animation: none;
   }
+}
+
+/* A plan spot in a report's scrolling list: its code, name, and metadata. */
+.report-spot-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-3);
 }
 
 /* --- A forecast zone's card (map/zoneCard.ts) ------------------------------ */
