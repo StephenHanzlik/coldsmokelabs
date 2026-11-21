@@ -1,5 +1,6 @@
 import { midPoint, routeEnds, routeSamples } from './routeForecast'
-import type { BBox, Hourly, Place, PointForecast, RouteDayForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, Sky, SnotelResult, SnotelStation } from './types'
+import { CENTER_BOUNDS, avalancheCenter } from './avalancheCenters'
+import type { BBox, ForecastZones, Hourly, Place, PointForecast, RouteDayForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, Sky, SnotelResult, SnotelStation } from './types'
 
 // Made-up Conditions page data for mock mode, so it can be worked on with no
 // backend. Values are invented: a point forecast that cools with elevation,
@@ -255,4 +256,46 @@ const SAMPLE_PLACES: Record<string, Place> = {
 /** A profile city, from the few mock mode knows; null for any other. */
 export function sampleHome(city: string, state: string | null): Place | null {
   return SAMPLE_PLACES[`${city.trim().toLowerCase()}|${(state ?? '').toLowerCase()}`] ?? null
+}
+
+/**
+ * Mock mode's ratings for a center, made up: the center's box cut into a
+ * west zone at Considerable and an east one at Moderate, issued three hours
+ * ago and expiring in 21. The advice is the standard advice for each rating.
+ */
+export function sampleCenterZones(centerId: string, now = new Date()): ForecastZones {
+  const center = avalancheCenter(centerId)
+  const box = CENTER_BOUNDS[centerId]
+  if (!center || !box) return { type: 'FeatureCollection', features: [] }
+  const [w, s, e, n] = box
+  const mid = (w + e) / 2
+  const at = (h: number) => new Date(now.getTime() + h * 3_600_000).toISOString().slice(0, 19)
+  const zone = (id: number, name: string, west: number, east: number, level: 2 | 3): ForecastZones['features'][number] => ({
+    type: 'Feature',
+    id,
+    geometry: { type: 'Polygon', coordinates: [[[west, s], [east, s], [east, n], [west, n], [west, s]]] },
+    properties: {
+      name,
+      center: center.name,
+      center_id: center.id.toUpperCase(),
+      center_link: center.url,
+      danger: level === 3 ? 'considerable' : 'moderate',
+      danger_level: level,
+      travel_advice:
+        level === 3
+          ? 'Dangerous avalanche conditions. Careful snowpack evaluation, cautious route-finding and conservative decision-making essential.'
+          : 'Heightened avalanche conditions on specific terrain features. Evaluate snow and terrain carefully; identify features of concern.',
+      color: level === 3 ? '#ff9933' : '#f4e500',
+      stroke: '#484848',
+      link: center.url,
+      timezone: 'America/Denver',
+      start_date: at(-3),
+      end_date: at(21),
+      warning: { product: null },
+    },
+  })
+  return {
+    type: 'FeatureCollection',
+    features: [zone(9001, 'Sample zone west', w, mid, 3), zone(9002, 'Sample zone east', mid, e, 2)],
+  }
 }

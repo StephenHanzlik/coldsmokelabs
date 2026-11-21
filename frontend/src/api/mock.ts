@@ -8,7 +8,7 @@ import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 import { centersIn, defaultCenter } from './avalancheCenters'
 import { MAX_TRIP_TITLE } from './records'
-import { sampleHome, samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
+import { sampleCenterZones, sampleHome, samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -739,6 +739,9 @@ export const mockApi: Api = {
     new Promise((_, reject) =>
       setTimeout(() => reject(new Error('The avalanche forecast needs the backend; the mock API does not fake it.')), 900),
     ),
+
+  // Plan's ratings card works with made-up zones, unlike the map above.
+  getCenterZones: (centerId: string) => delay(sampleCenterZones(centerId), 400),
 
   // The point forecast and the map's station layers, from made-up sample data (sampleConditions.ts).
   getPointForecast: (lat, lon, elevationM) => delay(samplePointForecast(lat, lon, elevationM)),

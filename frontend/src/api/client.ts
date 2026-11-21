@@ -1,6 +1,7 @@
 import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, RouteGeoJSON, RouteKind, RouteRunout,
   RunoutPlaygroundRequest, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { mockApi } from './mock'
+import { zonesOfCenter } from './centerForecast'
 import { fromCommunityRow } from './community'
 import { placeRoutePoints, plannerForecastQuery } from './routeForecast'
 
@@ -223,6 +224,10 @@ const httpApi = {
   // null without one (or when it can't be found).
   getConditionsHome: () => request<{ home: Place | null }>('/api/conditions/home').then((r) => r.home),
   getAvalancheZones: () => request<ForecastZones>('/api/conditions/avalanche-zones'),
+  // One center's zones, with today's ratings, for Plan's Conditions section.
+  // The same layer as the map's (the browser keeps it ten minutes), cut to one center.
+  getCenterZones: (centerId: string) =>
+    request<ForecastZones>('/api/conditions/avalanche-zones').then((fc) => zonesOfCenter(fc, centerId)),
   // Open-Meteo at a clicked point, in elevation bands around the ground
   // there (metres) when the browser has it; without one, the backend looks
   // it up.

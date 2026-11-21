@@ -23,6 +23,7 @@ import {
 } from '../api/planForm'
 import { PlanDraft, loadPlanDraft, savePlanDraft } from '../api/planStore'
 import { CenterLink } from '../components/TripPlace'
+import CenterRatings from '../components/CenterRatings'
 import { avalancheCenter } from '../api/avalancheCenters'
 import { placeName, stateName } from '../api/states'
 import { formatDate, formatTripDay } from '../api/format'
@@ -310,6 +311,10 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       title: s.title,
       rule: s.rule,
       links: id === 'hazard' && centerSource.length ? centerSource : s.links,
+      ruleAside:
+        id === 'hazard' && center ? (
+          <CenterRatings center={center} tripDate={trip.start_date} route={routes.planned?.geojson} />
+        ) : undefined,
       status: <Count done={p.done} total={p.total} />,
       summary: sectionSummary(form, id),
       open: open === id,

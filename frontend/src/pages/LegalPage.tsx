@@ -80,7 +80,7 @@ export function TermsPage() {
 
       <h2>2. Information from others may be wrong</h2>
       <p>
-        The Service shows information we don’t produce or check, including avalanche forecast zones from Avalanche.org, weather from
+        The Service shows information we don’t produce or check, including avalanche forecast zones and danger ratings from Avalanche.org, weather from
         Open-Meteo, snow data from USDA NRCS SNOTEL, road weather from state transportation departments, and maps, aerial imagery, and
         elevation data from OpenStreetMap, OpenFreeMap, OpenTopoMap, the USGS National Map, and the AWS Terrain Tiles. Any of it can be
         wrong, out of date, or missing. Slope-angle shading, elevations, route profiles, and forecasts at a point or along a route are
