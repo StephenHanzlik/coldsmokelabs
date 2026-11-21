@@ -380,7 +380,24 @@ messages. The Oxford comma rule above still applies to STE text.
   was the Weather POC; its NWS point lookup is gone, and an old `#/weather`
   link still lands on it. Its forecast zones come from
   `GET /api/conditions/avalanche-zones` (`internal/httpapi/conditions.go`,
-  cached in `internal/avalanche/`). It's open to anyone signed in; it was
+  cached in `internal/avalanche/`: a lazy read-through, fetched again on
+  the first request past ten minutes, since centers publish from 6 to 10
+  a.m. Mountain Time; while Avalanche.org fails, the last copy stands in
+  for up to a day). Avalanche.org asks that ratings expire: the map draws
+  each zone through `zonesForMap` (`api/centerForecast.ts`, the same
+  `zoneRating` as Plan's card), so past its UTC `end_date` a zone is grey
+  (a zone the center doesn't rate is blue, so the two never look alike), redrawn each minute, and its card says when it expired, on
+  the zone's own clock (`zoneClock`). The page fetches the zones again every
+  ten minutes while they're shown. Every zone has one dark outline, but
+  Extreme's is the style guide's thick red. A zone's card
+  (`map/zoneCard.ts`) leads with a red bar while an avalanche warning is
+  out, says Off season for a center's `off_season` zones, and links the
+  forecast; the note under the map counts warnings and expired zones. In
+  development, a panel under the map gives UAC's zones every state (each
+  rating, warnings, expired, no rating, and off season;
+  `map/zonePreview.ts`) and switches the card between three trial head
+  styles (A band, B swatch, and C graphite scale) until one is picked.
+  It's open to anyone signed in; it was
   once limited to the usernames in a `CONDITIONS_USERS` variable, with a
   `can_see_conditions` flag on `/api/me`, and both are gone. The page is intentionally decoupled
   from the Trip model — nothing it fetches is persisted. **The page is

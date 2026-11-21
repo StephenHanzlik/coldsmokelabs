@@ -38,6 +38,8 @@ export interface ZoneRating {
   expires: Date | null
   /** The rating ran out and the next one isn't in yet. */
   expired: boolean
+  /** The center has stopped forecasting this zone for the season. */
+  offSeason: boolean
   warning: boolean
 }
 
@@ -47,16 +49,18 @@ export function zoneRating(z: Zone, now: Date): ZoneRating {
   const expires = layerTime(p.end_date)
   const expired = !!expires && expires.getTime() <= now.getTime()
   const rated = p.danger_level >= 1 && p.danger_level <= 5 && !expired
+  const offSeason = !rated && !!p.off_season
   return {
     name: p.name,
     link: p.link || p.center_link || null,
     level: rated ? p.danger_level : null,
-    label: rated ? dangerLabel(p.danger_level) : 'No rating',
+    label: rated ? dangerLabel(p.danger_level) : offSeason ? 'Off season' : 'No rating',
     // The advice goes with the rating, so an expired rating's goes too.
     advice: expired ? null : p.travel_advice?.trim() || null,
     issued,
     expires,
     expired,
+    offSeason,
     warning: !expired && !!p.warning?.product,
   }
 }
@@ -100,3 +104,51 @@ export function ratingDay(tripDate: string | null, now: Date): 'today' | 'later'
 
 const localDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+// An expired rating's fill: the feed's grey. A zone the center doesn't
+// rate is filled blue instead, so the two never look alike.
+export const NO_RATING_COLOR = '#888888'
+export const UNRATED_COLOR = '#6f9cf7'
+
+/**
+ * The layer as the Conditions map draws it at `now`: each zone keeps the
+ * feed's own properties and gains what's drawn from them. An expired rating
+ * is drawn grey, a zone with no rating blue, and Extreme gets the thick red outline
+ * Avalanche.org's style guide asks for. `cs_index` finds the zone's
+ * original properties again (MapLibre flattens nested ones).
+ */
+export function zonesForMap(fc: ForecastZones, now: Date): ForecastZones {
+  return {
+    ...fc,
+    features: fc.features.map((f, i) => {
+      const r = zoneRating(f, now)
+      return {
+        ...f,
+        properties: {
+          ...f.properties,
+          cs_index: i,
+          cs_level: r.level ?? -1,
+          cs_fill: r.level ? f.properties.color : r.expired ? NO_RATING_COLOR : UNRATED_COLOR,
+          cs_expired: r.expired,
+          cs_extreme: r.level === 5,
+        },
+      }
+    }),
+  }
+}
+
+/** How many zones have an avalanche warning out (an expired one doesn't count). */
+export const warningCount = (fc: ForecastZones, now: Date) => fc.features.filter((f) => zoneRating(f, now).warning).length
+
+/** How many zones carry a rating that ran out, with the next not in yet. */
+export const expiredCount = (fc: ForecastZones, now: Date) => fc.features.filter((f) => zoneRating(f, now).expired).length
+
+/** A layer time on the zone's own clock, 24-hour, with its zone: "11/21 06:55 MST". */
+export function zoneClock(d: Date, timeZone: string): string {
+  const opts: Intl.DateTimeFormatOptions = { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' }
+  try {
+    return d.toLocaleString('en-US', { ...opts, timeZone }).replace(',', '')
+  } catch {
+    return d.toLocaleString('en-US', opts).replace(',', '')
+  }
+}

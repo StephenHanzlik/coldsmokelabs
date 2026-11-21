@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centerRatings, layerTime, ratingDay, zoneRating, zonesOfCenter } from './centerForecast'
+import { NO_RATING_COLOR, UNRATED_COLOR, centerRatings, expiredCount, layerTime, ratingDay, zoneClock, zoneRating, zonesForMap, zonesOfCenter } from './centerForecast'
 import { sampleCenterZones } from './sampleConditions'
 import type { ForecastZones, RouteGeoJSON } from './types'
 
@@ -56,5 +56,64 @@ describe('centerForecast', () => {
     expect(ratingDay('2026-11-21', d)).toBe('today')
     expect(ratingDay('2026-11-28', d)).toBe('later')
     expect(ratingDay('2026-11-20', d)).toBe('past')
+  })
+})
+
+describe('the Conditions map’s zones', () => {
+  const zone = (danger_level: number, end: string | null, color = '#ff9933') => ({
+    type: 'Feature' as const,
+    geometry: { type: 'Polygon' as const, coordinates: [] },
+    properties: {
+      name: 'Salt Lake',
+      center: 'Utah Avalanche Center',
+      center_id: 'UAC',
+      danger: 'considerable',
+      danger_level,
+      color,
+      stroke: '#000000',
+      timezone: 'America/Denver',
+      start_date: end ? '2026-11-20T13:55:00' : null,
+      end_date: end,
+    },
+  })
+  const fc = (...features: ReturnType<typeof zone>[]): ForecastZones => ({ type: 'FeatureCollection', features })
+
+  it('draws an expired rating grey, no rating blue, and Extreme with the red outline', () => {
+    const at = new Date('2026-11-21T14:00:00Z')
+    const drawn = zonesForMap(
+      fc(zone(3, '2026-11-21T13:55:00'), zone(3, '2026-11-22T13:55:00'), zone(5, '2026-11-22T13:55:00', '#231f20'), zone(-1, null, '#888888')),
+      at,
+    )
+    const p = drawn.features.map((f) => f.properties as unknown as Record<string, unknown>)
+    expect(p.map((x) => [x.cs_level, x.cs_fill, x.cs_expired, x.cs_extreme, x.cs_index])).toEqual([
+      [-1, NO_RATING_COLOR, true, false, 0],
+      [3, '#ff9933', false, false, 1],
+      [5, '#231f20', false, true, 2],
+      [-1, UNRATED_COLOR, false, false, 3],
+    ])
+    expect(expiredCount(drawn, at)).toBe(1)
+  })
+
+  it('never draws an expired Extreme in red', () => {
+    const p = zonesForMap(fc(zone(5, '2026-11-21T13:55:00')), new Date('2026-11-21T14:00:00Z')).features[0].properties as unknown as Record<string, unknown>
+    expect(p.cs_extreme).toBe(false)
+    expect(p.cs_fill).toBe(NO_RATING_COLOR)
+  })
+
+  it('shows a UTC layer time on the zone’s own clock', () => {
+    // UAC's 13:55 UTC is 06:55 in Salt Lake City in November.
+    expect(zoneClock(layerTime('2026-11-21T13:55:00')!, 'America/Denver')).toBe('11/21 06:55 MST')
+    expect(zoneClock(layerTime('2026-11-21T02:00:00')!, 'America/Los_Angeles')).toBe('11/20 18:00 PST')
+  })
+})
+
+describe('an off-season zone', () => {
+  it('reads Off season while it has no rating, and its rating when it has one', () => {
+    const base = sampleCenterZones('caic', now).features[0]
+    const off = { ...base, properties: { ...base.properties, danger_level: -1, off_season: true } }
+    expect(zoneRating(off, now).label).toBe('Off season')
+    expect(zoneRating(off, now).offSeason).toBe(true)
+    const rated = { ...base, properties: { ...base.properties, off_season: true } }
+    expect(zoneRating(rated, now).offSeason).toBe(false)
   })
 })

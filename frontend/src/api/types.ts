@@ -215,8 +215,12 @@ export interface ForecastZoneProperties {
   /** The standard advice for the rating, the same for every zone at that rating. */
   travel_advice?: string
   color: string
+  /** The text color that reads on `color`. */
+  font_color?: string
   stroke: string
   fillOpacity?: number
+  /** The center has stopped forecasting this zone for the season. */
+  off_season?: boolean
   /** The zone's own forecast page. */
   link?: string
   timezone: string

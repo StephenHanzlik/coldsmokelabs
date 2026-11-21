@@ -13,6 +13,8 @@ func (s *Server) getAvalancheZones(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/geo+json")
-	w.Header().Set("Cache-Control", "private, max-age=600")
+	// Short, since the backend's own copy is already up to ten minutes old
+	// (internal/avalanche) and a new rating should show soon after.
+	w.Header().Set("Cache-Control", "private, max-age=120")
 	_, _ = w.Write(body)
 }
