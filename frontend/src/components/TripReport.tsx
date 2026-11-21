@@ -72,6 +72,7 @@ export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: 
   const elapsed = useMemo(() => (report.recorded ? routeElapsedMs(report.recorded) : null), [report.recorded])
   const short = !!(stats && planStats && overlay && stats.distanceM < planStats.distanceM * 0.85)
   const hasRecord = report.record.length > 0
+  const spots = report.plan?.spots ?? []
   const pins = useMemo(() => pinsOf(report.record), [report.record])
 
   return (
@@ -145,6 +146,15 @@ export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: 
             </dl>
           )}
 
+          {report.party !== null && (
+            <dl className="route-stats report-plan">
+              <div>
+                <dt>Party</dt>
+                <dd>{report.party === 1 ? '1 member' : `${report.party} members`}</dd>
+              </div>
+            </dl>
+          )}
+
           {report.note && (
             <p className="report-note">
               <span>{report.note.label}</span>
@@ -152,15 +162,30 @@ export function ReportDetails({ report, mapKey }: { report: TripReport; mapKey: 
             </p>
           )}
 
-          {hasRecord ? (
+          {hasRecord || spots.length > 0 ? (
             <section className="report-record">
               <h3 className="report-record-head" id={recordId}>
-                Field records
-                <span>{recordSummary(report.record)}</span>
+                {hasRecord && spots.length > 0 ? 'Plan and field records' : hasRecord ? 'Field records' : 'Plan'}
+                <span>
+                  {[spots.length > 0 && `${spots.length} ${spots.length === 1 ? 'spot' : 'spots'}`, hasRecord && recordSummary(report.record)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               </h3>
               {/* Focusable so the list can be scrolled from the keyboard. */}
               <div className="report-record-scroll" role="region" aria-labelledby={recordId} tabIndex={0}>
                 <ol className="report-entries">
+                  {spots.map((s) => (
+                    <li key={`${s.kind}-${s.code}`} className="entry report-spot">
+                      <div className="entry-when">
+                        <span className="mono">{s.code}</span>
+                      </div>
+                      <div className="entry-body">
+                        <strong>{s.title}</strong>
+                        {s.meta && <span className="report-spot-meta">{s.meta}</span>}
+                      </div>
+                    </li>
+                  ))}
                   {report.record.map((e) => (
                     <FieldEntryRow key={e.id} e={e} plotHeight={190} />
                   ))}
