@@ -8599,3 +8599,36 @@ header .demo-guide {
   color: var(--ink-3);
   font-size: 12px;
 }
+
+/* Plan's log of sign-offs and reopenings, under the phase foot. */
+.plan-log {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Reopening a signed-off plan asks why, inline in the foot. */
+.plan-reopen {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.plan-reopen-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* A signed-off plan's fields: dimmed, and unclickable (the fieldset is disabled). */
+.section-body:disabled {
+  opacity: 0.7;
+}
+
+/* The section body is a fieldset when it's locked-capable: drop the browser's frame, keep the section's own padding. */
+fieldset.section-body {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}

@@ -188,6 +188,8 @@ func (s *Server) routes() http.Handler {
 
 				r.Get("/plan/draft", s.getPlanDraft)
 				r.Put("/plan/draft", s.putPlanDraft)
+				r.Post("/plan/reopen", s.reopenPlan)
+				r.Get("/plan/events", s.listPlanEvents)
 
 				// {kind} is "planned" (Plan) or "recorded" (Reflect).
 				r.Get("/routes/{kind}", s.getRoute)

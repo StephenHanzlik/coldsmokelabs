@@ -112,6 +112,7 @@ function trip(id: string, title: string, state: string, date: string, status: Tr
     title,
     state,
     avalanche_center: defaultCenter(state),
+    avalanche_zone: null,
     state_other: null,
     status,
     start_date: date,
@@ -252,7 +253,7 @@ function seed(): Db {
       'Two natural D2 avalanches on N aspects near treeline Tuesday. Avoid wind-loaded slopes steeper than 35°.'
     form.terrain_exposure = 'limited'
     form.route = 'Skin the Current Creek trail to the second bench. Check in at the first bench.'
-    savePlanDraft(t5, { form, savedAt: '2026-11-13T04:14:00Z', signedOffAt: null })
+    savePlanDraft(t5, { form, savedAt: '2026-11-13T04:14:00Z', signedOffAt: null, snapshot: null })
   }
   if (!hasPlanDraft(t4)) {
     const form = emptyPlanningForm()
@@ -265,7 +266,12 @@ function seed(): Db {
     form.terrain_exposure = 'avoid'
     form.turnaround_point = 'Second bench'
     form.turnaround_time = '13:00'
-    savePlanDraft(t4, { form, savedAt: '2026-11-07T03:00:00Z', signedOffAt: '2026-11-07T03:05:00Z' })
+    savePlanDraft(t4, {
+      form,
+      savedAt: '2026-11-07T03:00:00Z',
+      signedOffAt: '2026-11-07T03:05:00Z',
+      snapshot: { taken_at: '2026-11-07T03:05:00Z', danger_level: 2, center: null, route: null },
+    })
   }
 
   return placeSampleEntries({ trips, observations, tests, reflections, routes: sampleTripRoutes(), shares: [] })
@@ -275,7 +281,7 @@ function seed(): Db {
 // written to the browser's Plan drafts, as the real app keeps them.
 function seedDemo(): Db {
   const d = demoSeed(USER)
-  for (const p of d.plans) if (!hasPlanDraft(p.tripId)) savePlanDraft(p.tripId, { form: p.form, savedAt: p.savedAt, signedOffAt: p.signedOffAt })
+  for (const p of d.plans) if (!hasPlanDraft(p.tripId)) savePlanDraft(p.tripId, { form: p.form, savedAt: p.savedAt, signedOffAt: p.signedOffAt, snapshot: p.signedOffAt ? { taken_at: p.signedOffAt, danger_level: p.form.forecast_danger, center: null, route: null } : null })
   return { trips: d.trips, observations: d.observations, tests: d.tests, reflections: d.reflections, routes: d.routes, shares: [] }
 }
 
@@ -527,6 +533,7 @@ export const mockApi: Api = {
       title: input.title,
       state: input.state,
       avalanche_center: input.avalanche_center,
+      avalanche_zone: input.avalanche_zone,
       state_other: input.state_other,
       status: 'plan',
       start_date: input.start_date ?? null,
@@ -564,6 +571,7 @@ export const mockApi: Api = {
       state: t.state,
       state_other: t.state_other,
       avalanche_center: t.avalanche_center,
+      avalanche_zone: t.avalanche_zone,
       start_date: t.start_date,
       start_time: t.start_time,
       ...input,
@@ -581,6 +589,7 @@ export const mockApi: Api = {
       state: d.state || null,
       state_other: other,
       avalanche_center: d.avalanche_center || null,
+      avalanche_zone: d.avalanche_center ? d.avalanche_zone || null : null,
       start_date: d.start_date || null,
       start_time: d.start_time || null,
       updated_at: nowIso(),
@@ -599,6 +608,8 @@ export const mockApi: Api = {
   // Mock mode keeps Plan drafts in the browser only.
   getPlanDraft: () => delay(null),
   putPlanDraft: () => delay(null),
+  reopenPlan: () => delay(null),
+  getPlanEvents: () => delay([]),
 
   getRoute: (tripId, kind) =>
     delay(getDb().routes.find((r) => r.trip_id === tripId && r.kind === kind) ?? null),

@@ -1,4 +1,4 @@
-import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, Reflection, Observation, RouteGeoJSON, RouteKind, RouteRunout,
+import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, PlanEvent, PlanSnapshot, Reflection, Observation, RouteGeoJSON, RouteKind, RouteRunout,
   RunoutPlaygroundRequest, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { mockApi } from './mock'
 import { zonesOfCenter } from './centerForecast'
@@ -79,6 +79,7 @@ export interface TripDetailsInput {
   state: string | null
   state_other: string | null
   avalanche_center: string | null
+  avalanche_zone: string | null
   start_date: string | null // YYYY-MM-DD
   start_time: string | null // HH:MM
 }
@@ -155,11 +156,15 @@ const httpApi = {
 
   // The Plan draft (api/planStore.ts syncs it); null before the first save.
   getPlanDraft: (tripId: string) => request<RemotePlanDraft | null>(`/api/trips/${tripId}/plan/draft`),
-  putPlanDraft: (tripId: string, draft: { form: unknown; savedAt: string | null; signedOffAt: string | null }) =>
+  putPlanDraft: (tripId: string, draft: { form: unknown; savedAt: string | null; signedOffAt: string | null; snapshot?: PlanSnapshot | null }) =>
     request<RemotePlanDraft | null>(`/api/trips/${tripId}/plan/draft`, {
       method: 'PUT',
-      body: JSON.stringify({ form: draft.form, saved_at: draft.savedAt, signed_off_at: draft.signedOffAt }),
+      body: JSON.stringify({ form: draft.form, saved_at: draft.savedAt, signed_off_at: draft.signedOffAt, snapshot: draft.snapshot ?? null }),
     }),
+  // Unlocks a signed-off plan, with a note saying why. The server keeps the log.
+  reopenPlan: (tripId: string, note: string) =>
+    request<RemotePlanDraft | null>(`/api/trips/${tripId}/plan/reopen`, { method: 'POST', body: JSON.stringify({ note }) }),
+  getPlanEvents: (tripId: string) => request<PlanEvent[]>(`/api/trips/${tripId}/plan/events`),
 
   // null when the trip has no route of that kind yet.
   getRoute: (tripId: string, kind: RouteKind) => request<TripRoute | null>(`/api/trips/${tripId}/routes/${kind}`),

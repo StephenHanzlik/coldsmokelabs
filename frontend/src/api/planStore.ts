@@ -1,5 +1,6 @@
 import { PlanningForm, normalizePlanningForm } from './planForm'
 import { demoKey } from './demo'
+import type { PlanSnapshot } from './types'
 
 // Plan drafts, one per trip. The browser keeps a copy in localStorage, so the
 // Plan tab reads and writes it instantly, and syncs it with the trip's saved
@@ -12,6 +13,8 @@ export interface PlanDraft {
   form: PlanningForm
   savedAt: string | null
   signedOffAt: string | null
+  // Set at sign-off; a signed-off plan is locked until it is reopened.
+  snapshot: PlanSnapshot | null
 }
 
 // v2 since the clean start: v1 copies are of trips that no longer exist.
@@ -26,12 +29,13 @@ export function loadPlanDraft(tripId: string): PlanDraft {
         form: normalizePlanningForm(parsed.form),
         savedAt: parsed.savedAt ?? null,
         signedOffAt: parsed.signedOffAt ?? null,
+        snapshot: parsed.snapshot ?? null,
       }
     }
   } catch {
     // Unreadable or blocked storage: start a fresh draft.
   }
-  return { form: normalizePlanningForm(null), savedAt: null, signedOffAt: null }
+  return { form: normalizePlanningForm(null), savedAt: null, signedOffAt: null, snapshot: null }
 }
 
 function writeLocal(tripId: string, draft: PlanDraft): boolean {
@@ -84,7 +88,12 @@ export function syncPlanDraft(tripId: string): Promise<void> {
       // A tie goes to the server: normally they're the same save, and a
       // re-seeded database keeps its save times.
       if (remote && remote.saved_at && !later(local?.savedAt, remote.saved_at)) {
-        writeLocal(tripId, { form: normalizePlanningForm(remote.form), savedAt: remote.saved_at, signedOffAt: remote.signed_off_at })
+        writeLocal(tripId, {
+          form: normalizePlanningForm(remote.form),
+          savedAt: remote.saved_at,
+          signedOffAt: remote.signed_off_at,
+          snapshot: remote.snapshot ?? null,
+        })
       } else if (local?.savedAt && later(local.savedAt, remote?.saved_at)) {
         await api.putPlanDraft(tripId, local)
       }

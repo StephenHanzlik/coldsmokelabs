@@ -147,6 +147,7 @@ export function demoSeed(owner: string, now = new Date()): DemoSeed {
       title: t.title,
       state: t.state,
       avalanche_center: t.avalanche_center,
+      avalanche_zone: null,
       state_other: null,
       status: t.status,
       start_date: t.start_date,

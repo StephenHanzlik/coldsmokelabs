@@ -471,6 +471,7 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
             }
           >
             Submitting finishes the trip. You can still edit the reflection afterwards.
+            {loadPlanDraft(trip.id).snapshot && ' The forecast saved at sign-off stays with this trip.'}
           </PhaseFoot>
         )}
       </div>

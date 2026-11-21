@@ -1,6 +1,6 @@
-import { useId } from 'react'
-import type { TripDetailsInput } from '../api/client'
-import type { Trip } from '../api/types'
+import { useEffect, useId, useMemo, useState } from 'react'
+import { api, type TripDetailsInput } from '../api/client'
+import type { ForecastZones, Trip } from '../api/types'
 import { CENTER_STATES, centersIn, defaultCenter } from '../api/avalancheCenters'
 import { MAX_TRIP_TITLE } from '../api/records'
 import { US_STATES } from '../api/states'
@@ -16,12 +16,13 @@ export interface TripDetailsDraft {
   title: string
   state: string
   center: string
+  zone: string
   other: string
   startDate: string
   startTime: string
 }
 
-export const EMPTY_DETAILS: TripDetailsDraft = { title: '', state: '', center: '', other: '', startDate: '', startTime: '' }
+export const EMPTY_DETAILS: TripDetailsDraft = { title: '', state: '', center: '', zone: '', other: '', startDate: '', startTime: '' }
 
 export function detailsOf(trip: Trip): TripDetailsDraft {
   const isOther = !trip.state && !!trip.state_other
@@ -29,6 +30,7 @@ export function detailsOf(trip: Trip): TripDetailsDraft {
     title: trip.title,
     state: isOther ? OTHER : (trip.state ?? ''),
     center: trip.avalanche_center ?? NONE,
+    zone: trip.avalanche_zone ?? '',
     other: trip.state_other ?? '',
     startDate: trip.start_date ?? '',
     startTime: trip.start_time ?? '',
@@ -47,6 +49,8 @@ export function detailsInput(d: TripDetailsDraft): TripDetailsInput {
     state: isOther ? null : d.state,
     state_other: isOther ? d.other.trim() : null,
     avalanche_center: !isOther && d.center && d.center !== NONE ? d.center : null,
+    // A zone is only ever within a center, so it goes with the center.
+    avalanche_zone: !isOther && d.center && d.center !== NONE && d.zone ? d.zone : null,
     start_date: d.startDate || null,
     start_time: d.startTime || null,
   }
@@ -69,6 +73,27 @@ export default function TripDetailsFields({
   const set = (patch: Partial<TripDetailsDraft>) => onChange({ ...value, ...patch })
   const { state } = value
   const isOther = state === OTHER
+  // The center's zones, for the zone list. Only a center with zones gets one.
+  const [zones, setZones] = useState<ForecastZones | null>(null)
+  const center = !isOther && value.center !== NONE ? value.center : ''
+  useEffect(() => {
+    if (!center) {
+      setZones(null)
+      return
+    }
+    let live = true
+    api
+      .getCenterZones(center)
+      .then((z) => live && setZones(z))
+      .catch(() => live && setZones(null))
+    return () => {
+      live = false
+    }
+  }, [center])
+  const zoneChoices = useMemo(
+    () => (zones?.features ?? []).filter((f) => f.id != null).map((f) => ({ id: String(f.id), name: f.properties.name })),
+    [zones],
+  )
   // A trip from before the list was cut to the states with a center keeps
   // its own state on offer.
   const states =
@@ -98,7 +123,7 @@ export default function TripDetailsFields({
             value={state}
             onChange={(e) => {
               const s = e.target.value
-              set({ state: s, center: s === OTHER ? NONE : (defaultCenter(s) ?? NONE) })
+              set({ state: s, center: s === OTHER ? NONE : (defaultCenter(s) ?? NONE), zone: '' })
             }}
             required
             disabled={disabled}
@@ -118,7 +143,7 @@ export default function TripDetailsFields({
             id={`${id}-center`}
             className="input"
             value={value.center}
-            onChange={(e) => set({ center: e.target.value })}
+            onChange={(e) => set({ center: e.target.value, zone: '' })}
             disabled={disabled || !state || isOther}
           >
             {!state && <option value="">Choose a state first</option>}
@@ -131,6 +156,18 @@ export default function TripDetailsFields({
           </select>
         </Field>
       </div>
+      {zoneChoices.length > 0 && (
+        <Field label="Forecast zone" help="— the Conditions ratings need it; you can add it later" htmlFor={`${id}-zone`}>
+          <select id={`${id}-zone`} className="input" value={value.zone} onChange={(e) => set({ zone: e.target.value })} disabled={disabled}>
+            <option value="">Not chosen yet</option>
+            {zoneChoices.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       {isOther && (
         <Field label="Where" help="— a state, province, or country" htmlFor={`${id}-other`}>
           <input

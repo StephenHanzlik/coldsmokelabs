@@ -722,5 +722,18 @@ function TripRouteView({ tripId, tool }: { tripId: string; tool?: PlannerTool })
       </p>
     )
   }
+  // A signed-off plan's map is locked: no planner, so no edits and no forecast fetch.
+  if (loadPlanDraft(state.trip.id).signedOffAt) {
+    return (
+      <section className="card">
+        <p className="help">
+          This plan is signed off, so its map is locked. Reopen the plan in Plan to change the route, the slopes to avoid, the turnaround, or the check-ins.
+        </p>
+        <a className="btn btn-quiet" href={formatRoute({ view: 'trips', sub: { kind: 'trip', id: state.trip.id, tab: 'plan' } })}>
+          Back to the plan
+        </a>
+      </section>
+    )
+  }
   return <Planner key={state.trip.id} store={store} trip={state.trip} initialTool={tool} />
 }

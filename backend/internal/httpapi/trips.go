@@ -29,7 +29,12 @@ type createTripRequest struct {
 	// An id from avalanche_centers.json that covers State; null, missing, or
 	// "" for none (N/A). A StateOther trip has none.
 	AvalancheCenter *string `json:"avalanche_center"`
+	// The zone's id within that center; null, missing, or "" for none. Needs a center.
+	AvalancheZone *string `json:"avalanche_zone"`
 }
+
+// A zone's id as the center's feed gives it: letters, digits, "-", "_".
+var zoneID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 // The longest trip name, in characters; the frontend's inputs stop there too.
 const maxTripTitle = 120
@@ -83,6 +88,10 @@ func tripDetails(req createTripRequest) (db.UpdateTripDetailsParams, string) {
 		return d, msg
 	}
 	state, other, center := nonEmpty(req.State), nonEmpty(req.StateOther), nonEmpty(req.AvalancheCenter)
+	zone := nonEmpty(req.AvalancheZone)
+	if zone != nil && (center == nil || !zoneID.MatchString(*zone)) {
+		return d, "avalanche_zone needs an avalanche_center, and must be a zone id"
+	}
 	switch {
 	case state != nil && other != nil:
 		return d, "give state or state_other, not both"
@@ -113,6 +122,7 @@ func tripDetails(req createTripRequest) (db.UpdateTripDetailsParams, string) {
 		StartDate:       startDate,
 		StartTime:       startTime,
 		AvalancheCenter: center,
+		AvalancheZone:   zone,
 	}, ""
 }
 
@@ -134,6 +144,7 @@ func (s *Server) createTrip(w http.ResponseWriter, r *http.Request) {
 		StartDate:       d.StartDate,
 		StartTime:       d.StartTime,
 		AvalancheCenter: d.AvalancheCenter,
+		AvalancheZone:   d.AvalancheZone,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create trip")
@@ -166,6 +177,23 @@ func (s *Server) getTrip(w http.ResponseWriter, r *http.Request) {
 // Anyone on the trip can, as they can edit its plan; a shared trip's new
 // details show on Community straight away, since Community reads them from
 // the trip.
+// copyText is a new pointer to the same text, or nil.
+func copyText(p *string) *string {
+	if p == nil {
+		return nil
+	}
+	v := *p
+	return &v
+}
+
+// sameText reports whether two optional values are both unset, or equal.
+func sameText(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
 func (s *Server) updateTrip(w http.ResponseWriter, r *http.Request) {
 	trip := currentTrip(r)
 	req := createTripRequest{
@@ -173,7 +201,9 @@ func (s *Server) updateTrip(w http.ResponseWriter, r *http.Request) {
 		State:           trip.State,
 		StateOther:      trip.StateOther,
 		StartTime:       trip.StartTime,
-		AvalancheCenter: trip.AvalancheCenter,
+		// Copies: decoding writes through pointers, and the stored trip must keep its values.
+		AvalancheCenter: copyText(trip.AvalancheCenter),
+		AvalancheZone:   copyText(trip.AvalancheZone),
 	}
 	if trip.StartDate.Valid {
 		day := trip.StartDate.Time.Format("2006-01-02")
@@ -189,6 +219,13 @@ func (s *Server) updateTrip(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.ID = trip.ID
+	// A signed-off plan is locked, and its zone is the one its snapshot read.
+	if !sameText(d.AvalancheZone, trip.AvalancheZone) {
+		if p, err := s.q.GetPlanByTrip(r.Context(), trip.ID); err == nil && p.SignedOffAt.Valid {
+			writeError(w, http.StatusConflict, "the plan is signed off, so its zone is locked")
+			return
+		}
+	}
 	updated, err := s.q.UpdateTripDetails(r.Context(), d)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to update trip")
