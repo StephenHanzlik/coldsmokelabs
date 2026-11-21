@@ -585,7 +585,23 @@ messages. The Oxford comma rule above still applies to STE text.
   site. Nothing calls the center a forecast: the app carries no center's
   forecast, and "CAIC forecast" beside the roses would suggest they came from
   one. Plan's Conditions section's prompt links the trip's center ("Start with
-  today’s avalanche forecast at CAIC."), or avalanche.org when the trip has none. Everything New trip asks (name, place, center,
+  today’s avalanche forecast at CAIC."), or avalanche.org when the trip has none. Under that
+  prompt, in its well, a card (`components/CenterRatings.tsx`, logic in
+  `api/centerForecast.ts`) shows today's ratings from the same Avalanche.org
+  map layer the Conditions map uses (`getCenterZones`, the layer cut to the
+  trip's center): the zone the planned route starts in, or every zone of
+  the center (four, then "Show all"), with the standard travel advice for
+  the highest rating and a button to the full forecast (the zone's page
+  when the route picks one). An arrow at its top right folds it to its
+  title and the lead rating; the choice is kept in this browser
+  (`coldsmokelabs.center-ratings.folded`) for every trip. It's a glance that sends people to the
+  forecast, not a forecast, so it never fills in Plan's danger pick.
+  Avalanche.org asks that ratings expire, and the layer's dates are UTC
+  with no zone mark: past `end_date`, a rating and its advice read as No
+  rating. The ratings are today's, so a trip on a later day gets a note to
+  read that morning's forecast, and a past trip gets no card. Mock mode
+  makes up two zones per center (`sampleCenterZones`), though the
+  Conditions map's zones still need the backend. Everything New trip asks (name, place, center,
   date, and start time) stays editable: "Edit details" in the trip header
   opens the same fields (`components/TripDetailsFields.tsx`) and sends
   them all to `PATCH /api/trips/{id}`, which keeps any field a body leaves

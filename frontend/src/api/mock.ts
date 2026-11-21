@@ -8,9 +8,10 @@ import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 import { centersIn, defaultCenter } from './avalancheCenters'
 import { MAX_TRIP_TITLE } from './records'
-import { sampleHome, samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
+import { sampleCenterZones, sampleHome, samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
 import { IS_DEMO, clearDemo, demoKey, leaveDemo } from './demo'
 import { demoSeed } from './demoData'
+import { zonesOfCenter } from './centerForecast'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -774,6 +775,12 @@ export const mockApi: Api = {
     IS_DEMO ? demoZones() : new Promise((_, reject) =>
       setTimeout(() => reject(new Error('The avalanche forecast needs the backend; the mock API does not fake it.')), 900),
     ),
+
+  // Plan's ratings card works with made-up zones, unlike the map above.
+  // The demo shows the center's real ratings, from the same public route as
+  // its map; mock mode makes up two zones per center.
+  getCenterZones: (centerId: string) =>
+    IS_DEMO ? demoZones().then((fc) => zonesOfCenter(fc, centerId)) : delay(sampleCenterZones(centerId), 400),
 
   // The point forecast and the map's station layers, from made-up sample data (sampleConditions.ts).
   getPointForecast: (lat, lon, elevationM) => delay(samplePointForecast(lat, lon, elevationM)),

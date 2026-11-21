@@ -1938,6 +1938,206 @@ legend {
   color: var(--ink-2);
 }
 
+.section-rule > p {
+  margin: 0;
+}
+
+/* Today's danger ratings under Conditions' prompt: a white hairline card in
+   the prompt's well. Each rating is a label with its level's color as a band
+   along its foot, as on the danger scale below it. */
+.center-ratings {
+  max-width: 640px;
+  margin: 10px 0 4px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+
+.cr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cr-head .cr-title {
+  margin-right: auto;
+}
+
+.cr-head .cr-rating {
+  min-width: 0;
+  height: 22px;
+}
+
+.cr-chevron {
+  flex: none;
+  color: var(--ink-3);
+  transform: rotate(180deg);
+  transition: transform 200ms var(--ease);
+}
+
+.is-folded .cr-chevron {
+  transform: none;
+}
+
+.cr-head:hover .cr-chevron {
+  color: var(--ink);
+}
+
+.cr-head:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.cr-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cr-time {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.cr-zones {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cr-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13px;
+}
+
+.cr-rating {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 104px;
+  height: 26px;
+  padding: 0 10px 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* impeccable-disable-next-line side-tab -- the bar is the danger level's color, not decoration */
+.cr-rating::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--level);
+}
+
+.cr-rating.is-none {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+.cr-zone-name {
+  color: var(--ink-2);
+}
+
+.cr-warning {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cr-more {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cr-advice {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.cr-advice-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cr-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.cr-foot {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.cr-read {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 150ms var(--ease);
+}
+
+.cr-read:hover {
+  background: var(--ink-2);
+}
+
+.cr-why,
+.cr-source {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.cr-source a {
+  color: inherit;
+}
+
 /* An avalanche center's abbreviation (CAIC), its full name on hover. */
 .center-abbr {
   text-decoration: none;

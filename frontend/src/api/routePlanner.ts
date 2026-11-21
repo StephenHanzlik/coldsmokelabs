@@ -144,7 +144,7 @@ function inRing([x, y]: [number, number], ring: Position[]): boolean {
   return inside
 }
 
-const inPolygon = (pt: [number, number], rings: Position[][]) =>
+export const inPolygon = (pt: [number, number], rings: Position[][]) =>
   rings.length > 0 && inRing(pt, rings[0]) && !rings.slice(1).some((hole) => inRing(pt, hole))
 
 /** The centers whose forecast zones hold the point, from Avalanche.org's zone polygons. */

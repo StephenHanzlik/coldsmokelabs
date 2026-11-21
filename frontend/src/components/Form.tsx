@@ -12,6 +12,7 @@ export function SectionCard({
   summary,
   rule,
   links,
+  ruleAside,
   open,
   onOpen,
   footer,
@@ -23,6 +24,8 @@ export function SectionCard({
   summary?: string
   rule?: string
   links?: SourceLink[]
+  // Shown in the prompt's well, under the prompt (Conditions' ratings).
+  ruleAside?: ReactNode
   open: boolean
   onOpen: () => void
   footer?: ReactNode
@@ -44,7 +47,12 @@ export function SectionCard({
       </h2>
       {open && (
         <div id={bodyId}>
-          {rule && <p className="section-rule">{withLinks(rule, links)}</p>}
+          {rule && (
+            <div className="section-rule">
+              <p>{withLinks(rule, links)}</p>
+              {ruleAside}
+            </div>
+          )}
           <div className="section-body">{children}</div>
           {footer && <div className="section-foot">{footer}</div>}
         </div>
