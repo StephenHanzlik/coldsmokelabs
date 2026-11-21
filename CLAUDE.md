@@ -596,6 +596,9 @@ messages. The Oxford comma rule above still applies to STE text.
   title and the lead rating; the choice is kept in this browser
   (`coldsmokelabs.center-ratings.folded`) for every trip. It's a glance that sends people to the
   forecast, not a forecast, so it never fills in Plan's danger pick.
+  Under it (and in its place when the trip has no center), a quiet line
+  says to read the full forecast, talk it over, and not let the app stand
+  in for avalanche training and judgment; it stays when the card is folded.
   Avalanche.org asks that ratings expire, and the layer's dates are UTC
   with no zone mark: past `end_date`, a rating and its advice read as No
   rating. The ratings are today's, so a trip on a later day gets a note to
