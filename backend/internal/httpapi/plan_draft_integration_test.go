@@ -13,7 +13,7 @@ func TestPlanDraftSync(t *testing.T) {
 	owner, _ := signUp(t, h, "planner@example.org", "planner")
 	other, _ := signUp(t, h, "nosy@example.org", "nosy")
 
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Plan sync","state":"CO"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Plan sync","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	var trip struct {
 		ID string `json:"id"`
 	}
@@ -56,7 +56,7 @@ func TestPlanLockAndReopen(t *testing.T) {
 	h := newRouter(q)
 	owner, _ := signUp(t, h, "locker@example.org", "locker")
 
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Lock test","state":"CO"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Lock test","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	var trip struct {
 		ID string `json:"id"`
 	}

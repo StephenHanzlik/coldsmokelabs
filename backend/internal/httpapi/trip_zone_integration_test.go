@@ -17,7 +17,7 @@ func TestTripZone(t *testing.T) {
 		t.Fatalf("zone without center: %d %s", rec.Code, rec.Body.String())
 	}
 
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Zoned","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-12"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Zoned","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-12","start_date":"2026-12-05","start_time":"06:30"}`)
 	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), `"avalanche_zone":"zone-12"`) {
 		t.Fatalf("create with zone: %d %s", rec.Code, rec.Body.String())
 	}
@@ -37,8 +37,9 @@ func TestTripZone(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("zone kept without center: %d %s", rec.Code, rec.Body.String())
 	}
+	// Every trip has a zone, so clearing it is refused.
 	rec = owner.do(http.MethodPatch, path, `{"title":"Zoned","state":"CO","avalanche_center":"caic","avalanche_zone":null}`)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"avalanche_zone":null`) {
+	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("clear zone: %d %s", rec.Code, rec.Body.String())
 	}
 

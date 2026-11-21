@@ -16,7 +16,7 @@ func TestEntryAndReflectionChecks(t *testing.T) {
 	h := newRouter(q)
 	owner, _ := signUp(t, h, "checker@example.com", "checker")
 
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Checks","state":"CO"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Checks","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
 	}
@@ -95,7 +95,7 @@ func TestListTripsIncludesMemberships(t *testing.T) {
 
 	create := func(c *client, title string) string {
 		t.Helper()
-		rec := c.do(http.MethodPost, "/api/trips", `{"title":"`+title+`","state":"CO"}`)
+		rec := c.do(http.MethodPost, "/api/trips", `{"title":"`+title+`","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
 		}

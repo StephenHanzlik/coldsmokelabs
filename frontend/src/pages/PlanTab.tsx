@@ -32,6 +32,7 @@ import { formatDate, formatTripDay } from '../api/format'
 import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
 import Icon from '../components/Icon'
 import { routePointsOutside } from '../map/zoneContains'
+import { zoneLabel } from '../components/ZonePicker'
 import WeatherIcon from '../components/WeatherIcon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import { PhaseFoot } from '../components/PhaseFoot'
@@ -292,7 +293,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, o
   const outside = zoneFeature && planned ? routePointsOutside(planned, zoneFeature) : 0
   const warnKey = `${trip.avalanche_zone}|${routes.planned?.id ?? ''}|${routes.planned?.updated_at ?? ''}`
   const routeWarning =
-    outside > 0 && zoneFeature && warnedKey !== warnKey ? { key: warnKey, zoneName: zoneFeature.properties.name } : null
+    outside > 0 && zoneFeature && zones && warnedKey !== warnKey ? { key: warnKey, zoneName: zoneLabel(zones, String(zoneFeature.id)) } : null
   // Signing off locks the plan until it is reopened (the server refuses edits too).
   const locked = !!draft.signedOffAt
   // Conditions' prompt sends you to the trip's own center, or to avalanche.org

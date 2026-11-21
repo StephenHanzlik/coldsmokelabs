@@ -92,27 +92,34 @@ func tripDetails(req createTripRequest) (db.UpdateTripDetailsParams, string) {
 	if zone != nil && (center == nil || !zoneID.MatchString(*zone)) {
 		return d, "avalanche_zone needs an avalanche_center, and must be a zone id"
 	}
+	// Every field is required: the forecast is always the trip's zone, and a
+	// zone needs a center in a listed state. A trip in Other has no center.
 	switch {
 	case state != nil && other != nil:
 		return d, "give state or state_other, not both"
 	case other != nil:
-		if utf8.RuneCountInString(*other) > 100 {
-			return d, "state_other must be at most 100 characters"
-		}
-		if center != nil {
-			return d, "a trip with state_other has no avalanche_center"
-		}
+		return d, "a trip needs a listed state with an avalanche_center and avalanche_zone"
 	case state == nil || !usStates[*state]:
-		return d, "state must be a two-letter US state code, or give state_other"
-	case center != nil && !centerCovers(*center, *state):
+		return d, "state must be a two-letter US state code"
+	case center == nil:
+		return d, "avalanche_center is required"
+	case !centerCovers(*center, *state):
 		return d, "avalanche_center must be a center that covers the trip's state"
+	case zone == nil:
+		return d, "avalanche_zone is required"
 	}
 	startDate, err := parseDate(req.StartDate)
 	if err != nil {
 		return d, "invalid start_date"
 	}
+	if !startDate.Valid {
+		return d, "start_date is required"
+	}
 	startTime := nonEmpty(req.StartTime)
-	if startTime != nil && !clockTime.MatchString(*startTime) {
+	if startTime == nil {
+		return d, "start_time is required"
+	}
+	if !clockTime.MatchString(*startTime) {
 		return d, "start_time must be HH:MM"
 	}
 	return db.UpdateTripDetailsParams{

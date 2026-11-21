@@ -22,6 +22,17 @@ function centerOf(geometry: { type: string; coordinates: unknown }): [number, nu
   return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
 }
 
+/** A zone's label as the picker shows it: its number on the map, or its name when names are distinct. */
+export function zoneLabel(zones: ForecastZones, id: string): string {
+  if (!zonesNeedMap(zones)) return zones.features.find((f) => String(f.id) === id)?.properties.name ?? "";
+  const numbered = zones.features
+    .filter((f) => f.id != null)
+    .map((f) => ({ id: String(f.id), lat: centerOf(f.geometry)[1] }))
+    .sort((a, b) => b.lat - a.lat);
+  const i = numbered.findIndex((z) => z.id === id);
+  return i < 0 ? "" : `Zone ${i + 1}`;
+}
+
 export default function ZonePicker({
   zones,
   value,

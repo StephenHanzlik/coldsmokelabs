@@ -16,7 +16,7 @@ func TestDeleteAccount(t *testing.T) {
 
 	newTrip := func(c *client, title string) string {
 		t.Helper()
-		rec := c.do(http.MethodPost, "/api/trips", `{"title":"`+title+`","state":"CO"}`)
+		rec := c.do(http.MethodPost, "/api/trips", `{"title":"`+title+`","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
 		}
