@@ -693,6 +693,22 @@ messages. The Oxford comma rule above still applies to STE text.
   scale, and the thing a summary endpoint would replace.
   Mock mode also seeds generated planned and recorded routes for its sample
   trips (`frontend/src/api/sampleRoutes.ts`), once per stored mock database.
+- **The demo needs no account** (`frontend/src/api/demo.ts`). The
+  landing's Try the demo (or any `#/demo` link) runs the whole app on the
+  mock API, picked when the page loads, with production's flags (no
+  Community, avalanche paths, or technical notes). It lasts for the tab
+  (sessionStorage); entering, leaving, and Start over reload the page, so
+  the two APIs never mix. Its trips (`api/demoData.ts`) are the personal
+  test account's three plus one in Reflect, with every date moved so the
+  planned trip is the coming Saturday. Everything it keeps sits under
+  `coldsmokelabs.demo.*` (`demoKey`, used by `planStore`, the snow profile
+  drafts, and the Route planner), so it never touches a real account's
+  drafts in the same browser. Weather and SNOTEL are the mock's made-up
+  data and say so; the avalanche zones are real, from the one public route,
+  `GET /api/demo/avalanche-zones` (the same cached handler). Graphite guide
+  cards (`components/DemoGuide.tsx`) sit atop Trips, each phase, Conditions,
+  and the Route planner, each shown until closed; Start over brings them
+  back. Nothing the demo does is counted yet.
 - **Search sees one page.** Every screen is a hash route, so search engines
   index only the landing page at `/`. Its head tags (description, canonical,
   Open Graph, and the `WebSite` JSON-LD) live in `frontend/index.html`, not

@@ -4,6 +4,8 @@ import Rose, { problemColor } from '../components/Rose'
 import SnowProfilePlot, { PlotLayer } from '../components/SnowProfilePlot'
 import { INDEPENDENCE_NOTE, LegalLinks } from '../components/SiteFooter'
 import { COPYRIGHT_LINE } from '../api/legal'
+import { IS_DEMO, enterDemo } from '../api/demo'
+import { navigate } from '../api/route'
 
 type Props = {
   onStartTrip: () => void
@@ -92,9 +94,10 @@ export default function Landing({ onStartTrip }: Props) {
               <button className="btn btn-accent btn-lg" onClick={onStartTrip}>
                 Start a trip
               </button>
-              <a className="btn btn-ghost btn-lg" href="#how-it-works">
-                How it works
-              </a>
+              {/* No account needed: the whole app on sample trips (api/demo.ts). */}
+              <button className="btn btn-ghost btn-lg" onClick={() => (IS_DEMO ? navigate({ view: 'trips', sub: { kind: 'home' } }) : enterDemo())}>
+                {IS_DEMO ? 'Back to the demo' : 'Try the demo'}
+              </button>
             </div>
           </div>
           <div className="lp-hero-card">

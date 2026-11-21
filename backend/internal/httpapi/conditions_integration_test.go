@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -94,5 +95,22 @@ func TestConditionsHome(t *testing.T) {
 	}
 	if len(asked) != 1 || asked[0] != "Golden" {
 		t.Fatalf("asked %v", asked)
+	}
+}
+
+// The demo reads the forecast zones with no session; every other
+// Conditions endpoint still asks for one.
+func TestDemoAvalancheZonesSignedOut(t *testing.T) {
+	q := setupTestDB(t)
+	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{AllowedOrigins: []string{"http://localhost:5173"}})
+	// A cancelled request fails before Avalanche.org is called, so the test
+	// sees the route's own answer (an upstream error), not the sign-in check.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest(http.MethodGet, "/api/demo/avalanche-zones", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code == http.StatusUnauthorized || rec.Code == http.StatusNotFound {
+		t.Fatalf("demo zones, signed out: got %d %s", rec.Code, rec.Body.String())
 	}
 }

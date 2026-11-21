@@ -4,6 +4,7 @@ import { mockApi } from './mock'
 import { zonesOfCenter } from './centerForecast'
 import { fromCommunityRow } from './community'
 import { placeRoutePoints, plannerForecastQuery } from './routeForecast'
+import { IS_DEMO } from './demo'
 
 // In dev the API runs on localhost:8080. In a production build the Worker
 // serves both the app and /api, so calls go to the same origin.
@@ -12,6 +13,8 @@ const BASE_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://
 // `npm run dev:mock` sets this, so the frontend can be worked on without the
 // backend running. Production builds never set it.
 export const USING_MOCK_API = import.meta.env.VITE_MOCK_API === '1'
+
+// The demo (api/demo.ts) runs on the mock API too, picked when the page loads.
 
 // An API error, with the HTTP status and the server's own message (the
 // `error` field of its JSON body) so forms can show it as written.
@@ -245,4 +248,4 @@ const httpApi = {
 
 export type Api = typeof httpApi
 
-export const api: Api = USING_MOCK_API ? mockApi : httpApi
+export const api: Api = USING_MOCK_API || IS_DEMO ? mockApi : httpApi

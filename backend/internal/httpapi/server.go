@@ -121,6 +121,12 @@ func (s *Server) routes() http.Handler {
 		r.Post("/password-reset/confirm", s.confirmPasswordReset)
 	})
 
+	// The demo (no account) runs the app on sample data in the browser,
+	// except the avalanche forecast zones, which it reads here. They're
+	// cached for an hour (internal/avalanche), so the demo's visitors cost
+	// Avalanche.org no more than signed-in users do. Nothing else is open.
+	r.Get("/api/demo/avalanche-zones", s.getAvalancheZones)
+
 	r.Group(func(r chi.Router) {
 		r.Use(s.requireUser)
 

@@ -1,3 +1,4 @@
+import { IS_DEMO } from './demo'
 import { midPoint, routeEnds, routeSamples } from './routeForecast'
 import { CENTER_BOUNDS, avalancheCenter } from './avalancheCenters'
 import type { BBox, ForecastZones, Hourly, Place, PointForecast, RouteDayForecast, RouteForecast, RouteGeoJSON, RoadStation, RoadWeatherResult, Sky, SnotelResult, SnotelStation } from './types'
@@ -7,7 +8,8 @@ import type { BBox, ForecastZones, Hourly, Place, PointForecast, RouteDayForecas
 // and a few stations near the mock trips (Front Range and Crested Butte)
 // with plausible readings. Every attribution says it's sample data.
 
-const SAMPLE = 'Sample data (mock mode), not a forecast'
+// The demo runs on this data too (api/demo.ts), and says so in its own words.
+const SAMPLE = IS_DEMO ? 'Sample weather for the demo. It’s made up, not a forecast.' : 'Sample data (mock mode), not a forecast'
 
 const round1 = (v: number) => Math.round(v * 10) / 10
 const round2 = (v: number) => Math.round(v * 100) / 100

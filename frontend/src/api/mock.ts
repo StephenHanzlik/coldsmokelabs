@@ -9,6 +9,9 @@ import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
 import { centersIn, defaultCenter } from './avalancheCenters'
 import { MAX_TRIP_TITLE } from './records'
 import { sampleCenterZones, sampleHome, samplePointForecast, sampleRoadWeather, sampleRouteForecast, sampleSnotel } from './sampleConditions'
+import { IS_DEMO, clearDemo, demoKey, leaveDemo } from './demo'
+import { demoSeed } from './demoData'
+import { zonesOfCenter } from './centerForecast'
 
 // In-browser stand-in for the REST API, used by `npm run dev:mock` so the
 // frontend can be iterated on without the backend. Data is sample data and
@@ -17,7 +20,8 @@ import { sampleCenterZones, sampleHome, samplePointForecast, sampleRoadWeather, 
 // changes, rather than upgrading old stores.
 
 const USER = '00000000-0000-0000-0000-000000000001'
-const STORE_KEY = 'coldsmokelabs.mock.v3'
+// The demo keeps its own database, under its own key (api/demo.ts).
+const STORE_KEY = IS_DEMO ? demoKey('coldsmokelabs.db.v1') : 'coldsmokelabs.mock.v3'
 
 interface Db {
   trips: Trip[]
@@ -267,6 +271,14 @@ function seed(): Db {
   return placeSampleEntries({ trips, observations, tests, reflections, routes: sampleTripRoutes(), shares: [] })
 }
 
+// The demo's database: the demo trips (api/demoData.ts), with their plans
+// written to the browser's Plan drafts, as the real app keeps them.
+function seedDemo(): Db {
+  const d = demoSeed(USER)
+  for (const p of d.plans) if (!hasPlanDraft(p.tripId)) savePlanDraft(p.tripId, { form: p.form, savedAt: p.savedAt, signedOffAt: p.signedOffAt })
+  return { trips: d.trips, observations: d.observations, tests: d.tests, reflections: d.reflections, routes: d.routes, shares: [] }
+}
+
 function load(): Db {
   try {
     const raw = localStorage.getItem(STORE_KEY)
@@ -274,7 +286,7 @@ function load(): Db {
   } catch {
     // fall through to a fresh seed
   }
-  const db = seed()
+  const db = IS_DEMO ? seedDemo() : seed()
   persist(db)
   return db
 }
@@ -359,7 +371,7 @@ function ownCommunityRows(): CommunityTripRow[] {
 // Mock accounts: one profile, signed in from the start so the sample trips
 // open straight away. Sign out, and any email and password signs back in.
 // The avatar is kept as a data URL.
-const AUTH_KEY = 'coldsmokelabs.mock.auth.v1'
+const AUTH_KEY = IS_DEMO ? demoKey('coldsmokelabs.auth.v1') : 'coldsmokelabs.mock.auth.v1'
 interface MockAuth {
   signedIn: boolean
   profile: Profile
@@ -369,16 +381,20 @@ interface MockAuth {
 // Mock mode has no Flow-Py service, so the technical notes and the Flow-Py
 // playground are off unless VITE_MOCK_RUNOUT=1 turns them on (the
 // playground's runs then make up their paths).
-const MOCK_FEATURES = {
-  community: import.meta.env.VITE_MOCK_COMMUNITY !== '0',
-  runout: import.meta.env.VITE_MOCK_RUNOUT === '1',
-  runout_tuning: import.meta.env.VITE_MOCK_RUNOUT === '1',
-}
+// The demo shows what a new account in production gets: none of the three.
+const MOCK_FEATURES = IS_DEMO
+  ? { community: false, runout: false, runout_tuning: false }
+  : {
+      community: import.meta.env.VITE_MOCK_COMMUNITY !== '0',
+      runout: import.meta.env.VITE_MOCK_RUNOUT === '1',
+      runout_tuning: import.meta.env.VITE_MOCK_RUNOUT === '1',
+    }
 const sampleProfile = (): Profile => ({
   id: USER,
   email: 'demo@coldsmokelabs.local',
   username: 'demo',
-  city: 'Crested Butte',
+  // The demo's trips are mostly in Colorado's Front Range.
+  city: IS_DEMO ? 'Golden' : 'Crested Butte',
   state: 'CO',
   avatar_url: null,
   product_news: false,
@@ -419,6 +435,14 @@ const readAsDataUrl = (blob: Blob) =>
     r.readAsDataURL(blob)
   })
 
+// Same as client.ts: the API's own origin in production, localhost:8080 in dev.
+const API_BASE = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8080' : '')
+async function demoZones(): Promise<ForecastZones> {
+  const res = await fetch(`${API_BASE}/api/demo/avalanche-zones`)
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+  return res.json() as Promise<ForecastZones>
+}
+
 export const MOCK_CODE = '000000'
 let pendingProductNews = false
 const checkMockCode = (code: string) =>
@@ -441,7 +465,12 @@ export const mockApi: Api = {
     ),
   requestPasswordReset: (input) => delay({ email: input.email.trim().toLowerCase() }),
   resetPassword: (input) => checkMockCode(input.code).then(() => saveAuth({ ...getAuth(), signedIn: true })),
+  // Signing out of the demo leaves it, for the real app's landing page.
   logout: () => {
+    if (IS_DEMO) {
+      leaveDemo('#/')
+      return new Promise<void>(() => {})
+    }
     saveAuth({ ...getAuth(), signedIn: false })
     return delay(undefined)
   },
@@ -459,6 +488,12 @@ export const mockApi: Api = {
   // fresh on the next sign-in.
   deleteAccount: (input) => {
     if (input.username.trim() !== getAuth().profile.username) return Promise.reject(new Error('type your username exactly to confirm'))
+    // The demo's account is the demo itself: deleting it clears the demo and leaves.
+    if (IS_DEMO) {
+      clearDemo()
+      leaveDemo('#/')
+      return new Promise<void>(() => {})
+    }
     try {
       localStorage.removeItem(STORE_KEY)
     } catch {
@@ -735,13 +770,17 @@ export const mockApi: Api = {
     return delay(city ? sampleHome(city, state) : null, 150)
   },
   // Slow, as the real upstreams are, so the map's loading veil shows.
+  // The demo reads the real zones from the backend's public, cached route.
   getAvalancheZones: (): Promise<ForecastZones> =>
-    new Promise((_, reject) =>
+    IS_DEMO ? demoZones() : new Promise((_, reject) =>
       setTimeout(() => reject(new Error('The avalanche forecast needs the backend; the mock API does not fake it.')), 900),
     ),
 
   // Plan's ratings card works with made-up zones, unlike the map above.
-  getCenterZones: (centerId: string) => delay(sampleCenterZones(centerId), 400),
+  // The demo shows the center's real ratings, from the same public route as
+  // its map; mock mode makes up two zones per center.
+  getCenterZones: (centerId: string) =>
+    IS_DEMO ? demoZones().then((fc) => zonesOfCenter(fc, centerId)) : delay(sampleCenterZones(centerId), 400),
 
   // The point forecast and the map's station layers, from made-up sample data (sampleConditions.ts).
   getPointForecast: (lat, lon, elevationM) => delay(samplePointForecast(lat, lon, elevationM)),

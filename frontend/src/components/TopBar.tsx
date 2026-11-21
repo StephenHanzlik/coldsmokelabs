@@ -1,5 +1,6 @@
 import { useAuth, useRunout, useRunoutTuning } from '../api/auth'
 import { INNOVATE_NOTE, IS_INNOVATE } from '../api/site'
+import { IS_DEMO, leaveDemo, restartDemo } from '../api/demo'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
@@ -10,6 +11,7 @@ export type View = 'home' | 'trips' | 'conditions' | 'route-planner' | 'technica
 // being checked, so it doesn't flash "Sign in" at someone who is.
 function Account({ view, onNavigate }: { view: Current; onNavigate: (v: View) => void }) {
   const { state } = useAuth()
+  if (IS_DEMO) return <DemoActions />
   if (state.status === 'loading') return null
   if (state.status === 'signed-out') {
     if (view === 'signin' || view === 'signup') return null
@@ -29,6 +31,25 @@ function Account({ view, onNavigate }: { view: Current; onNavigate: (v: View) =>
       <Avatar user={state.user} size={28} />
       {view !== 'home' && <span className="hide-narrow">{state.user.username}</span>}
     </button>
+  )
+}
+
+// In the demo, the account's place holds the ways out: start over, leave,
+// and the real thing.
+function DemoActions() {
+  return (
+    <>
+      <button className="topbar-link hide-narrow" onClick={restartDemo}>
+        Start over
+      </button>
+      <button className="topbar-link hide-narrow" onClick={() => leaveDemo('#/')}>
+        Leave demo
+      </button>
+      <button className="btn btn-accent btn-sm demo-cta" aria-label="Create a free account" onClick={() => leaveDemo('#/signup')}>
+        <span className="demo-cta-long">Create a free account</span>
+        <span className="demo-cta-short">Sign up</span>
+      </button>
+    </>
   )
 }
 
@@ -52,6 +73,11 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
           ColdSmoke Labs<span className="wordmark-dot">.</span>
         </span>
       </button>
+      {IS_DEMO && (
+        <span className="topbar-demo" title="Sample trips, kept in this browser. Nothing is saved to an account.">
+          Demo
+        </span>
+      )}
       {IS_INNOVATE && (
         <span className="topbar-innovate" title={INNOVATE_NOTE}>
           Innovate
@@ -64,9 +90,11 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
             How it works
           </a>
           <Account view={view} onNavigate={onNavigate} />
-          <button className="btn btn-accent btn-sm" onClick={() => onNavigate('trips')}>
-            Open trips
-          </button>
+          {!IS_DEMO && (
+            <button className="btn btn-accent btn-sm" onClick={() => onNavigate('trips')}>
+              Open trips
+            </button>
+          )}
         </nav>
       ) : (
         <>

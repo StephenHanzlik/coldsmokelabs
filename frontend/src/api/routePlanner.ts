@@ -2,6 +2,7 @@ import type { Position } from 'geojson'
 import type { ForecastZones, MapArea, MapPoint, RouteGeoJSON, RouteLineFeature } from './types'
 import { AVALANCHE_CENTERS, AvalancheCenter, CENTER_BOUNDS, avalancheCenter, defaultCenter } from './avalancheCenters'
 import { isMapPoint } from './planForm'
+import { demoKey } from './demo'
 
 // The Route planner's work, kept in this browser until it becomes a trip
 // (Start a trip) or is cleared: one route, the slopes to avoid, the
@@ -9,7 +10,7 @@ import { isMapPoint } from './planForm'
 // server until then. Versioned by key, as the Plan drafts are: bump the key
 // rather than reading an older shape.
 
-export const PLANNER_KEY = 'coldsmokelabs.route-planner.v1'
+export const PLANNER_KEY = demoKey('coldsmokelabs.route-planner.v1')
 
 /** The turnaround point, with the name and time that become Plan's turnaround point and time. */
 export interface PlannerTurnaround {
