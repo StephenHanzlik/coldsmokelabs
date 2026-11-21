@@ -8521,13 +8521,20 @@ header .demo-guide {
 }
 
 /* Extreme rings the whole head in the map's red, as the zone is ringed on
-   the map; its black step gets a faint light ring so it reads on graphite. */
+   the map, and its step is caution tape: diagonal stripes of that red and a
+   grey, both a little translucent so the graphite softens them into tape
+   rather than a candy cane, a little taller than the other ratings' steps. */
 .is-extreme .zc-head {
   box-shadow: inset 0 0 0 3px #d0021b;
 }
 
 .is-extreme .zc-step.is-on {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4);
+  height: 12px;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(208 2 27 / 0.75) 0 6px,
+    rgb(140 147 154 / 0.55) 6px 12px
+  );
 }
 .zc-zone {
   margin-top: 10px;
