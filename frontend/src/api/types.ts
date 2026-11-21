@@ -208,15 +208,23 @@ export interface ForecastZoneProperties {
   name: string
   center: string
   center_id: string
+  center_link?: string
   danger: string
+  /** 1 to 5, or -1 for a zone with summary information and no rating. */
   danger_level: number
+  /** The standard advice for the rating, the same for every zone at that rating. */
+  travel_advice?: string
   color: string
   stroke: string
   fillOpacity?: number
+  /** The zone's own forecast page. */
   link?: string
   timezone: string
+  /** When the rating was issued and when it expires, in UTC with no zone mark ("2026-11-20T15:00:00"). */
   start_date: string | null
   end_date: string | null
+  /** Set while an avalanche warning is out for the zone. */
+  warning?: { product: string | null } | null
 }
 
 export type ForecastZones = FeatureCollection<Polygon | MultiPolygon, ForecastZoneProperties>
