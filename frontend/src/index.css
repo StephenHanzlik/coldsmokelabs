@@ -3143,7 +3143,7 @@ legend {
   position: absolute;
   top: 50%;
   left: 18px;
-  transform: translateY(-50%);
+  transform: translate(var(--label-dx, 0px), calc(-50% + var(--label-dy, 0px)));
   max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3159,6 +3159,22 @@ legend {
 
 .record-pin b {
   font: 700 10.5px/1.3 var(--mono);
+}
+
+/* A stacked label's leader: a thin line from the dot's centre to the
+   label's left edge, drawn as a rotated hairline sized by the offsets. */
+.record-pin.is-stacked::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(0px, calc(hypot(calc(var(--label-dx) + 11px), var(--label-dy)) - 7px));
+  height: 1px;
+  background: var(--ink);
+  transform-origin: 0 0;
+  /* Starts at the dot's edge, not its centre. */
+  transform: rotate(atan2(var(--label-dy), calc(var(--label-dx) + 11px))) translateX(7px);
+  pointer-events: none;
 }
 
 /* Hovering a pin brings its label over its neighbours'. */
@@ -3470,6 +3486,66 @@ legend {
 .sp-cursor text {
   font: 600 11px var(--mono);
   fill: #fff;
+}
+
+.sp-import {
+  margin-bottom: 16px;
+}
+
+.sp-import-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.sp-import-help {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.sp-import-done {
+  max-width: 72ch;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--snow-ink);
+  background: var(--snow-bg);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.sp-import-change {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.sp-tests {
+  margin-top: 4px;
+}
+
+.sp-test-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.sp-test-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.sp-test-kind {
+  font-weight: 600;
+}
+
+.sp-test-notes {
+  color: var(--ink-3);
 }
 
 .sp-actions {

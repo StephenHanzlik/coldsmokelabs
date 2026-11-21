@@ -349,6 +349,16 @@ export const profileTitle = (p: SnowProfileData) =>
 
 // --- Draft -------------------------------------------------------------------
 
+// A stability test that came with an imported pit. It goes in the record as
+// its own snow test when the profile is added, at the pit's place and time.
+export interface ProfileTest {
+  test_type: 'compression_test' | 'extended_column_test' | 'propagation_saw_test' | 'other'
+  result: string
+  notes: string
+}
+
+const TEST_KINDS: ProfileTest['test_type'][] = ['compression_test', 'extended_column_test', 'propagation_saw_test', 'other']
+
 // A profile takes a while to enter, so the one in progress is kept in this
 // browser per trip until it is added to the record.
 export interface ProfileDraft {
@@ -359,6 +369,7 @@ export interface ProfileDraft {
   layers: ProfileLayer[]
   notes: string
   place: { lat: number | null; lon: number | null }
+  tests: ProfileTest[]
 }
 
 export const emptyProfileDraft = (): ProfileDraft => ({
@@ -369,10 +380,12 @@ export const emptyProfileDraft = (): ProfileDraft => ({
   layers: [],
   notes: '',
   place: { lat: null, lon: null },
+  tests: [],
 })
 
 export const isDraftEmpty = (d: ProfileDraft) =>
   d.layers.length === 0 &&
+  d.tests.length === 0 &&
   ![d.aspect, d.slope, d.elevFt, d.snowDepth, d.notes].some((v) => v.trim()) &&
   d.place.lat === null
 
@@ -409,6 +422,9 @@ export function loadProfileDraft(tripId: string): ProfileDraft {
       snowDepth: str(d.snowDepth),
       notes: str(d.notes),
       place: { lat: num(d.place?.lat), lon: num(d.place?.lon) },
+      tests: (Array.isArray(d.tests) ? d.tests : [])
+        .filter((t) => t && TEST_KINDS.includes(t.test_type) && typeof t.result === 'string')
+        .map((t) => ({ test_type: t.test_type, result: t.result, notes: str(t.notes) })),
       layers: layers.map((l) => ({
         id: l.id || newLayerId(),
         bottom: l.bottom,

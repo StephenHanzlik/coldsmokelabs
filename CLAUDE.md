@@ -761,7 +761,10 @@ messages. The Oxford comma rule above still applies to STE text.
   (`trip_routes`) stay exactly as imported; a trip's own entries are drawn
   over them as labelled pins (`frontend/src/map/useRecordPins.ts`), from the
   points stored on the entries themselves (`observations.latitude/longitude`,
-  `snow_profile_tests.latitude/longitude`). Nothing is written into the route
+  `snow_profile_tests.latitude/longitude`). Pins within 24 px of each other
+  on screen (a pit and its imported tests share one point) stack their
+  labels in a column beside them, each with a leader to its dot, restacked
+  on zoom and kept inside the map (`frontend/src/map/pinStack.ts`). Nothing is written into the route
   GeoJSON, so replacing a route keeps every pin, and each phase adds its own
   layer. On Tour, the map in the entry form
   (`frontend/src/components/TripMap.tsx`) is the trip map, and an entry's
@@ -789,6 +792,21 @@ messages. The Oxford comma rule above still applies to STE text.
   count the record, so deleting OBS-01 renumbers the rest; Reflect links
   entries by ID and drops deleted ones. Elevation is stored to a tenth of a
   metre so whole feet read back as entered.
+- **A snow profile can be imported from SnowPilot** (Tour's Snow profile
+  form, Import from SnowPilot; `frontend/src/api/snowpilotImport.ts`). It
+  reads both of SnowPilot's downloads, CAAML v6 and its own
+  `<Pit_Observation>` XML, in the browser, through a small XML reader of our
+  own (`api/xmlRead.ts`), since the Vitest tests run in Node with no
+  DOMParser. The file fills the form, to check before it goes in; nothing
+  is sent until Add to record. The pit's stability tests ride in the draft
+  (`ProfileDraft.tests`) and go in as their own snow tests, at the pit's
+  place and time. The editor keeps one hardness per layer, so a range keeps
+  its top and the comment notes the rest. SnowPilot's XML carries the
+  observer's name, email, and phone; the reader never touches that element,
+  and a test checks. Its quirks: its CAAML writes latitude first under a
+  CRS84 `srsName` (which means longitude first), and its air temperature is
+  °F labelled `degC` (not read). The fixtures in `frontend/test/fixtures/`
+  are two of the user's own pits with the observer removed.
 - **Plan shows what the planner drew on the trip map.** Route and terrain
   leads with the Route field, where the planned route goes in and the trip
   map sits, read-only, with a link to draw in the Route planner. Under it

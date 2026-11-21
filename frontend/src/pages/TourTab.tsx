@@ -247,6 +247,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
         layers: saved ? layersFromSaved(saved.layers) : [],
         notes: t.notes ?? '',
         place: { lat: t.latitude, lon: t.longitude },
+        tests: [],
       })
     } else if (t) {
       setTestType(t.test_type)
@@ -290,6 +291,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
     // An edit keeps whatever else the entry's JSON column holds.
     const was = editing ? (observations.find((x) => x.id === editing.id)?.data ?? tests.find((x) => x.id === editing.id)?.results) : null
     const extras = jsonObject(was)
+    let addedTests = 0
     const save = (kind: 'observation' | 'test', body: Record<string, unknown>) =>
       kind === 'observation'
         ? editing
@@ -329,17 +331,25 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
         setTestNotes('')
         setTestPlace(emptyPlace())
       } else if (mode === 'profile') {
-        await save('test', {
-          test_type: 'pit_profile',
+        const where = {
           recorded_at: at,
           aspect: profile.aspect || undefined,
           slope_angle_deg: profile.slope ? Number(profile.slope) : undefined,
           elevation_m: profile.elevFt ? feetToMetres(profile.elevFt) : undefined,
-          notes: profile.notes.trim() || undefined,
           latitude: profile.place.lat ?? undefined,
           longitude: profile.place.lon ?? undefined,
+        }
+        await save('test', {
+          ...where,
+          test_type: 'pit_profile',
+          notes: profile.notes.trim() || undefined,
           results: { ...extras, profile: toSavedProfile(profile.layers, draftSnowDepth(profile)) },
         })
+        // Tests imported with the pit go in as their own snow tests, at the
+        // pit's place and time.
+        for (const t of profile.tests)
+          await api.createSnowTest(trip.id, { ...where, test_type: t.test_type, notes: t.notes || undefined, results: { result: t.result } })
+        addedTests = profile.tests.length
         setProfile(emptyProfileDraft())
       } else {
         await save('observation', {
@@ -356,7 +366,8 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
         setNotice(`${ENTRY_FORMS.find((f) => f.id === mode)!.label} updated`)
         endEdit()
       } else {
-        setNotice(`${ENTRY_FORMS.find((f) => f.id === mode)!.label} added to the record`)
+        const also = addedTests ? ` with ${addedTests === 1 ? 'its snow test' : `its ${addedTests} snow tests`}` : ''
+        setNotice(`${ENTRY_FORMS.find((f) => f.id === mode)!.label}${also} added to the record`)
       }
     } catch (err) {
       setSaveError(editing ? `Couldn’t save ${editCode}: ${String(err)}` : `Couldn’t add this entry: ${String(err)}`)
@@ -525,7 +536,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
             )}
 
             {mode === 'profile' && (
-              <SnowProfileEditor key={editing?.id ?? trip.id} draft={profile} onChange={setProfile} map={entryMap} />
+              <SnowProfileEditor key={editing?.id ?? trip.id} draft={profile} onChange={setProfile} map={entryMap} onImportTime={setWhen} when={when} />
             )}
 
             {mode === 'note' && (

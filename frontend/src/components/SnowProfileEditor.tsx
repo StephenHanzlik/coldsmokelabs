@@ -1,4 +1,4 @@
-import { KeyboardEvent, useId, useState } from 'react'
+import { ChangeEvent, KeyboardEvent, useId, useRef, useState } from 'react'
 import {
   GRAIN_CLASSES,
   HARDNESS_STEPS,
@@ -23,6 +23,8 @@ import {
   wetnessName,
 } from '../api/snowProfile'
 import { ASPECT_NAMES } from '../api/planForm'
+import { SNOW_TEST_TYPES } from '../api/records'
+import { NotAPitError, PitImport, SNOWPILOT_ACCEPT, readSnowPilot } from '../api/snowpilotImport'
 import { CompassPicker } from './AspectPicker'
 import { Field } from './Form'
 import Icon from './Icon'
@@ -99,15 +101,117 @@ const toPlot = (layers: ProfileLayer[]): PlotLayer[] =>
 
 // The Snow profile form: where the pit was dug, then the layers, drawn on the
 // plot or typed beside it.
+// Import from SnowPilot: a pit exported as CAAML or SnowPilot XML fills the
+// form, to check before it goes in the record. Undo puts back what was there.
+function SnowPilotImport({
+  draft,
+  when,
+  onImport,
+  onUndo,
+}: {
+  draft: ProfileDraft
+  when?: string
+  onImport: (pit: PitImport) => void
+  onUndo: (draft: ProfileDraft, when: string | undefined) => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [done, setDone] = useState<{ pit: PitImport; before: ProfileDraft; when?: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function onFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setError(null)
+    try {
+      const pit = readSnowPilot(await file.text())
+      setDone({ pit, before: draft, when })
+      onImport(pit)
+    } catch (err) {
+      setDone(null)
+      setError(err instanceof NotAPitError ? err.message : `Couldn’t read ${file.name}.`)
+    }
+  }
+
+  const { pit } = done ?? {}
+  const counts = pit && [
+    `${pit.draft.layers.length} ${pit.draft.layers.length === 1 ? 'layer' : 'layers'}`,
+    pit.draft.tests.length ? `${pit.draft.tests.length} ${pit.draft.tests.length === 1 ? 'snow test' : 'snow tests'}` : '',
+  ].filter(Boolean)
+  return (
+    <div className="sp-import">
+      <div className="sp-import-row">
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => input.current?.click()}>
+          Import from SnowPilot
+        </button>
+        <span className="sp-import-help">A CAAML or SnowPilot XML file, from the pit’s download menu on snowpilot.org.</span>
+        <input ref={input} type="file" accept={SNOWPILOT_ACCEPT} onChange={onFile} hidden aria-label="Import a pit from SnowPilot (CAAML or SnowPilot XML)" />
+      </div>
+      {error && <p className="sp-warn">{error}</p>}
+      {pit && counts && (
+        <div className="sp-import-done" role="status">
+          <p>
+            Imported {pit.name ? `“${pit.name}”` : 'the pit'} from {pit.format}: {counts.join(' and ')}. Check it, then add it to the record.{' '}
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                onUndo(done!.before, done!.when)
+                setDone(null)
+              }}
+            >
+              Undo
+            </button>
+          </p>
+          {pit.changes.map((c) => (
+            <p key={c} className="sp-import-change">
+              {c}
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// The snow tests that came with an imported pit, until the profile is added.
+function ImportedTests({ tests, onRemove }: { tests: ProfileDraft['tests']; onRemove: (i: number) => void }) {
+  if (tests.length === 0) return null
+  return (
+    <div className="field sp-tests">
+      <span className="field-label">
+        Snow tests from this pit<span className="field-help"> — each goes in the record as its own snow test, at the pit’s place and time</span>
+      </span>
+      <ul className="sp-test-list">
+        {tests.map((t, i) => (
+          <li key={i}>
+            <span className="sp-test-kind">{SNOW_TEST_TYPES.find((x) => x.value === t.test_type)?.label}</span>
+            <span className="mono">{t.result}</span>
+            {t.notes && <span className="sp-test-notes">{t.notes}</span>}
+            <button type="button" className="link-btn" onClick={() => onRemove(i)} aria-label={`Remove ${t.result}`}>
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export default function SnowProfileEditor({
   draft,
   onChange,
   map,
+  when,
+  onImportTime,
 }: {
   draft: ProfileDraft
   onChange: (next: ProfileDraft) => void
   // The trip map to pick the pit's point on.
   map: EntryMap
+  // The entry's time, which an imported pit sets to when it was dug.
+  when?: string
+  onImportTime?: (when: string) => void
 }) {
   const ids = useId()
   const { layers } = draft
@@ -157,6 +261,21 @@ export default function SnowProfileEditor({
 
   return (
     <div onKeyDown={holdEnter}>
+      <SnowPilotImport
+        draft={draft}
+        when={when}
+        onImport={(pit) => {
+          onChange(pit.draft)
+          setSelectedId(pit.draft.layers[0]?.id ?? null)
+          setCleared(null)
+          if (pit.recordedAt) onImportTime?.(pit.recordedAt)
+        }}
+        onUndo={(before, at) => {
+          onChange(before)
+          setSelectedId(before.layers[0]?.id ?? null)
+          if (at !== undefined) onImportTime?.(at)
+        }}
+      />
       <div className="test-where">
         <div className="field">
           <span className="field-label">Aspect{draft.aspect && <span className="field-help"> — {ASPECT_NAMES[draft.aspect]}</span>}</span>
@@ -413,6 +532,7 @@ export default function SnowProfileEditor({
           onChange={(e) => set({ notes: e.target.value })}
         />
       </Field>
+      <ImportedTests tests={draft.tests} onRemove={(i) => set({ tests: draft.tests.filter((_, j) => j !== i) })} />
       <LocationPicker value={draft.place} onChange={(place) => set({ place })} map={map} />
     </div>
   )
