@@ -1,39 +1,22 @@
 import type { ForecastZoneProperties } from '../api/types'
-import { NO_RATING_COLOR, UNRATED_COLOR, ZoneRating, zoneClock, zoneRating } from '../api/centerForecast'
+import { ZoneRating, zoneClock, zoneRating } from '../api/centerForecast'
 
-// A forecast zone's card on the Conditions map: the rating in its own
-// color, the zone and its center, when the rating holds (or that it
-// expired, or that the zone is off season), any avalanche warning, and the
-// button to the center's forecast. Avalanche.org's style guide asks for the
-// zone name, center, issue and expiry times, the danger's color and name,
-// and a link to the forecast; all of them are here.
+// A forecast zone's card on the Conditions map: any avalanche warning, the
+// rating, the zone and its center, when the rating holds (or that it
+// expired, or that the zone is off season), and the button to the center's
+// forecast. Avalanche.org's style guide asks for the zone name, center,
+// issue and expiry times, the danger's color and name, and a link to the
+// forecast; all of them are here.
 //
-// Three styles of the rating's head are on trial (CardStyle), picked on
-// the page's preview panel in development; one ships.
-
-export type CardStyle = 'band' | 'swatch' | 'scale'
-export const CARD_STYLES: { id: CardStyle; label: string }[] = [
-  { id: 'band', label: 'A · Color band' },
-  { id: 'swatch', label: 'B · Swatch' },
-  { id: 'scale', label: 'C · Graphite scale' },
-]
+// The head is graphite, as the app's overview card is: the danger's name
+// in light text (readable on every rating, where white on the feed's
+// orange or green isn't), over the five steps of the danger scale with
+// the rating's step lit, taller, in its color. Plan's ratings card shows
+// a rating the same way, as text over a bar of its color.
 
 // The danger scale's colors, for a rated zone whose feed color is missing.
 // The feed's own color wins.
 const SCALE = ['#55b64f', '#f4e500', '#ff9933', '#e8282b', '#231f20']
-const SCALE_INK = ['#ffffff', '#141b21', '#ffffff', '#ffffff', '#ffffff']
-
-interface Look {
-  fill: string
-  ink: string
-}
-
-/** The head's color for the zone's state: its rating's, else blue (no rating or off season) or grey (expired). */
-function look(p: ForecastZoneProperties, r: ZoneRating): Look {
-  if (r.level) return { fill: p.color || SCALE[r.level - 1], ink: p.font_color || SCALE_INK[r.level - 1] }
-  if (r.expired) return { fill: NO_RATING_COLOR, ink: '#ffffff' }
-  return { fill: UNRATED_COLOR, ink: '#ffffff' }
-}
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) => {
   const e = document.createElement(tag)
@@ -42,42 +25,29 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   return e
 }
 
-function head(style: CardStyle, r: ZoneRating, l: Look): HTMLElement {
+function head(p: ForecastZoneProperties, r: ZoneRating): HTMLElement {
   const h = el('div', 'zc-head')
+  // The scale says what the word rates; a screen reader is told.
   const name = el('div', 'zc-level', r.expired ? 'Rating expired' : r.label)
-  const label = el('div', 'zc-label', 'Avalanche danger')
-  const text = el('div', 'zc-head-text')
-  text.append(name, label)
-  if (style === 'swatch') {
-    const sw = el('span', 'zc-tile')
-    sw.setAttribute('aria-hidden', 'true')
-    h.append(sw, text)
-  } else {
-    h.append(text)
-  }
-  if (style === 'scale') {
-    const scale = el('div', 'zc-steps')
-    scale.setAttribute('aria-hidden', 'true')
-    for (let i = 1; i <= 5; i++) {
-      const step = el('span', 'zc-step')
-      if (r.level === i) {
-        step.classList.add('is-on')
-        step.style.background = l.fill
-      }
-      scale.append(step)
+  name.prepend(el('span', 'sr-only', 'Avalanche danger: '))
+  const steps = el('div', 'zc-steps')
+  steps.setAttribute('aria-hidden', 'true')
+  for (let i = 1; i <= 5; i++) {
+    const step = el('span', 'zc-step')
+    if (r.level === i) {
+      step.classList.add('is-on')
+      step.style.background = p.color || SCALE[i - 1]
     }
-    h.append(scale)
+    steps.append(step)
   }
+  h.append(name, steps)
   return h
 }
 
-/** The card for one zone at `now`, in one of the trial styles. */
-export function zoneCard(p: ForecastZoneProperties, now: Date, style: CardStyle = 'band'): HTMLElement {
+/** The card for one zone at `now`. */
+export function zoneCard(p: ForecastZoneProperties, now: Date): HTMLElement {
   const r = zoneRating({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [] }, properties: p }, now)
-  const l = look(p, r)
-  const card = el('div', `zone-card zc-${style}`)
-  card.style.setProperty('--zc-fill', l.fill)
-  card.style.setProperty('--zc-ink', l.ink)
+  const card = el('div', 'zone-card')
   if (r.level === 5) card.classList.add('is-extreme')
 
   if (r.warning) {
@@ -86,7 +56,7 @@ export function zoneCard(p: ForecastZoneProperties, now: Date, style: CardStyle 
     card.append(w)
   }
 
-  card.append(head(style, r, l), el('div', 'zc-zone', p.name), el('div', 'zc-center', p.center))
+  card.append(head(p, r), el('div', 'zc-zone', p.name), el('div', 'zc-center', p.center))
 
   // The layer's dates are UTC; each is shown on the zone's own clock.
   if (r.expired && r.expires) {

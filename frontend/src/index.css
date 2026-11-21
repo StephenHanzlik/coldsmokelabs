@@ -8469,17 +8469,6 @@ header .demo-guide {
   text-transform: uppercase;
 }
 
-.zc-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 36px 10px 12px;
-  border-radius: var(--radius-sm);
-}
-
-.zc-head-text {
-  min-width: 0;
-}
 
 .zc-level {
   font-size: 15px;
@@ -8487,78 +8476,35 @@ header .demo-guide {
   letter-spacing: 0.01em;
 }
 
-.zc-label {
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-/* A · Color band: the head is the rating's own color, as the map's fill. */
-.zc-band .zc-head {
-  background: var(--zc-fill);
-  color: var(--zc-ink);
-}
-
-.zc-band .zc-label {
-  opacity: 0.85;
-}
-
-.zc-band.is-extreme .zc-head {
-  box-shadow: inset 0 0 0 3px #d0021b;
-}
-
-/* B · Swatch: a light head with the rating's color as a tile. */
-.zc-swatch .zc-head {
-  background: var(--well);
-}
-
-.zc-swatch .zc-label {
-  color: var(--ink-3);
-}
-
-.zc-swatch .zc-tile {
-  flex: none;
-  width: 32px;
-  height: 32px;
+/* The head: the danger's name over the five steps of the scale, the
+   rating's step lit, taller, in its color. Extreme's black step gets the
+   map's red ring. */
+.zc-head {
+  padding: 10px 36px 12px 12px;
   border-radius: var(--radius-sm);
-  background: var(--zc-fill);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
-}
-
-.zc-swatch.is-extreme .zc-tile {
-  box-shadow: 0 0 0 2px #d0021b;
-}
-
-/* C · Graphite scale: the app's graphite, with the five steps of the scale
-   and the rating's step lit in its color. */
-.zc-scale .zc-head {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
   background: var(--ov);
   color: var(--ov-ink);
 }
 
-.zc-scale .zc-label {
-  color: var(--ov-2);
-}
-
-.zc-scale .zc-steps {
+.zc-steps {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
+  align-items: end;
   gap: 3px;
   margin-top: 10px;
 }
 
 .zc-step {
-  height: 6px;
+  height: 4px;
   border-radius: 2px;
   background: #3a3f44;
 }
 
-.zc-scale.is-extreme .zc-step.is-on {
+.zc-step.is-on {
+  height: 10px;
+}
+
+.is-extreme .zc-step.is-on {
   box-shadow: 0 0 0 1.5px #d0021b;
 }
 

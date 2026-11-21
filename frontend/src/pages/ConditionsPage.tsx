@@ -16,7 +16,6 @@ import { snotelPopup } from '../map/conditionPopups'
 import { useLayerData, useMapView, useStationLayer } from '../map/useConditionLayers'
 import { useHome } from '../map/useHome'
 import { expiredCount, warningCount } from '../api/centerForecast'
-import { CARD_STYLES, CardStyle } from '../map/zoneCard'
 import { PREVIEW_CENTER, previewZones } from '../map/zonePreview'
 
 // Conditions page: one large map with three layers, each a chip in the map's
@@ -129,12 +128,10 @@ export default function ConditionsPage({ center }: { center?: string }) {
     const s = snotel.data?.stations.find((x) => x.triplet === id)
     return s ? snotelPopup(s) : null
   })
-  // Development only: every zone state on one center's zones, and the
-  // zone card's trial styles (map/zonePreview.ts, map/zoneCard.ts).
+  // Development only: every zone state on one center's zones (map/zonePreview.ts).
   const [preview, setPreview] = useState(false)
-  const [cardStyle, setCardStyle] = useState<CardStyle>('band')
   const shownZones = useMemo(() => (zones && preview ? previewZones(zones) : zones), [zones, preview])
-  useForecastZones(map, shownZones, layers.zones, cardStyle)
+  useForecastZones(map, shownZones, layers.zones)
 
   // With the point forecast on, a click opens one.
   usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, (lat, lon) => {
@@ -322,13 +319,6 @@ export default function ConditionsPage({ center }: { center?: string }) {
             />
             Preview every zone state on {PREVIEW_CENTER}’s zones
           </label>
-          <div className="segmented segmented-sm zone-preview-styles" role="radiogroup" aria-label="Zone card style">
-            {CARD_STYLES.map((s) => (
-              <button key={s.id} type="button" role="radio" aria-checked={cardStyle === s.id} onClick={() => setCardStyle(s.id)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
           <span className="zone-preview-note">Development only</span>
         </div>
       )}

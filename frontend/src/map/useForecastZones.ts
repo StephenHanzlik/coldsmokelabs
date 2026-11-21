@@ -4,7 +4,7 @@ import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, MapGeoJSONFeatur
 import type { ForecastZones } from '../api/types'
 import { maplibregl } from './maplibre'
 import { zonesForMap } from '../api/centerForecast'
-import { CardStyle, zoneCard } from './zoneCard'
+import { zoneCard } from './zoneCard'
 
 // Avalanche.org's forecast zones on a map: each zone a polygon filled and
 // outlined in its danger rating's color, as the feed gives it. A rating
@@ -28,10 +28,8 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 const EXTREME_STROKE = '#d0021b'
 
 /** Draws the forecast zones on the map; null clears them. `shown` hides them without clearing. */
-export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones | null, shown: boolean, style: CardStyle = 'band') {
+export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones | null, shown: boolean) {
   const popupRef = useRef<Popup | null>(null)
-  const styleRef = useRef(style)
-  styleRef.current = style
   // The zones as fetched, for a clicked zone's card.
   const zonesRef = useRef(zones)
   zonesRef.current = zones
@@ -76,7 +74,7 @@ export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones |
       popupRef.current?.remove()
       popupRef.current = new maplibregl.Popup({ maxWidth: '300px', offset: 8, className: 'zc-popup' })
         .setLngLat(e.lngLat)
-        .setDOMContent(zoneCard(zone.properties, new Date(), styleRef.current))
+        .setDOMContent(zoneCard(zone.properties, new Date()))
         .addTo(map)
     }
     const onEnter = () => (map.getCanvas().style.cursor = 'pointer')

@@ -395,9 +395,10 @@ messages. The Oxford comma rule above still applies to STE text.
   forecast; the note under the map counts warnings and expired zones. In
   development, a panel under the map gives UAC's zones every state (each
   rating, warnings, expired, no rating, and off season;
-  `map/zonePreview.ts`) and switches the card between three trial head
-  styles (A band, B swatch, and C graphite scale) until one is picked.
-  It's open to anyone signed in; it was
+  `map/zonePreview.ts`). The card's head is graphite: the danger's name
+  over the five steps of the scale, the rating's step lit and taller in its
+  color. A head in the danger color was tried and dropped: white on the
+  feed's orange (Considerable) and green (Low) is about 2:1. It's open to anyone signed in; it was
   once limited to the usernames in a `CONDITIONS_USERS` variable, with a
   `can_see_conditions` flag on `/api/me`, and both are gone. The page is intentionally decoupled
   from the Trip model — nothing it fetches is persisted. **The page is
