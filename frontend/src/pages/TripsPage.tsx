@@ -202,7 +202,7 @@ function NewTripForm({
           {planned && <PlannedRouteLine planned={planned} />}
           {error && <p className="callout callout-error">{error}</p>}
           <div className="form-foot">
-            <span className="help">You can change the plan any time before you sign it off.</span>
+            <span className="help">You can change the trip plan any time before you sign off on it.</span>
             <div className="btn-row">
               <button type="button" className="btn btn-quiet" onClick={onCancel}>
                 Cancel

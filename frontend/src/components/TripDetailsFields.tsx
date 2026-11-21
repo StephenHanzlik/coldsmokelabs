@@ -109,7 +109,7 @@ export default function TripDetailsFields({
 
   return (
     <>
-      <Field label="Name" help="— area and objective" htmlFor={`${id}-title`}>
+      <Field label="Name" htmlFor={`${id}-title`}>
         <input
           id={`${id}-title`}
           className="input"
@@ -122,7 +122,7 @@ export default function TripDetailsFields({
         />
       </Field>
       <div className="grid-2">
-        <Field label="State" help="— or Other, if it isn’t listed" htmlFor={`${id}-state`}>
+        <Field label="State" htmlFor={`${id}-state`}>
           <select
             id={`${id}-state`}
             className="input"
@@ -142,7 +142,7 @@ export default function TripDetailsFields({
             ))}
           </select>
         </Field>
-        <Field label="Avalanche center" help="— filled in from the state" htmlFor={`${id}-center`}>
+        <Field label="Avalanche center" htmlFor={`${id}-center`}>
           <select
             id={`${id}-center`}
             className="input"
@@ -160,7 +160,7 @@ export default function TripDetailsFields({
         </Field>
       </div>
       {zones && zones.features.length > 0 && (
-        <Field label="Forecast zone" help="— the forecast is always this zone’s" htmlFor={`${id}-zone`}>
+        <Field label="Forecast zone" htmlFor={`${id}-zone`}>
           {zones && <ZonePicker id={`${id}-zone`} zones={zones} value={value.zone || null} onChange={(z) => set({ zone: z })} disabled={disabled} />}
         </Field>
       )}
@@ -181,7 +181,7 @@ export default function TripDetailsFields({
         </Field>
       )}
       <div className="grid-2">
-        <Field label="Date" help="— one trip per day" htmlFor={`${id}-start`}>
+        <Field label="Date" htmlFor={`${id}-start`}>
           <input
             id={`${id}-start`}
             className="input"
@@ -191,7 +191,7 @@ export default function TripDetailsFields({
             disabled={disabled}
           />
         </Field>
-        <Field label="Start time" help="— the day starts then" htmlFor={`${id}-time`}>
+        <Field label="Start time" htmlFor={`${id}-time`}>
           <input
             id={`${id}-time`}
             className="input"
