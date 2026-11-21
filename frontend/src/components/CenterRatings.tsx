@@ -3,14 +3,14 @@ import { api } from "../api/client";
 import {
   centerRatings,
   ratingDay,
-  zoneOfRoute,
   type ZoneRating,
 } from "../api/centerForecast";
 import type { AvalancheCenter } from "../api/avalancheCenters";
 import { DANGER_LEVELS } from "../api/planForm";
 import { formatDate } from "../api/format";
 import { formatShortDate, formatTime } from "../api/records";
-import type { ForecastZones, RouteGeoJSON } from "../api/types";
+import type { ForecastZones } from "../api/types";
+import ZonePicker from "./ZonePicker";
 import Icon from "./Icon";
 
 // Today's danger ratings for the trip's center, under Plan's "Start with
@@ -65,7 +65,6 @@ function Rating({ r }: { r: ZoneRating }) {
 export default function CenterRatings({
   center,
   tripDate,
-  route,
   frozen,
   asOf,
   zoneId,
@@ -73,9 +72,8 @@ export default function CenterRatings({
 }: {
   center: AvalancheCenter;
   tripDate: string | null;
-  route: RouteGeoJSON | null | undefined;
-  // The zone the trip is in (the feed's feature id). Without one, the route's
-  // zone is shown, else the card asks for the zone (onChooseZone saves it).
+  // The zone the trip is in (the feed's feature id). Without one, the card
+  // asks for the zone (onChooseZone saves it). The planned route plays no part.
   zoneId?: string | null;
   onChooseZone?: (id: string) => void;
   // A signed-off plan passes the zones saved at sign-off, with the time they
@@ -108,30 +106,17 @@ export default function CenterRatings({
   if ((!isFrozen && day === "past") || !zones || zones.features.length === 0) return null;
 
   const own = zoneId ? zones.features.filter((f) => String(f.id) === zoneId) : [];
-  if (onChooseZone && own.length === 0 && !zoneOfRoute(zones, route)) {
+  if (onChooseZone && own.length === 0) {
     return (
       <div className="center-ratings zone-nudge">
         <p className="help">Pick the zone you’re touring in to see its rating.</p>
-        <select
-          className="input"
-          aria-label="Forecast zone"
-          defaultValue=""
-          onChange={(e) => e.target.value && onChooseZone(e.target.value)}
-        >
-          <option value="">Choose a zone</option>
-          {zones.features
-            .filter((f) => f.id != null)
-            .map((f) => (
-              <option key={String(f.id)} value={String(f.id)}>
-                {f.properties.name}
-              </option>
-            ))}
-        </select>
+        <ZonePicker zones={zones} value={null} onChange={onChooseZone} />
       </div>
     );
   }
   const scoped = own.length ? { ...zones, features: own } : zones;
-  const { onRoute, ratings } = centerRatings(scoped, route, now);
+  // The route has no say here: the ratings are the trip's zone, and only that.
+  const { onRoute, ratings } = centerRatings(scoped, undefined, now);
   const lead = ratings[0];
   const shown = all ? ratings : ratings.slice(0, SHOWN);
   const forecastHref = (onRoute ? lead.link : null) ?? center.url;

@@ -23,7 +23,7 @@ import {
 } from '../api/planForm'
 import { PlanDraft, loadPlanDraft, savePlanDraft } from '../api/planStore'
 import { api } from '../api/client'
-import type { PlanEvent, PlanSnapshot } from '../api/types'
+import type { ForecastZones, PlanEvent, PlanSnapshot } from '../api/types'
 import { CenterLink } from '../components/TripPlace'
 import CenterRatings from '../components/CenterRatings'
 import { avalancheCenter } from '../api/avalancheCenters'
@@ -31,6 +31,7 @@ import { placeName, stateName } from '../api/states'
 import { formatDate, formatTripDay } from '../api/format'
 import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
 import Icon from '../components/Icon'
+import { routePointsOutside } from '../map/zoneContains'
 import WeatherIcon from '../components/WeatherIcon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import { PhaseFoot } from '../components/PhaseFoot'
@@ -271,6 +272,27 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, o
     .filter(({ p }) => p.problem_type.trim() && p.cells.length > 0)
 
   const center = avalancheCenter(trip.avalanche_center)
+  // The center's zones, to check the planned route against the saved zone.
+  const [zones, setZones] = useState<ForecastZones | null>(null)
+  const [warnedKey, setWarnedKey] = useState<string | null>(null)
+  useEffect(() => {
+    if (!center) return
+    let live = true
+    api
+      .getCenterZones(center.id)
+      .then((z) => live && setZones(z))
+      .catch(() => live && setZones(null))
+    return () => {
+      live = false
+    }
+  }, [center?.id])
+  // A pop-up once for each saved zone and planned route: when the route leaves the zone.
+  const zoneFeature = zones?.features.find((f) => String(f.id) === trip.avalanche_zone) ?? null
+  const planned = routes.planned?.geojson ?? null
+  const outside = zoneFeature && planned ? routePointsOutside(planned, zoneFeature) : 0
+  const warnKey = `${trip.avalanche_zone}|${routes.planned?.id ?? ''}|${routes.planned?.updated_at ?? ''}`
+  const routeWarning =
+    outside > 0 && zoneFeature && warnedKey !== warnKey ? { key: warnKey, zoneName: zoneFeature.properties.name } : null
   // Signing off locks the plan until it is reopened (the server refuses edits too).
   const locked = !!draft.signedOffAt
   // Conditions' prompt sends you to the trip's own center, or to avalanche.org
@@ -373,11 +395,10 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, o
               <CenterRatings
                 center={center}
                 tripDate={trip.start_date}
-                route={routes.planned?.geojson}
-                frozen={locked ? (draft.snapshot?.center?.zones ?? null) : undefined}
-                asOf={locked ? draft.snapshot?.taken_at : undefined}
+                frozen={draft.snapshot ? (draft.snapshot.center?.zones ?? null) : undefined}
+                asOf={draft.snapshot?.taken_at}
                 zoneId={trip.avalanche_zone}
-                onChooseZone={locked ? undefined : chooseZone}
+                onChooseZone={draft.snapshot ? undefined : chooseZone}
               />
             )}
             <p className="judgment-note">
@@ -397,6 +418,21 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, o
 
   return (
     <PhaseFrame header={header} aside={aside}>
+      {routeWarning && (
+        <div className="zone-warning-backdrop" role="presentation">
+          <div className="zone-warning" role="alertdialog" aria-modal="true" aria-labelledby="zone-warning-title" aria-describedby="zone-warning-text">
+            <h2 id="zone-warning-title">The route leaves the zone</h2>
+            <p id="zone-warning-text">
+              Part of the planned route is outside {routeWarning.zoneName}. The ratings and the weather on this plan are for {routeWarning.zoneName} only. Check the route, or change the zone.
+            </p>
+            <div className="zone-warning-actions">
+              <button type="button" className="btn btn-accent" onClick={() => setWarnedKey(routeWarning.key)}>
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="stack">
         {/* 01 The party */}
         <div id={`${ids}-group`} className="anchor">

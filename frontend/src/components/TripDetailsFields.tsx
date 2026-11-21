@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { api, type TripDetailsInput } from '../api/client'
 import type { ForecastZones, Trip } from '../api/types'
 import { CENTER_STATES, centersIn, defaultCenter } from '../api/avalancheCenters'
 import { MAX_TRIP_TITLE } from '../api/records'
 import { US_STATES } from '../api/states'
 import { Field } from './Form'
+import ZonePicker from './ZonePicker'
 
 const NONE = 'none'
 // The State list's last choice: somewhere with no avalanche center, typed in.
@@ -37,8 +38,17 @@ export function detailsOf(trip: Trip): TripDetailsDraft {
   }
 }
 
+// Every field is required: the forecast is always the trip's zone, and a zone
+// needs a center in a listed state.
 export const detailsReady = (d: TripDetailsDraft) =>
-  d.title.trim() !== '' && d.state !== '' && (d.state !== OTHER || d.other.trim() !== '')
+  d.title.trim() !== '' &&
+  d.state !== '' &&
+  d.state !== OTHER &&
+  d.center !== '' &&
+  d.center !== NONE &&
+  d.zone !== '' &&
+  d.startDate !== '' &&
+  d.startTime !== ''
 
 // What the API takes: every field, so a move to Other clears the state and
 // center, and a cleared date or time is cleared on the trip too.
@@ -90,10 +100,6 @@ export default function TripDetailsFields({
       live = false
     }
   }, [center])
-  const zoneChoices = useMemo(
-    () => (zones?.features ?? []).filter((f) => f.id != null).map((f) => ({ id: String(f.id), name: f.properties.name })),
-    [zones],
-  )
   // A trip from before the list was cut to the states with a center keeps
   // its own state on offer.
   const states =
@@ -134,11 +140,9 @@ export default function TripDetailsFields({
                 {name}
               </option>
             ))}
-            <option disabled>──────────</option>
-            <option value={OTHER}>Other</option>
           </select>
         </Field>
-        <Field label="Avalanche center" help={isOther ? '— none outside the listed states' : '— filled in from the state'} htmlFor={`${id}-center`}>
+        <Field label="Avalanche center" help="— filled in from the state" htmlFor={`${id}-center`}>
           <select
             id={`${id}-center`}
             className="input"
@@ -152,20 +156,12 @@ export default function TripDetailsFields({
                 {c.abbr} — {c.name}
               </option>
             ))}
-            {state && <option value={NONE}>N/A: no avalanche center</option>}
           </select>
         </Field>
       </div>
-      {zoneChoices.length > 0 && (
-        <Field label="Forecast zone" help="— the Conditions ratings need it; you can add it later" htmlFor={`${id}-zone`}>
-          <select id={`${id}-zone`} className="input" value={value.zone} onChange={(e) => set({ zone: e.target.value })} disabled={disabled}>
-            <option value="">Not chosen yet</option>
-            {zoneChoices.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name}
-              </option>
-            ))}
-          </select>
+      {zones && zones.features.length > 0 && (
+        <Field label="Forecast zone" help="— the forecast is always this zone’s" htmlFor={`${id}-zone`}>
+          {zones && <ZonePicker id={`${id}-zone`} zones={zones} value={value.zone || null} onChange={(z) => set({ zone: z })} disabled={disabled} />}
         </Field>
       )}
       {isOther && (
@@ -195,7 +191,7 @@ export default function TripDetailsFields({
             disabled={disabled}
           />
         </Field>
-        <Field label="Start time" help="— optional" htmlFor={`${id}-time`}>
+        <Field label="Start time" help="— the day starts then" htmlFor={`${id}-time`}>
           <input
             id={`${id}-time`}
             className="input"

@@ -105,6 +105,26 @@ const uid = () =>
 
 const nowIso = () => new Date().toISOString()
 
+// Mock mode's zones. CAIC's are the real outlines and colors from the feed
+// (public/samples/caic-zones.json), with the ratings dated around now; the
+// other centers get made-up zones (sampleConditions.ts).
+async function mockCenterZones(centerId: string) {
+  if (centerId.toLowerCase() !== 'caic') return delay(sampleCenterZones(centerId), 400)
+  try {
+    const res = await fetch('/samples/caic-zones.json')
+    const fc = (await res.json()) as ForecastZones
+    const now = Date.now()
+    const at = (h: number) => new Date(now + h * 3_600_000).toISOString().slice(0, 19)
+    const features = fc.features.map((f) => ({
+      ...f,
+      properties: { ...f.properties, timezone: 'America/Denver', start_date: at(-3), end_date: at(21), warning: null },
+    }))
+    return delay({ type: 'FeatureCollection', features } as ForecastZones, 400)
+  } catch {
+    return delay(sampleCenterZones(centerId), 400)
+  }
+}
+
 function trip(id: string, title: string, state: string, date: string, status: Trip['status'], created: string): Trip {
   return {
     id,
@@ -790,8 +810,7 @@ export const mockApi: Api = {
   // Plan's ratings card works with made-up zones, unlike the map above.
   // The demo shows the center's real ratings, from the same public route as
   // its map; mock mode makes up two zones per center.
-  getCenterZones: (centerId: string) =>
-    IS_DEMO ? demoZones().then((fc) => zonesOfCenter(fc, centerId)) : delay(sampleCenterZones(centerId), 400),
+  getCenterZones: (centerId: string) => (IS_DEMO ? demoZones().then((fc) => zonesOfCenter(fc, centerId)) : mockCenterZones(centerId)),
 
   // The point forecast and the map's station layers, from made-up sample data (sampleConditions.ts).
   getPointForecast: (lat, lon, elevationM) => delay(samplePointForecast(lat, lon, elevationM)),

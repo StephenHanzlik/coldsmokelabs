@@ -2,13 +2,13 @@ import { ChangeEvent, ReactNode, useEffect, useId, useMemo, useRef, useState } f
 import type { MapMouseEvent, Map as MapLibreMap } from 'maplibre-gl'
 import { api, isNotFound } from '../api/client'
 import { DRAWN_ROUTE_NAME, drawnPoints, drawnRouteGeoJSON } from '../api/drawnRoute'
-import { formatTripDay } from '../api/format'
+import { formatDate, formatTripDay } from '../api/format'
 import { loadPlanDraft, savePlanDraft, syncPlanDraft } from '../api/planStore'
 import { formatRoute, navigate, type PlannerTool } from '../api/route'
 import { ROUTE_FILE_ACCEPT, RouteFileError, parseRouteFile } from '../api/routeFile'
 import { placeRoutePoints } from '../api/routeForecast'
 import { PlannerDraft, hasPlannerWork, loadPlannerDraft, localDay, savePlannerDraft } from '../api/routePlanner'
-import type { MapArea, MapPoint, RouteGeoJSON, RouteLineFeature, RoutePosition, Trip, TripRoute } from '../api/types'
+import type { MapArea, MapPoint, RouteForecast, RouteGeoJSON, RouteLineFeature, RoutePosition, Trip, TripRoute } from '../api/types'
 import AreaList from '../components/AreaList'
 import CheckInList from '../components/CheckInList'
 import { Field } from '../components/Form'
@@ -130,7 +130,23 @@ const UNDO_GAP_MS = 800
 /** How many steps back Undo reaches. */
 const UNDO_DEPTH = 20
 
-function Planner({ store, trip, initialTool = 'route' }: { store: PlannerStore; trip?: PlannerTrip; initialTool?: Tool }) {
+/** A trip's weather saved at sign-off: shown as it was, never fetched again. */
+export interface PinnedWeather {
+  takenAt: string
+  route: { day: string; forecast: RouteForecast } | null
+}
+
+function Planner({
+  store,
+  trip,
+  initialTool = 'route',
+  pinned,
+}: {
+  store: PlannerStore
+  trip?: PlannerTrip
+  initialTool?: Tool
+  pinned?: PinnedWeather | null
+}) {
   const ids = useId()
   const [draft, setDraftState] = useState<PlannerDraft>(() => store.load())
   const draftRef = useRef(draft)
@@ -513,10 +529,16 @@ function Planner({ store, trip, initialTool = 'route' }: { store: PlannerStore; 
           </header>
           <div className="planner-body">
             {draft.geojson ? (
+              <>
+              {pinned && (
+                <p className="help">
+                  Forecast saved at sign-off, {formatDate(pinned.takenAt.slice(0, 10))}. It doesn’t update.
+                </p>
+              )}
               <RouteWeather
                 route={draft.geojson}
                 showStats={!!trip}
-                load={() => api.getPlannerRouteForecast(draft.geojson!, draft.day)}
+                load={pinned ? () => Promise.resolve(pinned.route?.forecast ?? null) : () => api.getPlannerRouteForecast(draft.geojson!, draft.day)}
                 loadKey={`${forecastKey}:${draft.day}`}
                 pastNote={trip ? undefined : 'Pick today or a later day.'}
                 noElevationsNote="The terrain’s elevations couldn’t be read, so the forecast can’t be placed. Check your connection, then draw the route again."
@@ -537,6 +559,7 @@ function Planner({ store, trip, initialTool = 'route' }: { store: PlannerStore; 
               >
                 {lists}
               </RouteWeather>
+              </>
             ) : (
               lists
             )}
@@ -735,5 +758,7 @@ function TripRouteView({ tripId, tool }: { tripId: string; tool?: PlannerTool })
       </section>
     )
   }
-  return <Planner key={state.trip.id} store={store} trip={state.trip} initialTool={tool} />
+  const snap = loadPlanDraft(state.trip.id).snapshot
+  const pinned: PinnedWeather | null = snap ? { takenAt: snap.taken_at, route: snap.route } : null
+  return <Planner key={state.trip.id} store={store} trip={state.trip} initialTool={tool} pinned={pinned} />
 }
