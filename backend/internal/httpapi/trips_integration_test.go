@@ -99,7 +99,7 @@ func TestDeleteTripRemovesItsRecord(t *testing.T) {
 
 	newTrip := func(title string) string {
 		t.Helper()
-		rec := owner.do(http.MethodPost, "/api/trips", `{"title":"`+title+`","state":"CO"}`)
+		rec := owner.do(http.MethodPost, "/api/trips", `{"title":"`+title+`","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
 		}
@@ -177,21 +177,21 @@ func TestCreateTripAvalancheCenter(t *testing.T) {
 		return rec.Code, trip.AvalancheCenter
 	}
 
-	if code, got := center(`{"title":"Crested Butte","state":"CO","avalanche_center":"cbac"}`); code != http.StatusCreated || got == nil || *got != "cbac" {
+	if code, got := center(`{"title":"Crested Butte","state":"CO","avalanche_center":"cbac","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`); code != http.StatusCreated || got == nil || *got != "cbac" {
 		t.Errorf("CO with cbac: got %d %v, want 201 cbac", code, got)
 	}
 	// A center whose zones cross into a neighbor covers it too.
-	if code, got := center(`{"title":"Mt Hood","state":"OR","avalanche_center":"nwac"}`); code != http.StatusCreated || got == nil || *got != "nwac" {
+	if code, got := center(`{"title":"Mt Hood","state":"OR","avalanche_center":"nwac","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`); code != http.StatusCreated || got == nil || *got != "nwac" {
 		t.Errorf("OR with nwac: got %d %v, want 201 nwac", code, got)
 	}
-	// N/A, sent as null, as "", or left out, saves none.
+	// Every trip has a center: N/A, sent as null, as "", or left out, is refused.
 	for _, body := range []string{
-		`{"title":"No center","state":"CO","avalanche_center":null}`,
-		`{"title":"No center","state":"CO","avalanche_center":""}`,
-		`{"title":"No center","state":"CO"}`,
+		`{"title":"No center","state":"CO","avalanche_center":null,"avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`,
+		`{"title":"No center","state":"CO","avalanche_center":"","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`,
+		`{"title":"No center","state":"CO","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`,
 	} {
-		if code, got := center(body); code != http.StatusCreated || got != nil {
-			t.Errorf("%s: got %d %v, want 201 null", body, code, got)
+		if code, got := center(body); code != http.StatusBadRequest || got != nil {
+			t.Errorf("%s: got %d %v, want 400", body, code, got)
 		}
 	}
 	// A center has to exist and cover the trip's state.
@@ -223,21 +223,13 @@ func TestCreateTripOtherPlaceAndStartTime(t *testing.T) {
 		_ = json.Unmarshal(rec.Body.Bytes(), &got)
 		return rec.Code, got
 	}
-	str := func(p *string) string {
-		if p == nil {
-			return "<nil>"
-		}
-		return *p
+	// Other has no center, so no zone: every trip needs a listed state, and it is refused.
+	if code, _ := create(`{"title":"Spruce Peak","state":null,"state_other":"  Vermont ","avalanche_center":null,"start_time":"06:30"}`); code != http.StatusBadRequest {
+		t.Errorf("Other: got %d, want 400", code)
 	}
-
-	// Other: the typed place, trimmed, with no state and no center.
-	code, got := create(`{"title":"Spruce Peak","state":null,"state_other":"  Vermont ","avalanche_center":null,"start_time":"06:30"}`)
-	if code != http.StatusCreated || got.State != nil || str(got.StateOther) != "Vermont" || got.AvalancheCenter != nil || str(got.StartTime) != "06:30" {
-		t.Errorf("Other: got %d state=%s other=%s center=%s time=%s", code, str(got.State), str(got.StateOther), str(got.AvalancheCenter), str(got.StartTime))
-	}
-	// A state with no start time saves none.
-	if code, got := create(`{"title":"Berthoud","state":"CO","avalanche_center":"caic","start_time":""}`); code != http.StatusCreated || got.StartTime != nil || got.StateOther != nil {
-		t.Errorf("CO, blank time: got %d other=%s time=%s", code, str(got.StateOther), str(got.StartTime))
+	// A start time is required.
+	if code, _ := create(`{"title":"Berthoud","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":""}`); code != http.StatusBadRequest {
+		t.Errorf("CO, blank time: got %d, want 400", code)
 	}
 
 	for _, body := range []string{
@@ -262,7 +254,7 @@ func TestRenameTrip(t *testing.T) {
 	member, memberPr := signUp(t, h, "rename-member@example.com", "renamemember")
 	stranger, _ := signUp(t, h, "rename-stranger@example.com", "renamestranger")
 
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"  Berthoud Pass  ","state":"CO"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"  Berthoud Pass  ","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
 	}
@@ -334,7 +326,7 @@ func TestEditTripDetails(t *testing.T) {
 	owner, _ := signUp(t, h, "details@example.com", "detailer")
 	stranger, _ := signUp(t, h, "details-stranger@example.com", "detailstranger")
 
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Berthoud Pass","state":"CO","avalanche_center":"caic","start_date":"2026-12-05","start_time":"06:30"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Berthoud Pass","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
 	}
@@ -381,20 +373,19 @@ func TestEditTripDetails(t *testing.T) {
 	}
 	same("edit all", got, "Alta", "UT", "<nil>", "uac", "2026-12-12", "07:15")
 
-	// Fields left out keep their values; null clears an optional one.
-	_, got = patch(owner, `{"start_time":null}`)
-	same("clear start time", got, "Alta", "UT", "<nil>", "uac", "2026-12-12", "<nil>")
-	_, got = patch(owner, `{"avalanche_center":null,"start_date":""}`)
-	same("no center, no date", got, "Alta", "UT", "<nil>", "<nil>", "<nil>", "<nil>")
-
-	// To Other and back.
-	code, got = patch(owner, `{"state":null,"state_other":"British Columbia"}`)
-	if code != http.StatusOK {
-		t.Fatalf("to Other: %d", code)
+	// Every field is required: clearing one, or moving to Other, is refused and changes nothing.
+	for _, body := range []string{
+		`{"start_time":null}`,
+		`{"avalanche_center":null,"start_date":""}`,
+		`{"state":null,"state_other":"British Columbia"}`,
+	} {
+		if code, _ := patch(owner, body); code != http.StatusBadRequest {
+			t.Errorf("%s: got %d, want 400", body, code)
+		}
 	}
-	same("to Other", got, "Alta", "<nil>", "British Columbia", "<nil>", "<nil>", "<nil>")
-	_, got = patch(owner, `{"state":"CO","state_other":null,"avalanche_center":"caic"}`)
-	same("back to CO", got, "Alta", "CO", "<nil>", "caic", "<nil>", "<nil>")
+	// Fields left out keep their values.
+	_, got = patch(owner, `{"state":"CO","avalanche_center":"caic"}`)
+	same("back to CO", got, "Alta", "CO", "<nil>", "caic", "2026-12-12", "07:15")
 
 	// The whole result is checked, as a new trip is: refused edits change nothing.
 	for _, body := range []string{
@@ -418,7 +409,7 @@ func TestEditTripDetails(t *testing.T) {
 	rec = owner.do(http.MethodGet, base, "")
 	var after details
 	_ = json.Unmarshal(rec.Body.Bytes(), &after)
-	same("after", after, "Alta", "CO", "<nil>", "caic", "<nil>", "<nil>")
+	same("after", after, "Alta", "CO", "<nil>", "caic", "2026-12-12", "07:15")
 	if after.Status != trip.Status {
 		t.Errorf("status changed: %q", after.Status)
 	}

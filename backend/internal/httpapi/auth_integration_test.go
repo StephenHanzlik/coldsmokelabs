@@ -280,7 +280,7 @@ func TestEverythingNeedsSignIn(t *testing.T) {
 			t.Errorf("GET %s signed out: got %d, want 401", path, rec.Code)
 		}
 	}
-	if rec := anon.do(http.MethodPost, "/api/trips", `{"title":"x","state":"CO"}`); rec.Code != http.StatusUnauthorized {
+	if rec := anon.do(http.MethodPost, "/api/trips", `{"title":"x","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`); rec.Code != http.StatusUnauthorized {
 		t.Errorf("POST /api/trips signed out: got %d", rec.Code)
 	}
 	forged := &client{t: t, h: anon.h, cookie: &http.Cookie{Name: "coldsmokelabs_session", Value: "made-up-token"}}
@@ -296,7 +296,7 @@ func TestTripsAreScopedToTheirOwner(t *testing.T) {
 	bob, bobPr := signUp(t, h, "bob@example.com", "bob")
 
 	// owner_id in the body is ignored; the session decides.
-	rec := alice.do(http.MethodPost, "/api/trips", fmt.Sprintf(`{"owner_id":%q,"title":"Alice's trip","state":"CO"}`, bobPr.ID))
+	rec := alice.do(http.MethodPost, "/api/trips", fmt.Sprintf(`{"owner_id":%q,"title":"Alice's trip","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`, bobPr.ID))
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
 	}
@@ -340,7 +340,7 @@ func TestTripsAreScopedToTheirOwner(t *testing.T) {
 	}
 
 	// A snow test on Bob's own trip can't point at Alice's observation.
-	rec = bob.do(http.MethodPost, "/api/trips", `{"title":"Bob's trip","state":"UT"}`)
+	rec = bob.do(http.MethodPost, "/api/trips", `{"title":"Bob's trip","state":"UT","avalanche_center":"uac","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	var bobTrip db.Trip
 	_ = json.Unmarshal(rec.Body.Bytes(), &bobTrip)
 	rec = bob.do(http.MethodPost, "/api/trips/"+bobTrip.ID.String()+"/snow-tests", fmt.Sprintf(`{"test_type":"compression_test","observation_id":%q}`, obs.ID))
@@ -353,10 +353,10 @@ func TestCrossSiteWritesAreRefused(t *testing.T) {
 	q := setupTestDB(t)
 	h := newRouter(q)
 	c, _ := signUp(t, h, "csrf@example.com", "csrf")
-	if rec := c.do(http.MethodPost, "/api/trips", `{"title":"x","state":"CO"}`, "Sec-Fetch-Site", "cross-site", "Origin", "https://evil.example"); rec.Code != http.StatusForbidden {
+	if rec := c.do(http.MethodPost, "/api/trips", `{"title":"x","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`, "Sec-Fetch-Site", "cross-site", "Origin", "https://evil.example"); rec.Code != http.StatusForbidden {
 		t.Errorf("cross-site POST: got %d, want 403", rec.Code)
 	}
-	if rec := c.do(http.MethodPost, "/api/trips", `{"title":"x","state":"CO"}`, "Sec-Fetch-Site", "same-site", "Origin", "http://localhost:5173"); rec.Code != http.StatusCreated {
+	if rec := c.do(http.MethodPost, "/api/trips", `{"title":"x","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`, "Sec-Fetch-Site", "same-site", "Origin", "http://localhost:5173"); rec.Code != http.StatusCreated {
 		t.Errorf("POST from the allowed dev origin: got %d %s", rec.Code, rec.Body.String())
 	}
 	rec := c.do(http.MethodOptions, "/api/trips", "", "Origin", "http://localhost:5173", "Access-Control-Request-Method", "POST")

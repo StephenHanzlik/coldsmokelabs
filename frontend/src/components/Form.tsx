@@ -16,6 +16,7 @@ export function SectionCard({
   open,
   onOpen,
   footer,
+  locked = false,
   children,
 }: {
   no: string
@@ -29,6 +30,8 @@ export function SectionCard({
   open: boolean
   onOpen: () => void
   footer?: ReactNode
+  // A signed-off plan: the fields are disabled, the header and the rule still work.
+  locked?: boolean
   children: ReactNode
 }) {
   const bodyId = useId()
@@ -53,7 +56,9 @@ export function SectionCard({
               {ruleAside}
             </div>
           )}
-          <div className="section-body">{children}</div>
+          <fieldset className="section-body" disabled={locked}>
+            {children}
+          </fieldset>
           {footer && <div className="section-foot">{footer}</div>}
         </div>
       )}

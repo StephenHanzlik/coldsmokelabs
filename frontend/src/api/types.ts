@@ -48,6 +48,8 @@ export interface Trip {
   // The avalanche center the trip plans against (api/avalancheCenters.ts);
   // null for none.
   avalanche_center: string | null
+  // The forecast zone within that center (the feed's feature id); null for none.
+  avalanche_zone: string | null
   // Set instead of state when the planner chose Other: free text, such as
   // "Vermont" or "British Columbia". Such a trip has no avalanche center.
   state_other: string | null
@@ -189,6 +191,23 @@ export interface RemotePlanDraft {
   form: unknown
   saved_at: string | null
   signed_off_at: string | null
+  snapshot: PlanSnapshot | null
+}
+
+// What the group read at sign-off, saved with it and never fetched again
+// (the plan_snapshots table). A new sign-off after a reopen replaces it.
+export interface PlanSnapshot {
+  taken_at: string
+  danger_level: number | null
+  center: { id: string; zones: ForecastZones } | null
+  route: { day: string; forecast: RouteForecast } | null
+}
+
+// One line of a plan's log: a sign-off or a reopening, with the note given for a reopening.
+export interface PlanEvent {
+  kind: 'signed_off' | 'reopened'
+  note: string
+  created_at: string | null
 }
 
 // One per trip, keyed by it.

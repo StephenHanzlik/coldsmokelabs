@@ -1,6 +1,6 @@
 -- name: CreateTrip :one
-INSERT INTO trips (owner_id, title, state, state_other, start_date, start_time, avalanche_center)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO trips (owner_id, title, state, state_other, start_date, start_time, avalanche_center, avalanche_zone)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING *;
 
 -- The trips a user can see, newest first: the ones they own, and the ones
@@ -34,6 +34,7 @@ UPDATE trips SET
     start_date = $5,
     start_time = $6,
     avalanche_center = $7,
+    avalanche_zone = $8,
     updated_at = now()
 WHERE id = $1
 RETURNING *;

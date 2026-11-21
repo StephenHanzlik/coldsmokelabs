@@ -147,6 +147,7 @@ function NewTripForm({
           },
           savedAt: new Date().toISOString(),
           signedOffAt: null,
+          snapshot: null,
         })
       }
       try {

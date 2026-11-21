@@ -272,10 +272,18 @@ export function sampleCenterZones(centerId: string, now = new Date()): ForecastZ
   const [w, s, e, n] = box
   const mid = (w + e) / 2
   const at = (h: number) => new Date(now.getTime() + h * 3_600_000).toISOString().slice(0, 19)
-  const zone = (id: number, name: string, west: number, east: number, level: 2 | 3): ForecastZones['features'][number] => ({
+  const zone = (
+    id: number,
+    name: string,
+    west: number,
+    east: number,
+    level: 2 | 3,
+    south = s,
+    north = n,
+  ): ForecastZones['features'][number] => ({
     type: 'Feature',
     id,
-    geometry: { type: 'Polygon', coordinates: [[[west, s], [east, s], [east, n], [west, n], [west, s]]] },
+    geometry: { type: 'Polygon', coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] },
     properties: {
       name,
       center: center.name,
@@ -298,6 +306,10 @@ export function sampleCenterZones(centerId: string, now = new Date()): ForecastZ
   })
   return {
     type: 'FeatureCollection',
-    features: [zone(9001, 'Sample zone west', w, mid, 3), zone(9002, 'Sample zone east', mid, e, 2)],
+    // CAIC's zones share one name in the live feed, so the mock's do too (the zone picker shows a map for them).
+    features:
+      centerId === 'caic'
+        ? [zone(9001, 'CAIC zone', w, mid, 3), zone(9002, 'CAIC zone', mid, e, 2)]
+        : [zone(9001, 'Sample zone west', w, mid, 3), zone(9002, 'Sample zone east', mid, e, 2)],
   }
 }

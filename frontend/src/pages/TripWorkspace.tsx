@@ -19,6 +19,7 @@ export interface PhaseProps {
   header: ReactNode
   onStatusChange: (status: TripStatus) => Promise<void>
   onGoTo: (phase: Phase) => void
+  onUpdate: (input: TripDetailsInput) => Promise<void>
 }
 
 // Header and work on the left, the overview card on the right. On narrow
@@ -140,7 +141,7 @@ export default function TripWorkspace({
     </header>
   )
 
-  const props: PhaseProps = { trip, sheet, header, onStatusChange, onGoTo: onTab }
+  const props: PhaseProps = { trip, sheet, header, onStatusChange, onGoTo: onTab, onUpdate }
 
   if (synced !== trip.id) {
     return (

@@ -138,7 +138,7 @@ func TestRouteRunout(t *testing.T) {
 		Runout:         fake,
 	})
 	owner, _ := signUp(t, h, "paths@example.com", "paths")
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Paths","state":"CO"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Paths","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	var trip struct {
 		ID string `json:"id"`
 	}
@@ -265,7 +265,7 @@ func TestRouteRunoutRefused(t *testing.T) {
 		AllowedOrigins: []string{"http://localhost:5173"}, AllowSignup: true, Mailer: inbox, Runout: fake,
 	})
 	owner, _ := signUp(t, h, "big@example.com", "big")
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Big","state":"CO"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Big","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	var trip struct {
 		ID string `json:"id"`
 	}
@@ -291,7 +291,7 @@ func TestRouteRunoutOff(t *testing.T) {
 	q := setupTestDB(t)
 	h := newRouter(q)
 	owner, _ := signUp(t, h, "off@example.com", "off")
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Off","state":"CO"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Off","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	var trip struct {
 		ID string `json:"id"`
 	}
@@ -319,7 +319,7 @@ func TestRouteRunoutUsers(t *testing.T) {
 		want     int
 	}{{"allowed", http.StatusOK}, {"other", http.StatusNotFound}} {
 		user, _ := signUp(t, h, c.username+"@example.com", c.username)
-		rec := user.do(http.MethodPost, "/api/trips", `{"title":"Paths","state":"CO"}`)
+		rec := user.do(http.MethodPost, "/api/trips", `{"title":"Paths","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 		var trip struct {
 			ID string `json:"id"`
 		}
@@ -359,7 +359,7 @@ func TestRouteRunoutTuning(t *testing.T) {
 		RunoutTuners:   []string{"tuner"},
 	})
 	newTrip := func(user *client) string {
-		rec := user.do(http.MethodPost, "/api/trips", `{"title":"Paths","state":"CO"}`)
+		rec := user.do(http.MethodPost, "/api/trips", `{"title":"Paths","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 		var trip struct {
 			ID string `json:"id"`
 		}

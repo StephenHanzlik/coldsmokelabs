@@ -16,7 +16,7 @@ func TestShareTrip(t *testing.T) {
 	member, memberPr := signUp(t, h, "member@example.org", "member")
 	stranger, _ := signUp(t, h, "stranger@example.org", "stranger")
 
-	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Red Lady Bowl","state":"CO"}`)
+	rec := owner.do(http.MethodPost, "/api/trips", `{"title":"Red Lady Bowl","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create trip: %d %s", rec.Code, rec.Body.String())
 	}

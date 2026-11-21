@@ -22,6 +22,8 @@ import {
   sectionProgress,
 } from '../api/planForm'
 import { PlanDraft, loadPlanDraft, savePlanDraft } from '../api/planStore'
+import { api } from '../api/client'
+import type { ForecastZones, PlanEvent, PlanSnapshot } from '../api/types'
 import { CenterLink } from '../components/TripPlace'
 import CenterRatings from '../components/CenterRatings'
 import { avalancheCenter } from '../api/avalancheCenters'
@@ -29,6 +31,8 @@ import { placeName, stateName } from '../api/states'
 import { formatDate, formatTripDay } from '../api/format'
 import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
 import Icon from '../components/Icon'
+import { routePointsOutside } from '../map/zoneContains'
+import { zoneLabel } from '../components/ZonePicker'
 import WeatherIcon from '../components/WeatherIcon'
 import { OverviewCard, OvList, OvNote, Progress } from '../components/Overview'
 import { PhaseFoot } from '../components/PhaseFoot'
@@ -87,7 +91,7 @@ function MapLink({ icon, href, children }: { icon: 'plus' | 'pin' | 'mark'; href
   )
 }
 
-export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }: PhaseProps) {
+export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, onUpdate }: PhaseProps) {
   const [draft, setDraft] = useState<PlanDraft>(() => loadPlanDraft(trip.id))
   const routes = useTripRoutes(trip.id)
   const [open, setOpen] = useState<PlanSectionId | null>(() => firstOpenSection(loadPlanDraft(trip.id).form))
@@ -167,11 +171,59 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     )
   }
 
+  // Saves the zone on the trip, which the ratings card then reads.
+  async function chooseZone(zone: string) {
+    try {
+      await onUpdate({
+        title: trip.title,
+        state: trip.state,
+        state_other: trip.state_other,
+        avalanche_center: trip.avalanche_center,
+        avalanche_zone: zone,
+        start_date: trip.start_date,
+        start_time: trip.start_time,
+      })
+    } catch (e) {
+      setSignError(`The zone could not be saved: ${String(e)}`)
+    }
+  }
+
+  // The server has unlocked the plan; this browser follows, and saves that.
+  function reopened() {
+    const next = { ...draft, signedOffAt: null, savedAt: new Date().toISOString() }
+    if (!savePlanDraft(trip.id, next)) setSaveFailed(true)
+    setDraft(next)
+  }
+
+  // The forecast the group reads, saved with the sign-off. Fetched here, once:
+  // a locked plan never fetches it again.
+  async function takeSnapshot(): Promise<PlanSnapshot> {
+    const takenAt = new Date().toISOString()
+    const zones = center ? await api.getCenterZones(center.id) : null
+    const planned = routes.planned?.geojson ?? null
+    const day = trip.start_date ?? takenAt.slice(0, 10)
+    const forecast = planned ? await api.getPlannerRouteForecast(planned, day) : null
+    return {
+      taken_at: takenAt,
+      danger_level: draft.form.forecast_danger,
+      center: center && zones ? { id: center.id, zones } : null,
+      route: planned && forecast ? { day, forecast } : null,
+    }
+  }
+
   async function signOff() {
     setSigning(true)
     setSignError(null)
+    let snapshot: PlanSnapshot
+    try {
+      snapshot = await takeSnapshot()
+    } catch (e) {
+      setSignError(`The plan is not signed off, because its forecast could not be saved with it: ${String(e)}. Check your connection, then sign off again.`)
+      setSigning(false)
+      return
+    }
     const signedOffAt = new Date().toISOString()
-    const next = { ...draft, signedOffAt, savedAt: signedOffAt }
+    const next = { ...draft, signedOffAt, savedAt: signedOffAt, snapshot }
     if (!savePlanDraft(trip.id, next)) setSaveFailed(true)
     setDraft(next)
     try {
@@ -221,6 +273,29 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     .filter(({ p }) => p.problem_type.trim() && p.cells.length > 0)
 
   const center = avalancheCenter(trip.avalanche_center)
+  // The center's zones, to check the planned route against the saved zone.
+  const [zones, setZones] = useState<ForecastZones | null>(null)
+  const [warnedKey, setWarnedKey] = useState<string | null>(null)
+  useEffect(() => {
+    if (!center) return
+    let live = true
+    api
+      .getCenterZones(center.id)
+      .then((z) => live && setZones(z))
+      .catch(() => live && setZones(null))
+    return () => {
+      live = false
+    }
+  }, [center?.id])
+  // A pop-up once for each saved zone and planned route: when the route leaves the zone.
+  const zoneFeature = zones?.features.find((f) => String(f.id) === trip.avalanche_zone) ?? null
+  const planned = routes.planned?.geojson ?? null
+  const outside = zoneFeature && planned ? routePointsOutside(planned, zoneFeature) : 0
+  const warnKey = `${trip.avalanche_zone}|${routes.planned?.id ?? ''}|${routes.planned?.updated_at ?? ''}`
+  const routeWarning =
+    outside > 0 && zoneFeature && zones && warnedKey !== warnKey ? { key: warnKey, zoneName: zoneLabel(zones, String(zoneFeature.id)) } : null
+  // Signing off locks the plan until it is reopened (the server refuses edits too).
+  const locked = !!draft.signedOffAt
   // Conditions' prompt sends you to the trip's own center, or to avalanche.org
   // when the trip has none.
   const centerSource: SourceLink[] = center ? [{ label: center.abbr, href: center.url, region: stateName(trip.state) ?? center.name }] : []
@@ -317,7 +392,16 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
       ruleAside:
         id === 'hazard' ? (
           <>
-            {center && <CenterRatings center={center} tripDate={trip.start_date} route={routes.planned?.geojson} />}
+            {center && (
+              <CenterRatings
+                center={center}
+                tripDate={trip.start_date}
+                frozen={draft.snapshot ? (draft.snapshot.center?.zones ?? null) : undefined}
+                asOf={draft.snapshot?.taken_at}
+                zoneId={trip.avalanche_zone}
+                onChooseZone={draft.snapshot ? undefined : chooseZone}
+              />
+            )}
             <p className="judgment-note">
               Read the full forecast, think it through, and talk it over with your partners before you settle on a
               plan. Nothing in this app replaces avalanche training, knowledge of the terrain and problems, or your
@@ -325,6 +409,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             </p>
           </>
         ) : undefined,
+      locked,
       status: <Count done={p.done} total={p.total} />,
       summary: sectionSummary(form, id),
       open: open === id,
@@ -335,6 +420,21 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
 
   return (
     <PhaseFrame header={header} aside={aside}>
+      {routeWarning && (
+        <div className="zone-warning-backdrop" role="presentation">
+          <div className="zone-warning" role="alertdialog" aria-modal="true" aria-labelledby="zone-warning-title" aria-describedby="zone-warning-text">
+            <h2 id="zone-warning-title">The route leaves the zone</h2>
+            <p id="zone-warning-text">
+              Part of the planned route is outside {routeWarning.zoneName}. The ratings and the weather on this plan are for {routeWarning.zoneName} only. Check the route, or change the zone.
+            </p>
+            <div className="zone-warning-actions">
+              <button type="button" className="btn btn-accent" onClick={() => setWarnedKey(routeWarning.key)}>
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="stack">
         {/* 01 The party */}
         <div id={`${ids}-group`} className="anchor">
@@ -732,6 +832,12 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             done
             title={`Signed off ${formatDate(draft.signedOffAt.slice(0, 10))}`}
             error={signError}
+            control={
+              <>
+                <PlanLog key={draft.signedOffAt} tripId={trip.id} />
+                <ReopenPlan tripId={trip.id} onReopened={reopened} />
+              </>
+            }
             actions={
               <button type="button" className="btn btn-primary" onClick={() => onGoTo('tour')}>
                 Go to Tour
@@ -739,12 +845,13 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
               </button>
             }
           >
-            Copy the essentials into your field book before you leave. You can keep editing the plan.
+            Copy the essentials into your field book before you leave. The plan is locked. Reopen it to change it.
           </PhaseFoot>
         ) : (
           <PhaseFoot
             title="Next: Tour"
             error={signError}
+            control={<PlanLog key="open" tripId={trip.id} />}
             status={
               total.done === 0
                 ? `None of the ${total.total} items is filled in yet.`
@@ -766,3 +873,84 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
     </PhaseFrame>
   )
 }
+
+// The plan's log of sign-offs and reopenings, oldest first. Shown only once there is one.
+function PlanLog({ tripId }: { tripId: string }) {
+  const [events, setEvents] = useState<PlanEvent[]>([])
+  useEffect(() => {
+    let live = true
+    api
+      .getPlanEvents(tripId)
+      .then((e) => live && setEvents(e))
+      .catch(() => live && setEvents([]))
+    return () => {
+      live = false
+    }
+  }, [tripId])
+  if (events.length === 0) return null
+  return (
+    <ol className="plan-log">
+      {events.map((e, i) => (
+        <li key={i}>
+          <span>{e.kind === 'signed_off' ? 'Signed off' : 'Reopened'}</span>
+          {e.created_at && <span> · {formatDate(e.created_at.slice(0, 10))}</span>}
+          {e.note && <span> · {e.note}</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+// Unlocks a signed-off plan. The note says why, and goes in the log.
+function ReopenPlan({ tripId, onReopened }: { tripId: string; onReopened: () => void }) {
+  const ids = useId()
+  const [open, setOpen] = useState(false)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (!open) {
+    return (
+      <button type="button" className="link-btn" onClick={() => setOpen(true)}>
+        Reopen plan
+      </button>
+    )
+  }
+  async function confirm() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.reopenPlan(tripId, note.trim())
+      onReopened()
+    } catch (e) {
+      setError(`The plan could not be reopened: ${String(e)}`)
+      setBusy(false)
+    }
+  }
+  return (
+    <form
+      className="plan-reopen"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void confirm()
+      }}
+    >
+      <Field label="Why reopen the plan?" htmlFor={`${ids}-note`}>
+        <textarea id={`${ids}-note`} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+      {error && (
+        <p className="callout callout-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="plan-reopen-actions">
+        <button type="submit" className="btn btn-quiet" disabled={busy}>
+          {busy ? 'Reopening…' : 'Reopen plan'}
+        </button>
+        <button type="button" className="link-btn" onClick={() => setOpen(false)} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+

@@ -8606,3 +8606,126 @@ header .demo-guide {
   color: var(--ink-3);
   font-size: 12px;
 }
+
+/* Plan's log of sign-offs and reopenings, under the phase foot. */
+.plan-log {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Reopening a signed-off plan asks why, inline in the foot. */
+.plan-reopen {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.plan-reopen-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* A signed-off plan's fields: dimmed, and unclickable (the fieldset is disabled). */
+.section-body:disabled {
+  opacity: 0.7;
+}
+
+/* The section body is a fieldset when it's locked-capable: drop the browser's frame, keep the section's own padding. */
+fieldset.section-body {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+/* A zone picker (components/ZonePicker.tsx): one quiet line, the map opens under it. */
+.zone-pick {
+  display: grid;
+  gap: 8px;
+}
+
+.zone-pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px dashed var(--line, #d9dcdf);
+  border-radius: 8px;
+}
+
+.zone-pick-map {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  background: #e9edf0;
+  border-radius: 8px;
+}
+
+.zone-pick-zone {
+  stroke: #484848;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+  transition: fill-opacity 0.15s;
+}
+
+.zone-pick-zone:hover {
+  fill-opacity: 0.85 !important;
+}
+
+/* The chosen zone keeps its color and gets a dark outline. */
+.zone-pick-zone.is-on {
+  stroke: #1c1f22;
+  stroke-width: 3px;
+}
+
+.zone-pick-num {
+  font-family: system-ui, sans-serif;
+  font-weight: 600;
+  fill: #1c1f22;
+  pointer-events: none;
+}
+
+.zone-pick-num.is-on {
+  font-weight: 800;
+}
+
+/* Plan's pop-up when the planned route leaves the saved zone. */
+.zone-warning-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 31, 34, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.zone-warning {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  max-width: 420px;
+  width: 100%;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.zone-warning h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+
+.zone-warning p {
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.zone-warning-actions {
+  display: flex;
+  justify-content: flex-end;
+}

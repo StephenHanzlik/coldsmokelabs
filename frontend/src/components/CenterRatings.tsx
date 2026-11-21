@@ -9,7 +9,8 @@ import type { AvalancheCenter } from "../api/avalancheCenters";
 import { DANGER_LEVELS } from "../api/planForm";
 import { formatDate } from "../api/format";
 import { formatShortDate, formatTime } from "../api/records";
-import type { ForecastZones, RouteGeoJSON } from "../api/types";
+import type { ForecastZones } from "../api/types";
+import ZonePicker from "./ZonePicker";
 import Icon from "./Icon";
 
 // Today's danger ratings for the trip's center, under Plan's "Start with
@@ -64,35 +65,58 @@ function Rating({ r }: { r: ZoneRating }) {
 export default function CenterRatings({
   center,
   tripDate,
-  route,
+  frozen,
+  asOf,
+  zoneId,
+  onChooseZone,
 }: {
   center: AvalancheCenter;
   tripDate: string | null;
-  route: RouteGeoJSON | null | undefined;
+  // The zone the trip is in (the feed's feature id). Without one, the card
+  // asks for the zone (onChooseZone saves it). The planned route plays no part.
+  zoneId?: string | null;
+  onChooseZone?: (id: string) => void;
+  // A signed-off plan passes the zones saved at sign-off, with the time they
+  // were read, and nothing is fetched. Undefined asks the center live.
+  frozen?: ForecastZones | null;
+  asOf?: string;
 }) {
-  const [zones, setZones] = useState<ForecastZones | null>(null);
+  const [fetched, setFetched] = useState<ForecastZones | null>(null);
   const [all, setAll] = useState(false);
   const [folded, setFolded] = useState(loadFolded);
   const bodyId = useId();
-  const now = new Date();
+  const now = asOf ? new Date(asOf) : new Date();
   const day = ratingDay(tripDate, now);
+  const isFrozen = frozen !== undefined;
+  const zones = isFrozen ? frozen : fetched;
 
   useEffect(() => {
-    if (day === "past") return;
+    if (isFrozen || day === "past") return;
     let live = true;
-    setZones(null);
+    setFetched(null);
     api
       .getCenterZones(center.id)
-      .then((z) => live && setZones(z))
-      .catch(() => live && setZones(null));
+      .then((z) => live && setFetched(z))
+      .catch(() => live && setFetched(null));
     return () => {
       live = false;
     };
-  }, [center.id, day]);
+  }, [center.id, day, isFrozen]);
 
-  if (day === "past" || !zones || zones.features.length === 0) return null;
+  if ((!isFrozen && day === "past") || !zones || zones.features.length === 0) return null;
 
-  const { onRoute, ratings } = centerRatings(zones, route, now);
+  const own = zoneId ? zones.features.filter((f) => String(f.id) === zoneId) : [];
+  if (onChooseZone && own.length === 0) {
+    return (
+      <div className="center-ratings zone-nudge">
+        <p className="help">Pick the zone you’re touring in to see its rating.</p>
+        <ZonePicker zones={zones} value={null} onChange={onChooseZone} />
+      </div>
+    );
+  }
+  const scoped = own.length ? { ...zones, features: own } : zones;
+  // The route has no say here: the ratings are the trip's zone, and only that.
+  const { onRoute, ratings } = centerRatings(scoped, undefined, now);
   const lead = ratings[0];
   const shown = all ? ratings : ratings.slice(0, SHOWN);
   const forecastHref = (onRoute ? lead.link : null) ?? center.url;
