@@ -135,7 +135,8 @@ export type YourSortKey = 'sheet' | 'title' | 'date' | 'phase'
 export function useYourList(trips: Trip[], sheets: Map<string, string>) {
   const [query, setQuery] = useState('')
   const [phase, setPhase] = useState<PhaseChoice>('all')
-  const { sort, setSort, toggleSort } = useSort<YourSortKey>({ key: 'date', dir: 'desc' }, ['date', 'sheet'])
+  // Plan first, then Tour, Reflect, and Submitted, so the table reads in the order a trip moves.
+  const { sort, setSort, toggleSort } = useSort<YourSortKey>({ key: 'phase', dir: 'asc' }, ['date', 'sheet'])
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
