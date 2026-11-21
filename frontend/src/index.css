@@ -8477,8 +8477,7 @@ header .demo-guide {
 }
 
 /* The head: the danger's name over the five steps of the scale, the
-   rating's step lit, taller, in its color. Extreme's black step gets the
-   map's red ring. */
+   rating's step lit, taller, in its color. */
 .zc-head {
   padding: 10px 36px 12px 12px;
   border-radius: var(--radius-sm);
@@ -8504,10 +8503,15 @@ header .demo-guide {
   height: 10px;
 }
 
-.is-extreme .zc-step.is-on {
-  box-shadow: 0 0 0 1.5px #d0021b;
+/* Extreme rings the whole head in the map's red, as the zone is ringed on
+   the map; its black step gets a faint light ring so it reads on graphite. */
+.is-extreme .zc-head {
+  box-shadow: inset 0 0 0 3px #d0021b;
 }
 
+.is-extreme .zc-step.is-on {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4);
+}
 .zc-zone {
   margin-top: 10px;
   font-size: 14px;

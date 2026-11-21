@@ -12,7 +12,8 @@ import { ZoneRating, zoneClock, zoneRating } from '../api/centerForecast'
 // in light text (readable on every rating, where white on the feed's
 // orange or green isn't), over the five steps of the danger scale with
 // the rating's step lit, taller, in its color. Plan's ratings card shows
-// a rating the same way, as text over a bar of its color.
+// a rating the same way, as text over a bar of its color. Extreme rings the
+// whole head in red, as the map rings the zone.
 
 // The danger scale's colors, for a rated zone whose feed color is missing.
 // The feed's own color wins.
