@@ -320,7 +320,8 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo }:
             {center && <CenterRatings center={center} tripDate={trip.start_date} route={routes.planned?.geojson} />}
             <p className="judgment-note">
               Read the full forecast, think it through, and talk it over with your partners before you settle on a
-              plan. Nothing in this app replaces avalanche training and your own judgment.
+              plan. Nothing in this app replaces avalanche training, knowledge of the terrain and problems, or your
+              own judgment.
             </p>
           </>
         ) : undefined,
