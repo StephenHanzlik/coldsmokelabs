@@ -3,11 +3,23 @@ import { dangerLabel, describedProblems, exposureShort, namedMembers } from './p
 import { loadPlanDraft, syncPlanDraft } from './planStore'
 import { FieldEntry, buildFieldRecord } from './records'
 import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
+import { areaAcres, areaCode, formatAcres } from '../map/useDrawAreas'
+import { checkInCode } from '../map/useCheckInPins'
 
 // A trip report: what the Trips page shows when a row is opened or the
 // Reports view is on. The map, the problem roses, route figures, and one
 // short note. Your own trips build it from their plan, field record, reflection,
 // and routes; a community trip arrives with it already summarized.
+
+// A spot on the plan's map, listed beside the field record: a slope to avoid,
+// the turnaround, or a check-in. `meta` is its metadata (acreage or time).
+export interface PlanSpot {
+  code: string
+  kind: 'area' | 'turnaround' | 'check-in'
+  title: string
+  // Metadata beside the name, or null for none.
+  meta: string | null
+}
 
 export interface TripReport {
   problems: { type: string; cells: string[] }[]
@@ -18,13 +30,19 @@ export interface TripReport {
   // One fact beside the roses, such as the forecast danger.
   side: { label: string; value: string } | null
   party: number | null
+  // The plan's spots, named as the Plan tab names them; null for a community
+  // trip, which shares its party size only.
+  plan: { spots: PlanSpot[] } | null
   records: { obs: number; tests: number; flags: number }
   // The field record itself, in the order it happened.
   record: FieldEntry[]
   note: { label: string; text: string } | null
 }
 
-export const isEmptyReport = (r: TripReport) => r.problems.length === 0 && !r.planned && !r.recorded && !r.note
+const hasPlanSpots = (p: TripReport['plan']) => !!p && p.spots.length > 0
+
+export const isEmptyReport = (r: TripReport) =>
+  r.problems.length === 0 && !r.planned && !r.recorded && !r.note && r.party === null && !hasPlanSpots(r.plan)
 
 const orNull = <T>(p: Promise<T>) => p.catch(() => null)
 
@@ -46,6 +64,30 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
   const party = namedMembers(form).length
   const exposure = exposureShort(form.terrain_exposure)
   const danger = dangerLabel(form.forecast_danger)
+  const spots: PlanSpot[] = [
+    ...form.avoid_map_areas.map((a, i) => ({
+      code: areaCode(i),
+      kind: 'area' as const,
+      title: a.title.trim() || 'Unnamed area',
+      meta: formatAcres(areaAcres(a)),
+    })),
+    ...(form.turnaround_time || form.turnaround_point.trim() || form.turnaround_at
+      ? [
+          {
+            code: 'TURN',
+            kind: 'turnaround' as const,
+            title: form.turnaround_point.trim() || 'Turnaround',
+            meta: form.turnaround_time || 'No time set',
+          },
+        ]
+      : []),
+    ...form.check_ins.map((c, i) => ({
+      code: checkInCode(i),
+      kind: 'check-in' as const,
+      title: c.title.trim() || 'Unnamed check-in',
+      meta: null,
+    })),
+  ]
 
   return {
     problems: describedProblems(form).map((p) => ({ type: p.problem_type.trim(), cells: p.cells })),
@@ -60,6 +102,7 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
           ? { label: 'Turnaround', value: form.turnaround_time }
           : null,
     party: party > 0 ? party : null,
+    plan: { spots },
     records: {
       obs: record.filter((e) => e.kind === 'observation').length,
       tests: record.filter((e) => e.kind === 'test' || e.kind === 'profile').length,
@@ -88,6 +131,7 @@ export function communityReport(t: CommunityTrip): TripReport {
     center: t.avalanche_center,
     side: t.danger_level ? { label: 'Forecast danger', value: dangerLabel(t.danger_level) } : null,
     party: t.party,
+    plan: null,
     records: t.records,
     record: t.field_record,
     note: t.excerpt ? { label: 'Lesson learned', text: t.excerpt } : null,

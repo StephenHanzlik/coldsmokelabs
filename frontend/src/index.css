@@ -8429,3 +8429,11 @@ header .demo-guide {
     animation: none;
   }
 }
+
+/* A plan spot in a report's scrolling list: its code, name, and metadata. */
+.report-spot-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
