@@ -1,6 +1,6 @@
 import { useAuth, useRunout, useRunoutTuning } from '../api/auth'
 import { INNOVATE_NOTE, IS_INNOVATE } from '../api/site'
-import { IS_DEMO, leaveDemo, restartDemo } from '../api/demo'
+import { IS_DEMO, leaveDemo } from '../api/demo'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
@@ -34,14 +34,10 @@ function Account({ view, onNavigate }: { view: Current; onNavigate: (v: View) =>
   )
 }
 
-// In the demo, the account's place holds the ways out: start over, leave,
-// and the real thing.
+// In the demo, the account's place holds the ways out: leave, and the real thing.
 function DemoActions() {
   return (
     <>
-      <button className="topbar-link hide-narrow" onClick={restartDemo}>
-        Start over
-      </button>
       <button className="topbar-link hide-narrow" onClick={() => leaveDemo('#/')}>
         Leave demo
       </button>

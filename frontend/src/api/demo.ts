@@ -9,7 +9,7 @@
 // reload the page, so the app never mixes the two APIs.
 
 const SESSION_KEY = 'coldsmokelabs.demo.session'
-// Demo storage keys start with this, so starting over can clear them all.
+// Demo storage keys start with this, so leaving the demo can clear them all.
 export const DEMO_PREFIX = 'coldsmokelabs.demo.'
 export const DEMO_HASH = '#/demo'
 
@@ -42,8 +42,9 @@ export function enterDemo() {
   window.location.reload()
 }
 
-/** Leaves the demo for the real app, at the given hash (#/signup, say). */
+/** Leaves the demo for the real app, at the given hash (#/signup, say). The demo's own data goes with it. */
 export function leaveDemo(hash: string) {
+  clearDemo()
   try {
     sessionStorage.removeItem(SESSION_KEY)
   } catch {
@@ -65,12 +66,6 @@ export function clearDemo() {
   } catch {
     // Storage blocked: the demo held nothing past this page load.
   }
-}
-
-/** Clears everything the demo kept, and opens it fresh on the trips. */
-export function restartDemo() {
-  clearDemo()
-  enterDemo()
 }
 
 // A demo key in place of the real one, so the demo never reads or writes

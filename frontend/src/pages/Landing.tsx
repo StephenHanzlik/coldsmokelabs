@@ -91,12 +91,12 @@ export default function Landing({ onStartTrip }: Props) {
               and come home to one connected record of the tour.
             </p>
             <div className="lp-ctas">
-              <button className="btn btn-accent btn-lg" onClick={onStartTrip}>
-                Start a trip
-              </button>
               {/* No account needed: the whole app on sample trips (api/demo.ts). */}
-              <button className="btn btn-ghost btn-lg" onClick={() => (IS_DEMO ? navigate({ view: 'trips', sub: { kind: 'home' } }) : enterDemo())}>
+              <button className="btn btn-accent btn-lg" onClick={() => (IS_DEMO ? navigate({ view: 'trips', sub: { kind: 'home' } }) : enterDemo())}>
                 {IS_DEMO ? 'Back to the demo' : 'Try the demo'}
+              </button>
+              <button className="btn btn-ghost btn-lg" onClick={onStartTrip}>
+                Start a trip
               </button>
             </div>
           </div>
