@@ -3472,6 +3472,66 @@ legend {
   fill: #fff;
 }
 
+.sp-import {
+  margin-bottom: 16px;
+}
+
+.sp-import-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.sp-import-help {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.sp-import-done {
+  max-width: 72ch;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--snow-ink);
+  background: var(--snow-bg);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.sp-import-change {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.sp-tests {
+  margin-top: 4px;
+}
+
+.sp-test-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.sp-test-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.sp-test-kind {
+  font-weight: 600;
+}
+
+.sp-test-notes {
+  color: var(--ink-3);
+}
+
 .sp-actions {
   display: flex;
   align-items: center;
