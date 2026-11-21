@@ -14,9 +14,13 @@ export type IconName =
   | 'route'
   | 'external'
   | 'mail'
+  | 'more'
   | 'phase-plan'
   | 'phase-tour'
   | 'phase-reflect'
+
+// The mark and the dots draw heavier than the rest.
+const strokeWidth = (name: IconName) => (name === 'mark' ? 2 : name === 'more' ? 3 : 1.75)
 
 const PATHS: Record<IconName, string> = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -32,6 +36,8 @@ const PATHS: Record<IconName, string> = {
   route: 'M4 19.5l5.5-7 4 3 6.5-9',
   external: 'M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4',
   mail: 'M3.5 6.5h17v11h-17zM3.5 6.5l8.5 6.5 8.5-6.5',
+  // Three dots, drawn as round caps on zero-length strokes (wider, below).
+  more: 'M5.5 12h0M12 12h0M18.5 12h0',
   // The three trip phases: a folded map, a slope with a skin track, and a field notebook.
   'phase-plan': 'M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13',
   'phase-tour': 'M2.5 17.5L9.5 4.5l3.6 6.4 2.4-3.4 6 10zM6.5 16l3-1.6-1.4-1.4 2.6-1.4',
@@ -47,7 +53,7 @@ export default function Icon({ name, size = 16, className }: { name: IconName; s
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={name === 'mark' ? 2 : 1.75}
+      strokeWidth={strokeWidth(name)}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -67,7 +73,7 @@ export function iconElement(name: IconName, size = 16): SVGSVGElement {
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    'stroke-width': name === 'mark' ? 2 : 1.75,
+    'stroke-width': strokeWidth(name),
     'stroke-linecap': 'round',
     'stroke-linejoin': 'round',
     'aria-hidden': 'true',

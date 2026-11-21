@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useAuth, useRunout, useRunoutTuning } from '../api/auth'
 import { INNOVATE_NOTE, IS_INNOVATE } from '../api/site'
 import { IS_DEMO, leaveDemo } from '../api/demo'
@@ -46,6 +47,69 @@ function DemoActions() {
         <span className="demo-cta-short">Sign up</span>
       </button>
     </>
+  )
+}
+
+// On narrower screens there's no room for Technical notes and the Flowpy
+// Playground beside the three main links, so they fold under a More button
+// (shown only up to 1040px, where those two links hide). It closes on a pick,
+// on Escape, and on a tap anywhere else.
+function MoreMenu({
+  items,
+  view,
+  onNavigate,
+}: {
+  items: { view: View; label: string }[]
+  view: Current
+  onNavigate: (v: View) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const wrap = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  if (items.length === 0) return null
+  const here = items.some((i) => i.view === view)
+  return (
+    <div className="topbar-more" ref={wrap}>
+      <button
+        className="topbar-link topbar-more-btn"
+        aria-expanded={open}
+        aria-controls="topbar-more-list"
+        aria-label="More pages"
+        aria-current={here ? 'page' : undefined}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name="more" size={20} />
+      </button>
+      {open && (
+        <ul className="topbar-more-list" id="topbar-more-list">
+          {items.map((i) => (
+            <li key={i.view}>
+              <button
+                aria-current={view === i.view ? 'page' : undefined}
+                onClick={() => {
+                  setOpen(false)
+                  onNavigate(i.view)
+                }}
+              >
+                {i.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -121,7 +185,7 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
               )}
               {notes && (
                 <button
-                  className="topbar-link hide-narrow"
+                  className="topbar-link topbar-extra"
                   aria-current={view === 'technical-notes' ? 'page' : undefined}
                   onClick={() => onNavigate('technical-notes')}
                 >
@@ -130,13 +194,21 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
               )}
               {playground && (
                 <button
-                  className="topbar-link hide-narrow"
+                  className="topbar-link topbar-extra"
                   aria-current={view === 'flowpy-playground' ? 'page' : undefined}
                   onClick={() => onNavigate('flowpy-playground')}
                 >
                   Flowpy Playground
                 </button>
               )}
+              <MoreMenu
+                items={[
+                  ...(notes ? [{ view: 'technical-notes' as const, label: 'Technical notes' }] : []),
+                  ...(playground ? [{ view: 'flowpy-playground' as const, label: 'Flowpy Playground' }] : []),
+                ]}
+                view={view}
+                onNavigate={onNavigate}
+              />
             </nav>
           )}
           <div className="topbar-nav topbar-nav-end">
