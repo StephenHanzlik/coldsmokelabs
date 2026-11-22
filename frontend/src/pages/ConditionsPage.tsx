@@ -16,7 +16,6 @@ import { snotelPopup } from '../map/conditionPopups'
 import { useLayerData, useMapView, useStationLayer } from '../map/useConditionLayers'
 import { useHome } from '../map/useHome'
 import { expiredCount, warningCount } from '../api/centerForecast'
-import { PREVIEW_CENTER, previewZones } from '../map/zonePreview'
 
 // Conditions page: one large map with three layers, each a chip in the map's
 // control row: a point forecast, Avalanche.org's forecast zones, and SNOTEL
@@ -128,10 +127,7 @@ export default function ConditionsPage({ center }: { center?: string }) {
     const s = snotel.data?.stations.find((x) => x.triplet === id)
     return s ? snotelPopup(s) : null
   })
-  // Development only: every zone state on one center's zones (map/zonePreview.ts).
-  const [preview, setPreview] = useState(false)
-  const shownZones = useMemo(() => (zones && preview ? previewZones(zones) : zones), [zones, preview])
-  useForecastZones(map, shownZones, layers.zones)
+  useForecastZones(map, zones, layers.zones)
 
   // With the point forecast on, a click opens one.
   usePickMarker(map, position ? { lat: position[0], lon: position[1] } : null, (lat, lon) => {
@@ -253,8 +249,8 @@ export default function ConditionsPage({ center }: { center?: string }) {
 
   // Zones whose rating ran out before the next came in. Each zone's own
   // dates are on its card.
-  const expired = shownZones ? expiredCount(shownZones, now) : 0
-  const warned = shownZones ? warningCount(shownZones, now) : 0
+  const expired = zones ? expiredCount(zones, now) : 0
+  const warned = zones ? warningCount(zones, now) : 0
 
   return (
     <div className="cx-page">
@@ -305,22 +301,6 @@ export default function ConditionsPage({ center }: { center?: string }) {
                   : ''
               }`}
         </p>
-      )}
-      {import.meta.env.DEV && (
-        <div className="zone-preview" aria-label="Zone preview (development only)">
-          <label className="zone-preview-toggle">
-            <input
-              type="checkbox"
-              checked={preview}
-              onChange={(e) => {
-                setPreview(e.target.checked)
-                if (e.target.checked) setLayer('zones')
-              }}
-            />
-            Preview every zone state on {PREVIEW_CENTER}’s zones
-          </label>
-          <span className="zone-preview-note">Development only</span>
-        </div>
       )}
     </div>
   )

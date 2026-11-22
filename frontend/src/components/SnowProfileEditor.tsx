@@ -330,7 +330,7 @@ export default function SnowProfileEditor({
               }}
             />
             <div className="sp-actions">
-              <button type="button" className="btn btn-dashed btn-sm" onClick={() => add()} disabled={snowDepth === null || atGround || bottom >= MAX_DEPTH}>
+              <button type="button" className="btn btn-dashed" onClick={() => add()} disabled={snowDepth === null || atGround || bottom >= MAX_DEPTH}>
                 <Icon name="plus" size={14} />
                 Add layer
               </button>
@@ -407,7 +407,7 @@ export default function SnowProfileEditor({
                 </button>
               </div>
               <div className="sp-fields">
-                <Field label="Top" help={index === 0 ? '— snow surface' : undefined} htmlFor={`${ids}-top`}>
+                <Field label="Top" htmlFor={`${ids}-top`}>
                   <DepthInput
                     key={`top-${layer.id}`}
                     id={`${ids}-top`}
@@ -522,7 +522,7 @@ export default function SnowProfileEditor({
         </div>
       </div>
 
-      <Field label="Notes" help="— what the pit showed; the first line becomes the headline" htmlFor={`${ids}-notes`}>
+      <Field label="Notes" htmlFor={`${ids}-notes`}>
         <textarea
           id={`${ids}-notes`}
           className="input"

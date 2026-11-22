@@ -297,6 +297,16 @@ button:disabled {
   text-decoration-color: var(--ink);
 }
 
+.link-btn-sm {
+  font-size: 12px;
+}
+
+.link-btn.is-danger:hover,
+.link-btn.is-danger[aria-expanded='true'] {
+  color: var(--danger);
+  text-decoration-color: currentColor;
+}
+
 /* --- Form controls ------------------------------------------------------- */
 
 .input {
@@ -2225,15 +2235,6 @@ legend {
 
 .cr-more {
   margin-top: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 12px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 .cr-advice {
@@ -2446,28 +2447,6 @@ legend {
   margin-top: 4px;
 }
 
-.entry-action {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-3);
-  text-decoration: underline;
-  text-decoration-color: var(--line);
-  text-underline-offset: 3px;
-}
-
-.entry-action:hover {
-  color: var(--ink);
-  text-decoration-color: currentColor;
-}
-
-.entry-action.is-danger:hover,
-.entry-action.is-danger[aria-expanded='true'] {
-  color: var(--danger);
-}
 
 .entry-editing {
   font-size: 12px;
@@ -5874,19 +5853,9 @@ button.link-pick:hover {
   cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='-1 -1 18 18'><g fill='none' stroke-linecap='round'><g stroke='white' stroke-width='3.4'><circle cx='8' cy='8' r='5'/><path d='M8 0.5v4M8 11.5v4M0.5 8h4M11.5 8h4'/></g><g stroke='%231c1f22' stroke-width='1.6'><circle cx='8' cy='8' r='5'/><path d='M8 0.5v4M8 11.5v4M0.5 8h4M11.5 8h4'/></g></g></svg>") 12 12, crosshair;
 }
 
-/* The point forecast chip stands out: lime when on, so it's plain whether a
-   click will open a forecast. */
+/* The point forecast chip, pressed graphite like the map's other chips. */
 .topo-toggle.cx-forecast-toggle {
   padding: 0 11px;
-}
-
-.topo-toggle.cx-forecast-toggle[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--ink);
-}
-
-.topo-toggle.cx-forecast-toggle[aria-pressed='true']:hover {
-  background: var(--accent-hover);
 }
 
 @media (max-width: 640px) {
@@ -8821,33 +8790,6 @@ header .demo-guide {
   background: #33383c;
 }
 
-/* The Conditions page's development-only preview panel. */
-.zone-preview {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border: 1px dashed var(--field);
-  border-radius: var(--radius);
-  background: var(--well);
-}
-
-.zone-preview-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.zone-preview-note {
-  margin-left: auto;
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
 /* Plan's log of sign-offs and reopenings, under the phase foot. */
 .plan-log {
   margin: 8px 0 0;
@@ -8892,9 +8834,11 @@ fieldset.section-body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 12px;
-  border: 1px dashed var(--line, #d9dcdf);
-  border-radius: 8px;
+  min-height: 36px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 
 .zone-pick-map {
@@ -8903,32 +8847,34 @@ fieldset.section-body {
   height: auto;
   display: block;
   margin: 0 auto;
-  background: #e9edf0;
-  border-radius: 8px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 }
 
 .zone-pick-zone {
-  stroke: #484848;
+  stroke: var(--ink-3);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
-  transition: fill-opacity 0.15s;
+  transition: fill-opacity 150ms var(--ease);
 }
 
 .zone-pick-zone:hover {
   fill-opacity: 0.85 !important;
 }
 
-/* The chosen zone keeps its color and gets a dark outline. */
+/* The chosen zone keeps its color and gets a graphite outline. */
 .zone-pick-zone.is-on {
-  stroke: #1c1f22;
+  stroke: var(--ink);
   stroke-width: 3px;
 }
 
 .zone-pick-num {
-  font-family: system-ui, sans-serif;
+  font-family: var(--font);
   font-weight: 600;
-  fill: #1c1f22;
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink);
   pointer-events: none;
 }
 
@@ -8937,36 +8883,27 @@ fieldset.section-body {
 }
 
 /* Plan's pop-up when the planned route leaves the saved zone. */
-.zone-warning-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(28, 31, 34, 0.45);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  z-index: 50;
+.zone-warning {
+  width: min(420px, calc(100vw - 32px));
+  padding: 18px 20px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.55);
 }
 
-.zone-warning {
-  background: #fff;
-  border-radius: 12px;
-  padding: 20px;
-  max-width: 420px;
-  width: 100%;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+.zone-warning::backdrop {
+  background: rgba(28, 31, 34, 0.55);
 }
 
 .zone-warning h2 {
-  font-size: 17px;
   margin: 0 0 8px;
+  font-size: 18px;
 }
 
 .zone-warning p {
   margin: 0 0 16px;
-  line-height: 1.5;
-}
-
-.zone-warning-actions {
-  display: flex;
-  justify-content: flex-end;
+  color: var(--ink-2);
+  line-height: 1.45;
 }
