@@ -218,8 +218,44 @@ button:disabled {
   background: #87280f;
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.45;
+}
+
+.btn[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/* A demo button that does nothing, with a tip on hover or focus. */
+.demo-lock {
+  position: relative;
+  display: inline-flex;
+}
+
+.demo-lock-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 32px));
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.demo-lock:hover .demo-lock-tip,
+.demo-lock:focus-within .demo-lock-tip {
+  opacity: 1;
+  transform: none;
 }
 
 .btn-row {

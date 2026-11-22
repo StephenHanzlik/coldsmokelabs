@@ -152,8 +152,6 @@ function Planner({
   const draftRef = useRef(draft)
   draftRef.current = draft
   const [tool, setTool] = useState<Tool>(initialTool)
-  // Drawing a new route over the one there is; it replaces the old once it's finished.
-  const [redrawing, setRedrawing] = useState(false)
   const [reshapingAreas, setReshapingAreas] = useState(false)
   const [elevating, setElevating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -207,7 +205,6 @@ function Planner({
     lastChange.current = 0
     commits.current++
     setElevating(false)
-    setRedrawing(false)
     setReshapingAreas(false)
     setError(null)
     // The day stays as picked: Undo is for what's on the map.
@@ -220,7 +217,7 @@ function Planner({
   const savedLine = useMemo(() => drawnPoints(draft.geojson), [draft.geojson])
   const [line, setLine] = useState<LinePoint[] | null>(savedLine)
   const hasRoute = !!draft.geojson
-  const lineMode: DrawMode = tool !== 'route' ? 'off' : !hasRoute || redrawing ? 'draw' : savedLine ? 'edit' : 'off'
+  const lineMode: DrawMode = tool !== 'route' ? 'off' : !hasRoute ? 'draw' : savedLine ? 'edit' : 'off'
   const areaMode: DrawMode = tool !== 'areas' ? 'off' : reshapingAreas ? 'edit' : 'draw'
 
   // With nothing on it yet, the map opens on the profile's city, as Conditions does.
@@ -254,7 +251,7 @@ function Planner({
       setElevating(false)
     })
   }
-  const drawing = useDrawLine(map, lineMode, line, setLine, commit, () => setRedrawing(false), restored + lineReset)
+  const drawing = useDrawLine(map, lineMode, line, setLine, commit, undefined, restored + lineReset)
 
   // Remove a point: a tap within reach of one of the drawn points takes it
   // out, saved and undone like any other change. A route keeps two points.
@@ -320,7 +317,6 @@ function Planner({
 
   function pick(next: Tool) {
     setTool(next)
-    setRedrawing(false)
     setReshapingAreas(false)
     setRemoving(false)
   }
@@ -338,7 +334,6 @@ function Planner({
       return
     }
     const n = ++commits.current
-    setRedrawing(false)
     setTool('route')
     setLine(null)
     setElevating(true)
@@ -355,7 +350,6 @@ function Planner({
     commits.current++
     setLine(null)
     setElevating(false)
-    setRedrawing(false)
     setRemoving(false)
     lastChange.current = 0
     change({ geojson: null, file_name: '' })
@@ -365,7 +359,6 @@ function Planner({
     commits.current++
     setLine(null)
     setElevating(false)
-    setRedrawing(false)
     setRemoving(false)
     setReshapingAreas(false)
     setTool('route')
@@ -389,19 +382,17 @@ function Planner({
   let links: ReactNode[]
   const finishLine = coarse
     ? 'Tap Finish, or the last point again, to end the route.'
-    : 'Double-click, press Enter, or choose Finish to end the route.'
+    : 'Double-click, press Enter, or choose Finish to end the route. Escape takes back the last point.'
   if (tool === 'route' && lineMode === 'draw') {
-    hint = hasRoute
-      ? `Draw the new route: it replaces the old one once you finish. ${finishLine}`
-      : `${act} the map to add points along your route. ${finishLine}`
-    // Cancel drops the points put down; over a route, it also goes back to that route.
-    const cancelDraw = link('Cancel', () => {
-      drawing.cancel()
-      setRedrawing(false)
-    })
+    hint = `${act} the map to add points along your route. ${finishLine}`
+    // Cancel drops the points put down; Undo brings back a route that Draw a new route took off.
     links = drawing.drawing
-      ? [link('Undo point', drawing.undo, !drawing.canUndo), link('Finish', drawing.finish, !drawing.canFinish), cancelDraw]
-      : [...undoLinks, hasRoute ? cancelDraw : link('Add a file instead', () => file.current?.click())]
+      ? [
+          link('Undo point', drawing.undo, !drawing.canUndo),
+          link('Finish', drawing.finish, !drawing.canFinish),
+          link('Cancel', drawing.cancel),
+        ]
+      : [...undoLinks, link('Add a file instead', () => file.current?.click())]
   } else if (tool === 'route' && removing && savedLine) {
     hint =
       savedLine.length > 2
@@ -417,10 +408,8 @@ function Planner({
     links = [
       ...undoLinks,
       ...(coarse && savedLine ? [link('Remove a point', () => setRemoving(true))] : []),
-      link('Draw a new route', () => {
-        setRemoving(false)
-        setRedrawing(true)
-      }),
+      // The old route comes off at once (Undo brings it back), and drawing starts.
+      link('Draw a new route', deleteRoute),
       link('Replace with a file', () => file.current?.click()),
       link('Delete route', deleteRoute),
     ]

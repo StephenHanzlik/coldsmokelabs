@@ -471,8 +471,10 @@ messages. The Oxford comma rule above still applies to STE text.
   other apps for, so they feed a trip rather than stand alone. A tool strip
   over the map (Route, Slopes to avoid, Check-in, and Turnaround) says what
   a click does; after one area or pin it goes back to Route. There's one
-  route: Draw a new route replaces it once the new one is finished, Delete
-  route removes it, and a file (GPX, KML, or GeoJSON) can stand in for it.
+  route: Draw a new route removes it at once (Undo brings it back) and
+  starts a new one, Delete route removes it, and a file (GPX, KML, or
+  GeoJSON) can stand in for it. While drawing, Escape takes back the last
+  point (Terra Draw's own cancel key is off; Cancel drops the line).
   Undo (in the strip) takes back any change to the map, a burst of changes
   as one step; the drawing hooks take a `reset` to redraw a restored shape.
   Touch screens (`pointer: coarse`) say Tap, and get Remove a point, since
@@ -727,7 +729,9 @@ messages. The Oxford comma rule above still applies to STE text.
   planned trip is the coming Saturday. Everything it keeps sits under
   `coldsmokelabs.demo.*` (`demoKey`, used by `planStore`, the snow profile
   drafts, and the Route planner), so it never touches a real account's
-  drafts in the same browser. Weather and SNOTEL are the mock's made-up
+  drafts in the same browser. New trip's form works (places, centers, and
+  zones), but its Create trip does nothing and says so on hover or focus
+  (`.demo-lock`). Weather and SNOTEL are the mock's made-up
   data and say so; the avalanche zones are real, from the one public route,
   `GET /api/demo/avalanche-zones` (the same cached handler). Graphite guide
   cards (`components/DemoGuide.tsx`) sit atop Trips, each phase, Conditions,
