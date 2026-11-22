@@ -5,9 +5,10 @@
 // The waypoints were traced from a map of the usual line and placed on the
 // AWS Terrain Tiles (z14, read here over the network). The planned route is
 // those waypoints made dense to a point every 20 m with terrain elevations,
-// as the app fills in a drawn route. The GPS track follows the same line with
-// what a phone records: a little wander on the way up, ski turns on the way
-// down, a stop at the top for a pit, and times at a touring pace. The random
+// as the app fills in a drawn route. The GPS track follows the same line: a
+// little wander on the way up, as a phone records it, ski turns on the way
+// down drawn by hand (a point at the end of each turn), a stop at the top for
+// a pit, and times at a touring pace. The random
 // numbers are seeded, so a rerun writes the same file.
 
 import { inflateSync } from 'node:zlib'
@@ -138,11 +139,11 @@ let clock = START
 let wander = 0
 let eleNoise = 0
 
-function record(p, ms, sideways = 0, dir = [0, 0]) {
+function record(p, ms, sideways = 0, dir = [0, 0], noisy = true) {
   wander = wander * 0.9 + (rand() - 0.5) * 1.6
   eleNoise = eleNoise * 0.8 + (rand() - 0.5) * 0.8
   // Sideways is metres to the right of the direction of travel.
-  const off = sideways + wander
+  const off = sideways + (noisy ? wander : 0)
   const lon = p[0] + (dir[1] * off) / M_LON
   const lat = p[1] - (dir[0] * off) / M_LAT
   clock += ms
@@ -160,27 +161,27 @@ for (let i = 1; i < up.length; i++) {
 const top = UP[UP.length - 1]
 for (let k = 0; k < 12; k++) record(top, 125_000 + rand() * 10_000)
 
-// Down: ski turns, wide on the face and tighter in the gully, a point every 4 m,
-// with two stops to regroup.
-const down = along(DOWN, 4)
+// Down: ski turns as a person draws them on a map, not as a phone records
+// them: a point at the end of each turn, straight lines between, wide turns
+// on the face and tighter ones in the gully, with two stops to regroup.
+const down = along(DOWN, 1)
+const total = down[down.length - 1].d
 const faceEnd = 470 // metres: where the face meets the gully
-// Each turn has its own length and width, as a skier's do.
-let phase = 0
-let turnLength = 34
-let turnWidth = 11
-for (let i = 1; i < down.length; i++) {
-  const { p, d, dir } = down[i]
+const stops = [faceEnd, 850]
+let d = 0
+let side = 1
+while (d < total) {
   const onFace = d < faceEnd
-  const before = Math.floor(phase / Math.PI)
-  phase += (4 / turnLength) * 2 * Math.PI
-  if (Math.floor(phase / Math.PI) !== before) {
-    turnLength = (onFace ? 26 : 16) + rand() * (onFace ? 18 : 12)
-    turnWidth = (onFace ? 7 : 3) + rand() * (onFace ? 7 : 4)
-  }
-  const sideways = turnWidth * Math.sin(phase)
+  const step = onFace ? 38 + rand() * 22 : 28 + rand() * 16
+  const next = Math.min(total, d + step)
+  const last = next >= total
+  const { p, dir } = down[Math.min(down.length - 1, Math.round(next))]
+  const width = last ? 0 : (onFace ? 12 + rand() * 8 : 6 + rand() * 5) * side
   const speed = onFace ? 4.5 : 6.5
-  record(p, (4 / speed) * 1000 * (0.8 + rand() * 0.4), sideways, dir)
-  if (Math.abs(d - faceEnd) < 2 || Math.abs(d - 850) < 2) for (let k = 0; k < 3; k++) record(p, 40_000, sideways, dir)
+  record(p, ((next - d) / speed) * 1000 * (0.8 + rand() * 0.4), width, dir, false)
+  if (stops.some((at) => d < at && next >= at)) for (let k = 0; k < 3; k++) record(p, 40_000, width, dir, false)
+  side = -side
+  d = next
 }
 
 // --- Write ---------------------------------------------------------------------
