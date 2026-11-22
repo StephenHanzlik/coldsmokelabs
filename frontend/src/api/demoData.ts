@@ -1,5 +1,5 @@
 import type { Observation, Reflection, RouteGeoJSON, RouteLineFeature, RoutePosition, SnowProfileTest, Trip, TripRoute } from './types'
-import { LOVELAND_PLANNED, LOVELAND_RIDGE_INDEX, LOVELAND_TOP_INDEX, LOVELAND_TRACK } from './lovelandRoute'
+import { LOVELAND_PIT_INDEX, LOVELAND_PLANNED, LOVELAND_TRACK } from './lovelandRoute'
 import { DRAWN_ROUTE_NAME } from './drawnRoute'
 import { BERTHOUD_AREA, BERTHOUD_CHECK_IN, BERTHOUD_DRAWN, BERTHOUD_PLANNED, BERTHOUD_TURNAROUND } from './berthoudRoute'
 import { emptyPlanningForm, PlanningForm } from './planForm'
@@ -157,8 +157,8 @@ function demoPlanTrip(t: TestTrip): TestTrip {
 }
 
 // Loveland Pass: the usual ridge tour (api/lovelandRoute.ts), on a Low day
-// with some avalanche terrain. One observation on the ridge and a pit at the
-// summit, before the east face.
+// with some avalanche terrain. The one entry is a pit on the ridge, and the
+// plan's turnaround has no pin.
 const LOVELAND_START = Date.parse('2026-11-14T15:05:00Z') // 08:05 MST
 
 function demoTourTrip(t: TestTrip): TestTrip {
@@ -172,12 +172,7 @@ function demoTourTrip(t: TestTrip): TestTrip {
     LOVELAND_TRACK.map(([lon, lat, ele]) => [lon, lat, ele] as RoutePosition),
     { name: 'Loveland Pass', coordTimes: LOVELAND_TRACK.map((_, i) => at(i)) },
   )
-  const ridge = LOVELAND_TRACK[LOVELAND_RIDGE_INDEX]
-  // At the summit, partway through the stop.
-  const pitIndex = LOVELAND_TOP_INDEX + 4
-  const pit = LOVELAND_TRACK[pitIndex]
-  const summit = LOVELAND_PLANNED.reduce((best, q) => (q[2] > best[2] ? q : best))
-  const obs = t.observations.find((o) => o.observation_type === 'red_flag')!
+  const pit = LOVELAND_TRACK[LOVELAND_PIT_INDEX]
   const test = t.snow_tests.find((x) => x.test_type === 'pit_profile')!
   const form = t.plan!.form
   return {
@@ -188,41 +183,29 @@ function demoTourTrip(t: TestTrip): TestTrip {
         ? { ...r, file_name: 'loveland-plan.gpx', geojson: planned }
         : { ...r, file_name: 'loveland-track.gpx', geojson: recorded },
     ),
-    observations: [
-      {
-        ...obs,
-        observation_type: 'terrain',
-        observed_at: at(LOVELAND_RIDGE_INDEX),
-        created_at: at(LOVELAND_RIDGE_INDEX),
-        updated_at: at(LOVELAND_RIDGE_INDEX),
-        latitude: ridge[1],
-        longitude: ridge[0],
-        elevation_m: ridge[2],
-        notes: 'Ridge scoured\nSoft snow on the east face.',
-      },
-    ],
+    observations: [],
     snow_tests: [
       {
         ...test,
-        recorded_at: at(pitIndex),
-        created_at: at(pitIndex),
-        updated_at: at(pitIndex),
+        recorded_at: at(LOVELAND_PIT_INDEX),
+        created_at: at(LOVELAND_PIT_INDEX),
+        updated_at: at(LOVELAND_PIT_INDEX),
         latitude: pit[1],
         longitude: pit[0],
         elevation_m: pit[2],
-        aspect: 'E',
-        slope_angle_deg: 33,
-        notes: 'Well bonded',
+        aspect: 'NE',
+        slope_angle_deg: 32,
+        notes: 'Wind slab over facets on the November crust\nDug to the ground beside the test slope.',
         results: {
           profile: {
             version: 1,
-            snow_depth_cm: 110,
+            snow_depth_cm: 68,
             layers: [
-              { top: 0, bottom: 10, hardness: '4F', grain_form: 'RGsr', grain_size_mm: 0.5, wetness: 'D', comment: 'Settled snow' },
-              { top: 10, bottom: 45, hardness: '1F', grain_form: 'RGsr', grain_size_mm: 0.5, wetness: 'D' },
-              { top: 45, bottom: 48, hardness: 'K', grain_form: 'MFcr', comment: 'Old crust' },
-              { top: 48, bottom: 95, hardness: 'P', grain_form: 'RGlr', grain_size_mm: 0.5, wetness: 'D' },
-              { top: 95, bottom: 110, hardness: '1F', grain_form: 'FCxr', grain_size_mm: 1.5, wetness: 'D', comment: 'Base' },
+              { top: 0, bottom: 14, hardness: 'F', grain_form: 'PPsd', grain_size_mm: 1, wetness: 'D', comment: 'New snow since Thursday' },
+              { top: 14, bottom: 36, hardness: '1F', grain_form: 'RGwp', grain_size_mm: 0.5, wetness: 'D', comment: 'Wind slab' },
+              { top: 36, bottom: 40, hardness: 'F+', grain_form: 'FC', grain_size_mm: 1.5, wetness: 'D', comment: 'Sits on the crust', concern: true },
+              { top: 40, bottom: 43, hardness: 'K', grain_form: 'MFcr', comment: 'November crust' },
+              { top: 43, bottom: 68, hardness: '4F', grain_form: 'DHcp', grain_size_mm: 3, wetness: 'D', comment: 'Early-season base, to the ground' },
             ],
           },
         },
@@ -232,19 +215,19 @@ function demoTourTrip(t: TestTrip): TestTrip {
       ...t.plan!,
       form: {
         ...form,
-        weather_factors: 'Clear, light wind. No new snow this week.',
+        weather_factors: 'A few inches new on Thursday. Light wind since.',
         forecast_danger: 1,
         avalanche_problems: [
-          { problem_type: 'Wind slab', size: 'D1', cells: ['N:ALP', 'NW:ALP'], terrain_features: 'Below ridges', danger_trend_timing: 'Steady' },
+          { problem_type: 'Wind slab', size: 'D1', cells: ['N:ALP', 'NE:ALP', 'NW:ALP'], terrain_features: 'Below ridges', danger_trend_timing: 'Steady' },
         ],
-        advisory_key_message: 'Low danger. Small wind slabs on north slopes up high.',
+        advisory_key_message: 'Low danger. Small wind slabs on north and northeast slopes up high.',
         terrain_exposure: 'limited',
         avoid_areas: 'Cornices on the ridge.',
         route: 'Up the ridge from the pass. Ski the east face and the gully to the road.',
         alternative_route: 'Back down the ridge to the pass.',
         turnaround_point: 'Summit',
         turnaround_time: '10:00',
-        turnaround_at: [summit[0], summit[1]],
+        turnaround_at: null,
         confidence_statement: 'Good day for it. One at a time on the face.',
       },
     },

@@ -7,8 +7,8 @@
 // those waypoints made dense to a point every 20 m with terrain elevations,
 // as the app fills in a drawn route. The GPS track follows the same line: a
 // little wander on the way up, as a phone records it, ski turns on the way
-// down drawn by hand (a point at the end of each turn), a stop at the top for
-// a pit, and times at a touring pace. The random
+// down drawn by hand (a point at the end of each turn), stops for a pit on
+// the ridge and at the top, and times at a touring pace. The random
 // numbers are seeded, so a rerun writes the same file.
 
 import { inflateSync } from 'node:zlib'
@@ -18,9 +18,10 @@ const Z = 14
 const BBOX = [-105.91, 39.65, -105.87, 39.675] // W, S, E, N
 const START = Date.parse('2026-11-14T15:05:00Z') // 08:05 MST, at the pass
 
-// Up: the ridge from the pass, southwest and then west, to the summit of the knob.
+// Up: the ridge from the pass, on its crest, southwest and then west over
+// the shoulder and the bump to the summit of the knob.
 const UP = [
-  [-105.8794,39.6637], [-105.880427,39.662463], [-105.881839,39.661623], [-105.883892,39.660633], [-105.885689,39.659743], [-105.887936,39.658853], [-105.889861,39.658259], [-105.891465,39.65816], [-105.893391,39.65915], [-105.895316,39.660485], [-105.896728,39.661623], [-105.897883,39.662711], [-105.898525,39.663601], [-105.89672,39.66491],
+  [-105.8794,39.6637], [-105.880099,39.662998], [-105.880697,39.662259], [-105.881405,39.661629], [-105.882022,39.660968], [-105.882572,39.660202], [-105.883207,39.659384], [-105.883982,39.658626], [-105.88484,39.65801], [-105.886146,39.657946], [-105.887163,39.65782], [-105.888322,39.658173], [-105.889534,39.658019], [-105.890594,39.658712], [-105.8916,39.658864], [-105.892771,39.659062], [-105.893864,39.659493], [-105.894459,39.660467], [-105.895256,39.661269], [-105.896707,39.661619], [-105.897498,39.662348], [-105.898204,39.663156], [-105.898333,39.664143], [-105.897151,39.664566], [-105.89672,39.66491],
 ]
 // Down: the east face off the summit, then the gully to the road's hairpin.
 const DOWN = [
@@ -152,14 +153,24 @@ function record(p, ms, sideways = 0, dir = [0, 0], noisy = true) {
 
 // Up, a point every 8 m, at 2.5 km/h plus a minute for each 10 m of climb.
 const up = along(UP, 8)
+// The pit: on the ridge's shoulder, the highest point of its first leg.
+const PIT = UP.slice(0, Math.ceil(UP.length / 2)).reduce((best, q) => (elevation(...q) > elevation(...best) ? q : best))
+const pitAt = up.reduce((best, x, i) => (dist(x.p, PIT) < dist(up[best].p, PIT) ? i : best), 0)
+let pitIndex = 0
 record(up[0].p, 0)
 for (let i = 1; i < up.length; i++) {
   const rise = Math.max(0, elevation(...up[i].p) - elevation(...up[i - 1].p))
   record(up[i].p, ((8 / 0.69 + rise * 6) * 1000) * (0.85 + rand() * 0.3), 0, up[i].dir)
+  // About 20 minutes for the pit.
+  if (i === pitAt) {
+    pitIndex = track.length + 3
+    for (let k = 0; k < 10; k++) record(up[i].p, 115_000 + rand() * 10_000, 0, up[i].dir, false)
+  }
 }
-// The top: a pit and the switch to ski mode, about 25 minutes in one spot.
+// The top: the switch to ski mode, about 10 minutes.
 const top = UP[UP.length - 1]
-for (let k = 0; k < 12; k++) record(top, 125_000 + rand() * 10_000)
+const topIndex = track.length
+for (let k = 0; k < 5; k++) record(top, 115_000 + rand() * 10_000)
 
 // Down: ski turns as a person draws them on a map, not as a phone records
 // them: a point at the end of each turn, straight lines between, wide turns
@@ -202,10 +213,9 @@ export const LOVELAND_TRACK: [number, number, number, number][] = [
 ${fmt(track)},
 ]
 
-// The track's points: where the knob is (the turnaround and the pit), and
-// where the ridge note was written.
-export const LOVELAND_TOP_INDEX = ${up.length}
-export const LOVELAND_RIDGE_INDEX = ${Math.round(up.length * 0.35)}
+// The track's points: the top of the knob, and the pit on the ridge.
+export const LOVELAND_TOP_INDEX = ${topIndex}
+export const LOVELAND_PIT_INDEX = ${pitIndex}
 `
 writeFileSync(new URL('../src/api/lovelandRoute.ts', import.meta.url), src)
 console.log(`planned ${planned.length} points, track ${track.length} points, ${Math.round((clock - START) / 60000)} min`)
