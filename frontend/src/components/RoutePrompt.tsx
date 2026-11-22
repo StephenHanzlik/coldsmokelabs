@@ -70,7 +70,7 @@ export default function RoutePrompt({
         <p>{drawFirst ? DRAW_BODY : copy.body}</p>
         <div className="route-empty">
           {drawFirst && (
-            <button type="button" className="btn btn-sm btn-accent" onClick={onDraw} disabled={routes.busy !== null}>
+            <button type="button" className="btn btn-sm btn-primary" onClick={onDraw} disabled={routes.busy !== null}>
               Draw it in the Route planner
             </button>
           )}

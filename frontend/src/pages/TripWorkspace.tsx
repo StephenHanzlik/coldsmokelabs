@@ -202,7 +202,7 @@ function EditTripDetails({ trip, onUpdate, onDone }: { trip: Trip; onUpdate: (in
           <button type="button" className="btn btn-quiet btn-sm" onClick={onDone} disabled={saving}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-accent btn-sm" disabled={!ready}>
+          <button type="submit" className="btn btn-primary btn-sm" disabled={!ready}>
             {saving ? 'Saving…' : 'Save details'}
           </button>
         </div>

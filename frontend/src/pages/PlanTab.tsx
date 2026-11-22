@@ -420,21 +420,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, o
 
   return (
     <PhaseFrame header={header} aside={aside}>
-      {routeWarning && (
-        <div className="zone-warning-backdrop" role="presentation">
-          <div className="zone-warning" role="alertdialog" aria-modal="true" aria-labelledby="zone-warning-title" aria-describedby="zone-warning-text">
-            <h2 id="zone-warning-title">The route leaves the zone</h2>
-            <p id="zone-warning-text">
-              Part of the planned route is outside {routeWarning.zoneName}. The ratings and the weather on this plan are for {routeWarning.zoneName} only. Check the route, or change the zone.
-            </p>
-            <div className="zone-warning-actions">
-              <button type="button" className="btn btn-accent" onClick={() => setWarnedKey(routeWarning.key)}>
-                Got it
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {routeWarning && <ZoneWarning zoneName={routeWarning.zoneName} onClose={() => setWarnedKey(routeWarning.key)} />}
       <div className="stack">
         {/* 01 The party */}
         <div id={`${ids}-group`} className="anchor">
@@ -638,7 +624,7 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, o
                   <p className="source-box-text">Current weather forecasts and SNOTEL stations, on the conditions map.</p>
                 )}
                 <a
-                  className="btn btn-sm btn-accent"
+                  className="btn btn-sm btn-primary"
                   href={formatRoute({ view: 'conditions', center: trip.avalanche_center ?? undefined })}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -954,3 +940,33 @@ function ReopenPlan({ tripId, onReopened }: { tripId: string; onReopened: () => 
   )
 }
 
+// The pop-up when the planned route leaves the saved zone: a native modal
+// dialog, so focus stays in it and Escape closes it. A click on the
+// backdrop closes it too.
+function ZoneWarning({ zoneName, onClose }: { zoneName: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="zone-warning"
+      aria-labelledby="zone-warning-title"
+      aria-describedby="zone-warning-text"
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current.close()}
+    >
+      <h2 id="zone-warning-title">The route leaves the zone</h2>
+      <p id="zone-warning-text">
+        Part of the planned route is outside {zoneName}. The ratings and the weather on this plan are for {zoneName} only. Check the route, or change the zone.
+      </p>
+      <div className="btn-row">
+        <button type="button" className="btn btn-primary" onClick={() => ref.current?.close()}>
+          Got it
+        </button>
+      </div>
+    </dialog>
+  )
+}

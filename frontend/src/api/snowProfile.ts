@@ -372,11 +372,15 @@ export interface ProfileDraft {
   tests: ProfileTest[]
 }
 
+// A new profile starts at this snow depth, so layers can go on the plot at
+// once.
+export const DEFAULT_SNOW_DEPTH = '150'
+
 export const emptyProfileDraft = (): ProfileDraft => ({
   aspect: '',
   slope: '',
   elevFt: '',
-  snowDepth: '',
+  snowDepth: DEFAULT_SNOW_DEPTH,
   layers: [],
   notes: '',
   place: { lat: null, lon: null },
@@ -386,7 +390,8 @@ export const emptyProfileDraft = (): ProfileDraft => ({
 export const isDraftEmpty = (d: ProfileDraft) =>
   d.layers.length === 0 &&
   d.tests.length === 0 &&
-  ![d.aspect, d.slope, d.elevFt, d.snowDepth, d.notes].some((v) => v.trim()) &&
+  ![d.aspect, d.slope, d.elevFt, d.notes].some((v) => v.trim()) &&
+  (!d.snowDepth.trim() || d.snowDepth === DEFAULT_SNOW_DEPTH) &&
   d.place.lat === null
 
 export const draftSnowDepth = (d: ProfileDraft): number | null => {
@@ -419,7 +424,8 @@ export function loadProfileDraft(tripId: string): ProfileDraft {
       aspect: str(d.aspect),
       slope: str(d.slope),
       elevFt: str(d.elevFt),
-      snowDepth: str(d.snowDepth),
+      // A draft with no depth and no layers yet starts at the default too.
+      snowDepth: str(d.snowDepth) || (layers.length ? '' : DEFAULT_SNOW_DEPTH),
       notes: str(d.notes),
       place: { lat: num(d.place?.lat), lon: num(d.place?.lon) },
       tests: (Array.isArray(d.tests) ? d.tests : [])

@@ -630,12 +630,12 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
                       <span className="entry-editing">Editing above</span>
                     ) : (
                       <>
-                        <button type="button" className="entry-action" aria-label={`Edit ${e.code}`} onClick={() => startEdit(e)}>
+                        <button type="button" className="link-btn link-btn-sm" aria-label={`Edit ${e.code}`} onClick={() => startEdit(e)}>
                           Edit
                         </button>
                         <button
                           type="button"
-                          className="entry-action is-danger"
+                          className="link-btn link-btn-sm is-danger"
                           aria-label={`Delete ${e.code}`}
                           aria-expanded={confirmDelete === e.id}
                           onClick={() => setConfirmDelete(e.id)}

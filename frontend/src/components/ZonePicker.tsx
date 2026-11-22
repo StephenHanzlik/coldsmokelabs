@@ -91,8 +91,8 @@ export default function ZonePicker({
         <span>
           Touring zone: <strong>{chosen ? `Zone ${chosen.number}` : "not chosen"}</strong>
         </span>
-        <button type="button" className={`btn btn-sm ${open ? "btn-quiet" : chosen ? "btn-quiet" : "btn-accent"}`} onClick={() => setOpen(!open)} disabled={disabled}>
-          {open ? "Done" : chosen ? "Change" : "Choose"}
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => setOpen(!open)} disabled={disabled} aria-expanded={open}>
+          {open ? (chosen ? "Done" : "Cancel") : chosen ? "Change" : "Choose"}
         </button>
       </div>
       {open && (
@@ -115,7 +115,7 @@ export default function ZonePicker({
                   textAnchor="middle"
                   dominantBaseline="middle"
                   // The map is drawn in degrees, so the label is sized in them: about 11px on screen.
-                  style={{ fontSize: width * 0.035, fill: z.feature.properties.font_color ?? "#1c1f22" }}
+                  style={{ fontSize: width * 0.035, fill: z.feature.properties.font_color ?? "var(--ink)" }}
                 >
                   {z.number}
                 </text>

@@ -392,10 +392,7 @@ messages. The Oxford comma rule above still applies to STE text.
   Extreme's is the style guide's thick red. A zone's card
   (`map/zoneCard.ts`) leads with a red bar while an avalanche warning is
   out, says Off season for a center's `off_season` zones, and links the
-  forecast; the note under the map counts warnings and expired zones. In
-  development, a panel under the map gives UAC's zones every state (each
-  rating, warnings, expired, no rating, and off season;
-  `map/zonePreview.ts`). The card's head is graphite: the danger's name
+  forecast; the note under the map counts warnings and expired zones. The card's head is graphite: the danger's name
   over the five steps of the scale, the rating's step lit and taller in its
   color; Extreme rings the whole head in the map's red (a ring on the step
   alone was too easy to miss, and one around the whole card ran into the
@@ -405,8 +402,9 @@ messages. The Oxford comma rule above still applies to STE text.
   once limited to the usernames in a `CONDITIONS_USERS` variable, with a
   `can_see_conditions` flag on `/api/me`, and both are gone. The page is intentionally decoupled
   from the Trip model — nothing it fetches is persisted. **The page is
-  deliberately just one large map with three chips**: Point forecast (lime
-  when on), Avalanche forecast, and SNOTEL. **Only one is on at a time**
+  deliberately just one large map with three chips**: Point forecast,
+  Avalanche forecast, and SNOTEL, each graphite when on, as every map
+  toggle is. **Only one is on at a time**
   (picking one turns the others off; picking the lit one leaves a bare
   map), because each answers a map click its own way and together they
   fought over clicks. It always opens on Point forecast; the choice isn't

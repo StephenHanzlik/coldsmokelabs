@@ -172,7 +172,7 @@ export default function CenterRatings({
           {ratings.length > SHOWN && (
             <button
               type="button"
-              className="cr-more"
+              className="link-btn link-btn-sm cr-more"
               onClick={() => setAll(!all)}
             >
               {all ? "Show fewer zones" : `Show all ${ratings.length} zones`}
