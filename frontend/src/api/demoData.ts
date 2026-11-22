@@ -232,7 +232,7 @@ function demoTourTrip(t: TestTrip): TestTrip {
         weather_factors: 'A few inches new on Thursday. Light wind since.',
         forecast_danger: 1,
         avalanche_problems: [
-          { problem_type: 'Wind slab', size: 'D1', cells: ['NE:ALP', 'NW:ALP'], terrain_features: 'Below ridges', danger_trend_timing: 'Steady' },
+          { problem_type: 'Wind slab', size: 'D1', cells: ['N:ALP', 'NE:ALP', 'NW:ALP'], terrain_features: 'Below ridges', danger_trend_timing: 'Steady' },
           { problem_type: 'Persistent slab', size: 'D1.5', cells: ['N:ALP', 'NE:ALP', 'N:NTL'], terrain_features: 'Thin areas', danger_trend_timing: 'Steady' },
         ],
         advisory_key_message: 'Low danger. Small wind slabs up high. Facets on north slopes.',
