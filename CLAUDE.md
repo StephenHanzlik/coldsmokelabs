@@ -1004,6 +1004,13 @@ messages. The Oxford comma rule above still applies to STE text.
 
 ## Where to look first
 
+- `docs/roadmap.md` — the order of work, who each part is for, and the
+  gates the path model must pass. Read it before you change the
+  architecture, the path model, Buddy Check, or a screen's design, and
+  check the change against its filter, its current phase, and its gates.
+  Run `/roadmap-check` before a PR that touches any of those. PRODUCT.md
+  carries the roadmap's rules as principles 6 to 8, so `/impeccable` sees
+  them; keep the two agreeing.
 - `README.md` — actual setup/run commands: the full-Docker path
   (`make up`) and the native inner-loop path (Postgres in Docker via Colima,
   Go/Node run natively via `make dev-*` for fast iteration).

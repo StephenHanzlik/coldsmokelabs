@@ -63,8 +63,9 @@ version with a Zenodo DOI). The app stays private.
 
 ## The soul: how to choose what to work on
 
-PRODUCT.md's four principles, plus what the model work taught, make one
-filter. Run every roadmap item through it before spending time.
+PRODUCT.md's principles make one filter (1 to 4 below; 6 to 8 there
+carry items 5 and 6 and the rule on model claims, so `/impeccable` sees
+them). `/roadmap-check` runs this filter against a change. Run every roadmap item through it before spending time.
 
 1. **The judgment stays with the group.** The app prompts, structures,
    records, and (with Buddy Check) shows red signals. It never shows a

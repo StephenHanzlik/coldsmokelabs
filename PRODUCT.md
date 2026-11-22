@@ -150,3 +150,14 @@ is no offline sync, and building one would be a deliberate future decision.
    field book's brief prompts get worked through thoroughly. It's denser than
    the paper book on purpose. The paper book stays the tool on the tour, so
    ColdSmoke Labs works with it rather than competing with it.
+6. **Actionable, not alarmist.** A check that flags everything gets ignored.
+   Any signal the app raises (Buddy Check, the path model) must keep false
+   positives low without hiding real conflicts. Red signals only: never a
+   green light, a score, or "safe."
+7. **No fudges.** Caution belongs in the model's physics and settings, chosen
+   from evidence, not in how a result is drawn or worded.
+8. **No model claims before validation.** A model output reaches the public
+   app, the landing, or marketing only after the roadmap's gates are met
+   (`docs/roadmap.md`), and then claims only what its held-back score shows.
+   The technical notes are where the method and its limits are shown in the
+   open; design time spent there builds trust that a claim can't.
