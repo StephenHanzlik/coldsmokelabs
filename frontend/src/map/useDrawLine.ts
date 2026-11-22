@@ -16,7 +16,8 @@ import type { DrawMode } from './useDrawAreas'
 // A route line drawn by hand, with Terra Draw (a proof of concept in the map
 // lab). Draw adds a point with each click and finishes on a double-click, a
 // click on the last point, Enter, or the caller's Finish (`finish`), which
-// touch screens need: a tap on the last point is easy to miss. Edit drags a point, drags the dot
+// touch screens need: a tap on the last point is easy to miss. Escape takes
+// back the last point, as Undo point does. Edit drags a point, drags the dot
 // between two points (adding one there), or right-clicks a point to remove
 // it. There's one line: drawing another replaces it once it's finished.
 //
@@ -143,7 +144,8 @@ export function useDrawLine(
     const coarse = !!window.matchMedia?.('(pointer: coarse)').matches
     const lineMode = new TerraDrawLineStringMode({
       styles: LINE_STYLES,
-      keyEvents: { cancel: 'Escape', finish: 'Enter' },
+      // Escape takes back a point (below), so Terra Draw's own cancel key is off.
+      keyEvents: { cancel: null, finish: 'Enter' },
       // A click this close (px) to the last point finishes the line. Terra
       // Draw's 40 px ended lines when a point was only placed nearby; this
       // still catches a double-click or a click on the end dot. A finger
@@ -244,7 +246,18 @@ export function useDrawLine(
     })
     drawRef.current = draw
 
+    // Escape takes back the last point put down; past the first, nothing is left.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || draw.getModeState() !== 'drawing') return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      e.preventDefault()
+      draw.undo()
+    }
+    window.addEventListener('keydown', onKey)
+
     return () => {
+      window.removeEventListener('keydown', onKey)
       drawRef.current = null
       lineModeRef.current = null
       try {
@@ -317,11 +330,11 @@ export function useDrawLine(
     canFinish,
     /** Finishes the line being drawn, as Enter does. */
     finish: () => key('Enter'),
-    /** Drops the line being drawn, as Escape does; a finished line stays. */
-    cancel: () => key('Escape'),
+    /** Drops the line being drawn; a finished line stays. */
+    cancel: () => lineModeRef.current?.cleanUp(),
   }
 
-  // Terra Draw finishes and cancels only from its keys, so the buttons press them.
+  // Terra Draw finishes only from its key, so the Finish button presses it.
   function key(k: string) {
     lineModeRef.current?.onKeyUp({ key: k, heldKeys: [], preventDefault: () => {} })
   }
