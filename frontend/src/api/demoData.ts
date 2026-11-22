@@ -1,5 +1,5 @@
 import type { Observation, Reflection, RouteGeoJSON, RouteLineFeature, RoutePosition, SnowProfileTest, Trip, TripRoute } from './types'
-import { LOVELAND_PIT_INDEX, LOVELAND_PLANNED, LOVELAND_TRACK } from './lovelandRoute'
+import { LOVELAND_PIT_INDEX, LOVELAND_PLANNED, LOVELAND_SHOULDER_INDEX, LOVELAND_TRACK } from './lovelandRoute'
 import { DRAWN_ROUTE_NAME } from './drawnRoute'
 import { BERTHOUD_AREA, BERTHOUD_CHECK_IN, BERTHOUD_DRAWN, BERTHOUD_PLANNED, BERTHOUD_TURNAROUND } from './berthoudRoute'
 import { emptyPlanningForm, PlanningForm } from './planForm'
@@ -157,8 +157,8 @@ function demoPlanTrip(t: TestTrip): TestTrip {
 }
 
 // Loveland Pass: the usual ridge tour (api/lovelandRoute.ts), on a Low day
-// with some avalanche terrain. The one entry is a pit on the ridge, and the
-// plan's turnaround has no pin.
+// with some avalanche terrain: a note on the scoured shoulder, a pit further
+// west on the ridge, and no turnaround.
 const LOVELAND_START = Date.parse('2026-11-14T15:05:00Z') // 08:05 MST
 
 function demoTourTrip(t: TestTrip): TestTrip {
@@ -173,6 +173,8 @@ function demoTourTrip(t: TestTrip): TestTrip {
     { name: 'Loveland Pass', coordTimes: LOVELAND_TRACK.map((_, i) => at(i)) },
   )
   const pit = LOVELAND_TRACK[LOVELAND_PIT_INDEX]
+  const shoulder = LOVELAND_TRACK[LOVELAND_SHOULDER_INDEX]
+  const obs = t.observations.find((o) => o.observation_type === 'red_flag')!
   const test = t.snow_tests.find((x) => x.test_type === 'pit_profile')!
   const form = t.plan!.form
   return {
@@ -183,7 +185,19 @@ function demoTourTrip(t: TestTrip): TestTrip {
         ? { ...r, file_name: 'loveland-plan.gpx', geojson: planned }
         : { ...r, file_name: 'loveland-track.gpx', geojson: recorded },
     ),
-    observations: [],
+    observations: [
+      {
+        ...obs,
+        observation_type: 'terrain',
+        observed_at: at(LOVELAND_SHOULDER_INDEX),
+        created_at: at(LOVELAND_SHOULDER_INDEX),
+        updated_at: at(LOVELAND_SHOULDER_INDEX),
+        latitude: shoulder[1],
+        longitude: shoulder[0],
+        elevation_m: shoulder[2],
+        notes: 'Ridge scoured\nSoft snow on the east face.',
+      },
+    ],
     snow_tests: [
       {
         ...test,
@@ -225,8 +239,8 @@ function demoTourTrip(t: TestTrip): TestTrip {
         avoid_areas: 'Cornices on the ridge.',
         route: 'Up the ridge from the pass. Ski the east face and the gully to the road.',
         alternative_route: 'Back down the ridge to the pass.',
-        turnaround_point: 'Summit',
-        turnaround_time: '10:00',
+        turnaround_point: '',
+        turnaround_time: '',
         turnaround_at: null,
         confidence_statement: 'Good day for it. One at a time on the face.',
       },

@@ -8,7 +8,7 @@
 // as the app fills in a drawn route. The GPS track follows the same line: a
 // little wander on the way up, as a phone records it, ski turns on the way
 // down drawn by hand (a point at the end of each turn), stops for a pit on
-// the ridge and at the top, and times at a touring pace. The random
+// the ridge's bump and at the top, and times at a touring pace. The random
 // numbers are seeded, so a rerun writes the same file.
 
 import { inflateSync } from 'node:zlib'
@@ -153,14 +153,21 @@ function record(p, ms, sideways = 0, dir = [0, 0], noisy = true) {
 
 // Up, a point every 8 m, at 2.5 km/h plus a minute for each 10 m of climb.
 const up = along(UP, 8)
-// The pit: on the ridge's shoulder, the highest point of its first leg.
-const PIT = UP.slice(0, Math.ceil(UP.length / 2)).reduce((best, q) => (elevation(...q) > elevation(...best) ? q : best))
-const pitAt = up.reduce((best, x, i) => (dist(x.p, PIT) < dist(up[best].p, PIT) ? i : best), 0)
+// The ridge note: on the shoulder, the highest point of the first leg. The
+// pit: west of it, on the bump, the highest point before the summit climb.
+const highest = (qs) => qs.reduce((best, q) => (elevation(...q) > elevation(...best) ? q : best))
+const SHOULDER = highest(UP.slice(0, Math.ceil(UP.length / 2)))
+const PIT = highest(UP.slice(Math.ceil(UP.length / 2), UP.length - 4))
+const nearestUp = (q) => up.reduce((best, x, i) => (dist(x.p, q) < dist(up[best].p, q) ? i : best), 0)
+const shoulderAt = nearestUp(SHOULDER)
+const pitAt = nearestUp(PIT)
+let shoulderIndex = 0
 let pitIndex = 0
 record(up[0].p, 0)
 for (let i = 1; i < up.length; i++) {
   const rise = Math.max(0, elevation(...up[i].p) - elevation(...up[i - 1].p))
   record(up[i].p, ((8 / 0.69 + rise * 6) * 1000) * (0.85 + rand() * 0.3), 0, up[i].dir)
+  if (i === shoulderAt) shoulderIndex = track.length - 1
   // About 20 minutes for the pit.
   if (i === pitAt) {
     pitIndex = track.length + 3
@@ -213,8 +220,10 @@ export const LOVELAND_TRACK: [number, number, number, number][] = [
 ${fmt(track)},
 ]
 
-// The track's points: the top of the knob, and the pit on the ridge.
+// The track's points: the top of the knob, the ridge note on the shoulder,
+// and the pit on the bump.
 export const LOVELAND_TOP_INDEX = ${topIndex}
+export const LOVELAND_SHOULDER_INDEX = ${shoulderIndex}
 export const LOVELAND_PIT_INDEX = ${pitIndex}
 `
 writeFileSync(new URL('../src/api/lovelandRoute.ts', import.meta.url), src)
