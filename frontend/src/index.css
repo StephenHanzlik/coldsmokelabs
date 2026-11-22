@@ -5617,6 +5617,21 @@ button.link-pick:hover {
   gap: 10px;
 }
 
+/* One short note (the lesson learned, or the planned route): a small label
+   over the text, like the route figures above it. */
+.report-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.report-note > span {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
 /* With field records the column takes the map's height, not its own. */
 .report.has-record .report-notes {
   min-height: 340px;

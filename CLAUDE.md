@@ -724,9 +724,22 @@ messages. The Oxford comma rule above still applies to STE text.
   mock API, picked when the page loads, with production's flags (no
   Community, avalanche paths, or technical notes). It lasts for the tab
   (sessionStorage); entering, leaving, and Start over reload the page, so
-  the two APIs never mix. Its trips (`api/demoData.ts`) are the personal
-  test account's three plus one in Reflect, with every date moved so the
-  planned trip is the coming Saturday. Everything it keeps sits under
+  the two APIs never mix. Its four trips (`api/demoData.ts`), one in each
+  phase, sit on fixed Saturdays from January to March 2025, so nothing
+  reads as a forecast for a coming day, and their sheet numbers follow the
+  days. Each has at most one of each map item, and every kind shows on one
+  of them (a test checks); the text is short on purpose, so there's little
+  story to pick apart. Berthoud Pass's route was drawn in the Route planner
+  (`api/berthoudRoute.ts`); Loveland Pass's is the usual ridge tour, traced
+  onto the terrain tiles with a GPS track made from it
+  (`scripts/make_loveland_demo.mjs`, which writes `api/lovelandRoute.ts`);
+  Red Lady Bowl (`api/demoRedLady.ts`) is the user's own track, cut down by
+  `scripts/make_red_lady_demo.py`; Teton Pass's route was drawn in the Route planner in
+  the valley west of the pass, and its GPS track is made from it
+  (`scripts/make_teton_demo.mjs`, which writes `api/tetonRoute.ts`). Both generators read the AWS Terrain Tiles
+  over the network and seed their random numbers, so a rerun writes the
+  same file. The demo trims the test account's trips rather than changing them.
+  A fresh demo database writes its Plan drafts over any older ones. Everything it keeps sits under
   `coldsmokelabs.demo.*` (`demoKey`, used by `planStore`, the snow profile
   drafts, and the Route planner), so it never touches a real account's
   drafts in the same browser. New trip's form works (places, centers, and

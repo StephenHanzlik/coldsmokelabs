@@ -2,7 +2,8 @@ import { api } from './client'
 import { dangerLabel, describedProblems, exposureShort, namedMembers } from './planForm'
 import { loadPlanDraft, syncPlanDraft } from './planStore'
 import { FieldEntry, buildFieldRecord } from './records'
-import type { CommunityTrip, RouteGeoJSON, Trip } from './types'
+import type { CommunityTrip, MapArea, MapPoint, RouteGeoJSON, Trip } from './types'
+import type { TurnaroundPin } from '../map/useTurnaroundPin'
 import { areaAcres, areaCode, formatAcres } from '../map/useDrawAreas'
 import { checkInCode } from '../map/useCheckInPins'
 
@@ -30,9 +31,10 @@ export interface TripReport {
   // One fact beside the roses, such as the forecast danger.
   side: { label: string; value: string } | null
   party: number | null
-  // The plan's spots, named as the Plan tab names them; null for a community
+  // The plan's spots, named as the Plan tab names them, and its slopes to
+  // avoid, turnaround, and check-ins, drawn on the map; null for a community
   // trip, which shares its party size only.
-  plan: { spots: PlanSpot[] } | null
+  plan: { spots: PlanSpot[]; areas: MapArea[]; turnaround: TurnaroundPin | null; checkIns: MapPoint[] } | null
   records: { obs: number; tests: number; flags: number }
   // The field record itself, in the order it happened.
   record: FieldEntry[]
@@ -102,7 +104,15 @@ export async function loadTripReport(trip: Trip): Promise<TripReport> {
           ? { label: 'Turnaround', value: form.turnaround_time }
           : null,
     party: party > 0 ? party : null,
-    plan: { spots },
+    plan: {
+      spots,
+      areas: form.avoid_map_areas,
+      // Labelled as Reflect's map labels it: "12:30 · Treeline".
+      turnaround: form.turnaround_at
+        ? { at: form.turnaround_at, title: [form.turnaround_time, form.turnaround_point.trim()].filter(Boolean).join(' · ') }
+        : null,
+      checkIns: form.check_ins,
+    },
     records: {
       obs: record.filter((e) => e.kind === 'observation').length,
       tests: record.filter((e) => e.kind === 'test' || e.kind === 'profile').length,
