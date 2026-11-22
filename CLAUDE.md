@@ -732,9 +732,9 @@ messages. The Oxford comma rule above still applies to STE text.
   onto the terrain tiles with a GPS track made from it
   (`scripts/make_loveland_demo.mjs`, which writes `api/lovelandRoute.ts`);
   Red Lady Bowl (`api/demoRedLady.ts`) is the user's own track, cut down by
-  `scripts/make_red_lady_demo.py`; Teton Pass is two laps in the low-angle,
-  south-facing trees below the pass (`scripts/make_teton_demo.mjs`, which
-  writes `api/tetonRoute.ts`). Both generators read the AWS Terrain Tiles
+  `scripts/make_red_lady_demo.py`; Teton Pass's route was drawn in the Route planner in
+  the valley west of the pass, and its GPS track is made from it
+  (`scripts/make_teton_demo.mjs`, which writes `api/tetonRoute.ts`). Both generators read the AWS Terrain Tiles
   over the network and seed their random numbers, so a rerun writes the
   same file. The demo trims the test account's trips rather than changing them.
   A fresh demo database writes its Plan drafts over any older ones. Everything it keeps sits under

@@ -1,5 +1,5 @@
 import type { Observation, Reflection, RouteGeoJSON, RouteLineFeature, RoutePosition, SnowProfileTest, Trip, TripRoute } from './types'
-import { TETON_LAP1_TOP_INDEX, TETON_PLANNED, TETON_TEST_INDEX, TETON_TRACK } from './tetonRoute'
+import { TETON_DRAWN, TETON_FIRST_TOP_INDEX, TETON_PLANNED, TETON_TEST_INDEX, TETON_TRACK } from './tetonRoute'
 import { LOVELAND_PIT_INDEX, LOVELAND_PLANNED, LOVELAND_SHOULDER_INDEX, LOVELAND_TRACK } from './lovelandRoute'
 import { DRAWN_ROUTE_NAME } from './drawnRoute'
 import { BERTHOUD_AREA, BERTHOUD_CHECK_IN, BERTHOUD_DRAWN, BERTHOUD_PLANNED, BERTHOUD_TURNAROUND } from './berthoudRoute'
@@ -27,21 +27,21 @@ export interface DemoSeed {
 const REFLECT_ID = 'demo-trip-glory-bowl'
 const TETON_START = Date.parse('2026-11-18T15:30:00Z') // 08:30 MST
 
-// Teton Pass, toured, with the reflection half written: two laps in the
-// low-angle, south-facing trees below the pass (api/tetonRoute.ts), on a
-// Moderate day with storm slabs on most slopes.
+// Teton Pass, toured, with the reflection half written: a route drawn in the
+// Route planner, in the valley west of the pass (api/tetonRoute.ts), on a
+// Moderate day with storm slabs everywhere.
 function reflectTrip(): TestTrip {
   const at = (i: number) => new Date(TETON_START + TETON_TRACK[i][3] * 1000).toISOString()
   const line = (coordinates: RoutePosition[], properties: RouteLineFeature['properties']): RouteGeoJSON => ({
     type: 'FeatureCollection',
     features: [{ type: 'Feature', properties, geometry: { type: 'LineString', coordinates } }],
   })
-  const planned = line(TETON_PLANNED, { name: 'Teton Pass plan', elevation_source: 'terrain' })
+  const planned = line(TETON_PLANNED, { name: DRAWN_ROUTE_NAME, drawn_points: TETON_DRAWN, elevation_source: 'terrain' })
   const recorded = line(
     TETON_TRACK.map(([lon, lat, ele]) => [lon, lat, ele] as RoutePosition),
     { name: 'Teton Pass', coordTimes: TETON_TRACK.map((_, i) => at(i)) },
   )
-  const o = TETON_TRACK[TETON_LAP1_TOP_INDEX]
+  const o = TETON_TRACK[TETON_FIRST_TOP_INDEX]
   const p = TETON_TRACK[TETON_TEST_INDEX]
   return {
     id: REFLECT_ID,
@@ -55,7 +55,7 @@ function reflectTrip(): TestTrip {
     share: null,
     reflection: null,
     routes: [
-      { id: 'demo-route-1', kind: 'planned', file_name: 'teton-pass-plan.gpx', geojson: planned },
+      { id: 'demo-route-1', kind: 'planned', file_name: DRAWN_ROUTE_NAME, geojson: planned },
       { id: 'demo-route-2', kind: 'recorded', file_name: 'teton-pass-track.gpx', geojson: recorded },
     ],
     observations: [
@@ -64,14 +64,14 @@ function reflectTrip(): TestTrip {
         trip_id: REFLECT_ID,
         created_by: '',
         observation_type: 'avalanche',
-        observed_at: at(TETON_LAP1_TOP_INDEX),
+        observed_at: at(TETON_FIRST_TOP_INDEX),
         latitude: o[1],
         longitude: o[0],
         elevation_m: o[2],
         notes: 'Small natural in the new snow\nD1 on a steep road cut.',
         data: {},
-        created_at: at(TETON_LAP1_TOP_INDEX),
-        updated_at: at(TETON_LAP1_TOP_INDEX),
+        created_at: at(TETON_FIRST_TOP_INDEX),
+        updated_at: at(TETON_FIRST_TOP_INDEX),
       },
     ],
     snow_tests: [
@@ -85,8 +85,8 @@ function reflectTrip(): TestTrip {
         latitude: p[1],
         longitude: p[0],
         elevation_m: p[2],
-        aspect: 'S',
-        slope_angle_deg: 22,
+        aspect: 'NE',
+        slope_angle_deg: 26,
         results: { result: 'ECTN 12 down 25 cm' },
         notes: 'No propagation in the storm snow.',
         created_at: at(TETON_TEST_INDEX),
@@ -106,20 +106,20 @@ function reflectTrip(): TestTrip {
           {
             problem_type: 'Storm slab',
             size: 'D1.5',
-            cells: ['N:ALP', 'NE:ALP', 'E:ALP', 'SE:ALP', 'S:ALP', 'SW:ALP', 'W:ALP', 'NW:ALP', 'N:NTL', 'NE:NTL', 'E:NTL', 'SE:NTL', 'S:NTL', 'SW:NTL', 'W:NTL', 'NW:NTL', 'N:BTL', 'NE:BTL', 'E:BTL', 'W:BTL', 'NW:BTL'],
+            cells: ['N:ALP', 'NE:ALP', 'E:ALP', 'SE:ALP', 'S:ALP', 'SW:ALP', 'W:ALP', 'NW:ALP', 'N:NTL', 'NE:NTL', 'E:NTL', 'SE:NTL', 'S:NTL', 'SW:NTL', 'W:NTL', 'NW:NTL', 'N:BTL', 'NE:BTL', 'E:BTL', 'SE:BTL', 'S:BTL', 'SW:BTL', 'W:BTL', 'NW:BTL'],
             terrain_features: 'Steep, open slopes',
             danger_trend_timing: 'Easing',
           },
         ],
-        advisory_key_message: 'Storm slabs on most slopes. Keep to low-angle terrain.',
-        terrain_exposure: 'avoid',
-        avoid_areas: 'Steep road cuts and open slopes.',
-        route: 'Laps in the low-angle trees below the pass, south of the road.',
-        alternative_route: 'One lap and back to the car.',
-        turnaround_point: 'Two laps',
-        turnaround_time: '12:00',
+        advisory_key_message: 'Storm slabs on all slopes. Keep to the trees and lower angles.',
+        terrain_exposure: 'limited',
+        avoid_areas: 'Steep road cuts and the open top of the bowl.',
+        route: 'Up the road to the high point. Ski the bowl to the valley and skin back to the pass.',
+        alternative_route: 'Back down the skin track.',
+        turnaround_point: 'High point',
+        turnaround_time: '10:30',
         turnaround_at: null,
-        confidence_statement: 'Low-angle trees only. Good day for it.',
+        confidence_statement: 'Trees and lower angles. One at a time in the bowl.',
       },
     },
   }
@@ -327,7 +327,7 @@ export function demoSeed(owner: string): DemoSeed {
   // The Reflect trip's reflection, begun: a summary, nothing more yet.
   seed.reflections.push({
     trip_id: REFLECT_ID,
-    summary: 'Two laps in the trees below the pass. Deep snow, no cracking.',
+    summary: 'Up the road to the high point, then the bowl and the valley. Deep snow, no cracking.',
     lessons_learned: null,
     decision_reflections: [],
     submitted_at: null,

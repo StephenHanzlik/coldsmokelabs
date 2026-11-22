@@ -1,37 +1,55 @@
-// Writes src/api/tetonRoute.ts, the demo's Teton Pass tour: two laps in the
-// low-angle, south-facing trees below the pass, south of WY 22 at the head of
-// Black Canyon. Run from frontend/:  node scripts/make_teton_demo.mjs
+// Writes src/api/tetonRoute.ts, the demo's Teton Pass tour: a line drawn by
+// hand in the Route planner, in the valley west of the pass. It climbs from
+// the pass, drops to a saddle, climbs to a high point at about 9,000 ft,
+// skis the valley, and skins back up to the pass.
+// Run from frontend/:  node scripts/make_teton_demo.mjs
 //
-// The lines were picked on a slope map made from the AWS Terrain Tiles (z14,
-// read here over the network), with the highway's line from OpenStreetMap:
-// the ski lines keep to about 13° to 24°, and the skin track switchbacks up
-// a 20° to 25° slope beside them. The planned route is one lap, made dense
-// to a point every 20 m with terrain elevations, as the app fills in a drawn
-// route. The GPS track is two laps: a little wander on the skin track, as a
-// phone records it, ski turns drawn by hand (a point at the end of each
-// turn), and times at a touring pace. The random numbers are seeded, so a
-// rerun writes the same file.
+// The planned route is the drawn points made dense to a point every 20 m with
+// terrain elevations (AWS Terrain Tiles, z14, read here over the network), as
+// the app fills in a drawn route, and it keeps the drawn points, so it can be
+// reshaped in the planner. The GPS track follows the same line: where the
+// line climbs, a skin track with a little wander, as a phone records it, and
+// switchbacks on the steep legs; where it drops, ski turns drawn by hand (a
+// point at the end of each turn); a stop at each change; and times at a
+// touring pace. The random numbers are seeded, so a rerun writes the same
+// file.
 
 import { inflateSync } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
 
 const Z = 14
-const BBOX = [-110.965, 43.488, -110.935, 43.502] // W, S, E, N
+const BBOX = [-110.975, 43.485, -110.950, 43.502] // W, S, E, N
 const START = Date.parse('2026-11-18T15:30:00Z') // 08:30 MST, at the pass
 
-// Points on the slope map: x and y in its pixels, 0.09° by 0.055° over
-// 1049 by 884 from (-111, 43.53).
-const ll = ([x, y]) => [Math.round((-111 + (x / 1049) * 0.09) * 1e6) / 1e6, Math.round((43.53 - (y / 884) * 0.055) * 1e6) / 1e6]
-
-const PARKING = [524, 532] // the pass, south of the road
-const OUT = [[524, 532], [545, 537], [570, 538], [600, 537]] // below the road to the top of the trees
-const LAP1 = [[600, 537], [604, 550], [604, 563], [600, 575], [603, 590], [610, 603], [618, 611]]
-// The skin track: switchbacks about 90 m long, up the slope east of the laps.
-const switchbacks = (from) => [from, ...Array.from({ length: 9 }, (_, k) => [k % 2 ? 640 + (k % 3) : 656 - (k % 4), 606 - k * 7.4]), [645, 541]]
-const SKIN = switchbacks([618, 611])
-const LAP2 = [[645, 541], [625, 541], [625, 552], [628, 565], [624, 578], [626, 592], [628, 604], [630, 612]]
-const SKIN2 = switchbacks([630, 612])
-const BACK = [[645, 541], [620, 537], [590, 535], [560, 535], [530, 533], PARKING]
+// The points drawn in the Route planner, [lon, lat].
+const DRAWN = [
+  [-110.955894,43.497812],
+  [-110.957146,43.496264],
+  [-110.957476,43.494762],
+  [-110.958498,43.493548],
+  [-110.961629,43.493002],
+  [-110.964833,43.491337],
+  [-110.967315,43.491037],
+  [-110.967666,43.490416],
+  [-110.969155,43.488867],
+  [-110.969286,43.48826],
+  [-110.966887,43.488674],
+  [-110.965942,43.489599],
+  [-110.965264,43.489599],
+  [-110.963984,43.490217],
+  [-110.962544,43.490506],
+  [-110.962539,43.49185],
+  [-110.962126,43.493716],
+  [-110.9623,43.495444],
+  [-110.962224,43.496995],
+  [-110.961199,43.497548],
+  [-110.960188,43.498147],
+  [-110.958134,43.498272],
+  [-110.957482,43.498115],
+  [-110.956745,43.497864],
+  [-110.956251,43.497884],
+  [-110.955775,43.497819],
+]
 
 // --- Terrain -------------------------------------------------------------------
 
@@ -105,7 +123,7 @@ function elevation(lon, lat) {
 
 // --- Geometry ------------------------------------------------------------------
 
-const M_LON = 111320 * Math.cos((43.497 * Math.PI) / 180)
+const M_LON = 111320 * Math.cos((43.493 * Math.PI) / 180)
 const M_LAT = 110540
 const dist = (a, b) => Math.hypot((b[0] - a[0]) * M_LON, (b[1] - a[1]) * M_LAT)
 
@@ -134,12 +152,11 @@ const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 429496
 const r6 = (v) => Math.round(v * 1e6) / 1e6
 const r1 = (v) => Math.round(v * 10) / 10
 
-// --- The planned route: one lap and back -----------------------------------------
+// --- The planned route: the drawn line -------------------------------------------
 
-const planLine = [...OUT, ...LAP1.slice(1), ...SKIN.slice(1), ...BACK.slice(1)].map(ll)
-const planned = along(planLine, 20).map(({ p }) => [r6(p[0]), r6(p[1]), r1(elevation(p[0], p[1]))])
+const planned = along(DRAWN, 20).map(({ p }) => [r6(p[0]), r6(p[1]), r1(elevation(p[0], p[1]))])
 
-// --- The GPS track: two laps -------------------------------------------------------
+// --- The GPS track ---------------------------------------------------------------
 
 const track = []
 let clock = START
@@ -147,7 +164,7 @@ let wander = 0
 let eleNoise = 0
 
 function record(p, ms, sideways = 0, dir = [0, 0], noisy = true) {
-  wander = wander * 0.9 + (rand() - 0.5) * 1.6
+  wander = Math.max(-9, Math.min(9, wander * 0.93 + (rand() - 0.5) * 3.2))
   eleNoise = eleNoise * 0.8 + (rand() - 0.5) * 0.8
   // Sideways is metres to the right of the direction of travel.
   const off = sideways + (noisy ? wander : 0)
@@ -157,61 +174,88 @@ function record(p, ms, sideways = 0, dir = [0, 0], noisy = true) {
   track.push([r6(lon), r6(lat), Math.round(elevation(lon, lat) + eleNoise), Math.round((clock - START) / 1000)])
 }
 
-// Skinning, a point every 8 m, at 2.5 km/h plus a minute for each 10 m of climb.
+// Skinning, a point every 8 m, at 2.5 km/h plus a minute for each 10 m of
+// climb. Where the line is steeper than about 15°, the skin track switchbacks
+// across it.
 function skin(line) {
-  const pts = along(line.map(ll), 8)
+  const pts = along(line, 8)
+  const total = pts[pts.length - 1].d
+  const rise = elevation(...line[line.length - 1]) - elevation(...line[0])
+  const steep = rise / total > Math.tan((15 * Math.PI) / 180)
+  let side = 1
+  let nextTurn = 50
   for (let i = 1; i < pts.length; i++) {
-    const rise = Math.max(0, elevation(...pts[i].p) - elevation(...pts[i - 1].p))
-    record(pts[i].p, ((8 / 0.69 + rise * 6) * 1000) * (0.85 + rand() * 0.3), 0, pts[i].dir)
+    const { p, d, dir } = pts[i]
+    let sideways = 0
+    if (steep && d < total - 30) {
+      // A switchback every 50 to 70 m, 25 m to either side.
+      if (d >= nextTurn) {
+        side = -side
+        nextTurn = d + 50 + rand() * 20
+      }
+      const legStart = nextTurn - 60
+      sideways = side * 25 * Math.min(1, Math.max(0, (d - legStart) / 30)) - side * 25 * Math.min(1, Math.max(0, (nextTurn - d) / 30) - 1)
+    }
+    const up = Math.max(0, elevation(...p) - elevation(...pts[i - 1].p))
+    record(p, ((8 / 0.69 + up * 6) * 1000) * (0.85 + rand() * 0.3), sideways, dir)
   }
 }
 
-// Skiing, as a person draws it: a point at the end of each turn, straight
-// lines between, short turns in the trees.
+// Skiing, as the phone recorded it: turns of every size, a point at the end
+// of each, and the whole line drifting off the planned one and back, as a
+// skier picks a way through the trees.
 function ski(line) {
-  const pts = along(line.map(ll), 1)
+  const pts = along(line, 1)
   const total = pts[pts.length - 1].d
   let d = 0
   let side = 1
+  let drift = 0
   while (d < total) {
-    const next = Math.min(total, d + 22 + rand() * 14)
+    const next = Math.min(total, d + 14 + rand() * 30)
     const { p, dir } = pts[Math.min(pts.length - 1, Math.round(next))]
-    const width = next >= total ? 0 : (7 + rand() * 6) * side
-    record(p, ((next - d) / 3.5) * 1000 * (0.8 + rand() * 0.4), width, dir, false)
-    side = -side
+    drift = Math.max(-28, Math.min(28, drift * 0.85 + (rand() - 0.5) * 14))
+    // Fade the drift out over the last 60 m, to finish where the line does.
+    const fade = Math.min(1, (total - next) / 60)
+    const width = next >= total ? 0 : ((3 + rand() * 14) * side + drift) * fade
+    record(p, ((next - d) / 3.5) * 1000 * (0.7 + rand() * 0.6), width, dir, false)
+    // Now and then two turns the same way: a traverse around a tree well.
+    if (rand() > 0.15) side = -side
     d = next
   }
 }
 
 // A stop in one spot: transitions, a test, a bite to eat.
 function stop(at, minutes) {
-  const p = ll(at)
-  for (let k = 0; k < Math.round(minutes / 2); k++) record(p, 115_000 + rand() * 10_000, 0, [0, 0], false)
+  for (let k = 0; k < Math.round(minutes / 2); k++) record(at, 115_000 + rand() * 10_000, 0, [0, 0], false)
 }
 
-record(ll(PARKING), 0)
-skin(OUT)
-stop(OUT[OUT.length - 1], 4) // skins off
-const lap1Top = track.length - 1
-ski(LAP1)
-stop(LAP1[LAP1.length - 1], 6) // skins on
-skin(SKIN)
-stop(SKIN[SKIN.length - 1], 4)
-skin(LAP2.slice(0, 2))
-// The test: at the top of the second lap, in the trees.
-const testIndex = track.length - 1
-stop(LAP2[1], 12)
-ski(LAP2.slice(1))
-stop(LAP2[LAP2.length - 1], 6)
-skin(SKIN2)
-stop(SKIN2[SKIN2.length - 1], 4)
-skin(BACK)
+// The line in parts: up to a drawn point where it starts down, and down to one
+// where it starts up.
+const ele = DRAWN.map((q) => elevation(...q))
+const turns = [0]
+for (let i = 1; i < DRAWN.length - 1; i++) if (Math.sign(ele[i] - ele[i - 1]) !== Math.sign(ele[i + 1] - ele[i])) turns.push(i)
+turns.push(DRAWN.length - 1)
+
+const tops = []
+record(DRAWN[0], 0)
+for (let k = 1; k < turns.length; k++) {
+  const part = DRAWN.slice(turns[k - 1], turns[k] + 1)
+  const climbing = ele[turns[k]] > ele[turns[k - 1]]
+  if (climbing) skin(part)
+  else ski(part)
+  if (k < turns.length - 1) {
+    if (climbing) tops.push(track.length - 1)
+    // Skins off at a top (longer at the high point, with the test), on at a bottom.
+    stop(DRAWN[turns[k]], climbing ? (ele[turns[k]] === Math.max(...ele) ? 14 : 4) : 6)
+  }
+}
+const high = tops.reduce((best, i) => (track[i][2] > track[best][2] ? i : best), tops[0])
 
 // --- Write ---------------------------------------------------------------------
 
 const fmt = (rows) => rows.map((r) => `  [${r.join(',')}]`).join(',\n')
-const src = `// GENERATED by scripts/make_teton_demo.mjs: the demo's Teton Pass tour, two
-// laps in the low-angle, south-facing trees below the pass, south of WY 22.
+const src = `// GENERATED by scripts/make_teton_demo.mjs: the demo's Teton Pass tour, a
+// line drawn in the Route planner in the valley west of the pass.
 // Elevations are from the AWS Terrain Tiles. See the script for how the GPS
 // track is made.
 
@@ -225,10 +269,13 @@ export const TETON_TRACK: [number, number, number, number][] = [
 ${fmt(track)},
 ]
 
-// The track's points: the top of the first lap (the observation), and the
-// top of the second, where the test was done.
-export const TETON_LAP1_TOP_INDEX = ${lap1Top}
-export const TETON_TEST_INDEX = ${testIndex}
+// The drawn points, kept on the planned route so it can be reshaped.
+export const TETON_DRAWN: [number, number][] = ${JSON.stringify(DRAWN)}
+
+// The track's points: the first top (the observation), and the high point,
+// where the test was done.
+export const TETON_FIRST_TOP_INDEX = ${tops[0]}
+export const TETON_TEST_INDEX = ${high + 3}
 `
 writeFileSync(new URL('../src/api/tetonRoute.ts', import.meta.url), src)
 console.log(`planned ${planned.length} points, track ${track.length} points, ${Math.round((clock - START) / 60000)} min`)
