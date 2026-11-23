@@ -976,7 +976,7 @@ function BuddyCheckButton({ tripId }: { tripId: string }) {
   return (
     <>
       <button type="button" className="btn btn-buddy" onClick={run} disabled={shown?.working}>
-        <BuddyMark size={22} working={shown?.working} />
+        <BuddyMark size={36} working={shown?.working} />
         Buddy Check
       </button>
       {shown && <BuddyCheckResult state={shown} onClose={() => setShown(null)} />}

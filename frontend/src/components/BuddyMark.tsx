@@ -11,13 +11,13 @@ import type { CSSProperties } from 'react'
 // A four-pointed sparkle of radius 1 around (0, 0), scaled and placed below.
 const SPARKLE = 'M0-1C.12-.12.12-.12 1 0 .12.12.12.12 0 1-.12.12-.12.12-1 0-.12-.12-.12-.12 0-1Z'
 
-// Where each sparkle sits on the 24-unit grid, and how large. Some sit past
-// the tile's edge; the SVG doesn't clip them.
+// Where each sparkle sits on the 24-unit grid, and how large. They reach
+// past the tile's corners and edges; the SVG doesn't clip them.
 const SPARKLES: { x: number; y: number; r: number }[] = [
-  { x: 21.6, y: 2.2, r: 3 },
-  { x: 2.2, y: 2.8, r: 2 },
-  { x: 23.4, y: 9.4, r: 1.5 },
-  { x: 0.4, y: 11.6, r: 1.3 },
+  { x: 23.6, y: 0.2, r: 4.4 },
+  { x: 0.2, y: 1, r: 3 },
+  { x: 25.6, y: 10.4, r: 2.4 },
+  { x: -1.4, y: 12.6, r: 2 },
 ]
 
 export default function BuddyMark({ size = 30, working = false, label }: { size?: number; working?: boolean; label?: string }) {
