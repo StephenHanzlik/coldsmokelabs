@@ -36,6 +36,9 @@ export interface Features {
   runout?: boolean
   // This account can set the check's model settings (RUNOUT_TUNERS).
   runout_tuning?: boolean
+  // The Plan check is on (PLAN_CHECK_ENABLED; docs/plan-check.md). No screen
+  // calls it yet.
+  plan_check?: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'
@@ -201,6 +204,28 @@ export interface PlanSnapshot {
   danger_level: number | null
   center: { id: string; zones: ForecastZones } | null
   route: { day: string; forecast: RouteForecast } | null
+}
+
+// The Plan check's answer (POST /api/trips/{id}/plan/check;
+// docs/plan-check.md), Buddy Check's first step. Findings only: it never
+// says a plan is good.
+export interface PlanCheckFinding {
+  code: string
+  field: string
+  level: 'missing' | 'weak' | 'conflict'
+  message: string
+}
+export interface PlanCheckResult {
+  passed: boolean
+  findings: PlanCheckFinding[]
+  skipped: { code: string; reason: string }[]
+  text_checked: boolean
+  text_skipped?: string
+  model?: string
+  // The model's raw probability of "yes" for each question, before the thresholds.
+  scores: Record<string, number>
+  thresholds?: { meaningful: number; specific: number; agrees: number }
+  checked_at: string
 }
 
 // One line of a plan's log: a sign-off or a reopening, with the note given for a reopening.

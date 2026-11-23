@@ -96,6 +96,12 @@ interface Env {
   // Comma-separated usernames that can set the model's settings from the
   // app (the backend's RUNOUT_TUNERS). Unset, no one can.
   RUNOUT_TUNERS?: string
+  // "true" turns on the Plan check (the backend's PLAN_CHECK_ENABLED). On
+  // for Innovate only. Its text check calls Workers AI's REST API with
+  // CLOUDFLARE_ACCOUNT_ID and the secret CLOUDFLARE_AI_TOKEN (an API token
+  // with the Workers AI permission); without the token, only its rules run.
+  PLAN_CHECK_ENABLED?: string
+  CLOUDFLARE_AI_TOKEN?: string
 }
 
 // The backend's paths. Production's run_worker_first sends only these to the
@@ -122,6 +128,8 @@ async function toBackend(request: Request, env: Env): Promise<Response> {
     FLOWPY_URL: env.RUNOUT_ENABLED === 'true' ? `http://${FLOWPY_HOST}` : '',
     RUNOUT_USERS: env.RUNOUT_USERS ?? '',
     RUNOUT_TUNERS: env.RUNOUT_TUNERS ?? '',
+    PLAN_CHECK_ENABLED: env.PLAN_CHECK_ENABLED ?? 'false',
+    CLOUDFLARE_AI_TOKEN: env.PLAN_CHECK_ENABLED === 'true' ? (env.CLOUDFLARE_AI_TOKEN ?? '') : '',
   })
 
   return container.fetch(request)

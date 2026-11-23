@@ -38,6 +38,15 @@ ever flag concerns"), inside Principle 1: the judgment stays with the group.
 Each flag compares the group's own plan with the data and leaves the
 conclusion to them. Update PRODUCT.md to say so when the feature ships.
 
+## Two steps
+
+Buddy Check runs in two steps. The first is the Plan check
+(`docs/plan-check.md`): rules and a text check that the plan is filled in
+with real answers about this trip. Only a plan that passes goes on to the
+second step, the data checks below, which spend minutes of compute and
+show avalanche paths. A plan nobody thought through never gets path
+estimates.
+
 ## Who uses it, and when
 
 A planner at a desk, the evening before a tour, with the plan filled in

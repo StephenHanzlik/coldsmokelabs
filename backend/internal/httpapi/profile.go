@@ -41,6 +41,8 @@ type features struct {
 	// RunoutTuning: this user may set the check's model settings
 	// (runoutTuningFor).
 	RunoutTuning bool `json:"runout_tuning"`
+	// PlanCheck: the Plan check is on (Options.PlanCheck).
+	PlanCheck bool `json:"plan_check"`
 }
 
 func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uuid.UUID, status int) {
@@ -57,7 +59,7 @@ func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uui
 		State:       p.State,
 		ProductNews: p.ProductNewsAt.Valid,
 		CreatedAt:   p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
-		Features:    features{Community: s.opts.Community, Runout: s.runoutFor(p.Username), RunoutTuning: s.runoutTuningFor(p.Username)},
+		Features:    features{Community: s.opts.Community, Runout: s.runoutFor(p.Username), RunoutTuning: s.runoutTuningFor(p.Username), PlanCheck: s.opts.PlanCheck},
 	}
 	if p.AvatarUpdatedAt.Valid {
 		// The version changes with each upload, so browsers can cache an

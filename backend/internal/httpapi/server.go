@@ -15,6 +15,7 @@ import (
 	"coldsmokelabs/internal/mailer"
 	"coldsmokelabs/internal/runout"
 	"coldsmokelabs/internal/terrain"
+	"coldsmokelabs/internal/workersai"
 )
 
 // Options are the deployment-specific security settings.
@@ -48,6 +49,12 @@ type Options struct {
 	// model settings with a run (runoutTuningFor); "*" is everyone. Empty,
 	// no one may.
 	RunoutTuners []string
+	// PlanCheck turns on POST /api/trips/{id}/plan/check and
+	// features.plan_check (plan_check.go). Off, the route answers 404.
+	PlanCheck bool
+	// PlanText reads the plan's free text for the Plan check (Workers AI's
+	// Clef-flash). Nil runs the rules alone.
+	PlanText workersai.Decider
 }
 
 type Server struct {
@@ -70,6 +77,8 @@ type Server struct {
 	runoutSlots  chan struct{}
 	// Each tester's last Flow-Py playground run (runout_playground.go).
 	playground playgroundRuns
+	// The Plan checks each user may run (plan_check.go).
+	planChecks *auth.Limiter
 }
 
 func NewRouter(q *db.Queries, tiles terrain.TileSource, layers Layers, opts Options) http.Handler {
@@ -87,6 +96,9 @@ func (s *Server) routes() http.Handler {
 	if s.runoutStarts == nil {
 		s.runoutStarts = auth.NewLimiter(runoutStartsPerHour, time.Hour)
 		s.runoutSlots = make(chan struct{}, runoutSlots)
+	}
+	if s.planChecks == nil {
+		s.planChecks = auth.NewLimiter(planChecksPerHour, time.Hour)
 	}
 
 	// Cross-site request forgery: refuse state-changing requests that a
@@ -190,6 +202,9 @@ func (s *Server) routes() http.Handler {
 				r.Put("/plan/draft", s.putPlanDraft)
 				r.Post("/plan/reopen", s.reopenPlan)
 				r.Get("/plan/events", s.listPlanEvents)
+				// Did the group actually plan? Rules and a text check on
+				// the stored draft (plan_check.go), behind PLAN_CHECK_ENABLED.
+				r.With(s.requirePlanCheck).Post("/plan/check", s.postPlanCheck)
 
 				// {kind} is "planned" (Plan) or "recorded" (Reflect).
 				r.Get("/routes/{kind}", s.getRoute)

@@ -47,6 +47,14 @@ type Config struct {
 	// avalanche path model's settings from the app, to try it out. "*" is
 	// everyone (local development). Unset, no one can.
 	RunoutTuners []string
+	// PlanCheckEnabled (PLAN_CHECK_ENABLED=true) turns on the Plan check
+	// (docs/plan-check.md). Its text check calls Workers AI with
+	// CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN (an API token with the
+	// Workers AI permission); without the token, only its rules run.
+	// PLAN_CHECK_MODEL picks the Clef model (Clef-flash by default).
+	PlanCheckEnabled  bool
+	CloudflareAIToken string
+	PlanCheckModel    string
 }
 
 func Load() Config {
@@ -65,6 +73,9 @@ func Load() Config {
 		FlowPyURL:            getEnv("FLOWPY_URL", ""),
 		RunoutUsers:          splitList(strings.ToLower(getEnv("RUNOUT_USERS", ""))),
 		RunoutTuners:         splitList(strings.ToLower(getEnv("RUNOUT_TUNERS", ""))),
+		PlanCheckEnabled:     getEnv("PLAN_CHECK_ENABLED", "false") == "true",
+		CloudflareAIToken:    getEnv("CLOUDFLARE_AI_TOKEN", ""),
+		PlanCheckModel:       getEnv("PLAN_CHECK_MODEL", ""),
 	}
 }
 

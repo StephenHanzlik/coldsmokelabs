@@ -1,8 +1,8 @@
 import { MOCK_RUN_MS, sampleRunout } from './samplePlayground'
 import type { Api } from './client'
-import type { CommunityTripRow, RunoutPlaygroundRequest, Reflection, Observation, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
+import type { PlanCheckFinding, CommunityTripRow, RunoutPlaygroundRequest, Reflection, Observation, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
-import { hasPlanDraft, savePlanDraft } from './planStore'
+import { hasPlanDraft, loadPlanDraft, savePlanDraft } from './planStore'
 import { fromCommunityRow } from './community'
 import { testCommunityRows, testPublicProfile } from './testData'
 import { SampleSite, sampleRoutes, sampleTrackPoint } from './sampleRoutes'
@@ -410,9 +410,10 @@ interface MockAuth {
 // playground's runs then make up their paths).
 // The demo shows what a new account in production gets: none of the three.
 const MOCK_FEATURES = IS_DEMO
-  ? { community: false, runout: false, runout_tuning: false }
+  ? { community: false, runout: false, runout_tuning: false, plan_check: false }
   : {
       community: import.meta.env.VITE_MOCK_COMMUNITY !== '0',
+      plan_check: true,
       runout: import.meta.env.VITE_MOCK_RUNOUT === '1',
       runout_tuning: import.meta.env.VITE_MOCK_RUNOUT === '1',
     }
@@ -631,6 +632,27 @@ export const mockApi: Api = {
   putPlanDraft: () => delay(null),
   reopenPlan: () => delay(null),
   getPlanEvents: () => delay([]),
+  // Mock mode has no Workers AI and no backend: only a few of the rules
+  // (backend/internal/plancheck/rules.go), on the browser's draft.
+  postPlanCheck: (tripId) => {
+    const f = loadPlanDraft(tripId).form
+    const findings: PlanCheckFinding[] = []
+    const missing = (code: string, field: string, message: string) => findings.push({ code, field, level: 'missing', message })
+    if (!f.group.some((m) => m.name.trim())) missing('party', 'group', 'Name at least one person in the party.')
+    if (f.forecast_danger === null) missing('danger', 'forecast_danger', 'Pick the forecast danger.')
+    if (!f.terrain_exposure.trim()) missing('exposure', 'terrain_exposure', 'Pick how much avalanche terrain the group will take on.')
+    if (!f.turnaround_time.trim()) missing('turnaround', 'turnaround_time', 'Set a turnaround time.')
+    if (!f.confidence_statement.trim()) missing('confidence', 'confidence_statement', 'Write the sign-off statement.')
+    return delay({
+      passed: findings.length === 0,
+      findings,
+      skipped: [],
+      text_checked: false,
+      text_skipped: 'Mock mode has no text check.',
+      scores: {},
+      checked_at: nowIso(),
+    })
+  },
 
   getRoute: (tripId, kind) =>
     delay(getDb().routes.find((r) => r.trip_id === tripId && r.kind === kind) ?? null),

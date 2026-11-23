@@ -1,4 +1,5 @@
-import type { AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, PlanEvent, PlanSnapshot, Reflection, Observation, RouteGeoJSON, RouteKind, RouteRunout,
+import type {
+  PlanCheckResult, AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, PlanEvent, PlanSnapshot, Reflection, Observation, RouteGeoJSON, RouteKind, RouteRunout,
   RunoutPlaygroundRequest, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { mockApi } from './mock'
 import { zonesOfCenter } from './centerForecast'
@@ -165,6 +166,8 @@ const httpApi = {
   reopenPlan: (tripId: string, note: string) =>
     request<RemotePlanDraft | null>(`/api/trips/${tripId}/plan/reopen`, { method: 'POST', body: JSON.stringify({ note }) }),
   getPlanEvents: (tripId: string) => request<PlanEvent[]>(`/api/trips/${tripId}/plan/events`),
+  // Buddy Check's first step: rules and a text check on the stored draft.
+  postPlanCheck: (tripId: string) => request<PlanCheckResult>(`/api/trips/${tripId}/plan/check`, { method: 'POST' }),
 
   // null when the trip has no route of that kind yet.
   getRoute: (tripId: string, kind: RouteKind) => request<TripRoute | null>(`/api/trips/${tripId}/routes/${kind}`),

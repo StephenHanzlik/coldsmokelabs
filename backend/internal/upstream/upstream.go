@@ -1,6 +1,7 @@
 // Package upstream logs every request the backend makes to a third-party
 // API (Avalanche.org, Open-Meteo, NRCS AWDB, Caltrans, the AWS Terrain
-// Tiles, and Cloudflare's email API), one JSON line each on stdout. In
+// Tiles, Cloudflare's email API, and Workers AI), one JSON line each on
+// stdout. In
 // production the container's stdout lands in Cloudflare's Workers Logs, where
 // the lines can be counted, grouped, and charted by upstream, which is what
 // tells us when an upstream needs more caching or a scheduled job.
