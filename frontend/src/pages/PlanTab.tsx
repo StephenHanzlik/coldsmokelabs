@@ -32,6 +32,7 @@ import { placeName, stateName } from '../api/states'
 import { formatDate, formatTripDay } from '../api/format'
 import { Count, Field, Guide, SavedAt, SectionCard } from '../components/Form'
 import Icon from '../components/Icon'
+import BuddyMark from '../components/BuddyMark'
 import { routePointsOutside } from '../map/zoneContains'
 import { zoneLabel } from '../components/ZonePicker'
 import WeatherIcon from '../components/WeatherIcon'
@@ -946,39 +947,55 @@ function ReopenPlan({ tripId, onReopened }: { tripId: string; onReopened: () => 
 
 // Buddy Check's first step, for now as raw JSON in a pop-up: it pushes the
 // draft (the check reads the stored copy), runs the Plan check, and shows
-// the answer as it came back. Only where PLAN_CHECK_ENABLED is on.
+// the answer as it came back. The pop-up opens at once on the working
+// mark, held at least MIN_WORKING_MS so the effect reads even when the
+// answer is back sooner. Only where PLAN_CHECK_ENABLED is on.
+const MIN_WORKING_MS = 1800
+
+const BUDDY_PHRASES = ['Your buddy is reading the plan', 'Checking the danger against today’s rating', 'Looking over the route and the sign-off']
+
+type BuddyState = { working: true } | { working: false; result: PlanCheckResult | null; error: string | null }
+
 function BuddyCheckButton({ tripId }: { tripId: string }) {
   const on = usePlanCheck()
-  const [running, setRunning] = useState(false)
-  const [shown, setShown] = useState<{ result: PlanCheckResult | null; error: string | null } | null>(null)
+  const [shown, setShown] = useState<BuddyState | null>(null)
   if (!on) return null
   const run = async () => {
-    setRunning(true)
+    setShown({ working: true })
+    const wait = new Promise((r) => setTimeout(r, MIN_WORKING_MS))
+    let next: BuddyState
     try {
       await flushPlanDraft(tripId)
-      setShown({ result: await api.postPlanCheck(tripId), error: null })
+      next = { working: false, result: await api.postPlanCheck(tripId), error: null }
     } catch (e) {
-      setShown({ result: null, error: e instanceof Error ? e.message : 'The check didn’t finish.' })
-    } finally {
-      setRunning(false)
+      next = { working: false, result: null, error: e instanceof Error ? e.message : 'The check didn’t finish.' }
     }
+    await wait
+    setShown((s) => (s ? next : s))
   }
   return (
     <>
-      <button type="button" className="btn" onClick={run} disabled={running}>
-        {running ? 'Checking…' : 'Buddy Check'}
+      <button type="button" className="btn btn-buddy" onClick={run} disabled={shown?.working}>
+        <BuddyMark size={22} working={shown?.working} />
+        Buddy Check
       </button>
-      {shown && <BuddyCheckResult {...shown} onClose={() => setShown(null)} />}
+      {shown && <BuddyCheckResult state={shown} onClose={() => setShown(null)} />}
     </>
   )
 }
 
-function BuddyCheckResult({ result, error, onClose }: { result: PlanCheckResult | null; error: string | null; onClose: () => void }) {
+function BuddyCheckResult({ state, onClose }: { state: BuddyState; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const [phrase, setPhrase] = useState(0)
   useEffect(() => {
     const d = ref.current
     if (d && !d.open) d.showModal()
   }, [])
+  useEffect(() => {
+    if (!state.working) return
+    const id = window.setInterval(() => setPhrase((p) => (p + 1) % BUDDY_PHRASES.length), 1800)
+    return () => window.clearInterval(id)
+  }, [state.working])
   return (
     <dialog
       ref={ref}
@@ -987,8 +1004,31 @@ function BuddyCheckResult({ result, error, onClose }: { result: PlanCheckResult 
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current.close()}
     >
-      <h2 id="buddy-check-title">Buddy Check: plan check</h2>
-      {error ? <p role="alert">{error}</p> : <pre className="buddy-check-json">{JSON.stringify(result, null, 2)}</pre>}
+      <h2 id="buddy-check-title">Buddy Check</h2>
+      {state.working ? (
+        <div className="buddy-working" role="status">
+          <BuddyMark size={64} working />
+          <span className="sr-only">Checking the plan.</span>
+          <p className="runout-phrase" aria-hidden="true">
+            <span key={phrase} className="runout-phrase-text">
+              {[...BUDDY_PHRASES[phrase]].map((ch, i) =>
+                ch === ' ' ? (
+                  ' '
+                ) : (
+                  <span key={i} className="runout-letter" style={{ '--i': i } as CSSProperties}>
+                    {ch}
+                  </span>
+                ),
+              )}
+              <span className="runout-ellipsis">…</span>
+            </span>
+          </p>
+        </div>
+      ) : state.error ? (
+        <p role="alert">{state.error}</p>
+      ) : (
+        <pre className="buddy-check-json">{JSON.stringify(state.result, null, 2)}</pre>
+      )}
       <div className="btn-row">
         <button type="button" className="btn btn-primary" onClick={() => ref.current?.close()}>
           Close

@@ -8941,3 +8941,94 @@ fieldset.section-body {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* BuddyMark: Buddy Check's two lime buddies on a graphite tile, with
+   sparkles around them. At rest the sparkles sit small and dim, and
+   twinkle on hover of the button that holds the mark; while the check runs
+   (.is-working) they twinkle in turn and a lime glow breathes. */
+.buddy-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px rgb(214 242 92 / 0.18), 0 2px 8px rgb(28 31 34 / 0.18);
+}
+
+.buddy-mark svg {
+  overflow: visible;
+}
+
+/* The graphite outline between the two buddies. */
+.bm-front {
+  stroke: var(--ink);
+  stroke-width: 1.3;
+  paint-order: stroke;
+}
+
+.bm-arm-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.bm-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.55;
+  transform: scale(0.55);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:hover .bm-sparkle,
+  .btn:focus-visible .bm-sparkle,
+  .buddy-mark.is-working .bm-sparkle {
+    animation: bm-twinkle 1.8s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.42s);
+  }
+
+  .buddy-mark.is-working {
+    animation: bm-glow 2.4s ease-in-out infinite;
+  }
+
+  .buddy-mark.is-working .bm-buddies {
+    transform-box: view-box;
+    transform-origin: 12px 22px;
+    animation: bm-bob 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes bm-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0) rotate(0deg); }
+  35% { opacity: 1; transform: scale(1.15) rotate(45deg); filter: drop-shadow(0 0 1.5px rgb(214 242 92 / 0.9)); }
+  60% { opacity: 0.8; transform: scale(0.8) rotate(80deg); }
+}
+
+@keyframes bm-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgb(214 242 92 / 0.18), 0 2px 8px rgb(28 31 34 / 0.18); }
+  50% { box-shadow: 0 0 0 1px rgb(214 242 92 / 0.45), 0 0 18px rgb(214 242 92 / 0.45), 0 2px 8px rgb(28 31 34 / 0.18); }
+}
+
+@keyframes bm-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.6px); }
+}
+
+/* The Buddy Check button: the mark, small, beside the words. */
+.btn-buddy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The pop-up while the check runs: the mark, large, over a phrase whose
+   letters rise in and shimmer, as the path check's do (.runout-letter). */
+.buddy-working {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 18px 0 22px;
+  text-align: center;
+}
