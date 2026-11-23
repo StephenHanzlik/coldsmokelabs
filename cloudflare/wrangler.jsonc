@@ -89,16 +89,20 @@
   //                      the technical notes
   //   RUNOUT_USERS       limits the paths to these usernames; unset, all
   //   RUNOUT_TUNERS      usernames that can set the model's settings
+  //   PLAN_CHECK_ENABLED "true" turns on the Plan check (docs/plan-check.md)
   //   NOINDEX            "true" keeps search engines out
   //
   // EMAIL_FROM is the address the sign-up and password reset codes come
   // from (its domain must be onboarded to Email Sending). The backend also
   // needs the secrets CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_EMAIL_TOKEN; until
-  // they're set, it offers neither sign-up nor reset.
+  // they're set, it offers neither sign-up nor reset. The Plan check's text
+  // check needs the secret CLOUDFLARE_AI_TOKEN (Workers AI permission);
+  // without it, the check runs its rules only.
   "vars": {
     "SIGNUP_ENABLED": "true",
     "COMMUNITY_ENABLED": "false",
     "RUNOUT_ENABLED": "false",
+    "PLAN_CHECK_ENABLED": "false",
     "EMAIL_FROM": "no-reply@coldsmokelabs.io"
   },
 
@@ -110,7 +114,8 @@
   // on its own Worker (coldsmokelabs-innovate), containers, and database.
   // Deploy it with `npm run deploy:innovate` (production is `npm run
   // deploy`), which migrates INNOVATE_DATABASE_URL first. Its secrets are
-  // DATABASE_URL, CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_EMAIL_TOKEN (`npx
+  // DATABASE_URL, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_EMAIL_TOKEN, and
+  // CLOUDFLARE_AI_TOKEN (`npx
   // wrangler secret put <name> --env innovate`). Bindings, vars, routes, and
   // containers aren't inherited from the top level, so each is repeated
   // here. Sign-up is open, with no seeded test data: real people try the
@@ -174,6 +179,7 @@
         "COMMUNITY_ENABLED": "true",
         "RUNOUT_ENABLED": "true",
         "RUNOUT_TUNERS": "gnarls_von_powderborne",
+        "PLAN_CHECK_ENABLED": "true",
         "NOINDEX": "true",
         "EMAIL_FROM": "no-reply@coldsmokelabs.io"
       }

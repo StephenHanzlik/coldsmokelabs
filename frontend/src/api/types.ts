@@ -36,6 +36,9 @@ export interface Features {
   runout?: boolean
   // This account can set the check's model settings (RUNOUT_TUNERS).
   runout_tuning?: boolean
+  // The Plan check is on (PLAN_CHECK_ENABLED; docs/plan-check.md). No screen
+  // calls it yet.
+  plan_check?: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'

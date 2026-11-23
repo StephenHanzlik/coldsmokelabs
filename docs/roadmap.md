@@ -1,8 +1,9 @@
 # Roadmap: the app, the model, and the case for both
 
 Written November 2026, a week before the public launch. It ties together
-the plans already in `docs/` (the path model, the com4FlowPy move, Buddy
-Check, its compute, and the mobile app) into one order of work, and adds
+the plans already in `docs/` (the path model, the com4FlowPy move, the
+Plan check, Buddy Check, its compute, and the mobile app) into one order
+of work, and adds
 what those plans leave out: who each part is for, how the model earns
 trust, and what to read and understand before presenting it.
 
@@ -87,6 +88,7 @@ them). `/roadmap-check` runs this filter against a change. Run every roadmap ite
 |---|---|---|---|
 | Plan, Tour, Reflect | Operate | Precision, speed of entry, the links between phases. | New visual worlds; the look is settled (DESIGN.md). |
 | Technical notes (TN-01, TN-02, ...) | Read | Heavily. This is the legitimacy surface: the method, the citations, the figures, and the limits, in public. | Marketing tone. A note reads like a paper's methods section in plain words. |
+| Plan check findings | Operate | One line per finding, linked to its field, in the phase foot at Sign off. | Any pass badge, score, or "approved"; nothing that blocks sign-off. |
 | Buddy Check page | Operate | The red flag and warning treatment (needs a DESIGN.md rule first), the justification for each flag, and the link from each flag to its evidence. | Any green, any score, any summary verdict. |
 | Flowpy Playground | Operate, internal | Only what helps calibration: side-by-side runs and export of results. | Polish for the public; it's a tuning tool. |
 | Landing | Persuade | The problem a tourer has, and the demo. | Model claims, until a paper backs them. |
@@ -175,6 +177,8 @@ held-back score. Only then does `DefaultModel` change, with a
 ### Phase 3: Buddy Check rules, backtested (spring 2027)
 
 Each rule (`docs/buddy-check.md`) gets a backtest before it gets a level.
+Buddy Check runs only on a plan that passes the Plan check (below), and
+takes over its rules rather than writing them again.
 
 1. **Backtest against accident reports.** McCammon and Haegeli (2007)
    evaluated rule-based decision tools by applying them to accident
@@ -212,6 +216,36 @@ reason for its level.
 
 **Gate for presenting:** the full method is reproducible by a stranger
 from the public repo, the manifest, and the reference set.
+
+### Major feature: Buddy Check, step 1, the Plan check (December 2026 to February 2027)
+
+`docs/plan-check.md`. Buddy Check runs in two steps: this check first, and
+the physics (the path model and Phase 3's rules) only on a plan that passes
+it. A light check at Sign off plan that the group
+actually planned: the required fields are filled, the free text is a real
+answer about this trip (read by Clef-flash on Workers AI), and the plan
+doesn't contradict the day's rating (the danger picked below the zone's,
+or Committing terrain on a Considerable day). It never says a plan is
+good, and it doesn't block sign-off.
+
+It's the **gate in front of the model**: the path check and Buddy Check
+run only on a plan that passes. That keeps path estimates away from
+plans nobody thought through (the liability), and it keeps the Flow-Py
+container asleep for them (the compute). So it comes before any model
+output reaches the public in Phase 4.
+
+1. Configuration and the backend check: the Workers AI client, the rules,
+   the Clef-flash questions, and `POST /api/trips/{id}/plan/check`, behind
+   `PLAN_CHECK_ENABLED` (on in Innovate, off in production).
+2. A fixture set of complete, lazy, and gibberish plans, and thresholds set
+   from it: no complete plan may get a finding.
+3. The findings in Plan's phase foot at sign-off.
+4. The gate on the path check's POST, then on Buddy Check.
+5. The result recorded with the sign-off.
+6. The Privacy Policy and Terms lines for Workers AI, then production.
+
+**Gate:** the fixture set's complete plans draw no findings, and the
+legal pages name Workers AI, before the flag goes on in production.
 
 ### In parallel: the app
 
@@ -412,6 +446,7 @@ Legitimacy also comes from people who aren't us looking at the work.
   enough for one-at-a-time checks.
 - No offline field capture yet (PRODUCT.md).
 - No new Plan questions for the model's sake (Buddy Check's boundary).
+- No Plan check wording that reads as approval, and no blocked sign-off.
 
 ## Open decisions
 
@@ -425,3 +460,5 @@ Legitimacy also comes from people who aren't us looking at the work.
    app as one user of it.
 6. A paid tier's shape, if any, and the rule that safety-relevant
    information is never behind it.
+7. Whether the Plan check's gate opens when the text check couldn't run
+   (`docs/plan-check.md`, Open decisions).

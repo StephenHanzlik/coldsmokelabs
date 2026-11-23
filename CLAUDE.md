@@ -969,6 +969,25 @@ messages. The Oxford comma rule above still applies to STE text.
   `RUNOUT_USERS`), the Terms add USGS 3DEP and the modeled paths to the data
   that may be wrong, and the Privacy Policy says the server reads elevation
   files for the route's area (`runout` in `/api/auth/options`).
+- **The Plan check** (`docs/plan-check.md`, the roadmap's major feature
+  ahead of the model): did the group actually plan? `POST
+  /api/trips/{id}/plan/check` (`internal/httpapi/plan_check.go`) reads the
+  stored draft and answers findings: rules in Go
+  (`internal/plancheck/rules.go`: empty required fields, the danger picked
+  below the trip zone's current rating, and committing terrain on a
+  Considerable day) and yes/no questions on the free text to Clef-flash,
+  Cloudflare's decision model on Workers AI (`internal/plancheck/clef.go`,
+  through `internal/workersai`, the REST API from Go, as email is; the
+  container can't reach a Worker `ai` binding). It sends no names, only a
+  head count. It never says a plan is good, doesn't block sign-off, and is
+  meant to gate the path check and Buddy Check. Without
+  `CLOUDFLARE_AI_TOKEN` (a Worker secret with the Workers AI permission),
+  only the rules run and `text_checked` is false; the same happens when the
+  call fails or its budget is spent. Behind `PLAN_CHECK_ENABLED` (on for
+  Innovate, off in production, `features.plan_check`). No screen calls it
+  yet. `go run ./cmd/plancheck plan.json` prints each question's
+  probability, for setting `plancheck.Thresholds`. Before production: the
+  Privacy Policy and Terms lines for Workers AI.
 - **Telemetry is JSON lines on stdout**, which Workers Logs collects from
   the container (`backend/internal/telemetry`; `msg` names the event). Each
   upstream client is built with `upstream.Client(name, timeout)`

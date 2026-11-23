@@ -69,8 +69,11 @@ dev-db-reset:
 dev-sqlc:
 	cd backend && sqlc generate
 
+# The Plan check's text check uses CLOUDFLARE_ACCOUNT_ID and
+# CLOUDFLARE_AI_TOKEN from your shell, when set. CLOUDFLARE_EMAIL_TOKEN is
+# blanked so local dev always logs the sign-up codes and never emails them.
 dev-backend:
-	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 SIGNUP_ENABLED=true COMMUNITY_ENABLED=true EMAIL_LOG=true FLOWPY_URL=$(DEV_FLOWPY_URL) RUNOUT_TUNERS='*' go run ./cmd/server
+	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 SIGNUP_ENABLED=true COMMUNITY_ENABLED=true EMAIL_LOG=true CLOUDFLARE_EMAIL_TOKEN= FLOWPY_URL=$(DEV_FLOWPY_URL) RUNOUT_TUNERS='*' PLAN_CHECK_ENABLED=true go run ./cmd/server
 
 # The Flow-Py runout service in Docker on :8001, for make dev-backend. A
 # route's run reads the USGS elevation files, so it needs the internet.

@@ -1,0 +1,14 @@
+{
+  "group": [{"name": "Sam"}, {"name": "Ana"}],
+  "weather_factors": "15 cm of new snow on Tuesday with strong west wind. Clear and cold since, highs near 20 °F, light wind today.",
+  "forecast_danger": 2,
+  "avalanche_problems": [{"problem_type": "Wind slab", "size": "D1.5", "cells": ["NE:ALP", "E:ALP", "NE:NTL"]}],
+  "advisory_key_message": "Wind slabs on lee slopes near and above treeline are the main concern. Elsewhere the snowpack is generally stable.",
+  "terrain_exposure": "limited",
+  "avoid_areas": "The wind-loaded bowl under the north ridge, and the cross-loaded gully east of the summit.",
+  "route": "Skin the summer trail to the bench at 11,000 ft, then up the low-angle east ridge. Ski the ridge back down.",
+  "alternative_route": "Laps in the trees below the bench if the ridge shows cracking or new loading.",
+  "turnaround_time": "12:30",
+  "itinerary_shared_with": "Jo has the plan and expects a text by 4 p.m.",
+  "confidence_statement": "Both of us have skied this ridge often. Today's problem is wind slab on NE and E, so we stay on the ridge crest and off the loaded bowl."
+}

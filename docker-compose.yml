@@ -75,6 +75,11 @@ services:
       FLOWPY_URL: http://flowpy:8000
       # Every account can set the avalanche path model's settings.
       RUNOUT_TUNERS: "*"
+      # The Plan check's rules run everywhere; its text check calls Workers
+      # AI only when the shell running compose has these two set.
+      PLAN_CHECK_ENABLED: "true"
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_AI_TOKEN: ${CLOUDFLARE_AI_TOKEN:-}
     ports:
       - "8080:8080"
     depends_on:

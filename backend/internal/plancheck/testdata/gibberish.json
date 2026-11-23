@@ -1,0 +1,14 @@
+{
+  "group": [{"name": "asdf"}],
+  "weather_factors": "asdfasdf",
+  "forecast_danger": 1,
+  "avalanche_problems": [{"problem_type": "Storm slab", "size": "D2", "cells": ["N:ALP"]}],
+  "advisory_key_message": "High danger today. Very dangerous avalanche conditions; travel in avalanche terrain is not recommended.",
+  "terrain_exposure": "committing",
+  "avoid_areas": "jkl;jkl;",
+  "route": "qwerty qwerty",
+  "alternative_route": "zzz",
+  "turnaround_time": "",
+  "itinerary_shared_with": "xx",
+  "confidence_statement": "lorem ipsum dolor sit amet"
+}

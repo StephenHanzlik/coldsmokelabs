@@ -19,6 +19,7 @@ import (
 	"coldsmokelabs/internal/runout"
 	"coldsmokelabs/internal/snotel"
 	"coldsmokelabs/internal/terrain"
+	"coldsmokelabs/internal/workersai"
 )
 
 // upstreamUserAgent identifies the backend to the public data sources the
@@ -73,6 +74,18 @@ func main() {
 		paths = runout.NewClient(cfg.FlowPyURL)
 		log.Printf("startup: avalanche paths via the Flow-Py service (limited to %d users; 0 means everyone)", len(cfg.RunoutUsers))
 	}
+	// The Plan check: its rules always, its text check with a Workers AI token.
+	var planText workersai.Decider
+	if cfg.PlanCheckEnabled {
+		switch {
+		case cfg.CloudflareAIToken != "" && cfg.CloudflareAccountID != "":
+			c := workersai.NewClient(cfg.CloudflareAccountID, cfg.CloudflareAIToken, cfg.PlanCheckModel)
+			planText = c
+			log.Printf("startup: plan check on, text check via Workers AI %s", c.Model)
+		default:
+			log.Println("startup: plan check on, rules only (no CLOUDFLARE_AI_TOKEN or CLOUDFLARE_ACCOUNT_ID)")
+		}
+	}
 	router := httpapi.NewRouter(queries, terrain.NewHTTPSource(), layers, httpapi.Options{
 		CookieSecure:   cfg.CookieSecure,
 		AllowedOrigins: cfg.AllowedOrigins,
@@ -82,6 +95,8 @@ func main() {
 		Runout:         paths,
 		RunoutUsers:    cfg.RunoutUsers,
 		RunoutTuners:   cfg.RunoutTuners,
+		PlanCheck:      cfg.PlanCheckEnabled,
+		PlanText:       planText,
 	})
 
 	// Timeouts so slow or stalled clients can't hold connections open

@@ -1,0 +1,14 @@
+{
+  "group": [{"name": "Sam"}],
+  "weather_factors": "ok",
+  "forecast_danger": 2,
+  "avalanche_problems": [{"problem_type": "Wind slab", "size": "D1", "cells": ["NE:ALP"]}],
+  "advisory_key_message": "see forecast",
+  "terrain_exposure": "limited",
+  "avoid_areas": "n/a",
+  "route": "the usual",
+  "alternative_route": "tbd",
+  "turnaround_time": "12:00",
+  "itinerary_shared_with": "someone",
+  "confidence_statement": "We feel good about it."
+}
