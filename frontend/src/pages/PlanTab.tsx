@@ -21,9 +21,10 @@ import {
   planProgress,
   sectionProgress,
 } from '../api/planForm'
-import { PlanDraft, loadPlanDraft, savePlanDraft } from '../api/planStore'
+import { PlanDraft, flushPlanDraft, loadPlanDraft, savePlanDraft } from '../api/planStore'
+import { usePlanCheck } from '../api/auth'
 import { api } from '../api/client'
-import type { ForecastZones, PlanEvent, PlanSnapshot } from '../api/types'
+import type { ForecastZones, PlanCheckResult, PlanEvent, PlanSnapshot } from '../api/types'
 import { CenterLink } from '../components/TripPlace'
 import CenterRatings from '../components/CenterRatings'
 import { avalancheCenter } from '../api/avalancheCenters'
@@ -846,9 +847,12 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, o
                   : 'Every item is filled in.'
             }
             actions={
-              <button type="button" className="btn btn-accent" onClick={signOff} disabled={signing}>
-                {signing ? 'Signing off…' : 'Sign off plan'}
-              </button>
+              <>
+                <BuddyCheckButton tripId={trip.id} />
+                <button type="button" className="btn btn-accent" onClick={signOff} disabled={signing}>
+                  {signing ? 'Signing off…' : 'Sign off plan'}
+                </button>
+              </>
             }
           >
             Signing off moves the trip to Tour, where you write up the day from your field book. You can keep editing the plan
@@ -937,6 +941,60 @@ function ReopenPlan({ tripId, onReopened }: { tripId: string; onReopened: () => 
         </button>
       </div>
     </form>
+  )
+}
+
+// Buddy Check's first step, for now as raw JSON in a pop-up: it pushes the
+// draft (the check reads the stored copy), runs the Plan check, and shows
+// the answer as it came back. Only where PLAN_CHECK_ENABLED is on.
+function BuddyCheckButton({ tripId }: { tripId: string }) {
+  const on = usePlanCheck()
+  const [running, setRunning] = useState(false)
+  const [shown, setShown] = useState<{ result: PlanCheckResult | null; error: string | null } | null>(null)
+  if (!on) return null
+  const run = async () => {
+    setRunning(true)
+    try {
+      await flushPlanDraft(tripId)
+      setShown({ result: await api.postPlanCheck(tripId), error: null })
+    } catch (e) {
+      setShown({ result: null, error: e instanceof Error ? e.message : 'The check didn’t finish.' })
+    } finally {
+      setRunning(false)
+    }
+  }
+  return (
+    <>
+      <button type="button" className="btn" onClick={run} disabled={running}>
+        {running ? 'Checking…' : 'Buddy Check'}
+      </button>
+      {shown && <BuddyCheckResult {...shown} onClose={() => setShown(null)} />}
+    </>
+  )
+}
+
+function BuddyCheckResult({ result, error, onClose }: { result: PlanCheckResult | null; error: string | null; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="zone-warning buddy-check-result"
+      aria-labelledby="buddy-check-title"
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current.close()}
+    >
+      <h2 id="buddy-check-title">Buddy Check: plan check</h2>
+      {error ? <p role="alert">{error}</p> : <pre className="buddy-check-json">{JSON.stringify(result, null, 2)}</pre>}
+      <div className="btn-row">
+        <button type="button" className="btn btn-primary" onClick={() => ref.current?.close()}>
+          Close
+        </button>
+      </div>
+    </dialog>
   )
 }
 

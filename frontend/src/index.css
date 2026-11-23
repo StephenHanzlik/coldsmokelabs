@@ -8922,3 +8922,22 @@ fieldset.section-body {
   color: var(--ink-2);
   line-height: 1.45;
 }
+
+/* Buddy Check's raw result, for now (PlanTab's BuddyCheckResult). */
+.buddy-check-result {
+  width: min(640px, calc(100vw - 32px));
+}
+
+.buddy-check-json {
+  max-height: 60vh;
+  margin: 0 0 16px;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

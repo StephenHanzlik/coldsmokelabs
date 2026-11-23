@@ -74,6 +74,17 @@ function schedulePush(tripId: string, draft: PlanDraft) {
   )
 }
 
+// Pushes the draft now, ahead of a pending push, for a server call that
+// reads the stored draft (the Plan check). Rejects if the push fails.
+export async function flushPlanDraft(tripId: string): Promise<void> {
+  clearTimeout(pushes.get(tripId))
+  pushes.delete(tripId)
+  if (!hasPlanDraft(tripId)) return
+  const draft = loadPlanDraft(tripId)
+  if (!draft.savedAt) return
+  await (await client()).putPlanDraft(tripId, draft)
+}
+
 const syncs = new Map<string, Promise<void>>()
 
 // Brings this browser's copy and the server's in line, once per trip per

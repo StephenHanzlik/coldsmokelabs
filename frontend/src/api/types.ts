@@ -206,6 +206,25 @@ export interface PlanSnapshot {
   route: { day: string; forecast: RouteForecast } | null
 }
 
+// The Plan check's answer (POST /api/trips/{id}/plan/check;
+// docs/plan-check.md), Buddy Check's first step. Findings only: it never
+// says a plan is good.
+export interface PlanCheckFinding {
+  code: string
+  field: string
+  level: 'missing' | 'weak' | 'conflict'
+  message: string
+}
+export interface PlanCheckResult {
+  passed: boolean
+  findings: PlanCheckFinding[]
+  skipped: { code: string; reason: string }[]
+  text_checked: boolean
+  text_skipped?: string
+  model?: string
+  checked_at: string
+}
+
 // One line of a plan's log: a sign-off or a reopening, with the note given for a reopening.
 export interface PlanEvent {
   kind: 'signed_off' | 'reopened'

@@ -36,6 +36,12 @@ export function useRunout(): boolean {
   return state.status === 'signed-in' && !!state.user.features?.runout
 }
 
+// Buddy Check's first step, the Plan check (PLAN_CHECK_ENABLED on the backend).
+export function usePlanCheck(): boolean {
+  const { state } = useAuth()
+  return state.status === 'signed-in' && !!state.user.features?.plan_check
+}
+
 // The avalanche path check's model settings, for the accounts that try the
 // model out (RUNOUT_TUNERS on the backend).
 export function useRunoutTuning(): boolean {
