@@ -170,7 +170,7 @@
       ],
       // The flags, as listed at the top level.
       "vars": {
-        "SIGNUP_ENABLED": "true",
+        "SIGNUP_ENABLED": "false",
         "COMMUNITY_ENABLED": "true",
         "RUNOUT_ENABLED": "true",
         "RUNOUT_TUNERS": "gnarls_von_powderborne",
