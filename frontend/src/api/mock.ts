@@ -649,6 +649,7 @@ export const mockApi: Api = {
       skipped: [],
       text_checked: false,
       text_skipped: 'Mock mode has no text check.',
+      scores: {},
       checked_at: nowIso(),
     })
   },

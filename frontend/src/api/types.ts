@@ -222,6 +222,9 @@ export interface PlanCheckResult {
   text_checked: boolean
   text_skipped?: string
   model?: string
+  // The model's raw probability of "yes" for each question, before the thresholds.
+  scores: Record<string, number>
+  thresholds?: { meaningful: number; specific: number; agrees: number }
   checked_at: string
 }
 

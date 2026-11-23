@@ -181,6 +181,10 @@ func TestClefFindings(t *testing.T) {
 	if got := codes(res.Findings); got != "route.meaningful,confidence_statement.specific" {
 		t.Fatalf("findings: %s", got)
 	}
+	// Every question's raw score comes back, low or not.
+	if len(res.Scores) != 9 || res.Scores["route.meaningful"] != 0.05 || res.Scores["weather_factors.meaningful"] != 0.9 || res.Thresholds == nil {
+		t.Fatalf("scores: %v %v", res.Scores, res.Thresholds)
+	}
 	// Nine questions: seven fields, the sign-off's specificity, and the
 	// summary against the danger.
 	if len(fake.asked) != 9 {

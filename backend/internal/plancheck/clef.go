@@ -17,11 +17,11 @@ import (
 // docs/plan-check.md, Validation. A larger fixture set should revisit them.
 type Thresholds struct {
 	// Meaningful: the text is a real answer, not filler or gibberish.
-	Meaningful float64
+	Meaningful float64 `json:"meaningful"`
 	// Specific: the sign-off is about this trip; Agrees: the forecast
 	// summary fits the danger picked.
-	Specific float64
-	Agrees   float64
+	Specific float64 `json:"specific"`
+	Agrees   float64 `json:"agrees"`
 }
 
 var DefaultThresholds = Thresholds{Meaningful: 0.2, Specific: 0.2, Agrees: 0.3}
@@ -150,15 +150,21 @@ func clefQuestions(in Input) map[string]workersai.Question {
 }
 
 // askClef asks the questions and turns low answers into findings, in the
-// form's field order.
-func askClef(ctx context.Context, in Input, d workersai.Decider, th Thresholds) ([]Finding, error) {
+// form's field order. It also answers every question's raw probability.
+func askClef(ctx context.Context, in Input, d workersai.Decider, th Thresholds) ([]Finding, map[string]float64, error) {
+	scores := map[string]float64{}
 	qs := clefQuestions(in)
 	if len(qs) == 0 {
-		return nil, nil
+		return nil, scores, nil
 	}
 	dec, err := d.Decide(ctx, clefState(in), qs)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	for id, a := range dec.Answers {
+		if a.Noul != nil {
+			scores[id] = *a.Noul
+		}
 	}
 	yes := func(id string) (float64, bool) {
 		a, ok := dec.Answers[id]
@@ -187,7 +193,7 @@ func askClef(ctx context.Context, in Input, d workersai.Decider, th Thresholds) 
 			}
 		}
 	}
-	return out, nil
+	return out, scores, nil
 }
 
 // Probabilities lists each question's probability of yes, sorted by id, for

@@ -53,7 +53,13 @@ type Result struct {
 	TextChecked bool   `json:"text_checked"`
 	TextSkipped string `json:"text_skipped,omitempty"`
 	Model       string `json:"model,omitempty"`
-	CheckedAt   string `json:"checked_at"`
+	// Scores are the model's raw answers: each question's probability of
+	// "yes," by question id, before the thresholds. Empty when the text
+	// check didn't run. For tuning and for seeing why a finding fired.
+	Scores map[string]float64 `json:"scores"`
+	// Thresholds are the cut-offs the scores were compared with.
+	Thresholds *Thresholds `json:"thresholds,omitempty"`
+	CheckedAt  string      `json:"checked_at"`
 }
 
 // Problem is one avalanche problem on the Plan form.
@@ -118,13 +124,13 @@ type Input struct {
 // Check runs the rules, then (with a decider) the text questions. now is
 // the check's time.
 func Check(ctx context.Context, in Input, decider workersai.Decider, now time.Time) Result {
-	res := Result{Findings: []Finding{}, Skipped: []Skip{}, CheckedAt: now.UTC().Format(time.RFC3339)}
+	res := Result{Findings: []Finding{}, Skipped: []Skip{}, Scores: map[string]float64{}, CheckedAt: now.UTC().Format(time.RFC3339)}
 	res.Findings, res.Skipped = rules(in)
 	if decider == nil {
 		res.TextSkipped = "The text check isn't set up here."
 	} else {
 		res.Model = decider.ModelName()
-		found, err := askClef(ctx, in, decider, DefaultThresholds)
+		found, scores, err := askClef(ctx, in, decider, DefaultThresholds)
 		switch {
 		case errors.Is(err, upstream.ErrOverBudget):
 			res.TextSkipped = "The text check is busy. Try again later."
@@ -133,6 +139,9 @@ func Check(ctx context.Context, in Input, decider workersai.Decider, now time.Ti
 		default:
 			res.TextChecked = true
 			res.Findings = append(res.Findings, found...)
+			res.Scores = scores
+			th := DefaultThresholds
+			res.Thresholds = &th
 		}
 	}
 	res.Passed = len(res.Findings) == 0

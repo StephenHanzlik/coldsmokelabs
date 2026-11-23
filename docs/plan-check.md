@@ -208,6 +208,16 @@ from a lazy planner; a later rule could ask for a minimum length on the
 fields that matter most. `specific` (0.2) and `agrees` (0.3) have clear
 gaps, so they sit in them.
 
+**The scores move between runs.** The same draft, checked three times in
+a row, scored "the usual" as a route at 0.24, 0.29, and 0.29; another run
+put it under 0.2. The trip's context changes them too: the same text
+scored 0.32 with no trip and 0.24 to 0.29 with one. So a score within
+about 0.05 of a threshold can flip a finding from one run to the next.
+Set the thresholds from runs that include the trip, and leave a margin.
+
+The result carries every raw score (`scores`) and the thresholds used
+(`thresholds`), so a finding can be traced to its number.
+
 Next:
 
 1. A fixture set in `backend/internal/plancheck/testdata/`: the test
