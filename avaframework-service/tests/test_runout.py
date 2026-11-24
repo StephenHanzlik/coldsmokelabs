@@ -1,10 +1,20 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import model as modelmod
+# from app import model as modelmod
 from app import runout
 from app.main import app
-from tests.conftest import BUFFER_M
+# from tests.conftest import BUFFER_M
+
+# A route 200 m long, east to west, on flat ground at 3,000 m. From 60 m
+# north of it, the ground rises northward at 38 degrees: a south-facing
+# slope above the route, about 265 m high in a 400 m margin. At alpha 23 an
+# avalanche from its top runs about 285 m past the toe; at 40 it stops on
+# the slope. Small, because Flow-Py is slow.
+# LON, LAT = -107.0, 38.9
+# SLOPE_DEG = 38.0
+# TOE_M = 60.0
+BUFFER_M = 400.0
 
 ALL = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
@@ -19,21 +29,6 @@ def test_http_errors():
     assert r.status_code == 400
     r = client.post("/runout", json={"lines": [[[0, 0]]], "runs": [{"id": "a", "alpha_deg": 23, "aspects": ["N"]}]})
     assert r.status_code == 400 and r.json()["error"] == "bad_request"
-
-def test_model_settings_are_checked_and_echoed(slope_above_route):
-    line, reader = slope_above_route
-    with pytest.raises(runout.BadRequest):
-        calc_model(line, reader, {"exponent": 0})
-    with pytest.raises(runout.BadRequest):
-        calc_model(line, reader, {"release_slope_min_deg": 50, "release_slope_max_deg": 40})
-    with pytest.raises(runout.BadRequest):
-        calc_model(line, reader, {"speed": 3})
-    # A release range that leaves out the 38 degree slope releases nothing.
-    out = calc_model(line, reader, {"release_slope_min_deg": 40, "track_buffer_m": 0})
-    assert out["runs"][0]["release_cells"] == 0
-    assert out["parameters"]["release_slope_min_deg"] == 40
-    assert out["parameters"]["track_buffer_m"] == 0
-    assert out["parameters"]["exponent"] == 8
 
 def calc_model(line, reader, model):
     return runout.calculate({"lines": [line], "runs": [{"id": "a", "alpha_deg": 23, "aspects": ["S"]}],

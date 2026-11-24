@@ -24,7 +24,8 @@ from rasterio.errors import RasterioIOError
 from rasterio.warp import Resampling, reproject
 from rasterio.warp import transform as warp_transform
 
-from .route import WGS84
+# from .route import WGS84
+WGS84 = CRS.from_epsg(4326)
 
 DEM_URL = os.environ.get(
     "DEM_URL_TEMPLATE",

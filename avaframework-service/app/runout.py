@@ -4,6 +4,11 @@ import logging
 import pathlib
 import tempfile
 
+from rasterio.features import rasterize
+from shapely.geometry import shape
+from shapely.ops import transform as shapely_transform
+import pyproj
+
 import numpy as np
 import rasterio
 from avaframe.com4FlowPy import com4FlowPy
@@ -39,7 +44,7 @@ def calculate(body: dict) -> dict:
     if max_z_delta <= 0:
         raise BadRequest("max_z_delta must be positive")
 
-    # 2. Fetch cropped DEM and build binary release mask using your existing route/dem pipeline
+    # # 2. Fetch cropped DEM and build binary release mask using your existing route/dem pipeline
     grid, release_mask = _prepare_grid_and_release(body)
 
     # Short-circuit if no cells meet the release criteria (e.g., flat terrain)
@@ -161,9 +166,76 @@ def _read_peak(peak_dir: pathlib.Path, pattern: str) -> np.ndarray:
         return src.read(1)
 
 
+# def _prepare_grid_and_release(body: dict) -> tuple[dem.Grid, np.ndarray]:
+#     """Plug in your existing route parsing, dem.window(), dem.read(), and slope release mask."""
+#     raise NotImplementedError("Wire in your existing route -> dem.read() -> release_mask logic")
 def _prepare_grid_and_release(body: dict) -> tuple[dem.Grid, np.ndarray]:
-    """Plug in your existing route parsing, dem.window(), dem.read(), and slope release mask."""
-    raise NotImplementedError("Wire in your existing route -> dem.read() -> release_mask logic")
+    """Parse route geometry, read cropped DEM window, and build binary release mask."""
+    # 1. Extract and validate GeoJSON geometry from request body
+    raw_geom = body.get("geometry") or body.get("route")
+    if not raw_geom:
+        raise BadRequest("Request must include a 'geometry' or 'route' GeoJSON object")
+
+    try:
+        geom_wgs84 = shape(raw_geom)
+    except Exception as exc:
+        raise BadRequest("Invalid GeoJSON geometry") from exc
+
+    if geom_wgs84.is_empty:
+        raise BadRequest("Geometry cannot be empty")
+
+    # 2. Reproject geometry to DEM CRS and buffer for runout padding
+    # Assume DEM_PATH points to your projected local/regional DEM (e.g., UTM meters)
+    dem_crs = dem.get_crs(DEM_PATH)
+    project_to_dem = pyproj.Transformer.from_crs("EPSG:4326", dem_crs, always_xy=True).transform
+    geom_proj = shapely_transform(project_to_dem, geom_wgs84)
+
+    # Pad bounding box to allow room for avalanche runout (e.g., 1,500m)
+    runout_pad_m = float(body.get("runout_pad_m", 1500.0))
+    minx, miny, maxx, maxy = geom_proj.buffer(runout_pad_m).bounds
+
+    # 3. Read DEM window and enforce size cap (matches run_com4flowpy maxTileSize note)
+    try:
+        window = dem.window(DEM_PATH, bounds=(minx, miny, maxx, maxy))
+        grid: dem.Grid = dem.read(DEM_PATH, window=window)
+    except Exception as exc:
+        raise BadRequest("Requested area falls outside available DEM coverage") from exc
+
+    if grid.dem.size == 0 or grid.dem.shape[0] > 2000 or grid.dem.shape[1] > 2000:
+        raise BadRequest("Requested window is empty or exceeds maximum 2000x2000 cell limit")
+
+    # 4. Build binary release mask (e.g., buffer route centerline + filter by steepness)
+    release_buffer_m = float(body.get("release_buffer_m", 30.0))
+    min_slope_deg = float(body.get("min_slope", 28.0))
+    max_slope_deg = float(body.get("max_slope", 60.0))
+
+    release_zone = geom_proj.buffer(release_buffer_m)
+    zone_mask = rasterize(
+        [(release_zone, 1)],
+        out_shape=grid.dem.shape,
+        transform=grid.transform,
+        fill=0,
+        dtype=np.uint8,
+    )
+
+    # Calculate slope in degrees from DEM elevation array
+    dy, dx = np.gradient(grid.dem, grid.cellsize)
+    slope_deg = np.degrees(np.arctan(np.hypot(dx, dy)))
+
+    # Combine spatial buffer with valid terrain slope and non-NaN elevation
+    valid_dem = ~np.isnan(grid.dem)
+    release_mask = (
+        (zone_mask == 1)
+        & valid_dem
+        & (slope_deg >= min_slope_deg)
+        & (slope_deg <= max_slope_deg)
+    ).astype(np.uint8)
+
+    # 5. Fail fast if no valid release cells exist
+    if not np.any(release_mask):
+        raise BadRequest("No valid avalanche release terrain found along the specified route")
+
+    return grid, release_mask
 
 
 def _build_response(outputs: dict[str, np.ndarray], grid: dem.Grid) -> dict:
