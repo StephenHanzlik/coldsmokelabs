@@ -19,8 +19,8 @@ BUFFER_M = 400.0
 ALL = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
 
-def calc(line, reader, runs):
-    return runout.calculate({"lines": [line], "runs": runs, "buffer_m": BUFFER_M}, read_dem=reader)
+# def calc(line, reader, runs):
+#     return runout.calculate({"lines": [line], "runs": runs, "buffer_m": BUFFER_M}, read_dem=reader)
 
 def test_http_errors():
     client = TestClient(app)
@@ -28,8 +28,8 @@ def test_http_errors():
     r = client.post("/runout", content="nope")
     assert r.status_code == 400
     r = client.post("/runout", json={"lines": [[[0, 0]]], "runs": [{"id": "a", "alpha_deg": 23, "aspects": ["N"]}]})
-    assert r.status_code == 400 and r.json()["error"] == "bad_request"
+    assert r.status_code == 400 and r.json()["error"] == "bad_request" and r.json()["message"] == "Request must include a 'geometry' or 'route' GeoJSON object"
 
-def calc_model(line, reader, model):
-    return runout.calculate({"lines": [line], "runs": [{"id": "a", "alpha_deg": 23, "aspects": ["S"]}],
-                             "buffer_m": BUFFER_M, "model": model}, read_dem=reader)
+# def calc_model(line, reader, model):
+#     return runout.calculate({"lines": [line], "runs": [{"id": "a", "alpha_deg": 23, "aspects": ["S"]}],
+#                              "buffer_m": BUFFER_M, "model": model}, read_dem=reader)

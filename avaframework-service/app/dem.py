@@ -95,7 +95,7 @@ def read(bounds, crs: CRS) -> Grid:
     rows = int(round((north - south) / c))
     transform = Affine(c, 0, west, 0, -c, north)
     dem = np.full((rows, cols), NODATA, dtype=np.float32)
-
+    # Why does it seem like we tranform from WGS84 to CRS then back to WGS84
     lon, lat = warp_transform(crs, WGS84, [west, east, west, east], [south, south, north, north])
     names = tile_names((min(lon), min(lat), max(lon), max(lat)))
     found = []

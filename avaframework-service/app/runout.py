@@ -1,8 +1,14 @@
 from __future__ import annotations
 
+import configparser
 import logging
 import pathlib
 import tempfile
+
+import pyproj
+from rasterio.features import shapes
+from shapely.geometry import shape, mapping
+from shapely.ops import transform as shapely_transform, unary_union
 
 from rasterio.features import rasterize
 from shapely.geometry import shape
@@ -12,7 +18,22 @@ import pyproj
 import numpy as np
 import rasterio
 from avaframe.com4FlowPy import com4FlowPy
+from avaframe.in3Utils import cfgUtils
+from avaframe import runCom4FlowPy
+
+import math
+from typing import Callable
+import numpy as np
+import pyproj
+from rasterio.crs import CRS
+from rasterio.features import rasterize
+from shapely.geometry import shape, MultiLineString, LineString
+from shapely.ops import transform as shapely_transform
+
+from avaframe.com4FlowPy import com4FlowPy
 from avaframe.in3Utils import cfgUtils, initializeProject
+
+import os
 
 from . import dem
 
@@ -24,7 +45,7 @@ class BadRequest(Exception):
     """Raised when the JSON payload is missing required fields or has invalid bounds."""
 
 
-def calculate(body: dict) -> dict:
+def calculate(body: dict, read_dem: Callable[[tuple[float, float, float, float], CRS], dem.Grid] = dem.read) -> dict:
     """Validate request parameters, run com4FlowPy (Numba), and return serialized runout outputs."""
     # 1. Validate Flow-Py physics parameters
     try:
@@ -45,7 +66,7 @@ def calculate(body: dict) -> dict:
         raise BadRequest("max_z_delta must be positive")
 
     # # 2. Fetch cropped DEM and build binary release mask using your existing route/dem pipeline
-    grid, release_mask = _prepare_grid_and_release(body)
+    grid, release_mask = _prepare_grid_and_release(body, read_dem=read_dem)
 
     # Short-circuit if no cells meet the release criteria (e.g., flat terrain)
     if not np.any(release_mask > 0):
@@ -88,8 +109,11 @@ def run_com4flowpy(
         raise ValueError(f"release_mask shape {release_mask.shape} != grid shape {grid.dem.shape}")
 
     with tempfile.TemporaryDirectory(prefix="avaframe_") as tmpdir:
-        avadir = pathlib.Path(tmpdir)
-        initializeProject.createNewAvalancheDir(str(avadir))
+        tmp_root = pathlib.Path(tmpdir)
+        # Match AvaFrame's built-in default relative path: ./data/avaParabola
+        avadir = tmp_root / "data" / "avaParabola"
+        avadir.mkdir(parents=True, exist_ok=True)
+        initializeProject.initializeFolderStruct(str(avadir))
 
         # Write DEM.asc (AAIGrid) and release.tif (GeoTIFF) on the exact same grid
         dem_path = avadir / "Inputs" / "DEM.asc"
@@ -98,29 +122,36 @@ def run_com4flowpy(
         _write_asc(dem_path, grid)
         _write_release_tif(rel_path, release_mask, grid)
 
-        # Load default com4FlowPy config and override for single-vCPU Numba execution
-        cfg = cfgUtils.getModuleConfig(com4FlowPy)
-        cfg["GENERAL"]["avalancheDir"] = str(avadir)
-        cfg["GENERAL"]["nCPU"] = "1"
+        prev_cwd = os.getcwd()
+        try:
+            # chdir to tmp_root so ./data/avaParabola resolves straight to avadir!
+            os.chdir(tmp_root)
 
-        cfg["com4FlowPy_INPUT"]["engine"] = "numba"
-        cfg["com4FlowPy_INPUT"]["releaseScenario"] = "release.tif"
-        cfg["com4FlowPy_INPUT"]["alpha"] = str(alpha)
-        cfg["com4FlowPy_INPUT"]["exp"] = str(exp)
-        cfg["com4FlowPy_INPUT"]["fluxLim"] = str(flux_threshold)
-        cfg["com4FlowPy_INPUT"]["zLim"] = str(max_z_delta)
-        # Keep the entire window (max 2000x2000 cells) in 1 tile to avoid pickling overhead
-        cfg["com4FlowPy_INPUT"]["maxTileSize"] = "10000"
+            cfg = cfgUtils.getModuleConfig(com4FlowPy)
+            cfg["GENERAL"]["avalancheDir"] = str(avadir)
+            cfg["GENERAL"]["nCPU"] = "1"
+            cfg["GENERAL"]["engine"] = "numba"
+            cfg["GENERAL"]["alpha"] = str(alpha)
+            cfg["GENERAL"]["exp"] = str(exp)
+            cfg["GENERAL"]["flux_threshold"] = str(flux_threshold)
+            cfg["GENERAL"]["max_z"] = str(max_z_delta)
+            cfg["GENERAL"]["tileSize"] = "25000"
 
-        com4FlowPy.com4FlowPyMain(cfg)
+            cfg["PATHS"]["useCustomPaths"] = "False"
+            cfg["PATHS"]["outputFileFormat"] = ".tif"
+            cfg["PATHS"]["outputFiles"] = "zDelta|flux|cellCounts|fpTravelAngleMax"
+
+            runCom4FlowPy.main(cfg=cfg)
+        finally:
+            os.chdir(prev_cwd)
 
         # Read peak rasters back into memory before tmpdir cleans up
         peak_dir = avadir / "Outputs" / "com4FlowPy" / "peakFiles"
         return {
-            "z_delta": _read_peak(peak_dir, "*_z_delta.tif"),
+            "z_delta": _read_peak(peak_dir, "*_zdelta.tif"),
             "flux": _read_peak(peak_dir, "*_flux.tif"),
-            "cell_counts": _read_peak(peak_dir, "*_cell_counts.tif"),
-            "fp_travel_angle": _read_peak(peak_dir, "*_FP_travel_angle.tif"),
+            "cell_counts": _read_peak(peak_dir, "*_cellCounts.tif"),
+            "fp_travel_angle": _read_peak(peak_dir, "*_fpTravelAngleMax.tif"),
         }
 
 
@@ -159,47 +190,84 @@ def _write_release_tif(path: pathlib.Path, release_mask: np.ndarray, grid: dem.G
 
 
 def _read_peak(peak_dir: pathlib.Path, pattern: str) -> np.ndarray:
-    matches = list(peak_dir.glob(pattern))
+    matches = list(peak_dir.rglob(pattern))
     if not matches:
-        raise RuntimeError(f"com4FlowPy did not write {pattern} in {peak_dir}")
+        existing = [p.name for p in peak_dir.rglob("*")] if peak_dir.exists() else []
+        raise RuntimeError(
+            f"com4FlowPy did not write {pattern} in {peak_dir}. "
+            f"Files found: {existing}"
+        )
     with rasterio.open(matches[0]) as src:
         return src.read(1)
 
+def _utm_crs_for_lonlat(lon: float, lat: float) -> CRS:
+    """Compute the WGS84 UTM CRS for a given longitude and latitude."""
+    zone = int(math.floor((lon + 180.0) / 6.0)) + 1
+    epsg = 32600 + zone if lat >= 0 else 32700 + zone
+    return CRS.from_epsg(epsg)
 
 # def _prepare_grid_and_release(body: dict) -> tuple[dem.Grid, np.ndarray]:
 #     """Plug in your existing route parsing, dem.window(), dem.read(), and slope release mask."""
 #     raise NotImplementedError("Wire in your existing route -> dem.read() -> release_mask logic")
-def _prepare_grid_and_release(body: dict) -> tuple[dem.Grid, np.ndarray]:
+def _prepare_grid_and_release(body: dict, read_dem: Callable[[tuple[float, float, float, float], CRS], dem.Grid] = dem.read,) -> tuple[dem.Grid, np.ndarray]:
     """Parse route geometry, read cropped DEM window, and build binary release mask."""
     # 1. Extract and validate GeoJSON geometry from request body
-    raw_geom = body.get("geometry") or body.get("route")
-    if not raw_geom:
-        raise BadRequest("Request must include a 'geometry' or 'route' GeoJSON object")
+    if "geometry" in body and body["geometry"] is not None:
+        try:
+            geom_wgs84 = shape(body["geometry"])
+        except Exception as exc:
+            raise BadRequest("Invalid GeoJSON geometry") from exc
+    elif "lines" in body and body["lines"]:
+        try:    
+            lines = body["lines"]
+            if any(len(line) < 2 for line in lines):
+                raise BadRequest("Each line must have at least 2 coordinate pairs")
+            geom_wgs84 = (
+                LineString(lines[0]) if len(lines) == 1 else MultiLineString(lines)
+            )
+        except BadRequest:
+            raise
+        except Exception as exc:
+            raise BadRequest("Invalid 'lines' coordinates") from exc
+    else:
+        raise BadRequest("Request must include 'geometry' or 'lines'")
 
-    try:
-        geom_wgs84 = shape(raw_geom)
-    except Exception as exc:
-        raise BadRequest("Invalid GeoJSON geometry") from exc
+
+    # try:
+    #     if isinstance(geom_wgs84, str):
+    #         geom_wgs84 = json.loads(geom_wgs84)
+    #     geom_wgs84 = shape(geom_wgs84)
+    # except Exception as exc:
+    #     raise BadRequest(f"Can not process GeoJSON geometry: {exc}") from exc
 
     if geom_wgs84.is_empty:
         raise BadRequest("Geometry cannot be empty")
 
-    # 2. Reproject geometry to DEM CRS and buffer for runout padding
-    # Assume DEM_PATH points to your projected local/regional DEM (e.g., UTM meters)
-    dem_crs = dem.get_crs(DEM_PATH)
-    project_to_dem = pyproj.Transformer.from_crs("EPSG:4326", dem_crs, always_xy=True).transform
-    geom_proj = shapely_transform(project_to_dem, geom_wgs84)
+    # 2. Project WGS84 geometry into the route's local UTM zone (metres)
+    centroid = geom_wgs84.centroid
+    utm_crs = _utm_crs_for_lonlat(centroid.x, centroid.y)
+    project_to_utm = pyproj.Transformer.from_crs(
+        "EPSG:4326", utm_crs, always_xy=True
+    ).transform
+    geom_utm = shapely_transform(project_to_utm, geom_wgs84)
+
+    # Extract all vertices as 1D arrays for dem.window(x, y, buffer_m)
+    minx, miny, maxx, maxy = geom_utm.bounds
+    x_coords = np.array([minx, maxx], dtype=np.float64)
+    y_coords = np.array([miny, maxy], dtype=np.float64)
+
 
     # Pad bounding box to allow room for avalanche runout (e.g., 1,500m)
     runout_pad_m = float(body.get("runout_pad_m", 1500.0))
-    minx, miny, maxx, maxy = geom_proj.buffer(runout_pad_m).bounds
+    minx, miny, maxx, maxy = geom_utm.buffer(runout_pad_m).bounds
 
-    # 3. Read DEM window and enforce size cap (matches run_com4flowpy maxTileSize note)
+    # 3. Compute snapped window and fetch/warp 3DEP DEM (or call mock reader in tests)
+    # runout_pad_m = float(body.get("runout_pad_m", 1500.0))
     try:
-        window = dem.window(DEM_PATH, bounds=(minx, miny, maxx, maxy))
-        grid: dem.Grid = dem.read(DEM_PATH, window=window)
-    except Exception as exc:
-        raise BadRequest("Requested area falls outside available DEM coverage") from exc
+        bounds = dem.window(x_coords, y_coords, buffer_m=runout_pad_m)
+        grid = read_dem(bounds, utm_crs)
+    except (dem.TooLargeError, dem.NoElevationError) as exc:
+        raise BadRequest(str(exc)) from exc
 
     if grid.dem.size == 0 or grid.dem.shape[0] > 2000 or grid.dem.shape[1] > 2000:
         raise BadRequest("Requested window is empty or exceeds maximum 2000x2000 cell limit")
@@ -209,7 +277,7 @@ def _prepare_grid_and_release(body: dict) -> tuple[dem.Grid, np.ndarray]:
     min_slope_deg = float(body.get("min_slope", 28.0))
     max_slope_deg = float(body.get("max_slope", 60.0))
 
-    release_zone = geom_proj.buffer(release_buffer_m)
+    release_zone = geom_utm.buffer(release_buffer_m)
     zone_mask = rasterize(
         [(release_zone, 1)],
         out_shape=grid.dem.shape,
@@ -218,12 +286,13 @@ def _prepare_grid_and_release(body: dict) -> tuple[dem.Grid, np.ndarray]:
         dtype=np.uint8,
     )
 
-    # Calculate slope in degrees from DEM elevation array
-    dy, dx = np.gradient(grid.dem, grid.cellsize)
+    # Mask NODATA (-9999.0) before computing gradient so edges don't create fake cliffs
+    elev = np.where(grid.dem == dem.NODATA, np.nan, grid.dem)
+    dy, dx = np.gradient(elev, grid.cell_size)
     slope_deg = np.degrees(np.arctan(np.hypot(dx, dy)))
 
     # Combine spatial buffer with valid terrain slope and non-NaN elevation
-    valid_dem = ~np.isnan(grid.dem)
+    valid_dem = ~np.isnan(elev)
     release_mask = (
         (zone_mask == 1)
         & valid_dem
@@ -239,5 +308,47 @@ def _prepare_grid_and_release(body: dict) -> tuple[dem.Grid, np.ndarray]:
 
 
 def _build_response(outputs: dict[str, np.ndarray], grid: dem.Grid) -> dict:
-    """Plug in your existing raster-to-JSON / GeoJSON response formatter."""
-    raise NotImplementedError("Wire in your existing response serialization logic")
+    """Serialize com4FlowPy peak rasters into a WGS84 GeoJSON response."""
+    z_delta = outputs["z_delta"]
+    flux = outputs["flux"]
+
+    # Clean NoData values (-9999) so summary stats aren't skewed
+    valid_z = np.where((z_delta == dem.NODATA) | (z_delta < 0), 0.0, z_delta)
+    valid_flux = np.where((flux == dem.NODATA) | (flux < 0), 0.0, flux)
+
+    runout_mask = (valid_z > 0).astype(np.uint8)
+    features = []
+
+    if np.any(runout_mask):
+        # Extract contiguous polygon(s) in UTM meters
+        utm_polys = [
+            shape(geom)
+            for geom, val in shapes(runout_mask, mask=(runout_mask == 1), transform=grid.transform)
+            if val == 1
+        ]
+        merged_utm = unary_union(utm_polys)
+
+        # Reproject back to WGS84 (EPSG:4326) for web maps
+        to_wgs84 = pyproj.Transformer.from_crs(grid.crs, "EPSG:4326", always_xy=True).transform
+        merged_wgs84 = shapely_transform(to_wgs84, merged_utm)
+
+        features.append({
+            "type": "Feature",
+            "geometry": mapping(merged_wgs84),
+            "properties": {
+                "max_z_delta": float(np.max(valid_z)),
+                "max_flux": float(np.max(valid_flux)),
+                "runout_area_m2": float(np.sum(runout_mask) * (grid.cell_size ** 2)),
+            },
+        })
+
+    return {
+        "type": "FeatureCollection",
+        "features": features,
+        "summary": {
+            "max_z_delta": float(np.max(valid_z)),
+            "max_flux": float(np.max(valid_flux)),
+            "cell_count": int(np.sum(runout_mask)),
+            "tiles": grid.tiles,
+        },
+    }
