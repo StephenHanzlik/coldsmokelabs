@@ -22,12 +22,13 @@ from avaframe.in3Utils import cfgUtils
 from avaframe import runCom4FlowPy
 
 import math
-from typing import Callable
+from typing import Callable, NamedTuple
 import numpy as np
 import pyproj
 from rasterio.crs import CRS
 from rasterio.features import rasterize
 from shapely.geometry import shape, MultiLineString, LineString
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform as shapely_transform
 
 from avaframe.com4FlowPy import com4FlowPy
@@ -44,26 +45,16 @@ logging.getLogger("avaframe").setLevel(logging.WARNING)
 class BadRequest(Exception):
     """Raised when the JSON payload is missing required fields or has invalid bounds."""
 
+class ModelParameters(NamedTuple):
+    alpha: float
+    exponent: float
+    flux_threshold: float
+    max_z_delta: float
 
 def calculate(body: dict, read_dem: Callable[[tuple[float, float, float, float], CRS], dem.Grid] = dem.read) -> dict:
     """Validate request parameters, run com4FlowPy (Numba), and return serialized runout outputs."""
-    # 1. Validate Flow-Py physics parameters
-    try:
-        alpha = float(body.get("alpha", 25.0))
-        exp = float(body.get("exp", 8.0))
-        flux_threshold = float(body.get("flux_threshold", 0.003))
-        max_z_delta = float(body.get("max_z_delta", 270.0))
-    except (TypeError, ValueError) as exc:
-        raise BadRequest("alpha, exp, flux_threshold, and max_z_delta must be numbers") from exc
 
-    if not (5.0 <= alpha <= 60.0):
-        raise BadRequest("alpha must be between 5 and 60 degrees")
-    if exp <= 0:
-        raise BadRequest("exp must be positive")
-    if flux_threshold < 0:
-        raise BadRequest("flux_threshold must be non-negative")
-    if max_z_delta <= 0:
-        raise BadRequest("max_z_delta must be positive")
+    alpha, exp, flux_threshold, max_z_delta = _validate_runout_model_params(body)
 
     # # 2. Fetch cropped DEM and build binary release mask using your existing route/dem pipeline
     grid, release_mask = _prepare_grid_and_release(body, read_dem=read_dem)
@@ -94,6 +85,67 @@ def calculate(body: dict, read_dem: Callable[[tuple[float, float, float, float],
     # 4. Serialize output rasters into your existing response payload
     return _build_response(outputs, grid)
 
+def _validate_runout_model_params(body) -> ModelParameters:
+    try:
+        alpha = float(body.get("alpha", 25.0))
+        exponent = float(body.get("exp", 8.0))
+        flux_threshold = float(body.get("flux_threshold", 0.003))
+        max_z_delta = float(body.get("max_z_delta", 270.0))
+    except (TypeError, ValueError) as exc:
+        raise BadRequest("alpha, exponent, flux_threshold, and max_z_delta must be numbers") from exc
+
+    if not (5.0 <= alpha <= 60.0):
+        raise BadRequest("alpha must be between 5 and 60 degrees")
+    if exponent <= 0:
+        raise BadRequest("exp must be positive")
+    if flux_threshold < 0:
+        raise BadRequest("flux_threshold must be non-negative")
+    if max_z_delta <= 0:
+        raise BadRequest("max_z_delta must be positive")
+
+    return ModelParameters(alpha=alpha, exponent=exponent, flux_threshold=flux_threshold, max_z_delta=max_z_delta)
+
+def _convert_raw_geojson_to_geometric_shape(body) -> BaseGeometry:
+    # TODO: do we want to only accept certain shapes for processing?
+    """
+    Geometric Shape in the WGS 84 format.  Attaches a full toolkit of geometric methods and 
+    converts lat, long to degrees.
+      
+    WGS 84 (World Geodetic System 1984) is the global reference coordinate system and 
+    geodetic datum used by the Global Positioning System (GPS).  It represents locations on Earth 
+    using latitude, longitude, and ellipsoidal height
+    """
+    if "geometry" in body and body["geometry"] is not None:
+        try:
+            wgs84_geom = shape(body["geometry"])
+        except Exception as exc:
+            raise BadRequest("Invalid GeoJSON geometry") from exc
+    elif "lines" in body and body["lines"]:
+        try:    
+            lines = body["lines"]
+            if any(len(line) < 2 for line in lines):
+                raise BadRequest("Each line must have at least 2 coordinate pairs")
+            wgs84_geom = (
+                LineString(lines[0]) if len(lines) == 1 else MultiLineString(lines)
+            )
+        except BadRequest:
+            raise
+        except Exception as exc:
+            raise BadRequest("Invalid 'lines' coordinates") from exc
+    else:
+        raise BadRequest("Request must include 'geometry' or 'lines'")
+
+    return wgs84_geom
+
+def _get_local_utm_crs_for_geometry(geometry: BaseGeometry) -> pyproj.CRS:
+    centroid = geometry.centroid
+    return _utm_crs_for_lonlat(centroid.x, centroid.y)
+
+def _project_wgs84_geometric_shape_to_local_utm(wqs84_geometry, utm_crs) -> BaseGeometry:
+    project_to_utm = pyproj.Transformer.from_crs(
+        "EPSG:4326", utm_crs, always_xy=True
+    ).transform
+    return shapely_transform(project_to_utm, wqs84_geometry)
 
 def run_com4flowpy(
     grid: dem.Grid,
@@ -211,45 +263,16 @@ def _utm_crs_for_lonlat(lon: float, lat: float) -> CRS:
 #     raise NotImplementedError("Wire in your existing route -> dem.read() -> release_mask logic")
 def _prepare_grid_and_release(body: dict, read_dem: Callable[[tuple[float, float, float, float], CRS], dem.Grid] = dem.read,) -> tuple[dem.Grid, np.ndarray]:
     """Parse route geometry, read cropped DEM window, and build binary release mask."""
-    # 1. Extract and validate GeoJSON geometry from request body
-    if "geometry" in body and body["geometry"] is not None:
-        try:
-            geom_wgs84 = shape(body["geometry"])
-        except Exception as exc:
-            raise BadRequest("Invalid GeoJSON geometry") from exc
-    elif "lines" in body and body["lines"]:
-        try:    
-            lines = body["lines"]
-            if any(len(line) < 2 for line in lines):
-                raise BadRequest("Each line must have at least 2 coordinate pairs")
-            geom_wgs84 = (
-                LineString(lines[0]) if len(lines) == 1 else MultiLineString(lines)
-            )
-        except BadRequest:
-            raise
-        except Exception as exc:
-            raise BadRequest("Invalid 'lines' coordinates") from exc
-    else:
-        raise BadRequest("Request must include 'geometry' or 'lines'")
 
+    wgs84_geom = _convert_raw_geojson_to_geometric_shape(body)
 
-    # try:
-    #     if isinstance(geom_wgs84, str):
-    #         geom_wgs84 = json.loads(geom_wgs84)
-    #     geom_wgs84 = shape(geom_wgs84)
-    # except Exception as exc:
-    #     raise BadRequest(f"Can not process GeoJSON geometry: {exc}") from exc
-
-    if geom_wgs84.is_empty:
+    if wgs84_geom.is_empty:
         raise BadRequest("Geometry cannot be empty")
 
     # 2. Project WGS84 geometry into the route's local UTM zone (metres)
-    centroid = geom_wgs84.centroid
-    utm_crs = _utm_crs_for_lonlat(centroid.x, centroid.y)
-    project_to_utm = pyproj.Transformer.from_crs(
-        "EPSG:4326", utm_crs, always_xy=True
-    ).transform
-    geom_utm = shapely_transform(project_to_utm, geom_wgs84)
+    utm_crs = _get_local_utm_crs_for_geometry(wgs84_geom)
+    geom_utm = _project_wgs84_geometric_shape_to_local_utm(wgs84_geom, utm_crs)
+
 
     # Extract all vertices as 1D arrays for dem.window(x, y, buffer_m)
     minx, miny, maxx, maxy = geom_utm.bounds

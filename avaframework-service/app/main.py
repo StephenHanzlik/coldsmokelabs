@@ -10,11 +10,9 @@ from . import dem, runout
 app = FastAPI(title="AvaFrame runout", docs_url=None, redoc_url=None, openapi_url=None)
 _one_at_a_time = asyncio.Semaphore(1)
 
-
 @app.get("/healthz")
 def healthz():
     return {"status": "ok"}
-
 
 @app.post("/runout")
 async def post_runout(request: Request):
