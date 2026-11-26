@@ -167,6 +167,11 @@ messages. The Oxford comma rule above still applies to STE text.
   the backend uses it only beside Flow-Py. The playground's Engine switch
   sends `engine: "avaframe"`; `features.avaframe` says whether it's there.
   Compose runs it as `avaframe` on :8002 (`make dev-avaframe`).
+  Its runs use `AVAFRAME_NCPU` processes (`app/cores.py` writes AvaFrame's
+  `local_avaframeCfg.ini` at startup, since AvaFrame reads its core count
+  from there and its `auto` counts the host's cores). Innovate runs it on
+  standard-4 with `AVAFRAME_NCPU` 4; production and Compose leave it unset,
+  one core. Keep the variable equal to the instance type's vCPU.
 
 ## Hard-won gotchas — don't re-derive these
 
