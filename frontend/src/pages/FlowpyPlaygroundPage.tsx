@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl'
+import { useAvaFrame } from '../api/auth'
 import { api, isNotFound } from '../api/client'
 import { ASPECTS, PROBLEM_TYPES } from '../api/planForm'
 import { formatRoute } from '../api/route'
 import { loadPlannerDraft, PLANNER_KEY, savePlannerDraft } from '../api/routePlanner'
 import { isLoose, isPersistent, isWet, maxSize, runFor } from '../api/runoutModel'
-import type { RouteGeoJSON, RouteRunout, RunoutModel } from '../api/types'
+import type { RouteGeoJSON, RouteRunout, RunoutEngine, RunoutModel } from '../api/types'
 import RunoutFindings, { RUNOUT_ERRORS } from '../components/RunoutFindings'
 import RunoutModelSettings, { DEFAULT_MODEL } from '../components/RunoutModelSettings'
 import RunoutWorking from '../components/RunoutWorking'
@@ -25,11 +26,21 @@ import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 // the planner keeps them. A stored run carries the model's defaults as they
 // were then, so bump the key whenever RunoutModel gains a setting: the page
 // reads its slider defaults from that run, and a missing one crashes it.
+//
+// An Engine switch picks what runs it: Flow-Py (the service the trip check
+// uses) or AvaFrame's com4FlowPy, where the server has it
+// (features.avaframe). AvaFrame takes the same settings but answers paths
+// only: no crossings, so no findings, and it ignores the aspects.
 
 const STORE = 'coldsmokelabs.flowpy-playground.v3'
 const POLL_MS = 5000
 
 const SIZES = ['D1', 'D1.5', 'D2', 'D2.5', 'D3', 'D3.5', 'D4']
+
+const ENGINES: { id: RunoutEngine; label: string }[] = [
+  { id: 'flowpy', label: 'Flow-Py' },
+  { id: 'avaframe', label: 'AvaFrame' },
+]
 
 interface PlaygroundProblem {
   problem_type: string
@@ -40,6 +51,7 @@ interface PlaygroundProblem {
 interface Saved {
   problem: PlaygroundProblem
   model: RunoutModel
+  engine: RunoutEngine
   // Draw and list where the route itself is on a 30°+ slope.
   showSteep: boolean
   last: RouteRunout | null
@@ -50,6 +62,7 @@ interface Saved {
 const START: Saved = {
   problem: { problem_type: 'Persistent slab', size: 'D2', aspects: ['N', 'NE', 'E'] },
   model: DEFAULT_MODEL,
+  engine: 'flowpy',
   showSteep: false,
   last: null,
   ran: '',
@@ -63,6 +76,7 @@ function load(): Saved {
     return {
       problem: s.problem && Array.isArray(s.problem.aspects) ? s.problem : START.problem,
       model: { ...DEFAULT_MODEL, ...(s.model ?? {}) },
+      engine: s.engine === 'avaframe' ? 'avaframe' : 'flowpy',
       showSteep: s.showSteep === true,
       last: s.last?.status === 'done' ? s.last : null,
       ran: typeof s.ran === 'string' ? s.ran : '',
@@ -126,6 +140,8 @@ function useRoute(): [RouteGeoJSON | null, () => void] {
 export default function FlowpyPlaygroundPage() {
   const [saved, setSaved] = useState<Saved>(load)
   const { problem, model, showSteep } = saved
+  const hasAvaFrame = useAvaFrame()
+  const engine: RunoutEngine = hasAvaFrame ? saved.engine : 'flowpy'
   const update = useCallback((patch: Partial<Saved>) => {
     setSaved((s) => {
       const next = { ...s, ...patch }
@@ -168,14 +184,14 @@ export default function FlowpyPlaygroundPage() {
     return () => window.clearInterval(t)
   }, [pending, read])
 
-  const key = JSON.stringify([route, problem, model])
+  const key = JSON.stringify([route, problem, model, engine])
   const ready = !!route && problem.aspects.length > 0
   const run = async () => {
     if (!route || !ready) return
     setStarting(true)
     setError(null)
     try {
-      const r = await api.startRunoutPlayground({ route, problem: asPlanProblem(problem), model })
+      const r = await api.startRunoutPlayground({ route, problem: asPlanProblem(problem), model, engine })
       update({ ran: key })
       if (alive.current) setRunout(r)
     } catch (e) {
@@ -219,6 +235,33 @@ export default function FlowpyPlaygroundPage() {
           The server has no Flow-Py service, or this account can’t tune the model.
         </p>
       )}
+
+      <section className="fp-card" aria-labelledby="fp-engine">
+        <header className="fp-card-head">
+          <h2 id="fp-engine">Engine</h2>
+          <div className="segmented segmented-sm" role="radiogroup" aria-labelledby="fp-engine">
+            {ENGINES.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                role="radio"
+                aria-checked={engine === e.id}
+                disabled={e.id === 'avaframe' && !hasAvaFrame}
+                onClick={() => update({ engine: e.id })}
+              >
+                {e.label}
+              </button>
+            ))}
+          </div>
+        </header>
+        <p className="fp-help">
+          {!hasAvaFrame
+            ? 'This server has no AvaFrame service, so runs use Flow-Py.'
+            : engine === 'avaframe'
+              ? 'AvaFrame’s com4FlowPy, with the same settings. It starts paths on steep slopes near the route, of any aspect, and answers the paths only: no crossings or findings yet.'
+              : 'The Flow-Py service the trip check uses: paths from the problem’s aspects, with where the route crosses them.'}
+        </p>
+      </section>
 
       <section className="fp-card" aria-labelledby="fp-route">
         <header className="fp-card-head">

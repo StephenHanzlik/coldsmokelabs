@@ -39,6 +39,8 @@ export interface Features {
   // The Plan check is on (PLAN_CHECK_ENABLED; docs/plan-check.md). No screen
   // calls it yet.
   plan_check?: boolean
+  // The Flowpy Playground can run AvaFrame too (AVAFRAME_URL, tuners only).
+  avaframe?: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'
@@ -590,7 +592,13 @@ export interface RouteRunout {
   // The settings this check was run with, and the defaults.
   model?: RunoutModel
   default_model?: RunoutModel
+  // The playground's engine; trip runs leave it out.
+  engine?: RunoutEngine
 }
+
+// What runs a playground run: the Flow-Py service, or AvaFrame's com4FlowPy
+// (paths only, no findings yet).
+export type RunoutEngine = 'flowpy' | 'avaframe'
 
 // A Flow-Py playground run (backend runout_playground.go): a route, one
 // problem, and the settings. The problem makes one run; there's no terrain
@@ -599,6 +607,7 @@ export interface RunoutPlaygroundRequest {
   route: RouteGeoJSON
   problem: { problem_type: string; size: string; cells: string[] }
   model: RunoutModel
+  engine: RunoutEngine
 }
 
 // The avalanche path model's settings (backend internal/runout, Model). Only

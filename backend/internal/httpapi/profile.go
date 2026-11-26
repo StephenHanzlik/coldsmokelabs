@@ -43,6 +43,9 @@ type features struct {
 	RunoutTuning bool `json:"runout_tuning"`
 	// PlanCheck: the Plan check is on (Options.PlanCheck).
 	PlanCheck bool `json:"plan_check"`
+	// AvaFrame: the Flowpy Playground can run AvaFrame too (this user tunes
+	// the model, and Options.AvaFrame is set).
+	AvaFrame bool `json:"avaframe"`
 }
 
 func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uuid.UUID, status int) {
@@ -59,7 +62,8 @@ func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uui
 		State:       p.State,
 		ProductNews: p.ProductNewsAt.Valid,
 		CreatedAt:   p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
-		Features:    features{Community: s.opts.Community, Runout: s.runoutFor(p.Username), RunoutTuning: s.runoutTuningFor(p.Username), PlanCheck: s.opts.PlanCheck},
+		Features: features{Community: s.opts.Community, Runout: s.runoutFor(p.Username), RunoutTuning: s.runoutTuningFor(p.Username), PlanCheck: s.opts.PlanCheck,
+			AvaFrame: s.opts.AvaFrame != nil && s.runoutTuningFor(p.Username)},
 	}
 	if p.AvatarUpdatedAt.Valid {
 		// The version changes with each upload, so browsers can cache an

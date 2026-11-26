@@ -73,6 +73,8 @@ services:
       COMMUNITY_ENABLED: "true"
       EMAIL_LOG: "true"
       FLOWPY_URL: http://flowpy:8000
+      # The Flowpy Playground's second engine.
+      AVAFRAME_URL: http://avaframe:8000
       # Every account can set the avalanche path model's settings.
       RUNOUT_TUNERS: "*"
       # The Plan check's rules run everywhere; its text check calls Workers
@@ -87,6 +89,8 @@ services:
         condition: service_completed_successfully
       flowpy:
         condition: service_started
+      avaframe:
+        condition: service_started
 
   # The Flow-Py runout service (flowpy-service/): the planned route's
   # avalanche paths. Only the backend calls it; :8001 is for a backend run
@@ -96,6 +100,14 @@ services:
       context: ./flowpy-service
     ports:
       - "8001:8000"
+
+  # The AvaFrame com4FlowPy service (avaframework-service/): the Flowpy
+  # Playground's second engine. :8002 is for a backend run natively.
+  avaframe:
+    build:
+      context: ./avaframework-service
+    ports:
+      - "8002:8000"
 
   frontend:
     build:

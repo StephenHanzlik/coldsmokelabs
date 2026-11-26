@@ -42,6 +42,7 @@ export function sampleRunout(req: RunoutPlaygroundRequest, startedAt: string, do
     paths: null,
     steep: null,
     model,
+    engine: req.engine,
   }
   const line = req.route.features.find((f) => f.geometry.type === 'LineString')?.geometry as LineString | undefined
   if (!done || !line || line.coordinates.length < 2) return base

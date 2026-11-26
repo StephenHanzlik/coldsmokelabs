@@ -416,6 +416,7 @@ const MOCK_FEATURES = IS_DEMO
       plan_check: true,
       runout: import.meta.env.VITE_MOCK_RUNOUT === '1',
       runout_tuning: import.meta.env.VITE_MOCK_RUNOUT === '1',
+      avaframe: import.meta.env.VITE_MOCK_RUNOUT === '1',
     }
 const sampleProfile = (): Profile => ({
   id: USER,

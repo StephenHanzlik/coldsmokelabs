@@ -43,6 +43,17 @@
       "image": "../flowpy-service/Dockerfile",
       "instance_type": "standard-2",
       "max_instances": 1
+    },
+    // The AvaFrame com4FlowPy service (avaframework-service/), the Flowpy
+    // Playground's second engine (AVAFRAME_HOST in src/index.ts). Like
+    // Flow-Py: one instance, asleep when idle, and never started in
+    // production while RUNOUT_ENABLED is off.
+    {
+      "name": "coldsmokelabs-avaframecontainer",
+      "class_name": "AvaFrameContainer",
+      "image": "../avaframework-service/Dockerfile",
+      "instance_type": "standard-2",
+      "max_instances": 1
     }
   ],
   "durable_objects": {
@@ -54,6 +65,10 @@
       {
         "name": "FLOWPY",
         "class_name": "FlowPyContainer"
+      },
+      {
+        "name": "AVAFRAME",
+        "class_name": "AvaFrameContainer"
       }
     ]
   },
@@ -65,6 +80,10 @@
     {
       "tag": "v2",
       "new_sqlite_classes": ["FlowPyContainer"]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": ["AvaFrameContainer"]
     }
   ],
 
@@ -85,8 +104,8 @@
   //
   //   SIGNUP_ENABLED     "true" opens sign-up (it also needs email, below)
   //   COMMUNITY_ENABLED  "true" turns on Community and public profiles
-  //   RUNOUT_ENABLED     "true" turns on the avalanche paths (Flow-Py) and
-  //                      the technical notes
+  //   RUNOUT_ENABLED     "true" turns on the avalanche paths (Flow-Py), the
+  //                      technical notes, and the playground's AvaFrame
   //   RUNOUT_USERS       limits the paths to these usernames; unset, all
   //   RUNOUT_TUNERS      usernames that can set the model's settings
   //   PLAN_CHECK_ENABLED "true" turns on the Plan check (docs/plan-check.md)
@@ -143,6 +162,13 @@
           "image": "../flowpy-service/Dockerfile",
           "instance_type": "standard-2",
           "max_instances": 1
+        },
+        {
+          "name": "coldsmokelabs-innovate-avaframecontainer",
+          "class_name": "AvaFrameContainer",
+          "image": "../avaframework-service/Dockerfile",
+          "instance_type": "standard-2",
+          "max_instances": 1
         }
       ],
       "durable_objects": {
@@ -154,6 +180,10 @@
           {
             "name": "FLOWPY",
             "class_name": "FlowPyContainer"
+          },
+          {
+            "name": "AVAFRAME",
+            "class_name": "AvaFrameContainer"
           }
         ]
       },
@@ -165,6 +195,10 @@
         {
           "tag": "v2",
           "new_sqlite_classes": ["FlowPyContainer"]
+        },
+        {
+          "tag": "v3",
+          "new_sqlite_classes": ["AvaFrameContainer"]
         }
       ],
       "routes": [

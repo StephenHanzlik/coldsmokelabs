@@ -39,6 +39,11 @@ type Config struct {
 	// hands it to the service's container, or http://flowpy:8000 in Docker
 	// Compose. Unset, the planned route's avalanche paths are off.
 	FlowPyURL string
+	// AvaFrameURL (AVAFRAME_URL) is the AvaFrame com4FlowPy service
+	// (avaframework-service/), a second engine the Flowpy Playground can
+	// pick: http://avaframe.internal behind the Worker, or
+	// http://avaframe:8000 in Docker Compose. It's used only with FlowPyURL.
+	AvaFrameURL string
 	// RunoutUsers (RUNOUT_USERS, comma-separated usernames) limits the
 	// avalanche paths to those accounts while they're tried out in
 	// production. Unset, everyone signed in has them (where FlowPyURL is set).
@@ -71,6 +76,7 @@ func Load() Config {
 		EmailFromName:        getEnv("EMAIL_FROM_NAME", "ColdSmoke Labs"),
 		EmailLog:             getEnv("EMAIL_LOG", "false") == "true",
 		FlowPyURL:            getEnv("FLOWPY_URL", ""),
+		AvaFrameURL:          getEnv("AVAFRAME_URL", ""),
 		RunoutUsers:          splitList(strings.ToLower(getEnv("RUNOUT_USERS", ""))),
 		RunoutTuners:         splitList(strings.ToLower(getEnv("RUNOUT_TUNERS", ""))),
 		PlanCheckEnabled:     getEnv("PLAN_CHECK_ENABLED", "false") == "true",

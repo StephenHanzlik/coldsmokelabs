@@ -517,4 +517,52 @@ func TestRunoutPlayground(t *testing.T) {
 	if answer.Rules != "avoid" || answer.Model.AlphaD3Deg != 18 || len(answer.Findings) == 0 {
 		t.Fatalf("answer %+v", answer)
 	}
+
+	// No AvaFrame service: asking for it, or for an unknown engine, is a 400.
+	for _, engine := range []string{"avaframe", "snowball"} {
+		withEngine := strings.Replace(body, `{"route":`, `{"engine":"`+engine+`","route":`, 1)
+		if rec := tuner.do(http.MethodPost, path, withEngine); rec.Code != http.StatusBadRequest {
+			t.Fatalf("engine %s: %d %s", engine, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// With an AvaFrame service, the playground runs it when asked, and says so.
+func TestRunoutPlaygroundAvaFrame(t *testing.T) {
+	q := setupTestDB(t)
+	flowpy, avaframe := &fakeRunout{}, &fakeRunout{}
+	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
+		AllowedOrigins: []string{"http://localhost:5173"},
+		AllowSignup:    true,
+		Mailer:         inbox,
+		Runout:         flowpy,
+		AvaFrame:       avaframe,
+		RunoutTuners:   []string{"tuner"},
+	})
+	const path = "/api/runout/playground"
+	tuner, _ := signUp(t, h, "tuner@example.com", "tuner")
+	var me struct {
+		Features struct {
+			AvaFrame bool `json:"avaframe"`
+		} `json:"features"`
+	}
+	_ = json.Unmarshal(tuner.do(http.MethodGet, "/api/me", "").Body.Bytes(), &me)
+	if !me.Features.AvaFrame {
+		t.Fatal("features.avaframe is false")
+	}
+	body := `{"engine":"avaframe","route":` + sampleRoute + `,"problem":{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]}}`
+	if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusAccepted {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
+	}
+	waitRunout(t, tuner, path)
+	if avaframe.calls() != 1 || flowpy.calls() != 0 {
+		t.Fatalf("avaframe %d calls, flowpy %d", avaframe.calls(), flowpy.calls())
+	}
+	var answer struct {
+		Engine string `json:"engine"`
+	}
+	_ = json.Unmarshal(tuner.do(http.MethodGet, path, "").Body.Bytes(), &answer)
+	if answer.Engine != "avaframe" {
+		t.Fatalf("engine %q", answer.Engine)
+	}
 }
