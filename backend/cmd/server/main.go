@@ -80,6 +80,12 @@ func main() {
 		avaframe = runout.NewAvaFrameClient(cfg.AvaFrameURL)
 		log.Println("startup: Vertex can also run AvaFrame")
 	}
+	// com1DFA, Vertex's third engine, only beside Flow-Py too.
+	var com1dfa runout.Calculator
+	if cfg.FlowPyURL != "" && cfg.Com1DFAURL != "" {
+		com1dfa = runout.NewCom1DFAClient(cfg.Com1DFAURL)
+		log.Println("startup: Vertex can also run com1DFA")
+	}
 	// The Plan check: its rules always, its text check with a Workers AI token.
 	var planText workersai.Decider
 	if cfg.PlanCheckEnabled {
@@ -100,6 +106,7 @@ func main() {
 		Mailer:         mail,
 		Runout:         paths,
 		AvaFrame:       avaframe,
+		Com1DFA:        com1dfa,
 		RunoutUsers:    cfg.RunoutUsers,
 		RunoutTuners:   cfg.RunoutTuners,
 		PlanCheck:      cfg.PlanCheckEnabled,

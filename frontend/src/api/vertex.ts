@@ -1,4 +1,5 @@
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson'
+import { DEFAULT_DFA, type DFASettings } from './dfa'
 import type { RouteGeoJSON, RouteRunout, RunoutEngine, RunoutFilters, RunoutModel, RunoutPathProps, VertexRunRequest } from './types'
 
 // Vertex's problems, filters, map layers, and request (pages/VertexPage.tsx).
@@ -65,14 +66,19 @@ export const asPlanProblem = (p: VertexProblem) => ({
   cells: p.aspects.map((a) => `${a}:ALP`),
 })
 
+/** The run's body. Only the com1DFA engine takes dfa settings; the
+ * backend refuses them for the others. */
 export function vertexRequest(
   route: RouteGeoJSON,
   problems: VertexProblem[],
   model: RunoutModel,
   filters: RunoutFilters,
   engine: RunoutEngine,
+  dfa?: DFASettings,
 ): VertexRunRequest {
-  return { route, problems: problems.map(asPlanProblem), model, filters, engine }
+  const body: VertexRunRequest = { route, problems: problems.map(asPlanProblem), model, filters, engine }
+  if (engine === 'com1dfa') body.dfa = dfa ?? DEFAULT_DFA
+  return body
 }
 
 export interface VertexLayer {

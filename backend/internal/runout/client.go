@@ -43,12 +43,14 @@ const (
 )
 
 // Client calls a path service at BaseURL: the Flow-Py service
-// (NewClient) or the AvaFrame service (NewAvaFrameClient). Both take the
-// same request and answer the same shape, since they share everything but
-// the engine (flowpy-service/app/pipeline.py). Behind the Worker, BaseURL is
-// http://flowpy.internal or http://avaframe.internal, which it hands to the
-// service's container (cloudflare/src/index.ts); in Docker Compose, it's
-// http://flowpy:8000 or http://avaframe:8000.
+// (NewClient), the AvaFrame com4FlowPy service (NewAvaFrameClient), or the
+// AvaFrame com1DFA service (NewCom1DFAClient). All three take the same
+// request and answer the same shape, since they share everything but the
+// engine (flowpy-service/app/pipeline.py); com1DFA also reads the request's
+// DFA. Behind the Worker, BaseURL is http://flowpy.internal,
+// http://avaframe.internal, or http://com1dfa.internal, which it hands to
+// the service's container (cloudflare/src/index.ts); in Docker Compose, it's
+// http://flowpy:8000, http://avaframe:8000, or http://com1dfa:8000.
 type Client struct {
 	BaseURL string
 	HTTP    *http.Client
@@ -61,6 +63,10 @@ func NewClient(baseURL string) *Client { return newClient("flowpy", baseURL) }
 // NewAvaFrameClient calls the AvaFrame com4FlowPy service
 // (avaframework-service/), Vertex's second engine.
 func NewAvaFrameClient(baseURL string) *Client { return newClient("avaframe", baseURL) }
+
+// NewCom1DFAClient calls the AvaFrame com1DFA service (com1dfa-service/),
+// Vertex's third engine.
+func NewCom1DFAClient(baseURL string) *Client { return newClient("com1dfa", baseURL) }
 
 func newClient(name, baseURL string) *Client {
 	return &Client{

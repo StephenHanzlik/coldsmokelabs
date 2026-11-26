@@ -1,10 +1,12 @@
-.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-flowpy dev-avaframe flowpy-test avaframe-test check-shared test-data test-data-remove db-version db-migrate db-reset indexnow
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-flowpy dev-avaframe dev-com1dfa flowpy-test avaframe-test com1dfa-test check-shared test-data test-data-remove db-version db-migrate db-reset indexnow
 
 DEV_DATABASE_URL := postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable
 # The Flow-Py runout service as `make dev-flowpy` serves it.
 DEV_FLOWPY_URL := http://localhost:8001
 # The AvaFrame service as `make dev-avaframe` serves it.
 DEV_AVAFRAME_URL := http://localhost:8002
+# The com1DFA service as `make dev-com1dfa` serves it.
+DEV_COM1DFA_URL := http://localhost:8003
 
 ## --- Full stack in Docker (no local Go/Node/sqlc needed) -------------------
 
@@ -75,7 +77,7 @@ dev-sqlc:
 # CLOUDFLARE_AI_TOKEN from your shell, when set. CLOUDFLARE_EMAIL_TOKEN is
 # blanked so local dev always logs the sign-up codes and never emails them.
 dev-backend:
-	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 SIGNUP_ENABLED=true COMMUNITY_ENABLED=true EMAIL_LOG=true CLOUDFLARE_EMAIL_TOKEN= FLOWPY_URL=$(DEV_FLOWPY_URL) AVAFRAME_URL=$(DEV_AVAFRAME_URL) RUNOUT_TUNERS='*' PLAN_CHECK_ENABLED=true go run ./cmd/server
+	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 SIGNUP_ENABLED=true COMMUNITY_ENABLED=true EMAIL_LOG=true CLOUDFLARE_EMAIL_TOKEN= FLOWPY_URL=$(DEV_FLOWPY_URL) AVAFRAME_URL=$(DEV_AVAFRAME_URL) COM1DFA_URL=$(DEV_COM1DFA_URL) RUNOUT_TUNERS='*' PLAN_CHECK_ENABLED=true go run ./cmd/server
 
 # The Flow-Py runout service in Docker on :8001, for make dev-backend. A
 # route's run reads the USGS elevation files, so it needs the internet.
@@ -86,6 +88,10 @@ dev-flowpy:
 dev-avaframe:
 	docker compose up -d --build avaframe
 
+# The com1DFA service in Docker on :8003, for make dev-backend.
+dev-com1dfa:
+	docker compose up -d --build com1dfa
+
 # The runout service's Python tests, in its image (a few minutes: Flow-Py
 # runs on a made-up slope).
 flowpy-test: check-shared
@@ -95,8 +101,12 @@ flowpy-test: check-shared
 avaframe-test: check-shared
 	docker build --target test avaframework-service
 
-# The two path services' shared Python (flowpy-service/app/pipeline.py and
-# the files it names) must be identical copies.
+# The com1DFA service's Python tests, in its image.
+com1dfa-test: check-shared
+	docker build --target test com1dfa-service
+
+# The path services' shared Python (flowpy-service/app/pipeline.py and the
+# files it names) must be identical copies.
 check-shared:
 	scripts/check_shared_python.sh
 

@@ -37,11 +37,14 @@ import (
 // keeps a finished run in the browser.
 //
 // The body's engine picks what runs it: "flowpy" (the default, the Flow-Py
-// service the trip check uses) or "avaframe" (the AvaFrame com4FlowPy
-// service, Options.AvaFrame). Both take the same request and answer the
-// same shape, findings included. features.avaframe tells the page whether
-// AvaFrame is there. The body's filters (runout.Filters) go to either
-// service; any left out are on.
+// service the trip check uses), "avaframe" (the AvaFrame com4FlowPy
+// service, Options.AvaFrame), or "com1dfa" (the AvaFrame com1DFA service,
+// Options.Com1DFA). All three take the same request and answer the same
+// shape, findings included. features.avaframe and features.com1dfa tell the
+// page which are there. The body's filters (runout.Filters) go to any of
+// them; any left out are on. Only com1DFA reads the body's dfa (its own
+// settings, runout.DFA, any left out at their defaults); the others refuse
+// one.
 
 // The most problems a Vertex run takes: one run each, and the services
 // take at most 8 runs.
@@ -51,12 +54,15 @@ const vertexMaxProblems = 8
 const (
 	engineFlowPy   = "flowpy"
 	engineAvaFrame = "avaframe"
+	engineCom1DFA  = "com1dfa"
 )
 
 type vertexRun struct {
 	row    db.RouteRunout
 	in     runoutInputs
 	engine string
+	// com1DFA's settings, for a com1DFA run only.
+	dfa *runout.DFA
 }
 
 type vertexRuns struct {
@@ -109,6 +115,21 @@ func decodeRunoutFilters(raw json.RawMessage) (runout.Filters, error) {
 	return f, nil
 }
 
+// decodeDFA reads a body's dfa: every setting left out is the default, and
+// an unknown one is refused.
+func decodeDFA(raw json.RawMessage) (runout.DFA, error) {
+	d := runout.DefaultDFA
+	if len(raw) == 0 || string(raw) == "null" {
+		return d, nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&d); err != nil {
+		return d, errors.New("invalid dfa settings")
+	}
+	return d, d.Check()
+}
+
 // requireRunoutTuning answers 404 to anyone runoutTuningFor turns away, as
 // if the routes didn't exist. It sits behind requireUser.
 func (s *Server) requireRunoutTuning(next http.Handler) http.Handler {
@@ -142,6 +163,11 @@ func (s *Server) getVertexRun(w http.ResponseWriter, r *http.Request) {
 func vertexAnswer(run *vertexRun) runoutAnswer {
 	a := runoutAnswerFor(run.row, run.in, true)
 	a.Engine = run.engine
+	a.DFA = run.dfa
+	if run.dfa != nil {
+		d := runout.DefaultDFA
+		a.DefaultDFA = &d
+	}
 	return a
 }
 
@@ -154,6 +180,7 @@ func (s *Server) postVertexRun(w http.ResponseWriter, r *http.Request) {
 		Model    json.RawMessage  `json:"model"`
 		Filters  json.RawMessage  `json:"filters"`
 		Engine   string           `json:"engine"`
+		DFA      json.RawMessage  `json:"dfa"`
 	}
 	if !decodeBodyMax(w, r, maxRouteBodyBytes, &body) {
 		return
@@ -168,8 +195,26 @@ func (s *Server) postVertexRun(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		engine = s.opts.AvaFrame
+	case engineCom1DFA:
+		if s.opts.Com1DFA == nil {
+			writeError(w, http.StatusBadRequest, "this server has no com1DFA service")
+			return
+		}
+		engine = s.opts.Com1DFA
 	default:
-		writeError(w, http.StatusBadRequest, "the engine must be flowpy or avaframe")
+		writeError(w, http.StatusBadRequest, "the engine must be flowpy, avaframe, or com1dfa")
+		return
+	}
+	var dfa *runout.DFA
+	if body.Engine == engineCom1DFA {
+		d, err := decodeDFA(body.DFA)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		dfa = &d
+	} else if len(body.DFA) > 0 && string(body.DFA) != "null" {
+		writeError(w, http.StatusBadRequest, "only the com1dfa engine takes dfa settings")
 		return
 	}
 	lines := runout.RouteLines(body.Route)
@@ -198,6 +243,7 @@ func (s *Server) postVertexRun(w http.ResponseWriter, r *http.Request) {
 	}
 	plan := runout.NewPlan(lines, problems, model)
 	plan.Request.Filters = &filters
+	plan.Request.DFA = dfa
 
 	user := currentUserID(r)
 	if ok, wait := s.runoutStarts.Take(user.String()); !ok {
@@ -213,6 +259,7 @@ func (s *Server) postVertexRun(w http.ResponseWriter, r *http.Request) {
 		},
 		in:     runoutInputs{model: model, plan: plan, problems: problems},
 		engine: body.Engine,
+		dfa:    dfa,
 	}
 	s.vertex.put(user, run)
 	answer := vertexAnswer(run)

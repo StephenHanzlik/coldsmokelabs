@@ -89,8 +89,13 @@ type runoutAnswer struct {
 	// settings (RUNOUT_TUNERS).
 	Model        runout.Model `json:"model"`
 	DefaultModel runout.Model `json:"default_model"`
-	// Vertex's engine: "flowpy" or "avaframe". Trip runs leave it out.
+	// Vertex's engine: "flowpy", "avaframe", or "com1dfa". Trip runs leave
+	// it out.
 	Engine string `json:"engine,omitempty"`
+	// The com1DFA settings a com1DFA run used, and the defaults. Other runs
+	// leave them out.
+	DFA        *runout.DFA `json:"dfa,omitempty"`
+	DefaultDFA *runout.DFA `json:"default_dfa,omitempty"`
 }
 
 type runoutSource struct {

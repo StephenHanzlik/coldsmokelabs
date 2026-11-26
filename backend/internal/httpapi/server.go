@@ -45,6 +45,9 @@ type Options struct {
 	// AvaFrame is Vertex's second engine (the AvaFrame
 	// com4FlowPy service). Nil, Vertex runs Flow-Py only.
 	AvaFrame runout.Calculator
+	// Com1DFA is Vertex's third engine (the AvaFrame com1DFA service).
+	// Nil, Vertex doesn't offer it.
+	Com1DFA runout.Calculator
 	// RunoutUsers, when not empty, limits the avalanche path routes to these
 	// usernames (lowercase); everyone else gets 404, as if they didn't exist.
 	RunoutUsers []string

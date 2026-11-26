@@ -1,4 +1,5 @@
 import type { FeatureCollection, LineString, MultiPolygon, Polygon } from 'geojson'
+import type { DFASettings } from './dfa'
 import type { FieldEntry } from './records'
 
 // What the sign-in page offers (GET /api/auth/options): sign-up when it's
@@ -41,6 +42,8 @@ export interface Features {
   plan_check?: boolean
   // Vertex can run AvaFrame too (AVAFRAME_URL, tuners only).
   avaframe?: boolean
+  // Vertex can run AvaFrame's com1DFA too (COM1DFA_URL, tuners only).
+  com1dfa?: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'
@@ -594,11 +597,15 @@ export interface RouteRunout {
   default_model?: RunoutModel
   // Vertex's engine; trip runs leave it out.
   engine?: RunoutEngine
+  // A com1DFA run's own settings, and their defaults.
+  dfa?: DFASettings
+  default_dfa?: DFASettings
 }
 
-// What runs a Vertex run: the Flow-Py service, or AvaFrame's com4FlowPy.
-// Both take the same request and answer the same shape, findings included.
-export type RunoutEngine = 'flowpy' | 'avaframe'
+// What runs a Vertex run: the Flow-Py service, AvaFrame's com4FlowPy, or
+// AvaFrame's com1DFA. All take the same request and answer the same shape,
+// findings included; com1DFA also reads the request's dfa.
+export type RunoutEngine = 'flowpy' | 'avaframe' | 'com1dfa'
 
 // The rules a path service applies (flowpy-service/app/pipeline.py, and
 // runout.Filters in the backend). Each is on unless a request turns it off.
@@ -625,6 +632,8 @@ export interface VertexRunRequest {
   model: RunoutModel
   filters: RunoutFilters
   engine: RunoutEngine
+  // com1DFA's settings, sent only with the com1dfa engine.
+  dfa?: DFASettings
 }
 
 // The avalanche path model's settings (backend internal/runout, Model). Only
