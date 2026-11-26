@@ -14,44 +14,31 @@ RUN git clone --quiet "$FLOWPY_REPO" /src \
  && echo "$FLOWPY_REPO $FLOWPY_COMMIT" > /flowpy/SOURCE
 
 FROM python:3.11-slim-bookworm AS base
-
+ARG FLOWPY_COMMIT=27ad81d3e804e4e9d85a9773fca10ee7dc428183
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    MPLBACKEND=Agg \
-    # Pre-baked Numba cache directory readable by non-root user
-    NUMBA_CACHE_DIR=/opt/numba_cache \
-    # Range reads from 3DEP COGs
+    PYTHONPATH=/opt/flowpy \
+    FLOWPY_COMMIT=$FLOWPY_COMMIT \
+    # Range reads from the 3DEP COGs: don't list the bucket, retry a failed
+    # read, and cache blocks a run reads twice.
     GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR \
     CPL_VSIL_CURL_ALLOWED_EXTENSIONS=.tif \
     GDAL_HTTP_MAX_RETRY=3 \
     GDAL_HTTP_RETRY_DELAY=1 \
     VSI_CACHE=TRUE \
     GDAL_CACHEMAX=256
-
-# libexpat1 is needed by rasterio; libgeos/libproj support geopandas/shapely
+# rasterio's bundled GDAL needs expat, which the slim image leaves out.
 RUN apt-get update \
- && apt-get install --no-install-recommends -y \
-    git \
-    libexpat1 \
-    libgeos-dev \
-    libproj-dev \
+ && apt-get install --no-install-recommends -y libexpat1 \
  && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /srv
 COPY requirements.txt .
-
-# Pin to AvaFrame v2.2 (or specific commit) + install numba
-RUN pip install --no-cache-dir -r requirements.txt \
- && pip install --no-cache-dir numba "git+https://github.com"
-
+RUN pip install --no-cache-dir -r requirements.txt
+COPY --from=flowpy /flowpy /opt/flowpy
 COPY NOTICE.md .
 COPY app ./app
 
-# Warm up Numba JIT compilation during docker build so cold starts take ~0s
-RUN mkdir -p /opt/numba_cache \
- && python -c "import avaframe.com4FlowPy.flow_core_numba as fcn; print('Numba JIT compiled')" \
- && chmod -R a+rX /opt/numba_cache
-
+# `docker build --target test flowpy-service` runs the tests.
 FROM base AS test
 COPY requirements-dev.txt .
 RUN pip install --no-cache-dir -r requirements-dev.txt
@@ -59,7 +46,7 @@ COPY tests ./tests
 RUN python -m pytest -q tests
 
 FROM base
-RUN useradd --system --uid 10001 avaframe
-USER avaframe
+RUN useradd --system --uid 10001 flowpy
+USER flowpy
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
