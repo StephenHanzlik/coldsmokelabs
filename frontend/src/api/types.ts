@@ -596,17 +596,34 @@ export interface RouteRunout {
   engine?: RunoutEngine
 }
 
-// What runs a Vertex run: the Flow-Py service, or AvaFrame's com4FlowPy
-// (paths only, no findings yet).
+// What runs a Vertex run: the Flow-Py service, or AvaFrame's com4FlowPy.
+// Both take the same request and answer the same shape, findings included.
 export type RunoutEngine = 'flowpy' | 'avaframe'
 
-// A Vertex run (backend vertex.go): a route, one
-// problem, and the settings. The problem makes one run; there's no terrain
-// exposure, so the findings are judged as 'avoid'.
+// The rules a path service applies (flowpy-service/app/pipeline.py, and
+// runout.Filters in the backend). Each is on unless a request turns it off.
+export interface RunoutFilters {
+  // Release cells only on the problems' aspects; off, any aspect releases.
+  aspects: boolean
+  // One run per problem; off, one merged run (every aspect, and the
+  // settings that give the largest paths), whose paths have run 'merged'.
+  multi_run: boolean
+  // Rule 1: only release cells whose path can reach the track.
+  reach_release: boolean
+  // Rule 2: only the cells with the energy to go on to the track.
+  reach_onward: boolean
+  // Rule 3: only the paths that touch the track.
+  reach_track: boolean
+}
+
+// A Vertex run (backend vertex.go): a route, 1 to 8 problems, the
+// settings, and the filters. Each distinct problem makes one run; there's no
+// terrain exposure, so the findings are judged as 'avoid'.
 export interface VertexRunRequest {
   route: RouteGeoJSON
-  problem: { problem_type: string; size: string; cells: string[] }
+  problems: { problem_type: string; size: string; cells: string[] }[]
   model: RunoutModel
+  filters: RunoutFilters
   engine: RunoutEngine
 }
 

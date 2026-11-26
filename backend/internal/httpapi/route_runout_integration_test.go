@@ -483,9 +483,12 @@ func TestVertex(t *testing.T) {
 	for _, body := range []string{
 		`{"route":{"type":"FeatureCollection","features":[]}}`,
 		`{"route":` + sampleRoute + `}`,
-		`{"route":` + sampleRoute + `,"problem":{"problem_type":"Wind slab","size":"D2","cells":[]}}`,
-		`{"route":` + sampleRoute + `,"problem":{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]},"model":{"max_z_delta_d2_m":0}}`,
-		`{"route":` + sampleRoute + `,"problem":{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]},"model":{"speed":3}}`,
+		`{"route":` + sampleRoute + `,"problems":[]}`,
+		`{"route":` + sampleRoute + `,"problems":[{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]},{"problem_type":"","size":"D2","cells":["N:ALP"]}]}`,
+		`{"route":` + sampleRoute + `,"problems":[{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]}],"filters":{"speed":true}}`,
+		`{"route":` + sampleRoute + `,"problems":[{"problem_type":"Wind slab","size":"D2","cells":[]}]}`,
+		`{"route":` + sampleRoute + `,"problems":[{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]}],"model":{"max_z_delta_d2_m":0}}`,
+		`{"route":` + sampleRoute + `,"problems":[{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]}],"model":{"speed":3}}`,
 	} {
 		if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusBadRequest {
 			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
@@ -494,7 +497,7 @@ func TestVertex(t *testing.T) {
 
 	// A D2 persistent slab runs as D3.
 	body := `{"route":` + sampleRoute + `,
-		"problem":{"problem_type":"Persistent slab","size":"D2","cells":["NE:ALP","N:BTL"]},
+		"problems":[{"problem_type":"Persistent slab","size":"D2","cells":["NE:ALP","N:BTL"]}],
 		"model":{"alpha_d3_deg":18,"max_z_delta_d3_m":15,"track_buffer_m":20}}`
 	if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusAccepted {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
@@ -516,6 +519,39 @@ func TestVertex(t *testing.T) {
 	_ = json.Unmarshal(tuner.do(http.MethodGet, path, "").Body.Bytes(), &answer)
 	if answer.Rules != "avoid" || answer.Model.AlphaD3Deg != 18 || len(answer.Findings) == 0 {
 		t.Fatalf("answer %+v", answer)
+	}
+
+	// A trip's run sends no filters; Vertex always sends them, on unless
+	// the body turns them off. Each problem is a run, and its paths say so.
+	if asked.Filters == nil || *asked.Filters != runout.AllFilters {
+		t.Fatalf("filters %+v", asked.Filters)
+	}
+	two := `{"route":` + sampleRoute + `,"problems":[
+		{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]},
+		{"problem_type":"Persistent slab","size":"D3","cells":["E:ALP","SE:BTL"]}],
+		"filters":{"aspects":false,"reach_track":false}}`
+	if rec := tuner.do(http.MethodPost, path, two); rec.Code != http.StatusAccepted {
+		t.Fatalf("two problems: %d %s", rec.Code, rec.Body.String())
+	}
+	waitRunout(t, tuner, path)
+	asked = fake.asked[len(fake.asked)-1]
+	want := runout.AllFilters
+	want.Aspects, want.ReachTrack = false, false
+	if len(asked.Runs) != 2 || asked.Filters == nil || *asked.Filters != want {
+		t.Fatalf("two problems asked %+v, filters %+v", asked.Runs, asked.Filters)
+	}
+	var layered struct {
+		Paths struct {
+			Features []struct {
+				Properties struct {
+					Problems []int `json:"problems"`
+				} `json:"properties"`
+			} `json:"features"`
+		} `json:"paths"`
+	}
+	_ = json.Unmarshal(tuner.do(http.MethodGet, path, "").Body.Bytes(), &layered)
+	if f := layered.Paths.Features; len(f) != 2 || fmt.Sprint(f[0].Properties.Problems) != "[0]" || fmt.Sprint(f[1].Properties.Problems) != "[1]" {
+		t.Fatalf("paths %+v", layered.Paths)
 	}
 
 	// No AvaFrame service: asking for it, or for an unknown engine, is a 400.
@@ -550,7 +586,7 @@ func TestVertexAvaFrame(t *testing.T) {
 	if !me.Features.AvaFrame {
 		t.Fatal("features.avaframe is false")
 	}
-	body := `{"engine":"avaframe","route":` + sampleRoute + `,"problem":{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]}}`
+	body := `{"engine":"avaframe","route":` + sampleRoute + `,"problems":[{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]}]}`
 	if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusAccepted {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
 	}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_MODEL, MODEL_SPECS, fromPos, lean, leanWord, specsFor, toPos } from './RunoutModelSettings'
+import { DEFAULT_MODEL, MODEL_SPECS, fromPos, lean, leanWord, specsFor, specsForAll, toPos } from './RunoutModelSettings'
 
 const spec = (key: string) => MODEL_SPECS.find((s) => s.key === key)!
 
@@ -56,5 +56,20 @@ describe('model settings scale', () => {
     expect(leanWord(0.2)).toBe('A bit larger')
     expect(leanWord(-0.5)).toBe('Smaller')
     expect(leanWord(-0.9)).toBe('Much smaller')
+  })
+})
+
+describe('specsForAll', () => {
+  it('shows every setting any of the problems reads, once', () => {
+    const keys = specsForAll([
+      { problem_type: 'Wind slab', size: 'D2' },
+      { problem_type: 'Wet loose', size: 'D3' },
+    ]).map((s) => s.key)
+    expect(keys).toContain('alpha_d2_deg')
+    expect(keys).toContain('alpha_d3_deg')
+    expect(keys).toContain('exponent')
+    expect(keys).toContain('wet_exponent')
+    expect(keys).toContain('loose_release_slope_min_deg')
+    expect(new Set(keys).size).toBe(keys.length)
   })
 })

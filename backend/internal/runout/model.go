@@ -64,17 +64,17 @@ type Flow struct {
 // problems), release on 30° to 60° (35° for loose problems), and a 10 m
 // track buffer either side of the route.
 var DefaultModel = Model{
-	AlphaD1Deg:   30,
-	AlphaD2Deg:   27,
-	AlphaD3Deg:   23,
-	AlphaD4Deg:   20,
-	AlphaD5Deg:   20,
-	MaxZDeltaD1M: 10,
-	MaxZDeltaD2M: 18,
-	MaxZDeltaD3M: 50,
-	MaxZDeltaD4M: 270,
-	MaxZDeltaD5M: 270,
-	MarginM:      BufferM,
+	AlphaD1Deg:              30,
+	AlphaD2Deg:              27,
+	AlphaD3Deg:              23,
+	AlphaD4Deg:              20,
+	AlphaD5Deg:              20,
+	MaxZDeltaD1M:            10,
+	MaxZDeltaD2M:            18,
+	MaxZDeltaD3M:            50,
+	MaxZDeltaD4M:            270,
+	MaxZDeltaD5M:            270,
+	MarginM:                 BufferM,
 	LooseReleaseSlopeMinDeg: 35,
 	WetExponent:             12,
 	Flow: Flow{

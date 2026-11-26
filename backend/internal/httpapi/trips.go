@@ -204,10 +204,10 @@ func sameText(a, b *string) bool {
 func (s *Server) updateTrip(w http.ResponseWriter, r *http.Request) {
 	trip := currentTrip(r)
 	req := createTripRequest{
-		Title:           trip.Title,
-		State:           trip.State,
-		StateOther:      trip.StateOther,
-		StartTime:       trip.StartTime,
+		Title:      trip.Title,
+		State:      trip.State,
+		StateOther: trip.StateOther,
+		StartTime:  trip.StartTime,
 		// Copies: decoding writes through pointers, and the stored trip must keep its values.
 		AvalancheCenter: copyText(trip.AvalancheCenter),
 		AvalancheZone:   copyText(trip.AvalancheZone),

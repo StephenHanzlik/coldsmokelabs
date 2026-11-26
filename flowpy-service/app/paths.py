@@ -4,7 +4,8 @@ Each connected area a run reaches is one path (one polygon, which can hold
 several merged paths), with the steepest release slope and the aspects of
 the release cells inside it. A crossing is a stretch of route samples with
 one of the path's cells within the track buffer, from_m to to_m along the
-route. Only paths that cross the route are answered: the reach has already
+route. Only paths that cross the route are answered (unless the request
+turns its reach_track filter off, pipeline.py): the reach has already
 been trimmed to the cells that can go on to the track (release.toward_route),
 so what's left of a path that never touches it is a slope beside the route,
 not one over it.
@@ -93,10 +94,13 @@ def steep_stretches(samples: Samples, slope_at: np.ndarray, aspect_idx_at: np.nd
 
 
 def paths(reach: np.ndarray, release: np.ndarray, slope: np.ndarray, aspect_idx: np.ndarray,
-          grid, samples: Samples, sample_rc, run_id: str, offsets: np.ndarray | None = None) -> list[dict]:
-    """The paths that cross the route. offsets are the cells around each
-    route sample that count as on the track (release.buffer_offsets); the
-    sample's own cell alone by default."""
+          grid, samples: Samples, sample_rc, run_id: str, offsets: np.ndarray | None = None,
+          touching_only: bool = True) -> list[dict]:
+    """The paths that cross the route, or with touching_only off (the
+    request's reach_track filter), every path, those that miss the route with
+    no crossings. offsets are the cells around each route sample that count
+    as on the track (release.buffer_offsets); the sample's own cell alone by
+    default."""
     labels, n = ndimage.label(reach, structure=np.ones((3, 3), dtype=int))
     if n == 0:
         return []
@@ -130,7 +134,7 @@ def paths(reach: np.ndarray, release: np.ndarray, slope: np.ndarray, aspect_idx:
     for k in ids:
         k = int(k)
         poly = geoms.get(k)
-        if not poly or not hits[k].any():
+        if not poly or (touching_only and not hits[k].any()):
             continue
         g = poly[0] if len(poly) == 1 else unary_union(poly)
         g = g.simplify(SIMPLIFY_M, preserve_topology=True)

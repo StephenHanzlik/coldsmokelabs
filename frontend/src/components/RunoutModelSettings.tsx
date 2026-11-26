@@ -10,10 +10,10 @@ import type { RunoutModel } from '../api/types'
 // angle, the spread exponent, the flux limit, and the gentlest release slope
 // the numbers run backwards; the slider's ends show them.
 //
-// Only the settings that change the run are shown: each size class has its
-// own alpha angle and energy cap, and only the problem's class's appear; a
+// Only the settings that change a run are shown: each size class has its
+// own alpha angle and energy cap, and only the problems' classes appear; a
 // loose problem shows its own release floor, and a wet one its own exponent,
-// in place of the usual ones.
+// in place of the usual ones (both, when the problems mix them).
 
 export { DEFAULT_MODEL } from '../api/runoutModel'
 
@@ -62,7 +62,7 @@ export const MODEL_SPECS: ModelSpec[] = [
 
 
 const GROUPS: { id: Group; title: string; hint: string }[] = [
-  { id: 'run', title: 'How far a path runs', hint: 'Alpha and energy, for the problem’s size' },
+  { id: 'run', title: 'How far a path runs', hint: 'Alpha and energy, for the problems’ sizes' },
   { id: 'spread', title: 'How wide it spreads', hint: 'Exponent and flux' },
   { id: 'start', title: 'Where it can start', hint: 'Release slopes and margin' },
   { id: 'cross', title: 'What counts as crossing', hint: 'Track buffer' },
@@ -207,19 +207,25 @@ export function specsFor(p: Problem) {
   )
 }
 
+/** The settings any of these problems' runs read, in MODEL_SPECS order. */
+export function specsForAll(ps: Problem[]) {
+  const read = new Set(ps.flatMap(specsFor))
+  return MODEL_SPECS.filter((s) => read.has(s))
+}
+
 export default function RunoutModelSettings({
   model,
   defaults,
-  problem,
+  problems,
   onChange,
 }: {
   model: RunoutModel
   defaults: RunoutModel
-  // Only the settings its run reads are shown.
-  problem: Problem
+  // Only the settings their runs read are shown.
+  problems: Problem[]
   onChange: (model: RunoutModel) => void
 }) {
-  const specs = specsFor(problem)
+  const specs = specsForAll(problems)
   const leans = specs.map((s) => lean(s, model[s.key], defaults[s.key]))
   const overall = leans.reduce((a, b) => a + b, 0) / leans.length
   const atDefault = leans.every((l) => l === 0)

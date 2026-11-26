@@ -156,13 +156,20 @@ messages. The Oxford comma rule above still applies to STE text.
   image by piping a tar of `app/` into `docker run -i`.
   A third container, `avaframework-service/` (FastAPI around AvaFrame's
   com4FlowPy, installed from the user's AvaFrame fork at a pinned commit),
-  is Vertex's second engine. Its API isn't Flow-Py's: it
-  takes one run's settings and the route's lines, starts avalanches from
-  steep cells anywhere within 1.5 km of the route (any aspect), and answers a GeoJSON
-  FeatureCollection. `runout.AvaFrameClient` (`internal/runout/avaframe.go`)
-  makes one call per run and turns the answers into a `runout.Result` with
-  paths only (no crossings, release aspects, or steep stretches, so no
-  findings). The Worker reaches it at `avaframe.internal`
+  is Vertex's second engine. Its API is Flow-Py's: the two services
+  share everything but the engine (`app/pipeline.py`: the request, the
+  filters, the release rules, and the paths, with crossings and steep
+  stretches), as identical copies of `pipeline.py`, `dem.py`, `model.py`,
+  `paths.py`, `release.py`, `route.py`, and `terrain.py` (and the tests
+  that go with them). `scripts/check_shared_python.sh` (`make
+  check-shared`, run first by `make flowpy-test` and `make avaframe-test`)
+  fails if a copy differs, so change one and copy it to the other. One
+  `runout.Client` calls either (`NewAvaFrameClient`). A request's
+  `filters` turn the rules off one by one, each on when left out:
+  `aspects`, `multi_run` (off merges the runs into one, run `merged`,
+  with `merged_from`), and the three reach rules, `reach_release`,
+  `reach_onward`, and `reach_track`. A trip's run sends no filters, which
+  keeps its input hash. The Worker reaches it at `avaframe.internal`
   (`AvaFrameContainer`, `AVAFRAME_URL`, only where `RUNOUT_ENABLED`), and
   the backend uses it only beside Flow-Py. The playground's Engine switch
   sends `engine: "avaframe"`; `features.avaframe` says whether it's there.
@@ -931,9 +938,12 @@ messages. The Oxford comma rule above still applies to STE text.
   (`#/vertex`, `pages/VertexPage.tsx`, in
   the top bar for them only): the model with no trip. Its route is the Route
   planner's own (kept in the browser; the page links there to draw or load
-  one), and one problem (one run, one kind of path) and the settings are
-  set on the page and sent whole to `POST /api/vertex/run`
-  (`internal/httpapi/vertex.go`; 404 for anyone else). Each
+  one), and up to 8 problems (one run each, each a map layer in its own
+  colour with its own toggle), the settings, and the filters are set on
+  the page and sent whole to `POST /api/vertex/run`
+  (`internal/httpapi/vertex.go`; 404 for anyone else). The run bar's
+  Request button shows that body as JSON (`components/VertexRequestPeek.tsx`),
+  and the findings fold under their summary line. Each
   tester's last run is kept in memory only (one backend instance), and the
   page keeps its inputs and last finished run in the browser. The page
   shows only what changes the run: no terrain exposure (it judges as

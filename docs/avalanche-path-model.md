@@ -138,7 +138,11 @@ The runs come from the plan (`NewPlan` in `internal/runout/runout.go`):
   showed paths. It was dropped (November 2026) so a check answers one
   question: where the problems the plan names could reach the track. A
   plan with no problem has nothing to run, and the trip endpoint answers
-  409. Vertex takes exactly one problem, so it makes one run.
+  409. Vertex takes up to 8 problems, one run each, and draws each as its
+  own map layer. Its filters (`app/pipeline.py`) can turn off the aspect
+  rule, merge the runs into one, or turn off each of the three reach
+  rules, to show what each removes. They're a tuning aid: a trip's run
+  sends no filters, so every rule stays on.
 
 Each path in the answer is matched back to the problems its run stands for
 (`MatchRuns` in `rules.go`), and the map's key reads:

@@ -3,13 +3,18 @@ import type { FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl'
 import type { RouteRunout } from '../api/types'
 
-// Draws an avalanche path check on a route map, under the route: each of
-// the problem's paths as a red area, and, when `showSteep` is on, the
-// route's own stretches on 30°+ slopes as an orange band along the line.
-// `focus` outlines one path.
+// Draws an avalanche path check on a route map, under the route: each path
+// as an area in its feature's own `color` (red when it has none), and, when
+// `showSteep` is on, the route's own stretches on 30°+ slopes as an orange
+// band along the line. `paths`, when given, is drawn in place of the run's
+// own: Vertex sends a copy of each path per problem layer that's shown, each
+// in its layer's colour. `focus` outlines one path.
 
 export const RUNOUT_RED = '#c4371d'
 export const RUNOUT_STEEP = '#ef8a14'
+
+// Each path's own colour, or red.
+const COLOR = ['coalesce', ['get', 'color'], RUNOUT_RED] as unknown as string
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -23,8 +28,8 @@ function addLayers(map: MapLibreMap) {
       type: 'fill',
       source: 'runout-paths',
       paint: {
-        'fill-color': RUNOUT_RED,
-        'fill-opacity': 0.38,
+        'fill-color': COLOR,
+        'fill-opacity': 0.32,
       },
     },
     under,
@@ -35,7 +40,7 @@ function addLayers(map: MapLibreMap) {
       type: 'line',
       source: 'runout-paths',
       paint: {
-        'line-color': RUNOUT_RED,
+        'line-color': COLOR,
         'line-width': ['case', ['==', ['get', 'id'], ''], 3, 1],
         'line-opacity': 0.9,
       },
@@ -52,14 +57,20 @@ function addLayers(map: MapLibreMap) {
   })
 }
 
-export function useRunoutLayers(map: MapLibreMap | null, runout: RouteRunout | null, focus: string | null, showSteep: boolean) {
+export function useRunoutLayers(
+  map: MapLibreMap | null,
+  runout: RouteRunout | null,
+  focus: string | null,
+  showSteep: boolean,
+  paths?: FeatureCollection,
+) {
   useEffect(() => {
     if (!map) return
     if (!map.getSource('runout-paths')) addLayers(map)
     const done = runout?.status === 'done'
-    ;(map.getSource('runout-paths') as GeoJSONSource).setData((done && runout.paths) || EMPTY)
+    ;(map.getSource('runout-paths') as GeoJSONSource).setData((done && (paths ?? runout.paths)) || EMPTY)
     ;(map.getSource('runout-steep') as GeoJSONSource).setData((done && showSteep && runout.steep) || EMPTY)
-  }, [map, runout, showSteep])
+  }, [map, runout, showSteep, paths])
 
   useEffect(() => {
     if (!map || !map.getLayer('runout-paths-line')) return

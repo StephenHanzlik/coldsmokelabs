@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl'
 import { useAvaFrame } from '../api/auth'
 import { api, isNotFound } from '../api/client'
@@ -6,10 +6,21 @@ import { ASPECTS, PROBLEM_TYPES } from '../api/planForm'
 import { formatRoute } from '../api/route'
 import { loadPlannerDraft, PLANNER_KEY, savePlannerDraft } from '../api/routePlanner'
 import { isLoose, isPersistent, isWet, maxSize, runFor } from '../api/runoutModel'
-import type { RouteGeoJSON, RouteRunout, RunoutEngine, RunoutModel } from '../api/types'
+import type { RouteGeoJSON, RouteRunout, RunoutEngine, RunoutFilters, RunoutModel } from '../api/types'
+import {
+  ALL_FILTERS,
+  layeredPaths,
+  MAX_PROBLEMS,
+  newProblem,
+  problemName,
+  vertexLayers,
+  vertexRequest,
+  type VertexProblem,
+} from '../api/vertex'
 import RunoutFindings, { RUNOUT_ERRORS } from '../components/RunoutFindings'
 import RunoutModelSettings, { DEFAULT_MODEL } from '../components/RunoutModelSettings'
 import RunoutWorking from '../components/RunoutWorking'
+import VertexRequestPeek from '../components/VertexRequestPeek'
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from '../map/PickMap'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
@@ -17,25 +28,25 @@ import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 
 // Vertex (#/vertex), for the accounts that tune
 // the avalanche path model (RUNOUT_TUNERS). No trip, and one set of inputs:
-// the route is the Route planner's own (kept in this browser), and one
-// avalanche problem and the model settings are set here and sent with the
-// run (POST /api/vertex/run). The problem makes one run, so the map
-// shows one kind of path. Only what changes the run is offered; the route's
-// own 30°+ stretches are a map toggle, off by default. The inputs and the
-// last finished run are kept in this browser too, so a reload or a trip to
-// the planner keeps them. A stored run carries the model's defaults as they
+// the route is the Route planner's own (kept in this browser), and the
+// avalanche problems, the model settings, and the filters are set here and
+// sent whole with the run (POST /api/vertex/run). Each problem is authored
+// on its own and makes its own run (unless the filters merge them), and
+// each is a layer on the map in its own colour, shown or hidden by its own
+// toggle (api/vertex.ts). Only what changes the run is offered; the route's
+// own 30°+ stretches are a map toggle, off by default. The request being
+// built can be read as JSON from the run bar. The inputs and the last
+// finished run are kept in this browser too, so a reload or a trip to the
+// planner keeps them. A stored run carries the model's defaults as they
 // were then, so bump the key whenever RunoutModel gains a setting: the page
 // reads its slider defaults from that run, and a missing one crashes it.
 //
 // An Engine switch picks what runs it: Flow-Py (the service the trip check
 // uses) or AvaFrame's com4FlowPy, where the server has it
-// (features.avaframe). AvaFrame takes the same settings but answers paths
-// only: no crossings, so no findings, and it ignores the aspects.
+// (features.avaframe). Both take the same problems, settings, and filters,
+// and answer the same paths, crossings, and findings.
 
-const STORE = 'coldsmokelabs.vertex.v1'
-// The same shape, from when Vertex was the Flowpy Playground: read once if
-// there's nothing under STORE yet, so a tester keeps their inputs.
-const OLD_STORE = 'coldsmokelabs.flowpy-playground.v3'
+const STORE = 'coldsmokelabs.vertex.v2'
 const POLL_MS = 5000
 
 const SIZES = ['D1', 'D1.5', 'D2', 'D2.5', 'D3', 'D3.5', 'D4']
@@ -45,47 +56,100 @@ const ENGINES: { id: RunoutEngine; label: string }[] = [
   { id: 'avaframe', label: 'AvaFrame' },
 ]
 
-interface VertexProblem {
-  problem_type: string
-  size: string
-  aspects: string[]
-}
+// The filters, grouped as the run applies them.
+const FILTER_GROUPS: { title: string; filters: { key: keyof RunoutFilters; label: string; help: string }[] }[] = [
+  {
+    title: 'Where paths start',
+    filters: [
+      {
+        key: 'aspects',
+        label: 'Only the problems’ aspects',
+        help: 'Paths start only on slopes facing each problem’s aspects. Off, they start on every aspect.',
+      },
+      {
+        key: 'reach_release',
+        label: 'Rule 1 · Start zones that can reach the route',
+        help: 'Before the run, drop the start cells whose avalanche can’t reach the route over the ground between.',
+      },
+    ],
+  },
+  {
+    title: 'How the problems run',
+    filters: [
+      {
+        key: 'multi_run',
+        label: 'One run per problem',
+        help: 'Off, the problems run once together: every aspect any of them names, and the settings of the largest paths.',
+      },
+    ],
+  },
+  {
+    title: 'What the answer keeps',
+    filters: [
+      {
+        key: 'reach_onward',
+        label: 'Rule 2 · Flow that goes on to the route',
+        help: 'Drop the flow that can’t go on to the route: down the far side of a crest, past the route, or short of it.',
+      },
+      {
+        key: 'reach_track',
+        label: 'Rule 3 · Paths that touch the route',
+        help: 'Drop the paths that never reach the route. Off, they show too, with no crossings.',
+      },
+    ],
+  },
+]
 
 interface Saved {
-  problem: VertexProblem
+  problems: VertexProblem[]
   model: RunoutModel
+  filters: RunoutFilters
   engine: RunoutEngine
   // Draw and list where the route itself is on a 30°+ slope.
   showSteep: boolean
+  // The map layers turned off: problem ids, or 'merged'.
+  hidden: string[]
   last: RouteRunout | null
+  // The problems the last run was started with, which its paths name by index.
+  ranProblems: VertexProblem[]
   // The inputs the last run was started with (inputKey), to tell when they've changed.
   ran: string
 }
 
-const START: Saved = {
-  problem: { problem_type: 'Persistent slab', size: 'D2', aspects: ['N', 'NE', 'E'] },
-  model: DEFAULT_MODEL,
-  engine: 'flowpy',
-  showSteep: false,
-  last: null,
-  ran: '',
+function start(): Saved {
+  return {
+    problems: [newProblem([], { problem_type: 'Persistent slab', size: 'D2', aspects: ['N', 'NE', 'E'] })],
+    model: DEFAULT_MODEL,
+    filters: ALL_FILTERS,
+    engine: 'flowpy',
+    showSteep: false,
+    hidden: [],
+    last: null,
+    ranProblems: [],
+    ran: '',
+  }
 }
 
 function load(): Saved {
+  const fresh = start()
   try {
-    const raw = window.localStorage.getItem(STORE) ?? window.localStorage.getItem(OLD_STORE)
-    if (!raw) return START
+    const raw = window.localStorage.getItem(STORE)
+    if (!raw) return fresh
     const s = JSON.parse(raw) as Partial<Saved>
+    const problems = Array.isArray(s.problems) ? s.problems.filter((p) => p && Array.isArray(p.aspects)) : []
     return {
-      problem: s.problem && Array.isArray(s.problem.aspects) ? s.problem : START.problem,
+      problems: problems.length ? problems : fresh.problems,
       model: { ...DEFAULT_MODEL, ...(s.model ?? {}) },
+      filters: { ...ALL_FILTERS, ...(s.filters ?? {}) },
       engine: s.engine === 'avaframe' ? 'avaframe' : 'flowpy',
       showSteep: s.showSteep === true,
+      hidden: Array.isArray(s.hidden) ? s.hidden : [],
       last: s.last?.status === 'done' ? s.last : null,
+      ranProblems: Array.isArray(s.ranProblems) ? s.ranProblems : [],
       ran: typeof s.ran === 'string' ? s.ran : '',
     }
   } catch {
-    return START
+    return fresh
   }
 }
 
@@ -97,7 +161,7 @@ function save(s: Saved) {
   }
 }
 
-// What the problem does to the run, in a line: its size class and why, and
+// What a problem does to its run, in a line: its size class and why, and
 // that class's alpha angle and energy cap.
 function problemEffect(p: VertexProblem, m: RunoutModel): string {
   if (!p.aspects.length) return 'Pick at least one aspect to run.'
@@ -111,10 +175,6 @@ function problemEffect(p: VertexProblem, m: RunoutModel): string {
   ].filter(Boolean)
   return `Runs as ${as}: alpha ${alphaDeg}°, energy cap ${maxZDeltaM} m${type.length ? `, ${type.join(', ')}` : ''}, from ${p.aspects.join(', ')} slopes.`
 }
-
-// The Plan form's shape, with every aspect in one band: the model drops the
-// bands, so one is as good as another.
-const asPlanProblem = (p: VertexProblem) => ({ problem_type: p.problem_type, size: p.size, cells: p.aspects.map((a) => `${a}:ALP`) })
 
 // The Red Lady Bowl plan (public/samples), put into the Route planner, for
 // trying Vertex without drawing a route first.
@@ -140,9 +200,66 @@ function useRoute(): [RouteGeoJSON | null, () => void] {
   return [route, () => setRoute(loadPlannerDraft().geojson)]
 }
 
+function ProblemEditor({
+  problem,
+  index,
+  model,
+  onChange,
+  onRemove,
+}: {
+  problem: VertexProblem
+  index: number
+  model: RunoutModel
+  onChange: (p: Partial<VertexProblem>) => void
+  onRemove: (() => void) | null
+}) {
+  const toggleAspect = (a: string) => {
+    const has = problem.aspects.includes(a)
+    onChange({ aspects: ASPECTS.filter((x) => (x === a ? !has : problem.aspects.includes(x))) })
+  }
+  const label = `Problem ${index + 1}`
+  return (
+    <li className="vx-problem" style={{ ['--vx-color' as string]: problem.color }} aria-label={label}>
+      <span className="vx-problem-tag">
+        <i aria-hidden="true" />
+        {index + 1}
+      </span>
+      <select aria-label={`${label} type`} value={problem.problem_type} onChange={(e) => onChange({ problem_type: e.target.value })}>
+        {PROBLEM_TYPES.map((t) => (
+          <option key={t}>{t}</option>
+        ))}
+      </select>
+      <select aria-label={`${label} size`} value={problem.size} onChange={(e) => onChange({ size: e.target.value })}>
+        {SIZES.map((s) => (
+          <option key={s}>{s}</option>
+        ))}
+      </select>
+      <div className="vx-aspects" role="group" aria-label={`${label} aspects`}>
+        {ASPECTS.map((a) => (
+          <button
+            key={a}
+            type="button"
+            className={problem.aspects.includes(a) ? 'is-on' : ''}
+            aria-pressed={problem.aspects.includes(a)}
+            onClick={() => toggleAspect(a)}
+          >
+            {a}
+          </button>
+        ))}
+      </div>
+      {onRemove && (
+        <button type="button" className="btn btn-quiet btn-sm vx-problem-remove" onClick={onRemove} aria-label={`Remove ${label.toLowerCase()}`}>
+          Remove
+        </button>
+      )}
+      <span className={`vx-alpha${problem.aspects.length ? '' : ' is-long'}`}>{problemEffect(problem, model)}</span>
+    </li>
+  )
+}
+
 export default function VertexPage() {
   const [saved, setSaved] = useState<Saved>(load)
-  const { problem, model, showSteep } = saved
+  const { problems, model, filters, showSteep, hidden } = saved
   const hasAvaFrame = useAvaFrame()
   const engine: RunoutEngine = hasAvaFrame ? saved.engine : 'flowpy'
   const update = useCallback((patch: Partial<Saved>) => {
@@ -187,15 +304,19 @@ export default function VertexPage() {
     return () => window.clearInterval(t)
   }, [pending, read])
 
-  const key = JSON.stringify([route, problem, model, engine])
-  const ready = !!route && problem.aspects.length > 0
+  const body = useMemo(
+    () => (route ? vertexRequest(route, problems, model, filters, engine) : null),
+    [route, problems, model, filters, engine],
+  )
+  const key = JSON.stringify(body)
+  const ready = !!body && problems.length > 0 && problems.every((p) => p.aspects.length > 0)
   const run = async () => {
-    if (!route || !ready) return
+    if (!body || !ready) return
     setStarting(true)
     setError(null)
     try {
-      const r = await api.startVertexRun({ route, problem: asPlanProblem(problem), model, engine })
-      update({ ran: key })
+      const r = await api.startVertexRun(body)
+      update({ ran: key, ranProblems: problems })
       if (alive.current) setRunout(r)
     } catch (e) {
       if (alive.current) setError(String((e as Error).message ?? e))
@@ -208,7 +329,10 @@ export default function VertexPage() {
   const [focus, setFocus] = useState<string | null>(null)
   const { bounds } = useRouteLayers(map, route)
   const done = runout?.status === 'done' ? runout : null
-  useRunoutLayers(map, done, focus, showSteep)
+  const ran = saved.ranProblems
+  const layers = useMemo(() => vertexLayers(done, ran), [done, ran])
+  const drawn = useMemo(() => layeredPaths(done, ran, hidden), [done, ran, hidden])
+  useRunoutLayers(map, done, focus, showSteep, drawn)
   // Fit the route when it changes (the map opened on whatever it had then).
   const boundsKey = JSON.stringify(bounds)
   useEffect(() => {
@@ -220,18 +344,20 @@ export default function VertexPage() {
   }
 
   const defaults = runout?.default_model ?? DEFAULT_MODEL
-  const setProblem = (p: Partial<VertexProblem>) => update({ problem: { ...problem, ...p } })
-  const toggleAspect = (a: string) => {
-    const has = problem.aspects.includes(a)
-    setProblem({ aspects: ASPECTS.filter((x) => (x === a ? !has : problem.aspects.includes(x))) })
-  }
+  const setProblem = (id: string, patch: Partial<VertexProblem>) =>
+    update({ problems: problems.map((p) => (p.id === id ? { ...p, ...patch } : p)) })
+  const addProblem = () => update({ problems: [...problems, newProblem(problems)] })
+  const removeProblem = (id: string) => update({ problems: problems.filter((p) => p.id !== id) })
+  const toggleLayer = (k: string) => update({ hidden: hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k] })
+  const filtersOff = (Object.keys(ALL_FILTERS) as (keyof RunoutFilters)[]).filter((k) => !filters[k]).length
 
   return (
     <div className="page vx">
       <h1 className="page-title">Vertex</h1>
       <p className="vx-lede">
-        Try the avalanche path model on any route, with no trip. Draw or load the route in the Route planner, set one
-        avalanche problem and the model here, and run it. Each run takes a few minutes.
+        Try the avalanche path model on any route, with no trip. Draw or load the route in the Route planner, add the
+        avalanche problems, set the model and its filters here, and run it. Each problem is a layer on the map. Each run
+        takes a few minutes.
       </p>
       {off && (
         <p className="callout callout-error" role="alert">
@@ -261,8 +387,8 @@ export default function VertexPage() {
           {!hasAvaFrame
             ? 'This server has no AvaFrame service, so runs use Flow-Py.'
             : engine === 'avaframe'
-              ? 'AvaFrame’s com4FlowPy, with the same settings. It starts paths on every steep slope within 1.5 km of the route, of any aspect, and shows all of their flow, even where it misses the route. No crossings or findings yet.'
-              : 'The Flow-Py service the trip check uses: paths from the problem’s aspects, with where the route crosses them.'}
+              ? 'AvaFrame’s com4FlowPy, on the same start zones, settings, and filters as Flow-Py, with the same crossings and findings.'
+              : 'The Flow-Py service the trip check uses: paths from the problems’ start zones, with where the route crosses them.'}
         </p>
       </section>
 
@@ -282,11 +408,24 @@ export default function VertexPage() {
           fit={FIT}
           veil={route ? null : { label: 'No route yet' }}
         />
-        <label className="vx-check">
-          <input type="checkbox" checked={showSteep} onChange={(e) => update({ showSteep: e.target.checked })} />
-          <i style={{ background: RUNOUT_STEEP }} />
-          Show where the route is on a 30°+ slope
-        </label>
+        <div className="vx-layers" role="group" aria-label="Map layers">
+          {done &&
+            layers.map((l) => (
+              <label key={l.key} className={`vx-layer${hidden.includes(l.key) ? '' : ' is-on'}`}>
+                <input type="checkbox" checked={!hidden.includes(l.key)} onChange={() => toggleLayer(l.key)} />
+                <i style={{ background: l.color }} aria-hidden="true" />
+                <span>{l.label}</span>
+                <span className="vx-layer-count">
+                  {l.paths} {l.paths === 1 ? 'path' : 'paths'}
+                </span>
+              </label>
+            ))}
+          <label className={`vx-layer vx-layer-steep${showSteep ? ' is-on' : ''}`}>
+            <input type="checkbox" checked={showSteep} onChange={(e) => update({ showSteep: e.target.checked })} />
+            <i style={{ background: RUNOUT_STEEP }} aria-hidden="true" />
+            <span>Route on a 30°+ slope</span>
+          </label>
+        </div>
         {!route && (
           <p className="vx-help vx-sample">
             Vertex uses the Route planner’s route, kept in this browser.{' '}
@@ -302,19 +441,30 @@ export default function VertexPage() {
         {done && (
           <div className="vx-results">
             {saved.ran !== key && (
-              <p className="callout">The route, the problem, or the settings have changed since this run. Run again to see them.</p>
+              <p className="callout">
+                The route, the problems, the settings, or the filters have changed since this run. Run again to see them.
+              </p>
             )}
-            <RunoutFindings runout={done} problem={problem.problem_type} showSteep={showSteep} focus={focus} onShow={show} />
+            <RunoutFindings
+              runout={done}
+              problems={ran.map((p) => ({ type: p.problem_type, color: p.color }))}
+              showSteep={showSteep}
+              focus={focus}
+              onShow={show}
+            />
           </div>
         )}
       </section>
 
       <section className="vx-card" aria-labelledby="vx-problem">
         <header className="vx-card-head">
-          <h2 id="vx-problem">Avalanche problem</h2>
+          <h2 id="vx-problem">Avalanche problems</h2>
+          <span className="vx-help">
+            {problems.length} of {MAX_PROBLEMS}
+          </span>
         </header>
-        <div className="vx-explain">
-          <p>The problem decides where paths can start and how far they run:</p>
+        <details className="vx-explain">
+          <summary>How a problem shapes its paths</summary>
           <ul>
             <li>
               <span>
@@ -325,7 +475,7 @@ export default function VertexPage() {
             <li>
               <span>
                 <strong>Size</strong>: picks a size class, D1 to D5, rounding half sizes up. Each class has its own alpha
-                angle and energy cap under Model settings; only this problem’s are shown.
+                angle and energy cap under Model settings; only the problems’ classes are shown.
               </span>
             </li>
             <li>
@@ -336,32 +486,59 @@ export default function VertexPage() {
               </span>
             </li>
           </ul>
-        </div>
-        <div className="vx-problem">
-          <select aria-label="Problem type" value={problem.problem_type} onChange={(e) => setProblem({ problem_type: e.target.value })}>
-            {PROBLEM_TYPES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-          <select aria-label="Size" value={problem.size} onChange={(e) => setProblem({ size: e.target.value })}>
-            {SIZES.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-          <div className="vx-aspects" role="group" aria-label="Aspects">
-            {ASPECTS.map((a) => (
-              <button
-                key={a}
-                type="button"
-                className={problem.aspects.includes(a) ? 'is-on' : ''}
-                aria-pressed={problem.aspects.includes(a)}
-                onClick={() => toggleAspect(a)}
-              >
-                {a}
-              </button>
-            ))}
-          </div>
-          <span className="vx-alpha">{problemEffect(problem, model)}</span>
+        </details>
+        <ol className="vx-problems">
+          {problems.map((p, i) => (
+            <ProblemEditor
+              key={p.id}
+              problem={p}
+              index={i}
+              model={model}
+              onChange={(patch) => setProblem(p.id, patch)}
+              onRemove={problems.length > 1 ? () => removeProblem(p.id) : null}
+            />
+          ))}
+        </ol>
+        <button type="button" className="btn btn-sm vx-add" onClick={addProblem} disabled={problems.length >= MAX_PROBLEMS}>
+          + Add a problem
+        </button>
+      </section>
+
+      <section className="vx-card" aria-labelledby="vx-filters">
+        <header className="vx-card-head">
+          <h2 id="vx-filters">Filters</h2>
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm"
+            onClick={() => update({ filters: ALL_FILTERS })}
+            disabled={filtersOff === 0}
+          >
+            {filtersOff ? `Turn all on (${filtersOff} off)` : 'All on'}
+          </button>
+        </header>
+        <p className="vx-help vx-filters-lede">
+          The rules that keep the answer to what matters. Turn one off to see what it removes. Both engines apply them.
+        </p>
+        <div className="vx-filters">
+          {FILTER_GROUPS.map((g) => (
+            <fieldset key={g.title} className="vx-filter-group">
+              <legend>{g.title}</legend>
+              {g.filters.map((f) => (
+                <label key={f.key} className="vx-filter">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={filters[f.key]}
+                    onChange={(e) => update({ filters: { ...filters, [f.key]: e.target.checked } })}
+                  />
+                  <span className="vx-filter-text">
+                    <strong>{f.label}</strong>
+                    <span className="vx-help">{f.help}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
         </div>
       </section>
 
@@ -372,7 +549,7 @@ export default function VertexPage() {
             Reset to defaults
           </button>
         </header>
-        <RunoutModelSettings model={model} defaults={defaults} problem={problem} onChange={(m) => update({ model: m })} />
+        <RunoutModelSettings model={model} defaults={defaults} problems={problems} onChange={(m) => update({ model: m })} />
       </section>
 
       <div className="vx-runbar">
@@ -386,16 +563,22 @@ export default function VertexPage() {
           ) : !route ? (
             <span>Add a route in the Route planner first.</span>
           ) : !ready ? (
-            <span>Pick at least one aspect for the problem.</span>
+            <span>
+              Pick at least one aspect for{' '}
+              {problemName(problems.find((p) => !p.aspects.length) ?? problems[0], problems.findIndex((p) => !p.aspects.length))}.
+            </span>
           ) : done ? (
             <RunoutWorking className="vx-working" startedAt={done.started_at} finishedAt={done.finished_at} />
           ) : (
             <span>Ready to run.</span>
           )}
         </div>
-        <button type="button" className="btn btn-accent" onClick={() => void run()} disabled={!ready || starting || pending || off}>
-          {starting ? 'Starting…' : pending ? 'Running…' : 'Run the model'}
-        </button>
+        <div className="vx-runbar-actions">
+          {body && <VertexRequestPeek body={body} />}
+          <button type="button" className="btn btn-accent" onClick={() => void run()} disabled={!ready || starting || pending || off}>
+            {starting ? 'Starting…' : pending ? 'Running…' : 'Run the model'}
+          </button>
+        </div>
       </div>
     </div>
   )

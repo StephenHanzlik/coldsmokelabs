@@ -76,7 +76,30 @@ type Request struct {
 	Runs    []Run          `json:"runs"`
 	BufferM float64        `json:"buffer_m"`
 	Model   Flow           `json:"model"`
+	// Which of the service's rules apply. Nil is every one, as a trip's run
+	// always asks, and keeps its input hash as it was before filters.
+	Filters *Filters `json:"filters,omitempty"`
 }
+
+// Filters turn the services' rules on and off (flowpy-service/app/pipeline.py,
+// copied in avaframework-service/). Vertex sends them; a trip's run leaves
+// them out, which is every rule on.
+type Filters struct {
+	// Release cells only on the runs' aspects; off, any aspect releases.
+	Aspects bool `json:"aspects"`
+	// One run per run sent; off, the service merges them into one, with
+	// every aspect and the settings that give the largest paths.
+	MultiRun bool `json:"multi_run"`
+	// Rule 1: only release cells whose path can reach the track.
+	ReachRelease bool `json:"reach_release"`
+	// Rule 2: only the cells with the energy to go on to the track.
+	ReachOnward bool `json:"reach_onward"`
+	// Rule 3: only the paths that touch the track.
+	ReachTrack bool `json:"reach_track"`
+}
+
+// AllFilters is every rule on: what a request with no filters gets.
+var AllFilters = Filters{Aspects: true, MultiRun: true, ReachRelease: true, ReachOnward: true, ReachTrack: true}
 
 // Plan is the request a route and a plan's problems make. Which problems
 // each run stands for is worked out from the runs themselves (MatchRuns).
@@ -116,6 +139,13 @@ func NewPlan(lines [][][2]float64, problems []Problem, m Model) Plan {
 		plan.Request.Runs = append(plan.Request.Runs, run)
 	}
 	return plan
+}
+
+// Counts is whether a problem makes a run: it has a type and at least one
+// aspect.
+func Counts(p Problem) bool {
+	_, ok := countedAspects(p)
+	return ok
 }
 
 // countedAspects are a problem's aspects, and whether it counts: it has a

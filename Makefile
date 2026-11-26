@@ -1,4 +1,4 @@
-.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-flowpy dev-avaframe flowpy-test avaframe-test test-data test-data-remove db-version db-migrate db-reset indexnow
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-flowpy dev-avaframe flowpy-test avaframe-test check-shared test-data test-data-remove db-version db-migrate db-reset indexnow
 
 DEV_DATABASE_URL := postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable
 # The Flow-Py runout service as `make dev-flowpy` serves it.
@@ -88,12 +88,17 @@ dev-avaframe:
 
 # The runout service's Python tests, in its image (a few minutes: Flow-Py
 # runs on a made-up slope).
-flowpy-test:
+flowpy-test: check-shared
 	docker build --target test flowpy-service
 
 # The AvaFrame service's Python tests, in its image.
-avaframe-test:
+avaframe-test: check-shared
 	docker build --target test avaframework-service
+
+# The two path services' shared Python (flowpy-service/app/pipeline.py and
+# the files it names) must be identical copies.
+check-shared:
+	scripts/check_shared_python.sh
 
 dev-frontend:
 	cd frontend && npm install && VITE_API_URL=http://localhost:8080 npm run dev
