@@ -258,7 +258,7 @@ export default function FlowpyPlaygroundPage() {
           {!hasAvaFrame
             ? 'This server has no AvaFrame service, so runs use Flow-Py.'
             : engine === 'avaframe'
-              ? 'AvaFrame’s com4FlowPy, with the same settings. It starts paths on steep slopes near the route, of any aspect, and answers the paths only: no crossings or findings yet.'
+              ? 'AvaFrame’s com4FlowPy, with the same settings. It starts paths on every steep slope within 1.5 km of the route, of any aspect, and shows all of their flow, even where it misses the route. No crossings or findings yet.'
               : 'The Flow-Py service the trip check uses: paths from the problem’s aspects, with where the route crosses them.'}
         </p>
       </section>

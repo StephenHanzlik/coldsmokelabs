@@ -158,7 +158,7 @@ messages. The Oxford comma rule above still applies to STE text.
   com4FlowPy, installed from the user's AvaFrame fork at a pinned commit),
   is the Flowpy Playground's second engine. Its API isn't Flow-Py's: it
   takes one run's settings and the route's lines, starts avalanches from
-  steep cells near the route (any aspect), and answers a GeoJSON
+  steep cells anywhere within 1.5 km of the route (any aspect), and answers a GeoJSON
   FeatureCollection. `runout.AvaFrameClient` (`internal/runout/avaframe.go`)
   makes one call per run and turns the answers into a `runout.Result` with
   paths only (no crossings, release aspects, or steep stretches, so no
