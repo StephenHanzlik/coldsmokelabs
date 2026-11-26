@@ -54,6 +54,17 @@
       "image": "../avaframework-service/Dockerfile",
       "instance_type": "standard-2",
       "max_instances": 1
+    },
+    // The AvaFrame com1DFA service (com1dfa-service/), Vertex's third
+    // engine (COM1DFA_HOST in src/index.ts). Like the others: one
+    // instance, asleep when idle, and never started in production while
+    // RUNOUT_ENABLED is off. A simulation runs on one core.
+    {
+      "name": "coldsmokelabs-com1dfacontainer",
+      "class_name": "Com1DFAContainer",
+      "image": "../com1dfa-service/Dockerfile",
+      "instance_type": "standard-2",
+      "max_instances": 1
     }
   ],
   "durable_objects": {
@@ -69,6 +80,10 @@
       {
         "name": "AVAFRAME",
         "class_name": "AvaFrameContainer"
+      },
+      {
+        "name": "COM1DFA",
+        "class_name": "Com1DFAContainer"
       }
     ]
   },
@@ -84,6 +99,10 @@
     {
       "tag": "v3",
       "new_sqlite_classes": ["AvaFrameContainer"]
+    },
+    {
+      "tag": "v4",
+      "new_sqlite_classes": ["Com1DFAContainer"]
     }
   ],
 
@@ -105,7 +124,8 @@
   //   SIGNUP_ENABLED     "true" opens sign-up (it also needs email, below)
   //   COMMUNITY_ENABLED  "true" turns on Community and public profiles
   //   RUNOUT_ENABLED     "true" turns on the avalanche paths (Flow-Py), the
-  //                      technical notes, and the playground's AvaFrame
+  //                      technical notes, and Vertex's AvaFrame engines
+  //                      (com4FlowPy and com1DFA)
   //   RUNOUT_USERS       limits the paths to these usernames; unset, all
   //   RUNOUT_TUNERS      usernames that can set the model's settings
   //   AVAFRAME_NCPU      cores for AvaFrame's runs, its container's vCPU
@@ -173,6 +193,13 @@
           // stays on standard-2 and one core.
           "instance_type": "standard-4",
           "max_instances": 1
+        },
+        {
+          "name": "coldsmokelabs-innovate-com1dfacontainer",
+          "class_name": "Com1DFAContainer",
+          "image": "../com1dfa-service/Dockerfile",
+          "instance_type": "standard-2",
+          "max_instances": 1
         }
       ],
       "durable_objects": {
@@ -188,6 +215,10 @@
           {
             "name": "AVAFRAME",
             "class_name": "AvaFrameContainer"
+          },
+          {
+            "name": "COM1DFA",
+            "class_name": "Com1DFAContainer"
           }
         ]
       },
@@ -203,6 +234,10 @@
         {
           "tag": "v3",
           "new_sqlite_classes": ["AvaFrameContainer"]
+        },
+        {
+          "tag": "v4",
+          "new_sqlite_classes": ["Com1DFAContainer"]
         }
       ],
       "routes": [

@@ -28,7 +28,7 @@ func TestClients(t *testing.T) {
 
 	plan := NewPlan([][][2]float64{{{-107, 38.9}, {-107.01, 38.9}}},
 		[]Problem{{ProblemType: "Persistent slab", Size: "D2", Cells: []string{"N:ALP"}}}, DefaultModel)
-	for _, c := range []*Client{NewClient(srv.URL), NewAvaFrameClient(srv.URL)} {
+	for _, c := range []*Client{NewClient(srv.URL), NewAvaFrameClient(srv.URL), NewCom1DFAClient(srv.URL)} {
 		status, answer = http.StatusOK, `{"runs":[]}`
 		req := plan.Request
 		if _, err := c.Calculate(context.Background(), req); err != nil {
@@ -36,6 +36,9 @@ func TestClients(t *testing.T) {
 		}
 		if _, ok := got["filters"]; ok {
 			t.Errorf("%s: a trip's request sent filters", c.Name)
+		}
+		if _, ok := got["dfa"]; ok {
+			t.Errorf("%s: a trip's request sent dfa", c.Name)
 		}
 		f := AllFilters
 		f.Aspects = false

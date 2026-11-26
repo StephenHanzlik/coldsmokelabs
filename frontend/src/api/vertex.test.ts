@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_DFA } from './dfa'
 import { DEFAULT_MODEL } from './runoutModel'
 import { sampleRunout, MOCK_RUN_MS } from './sampleVertex'
 import type { RouteGeoJSON } from './types'
@@ -79,5 +80,16 @@ describe('Vertex problems and layers', () => {
       aspects: ['N', 'NE', 'E', 'SE'],
       n: [1, 2, 3, 4],
     })
+  })
+
+  it('sends dfa settings only with the com1dfa engine', () => {
+    const ps = [newProblem([], { aspects: ['N'] })]
+    expect(vertexRequest(route, ps, DEFAULT_MODEL, ALL_FILTERS, 'avaframe', DEFAULT_DFA)).not.toHaveProperty('dfa')
+    expect(vertexRequest(route, ps, DEFAULT_MODEL, ALL_FILTERS, 'com1dfa').dfa).toEqual(DEFAULT_DFA)
+    const dfa = { ...DEFAULT_DFA, friction_model: 'Voellmy' as const, xsi: 2000 }
+    const run = done(vertexRequest(route, ps, DEFAULT_MODEL, ALL_FILTERS, 'com1dfa', dfa))
+    expect(run.engine).toBe('com1dfa')
+    expect(run.dfa).toEqual(dfa)
+    expect(run.default_dfa).toEqual(DEFAULT_DFA)
   })
 })

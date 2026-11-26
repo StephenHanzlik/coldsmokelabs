@@ -554,8 +554,9 @@ func TestVertex(t *testing.T) {
 		t.Fatalf("paths %+v", layered.Paths)
 	}
 
-	// No AvaFrame service: asking for it, or for an unknown engine, is a 400.
-	for _, engine := range []string{"avaframe", "snowball"} {
+	// No AvaFrame or com1DFA service: asking for one, or for an unknown
+	// engine, is a 400.
+	for _, engine := range []string{"avaframe", "com1dfa", "snowball"} {
 		withEngine := strings.Replace(body, `{"route":`, `{"engine":"`+engine+`","route":`, 1)
 		if rec := tuner.do(http.MethodPost, path, withEngine); rec.Code != http.StatusBadRequest {
 			t.Fatalf("engine %s: %d %s", engine, rec.Code, rec.Body.String())
@@ -600,5 +601,69 @@ func TestVertexAvaFrame(t *testing.T) {
 	_ = json.Unmarshal(tuner.do(http.MethodGet, path, "").Body.Bytes(), &answer)
 	if answer.Engine != "avaframe" {
 		t.Fatalf("engine %q", answer.Engine)
+	}
+}
+
+// With a com1DFA service, Vertex runs it when asked, sends it the dfa
+// settings (the defaults for any left out), and answers them.
+func TestVertexCom1DFA(t *testing.T) {
+	q := setupTestDB(t)
+	flowpy, com1dfa := &fakeRunout{}, &fakeRunout{}
+	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
+		AllowedOrigins: []string{"http://localhost:5173"},
+		AllowSignup:    true,
+		Mailer:         inbox,
+		Runout:         flowpy,
+		Com1DFA:        com1dfa,
+		RunoutTuners:   []string{"tuner"},
+	})
+	const path = "/api/vertex/run"
+	tuner, _ := signUp(t, h, "tuner@example.com", "tuner")
+	var me struct {
+		Features struct {
+			AvaFrame bool `json:"avaframe"`
+			Com1DFA  bool `json:"com1dfa"`
+		} `json:"features"`
+	}
+	_ = json.Unmarshal(tuner.do(http.MethodGet, "/api/me", "").Body.Bytes(), &me)
+	if !me.Features.Com1DFA || me.Features.AvaFrame {
+		t.Fatalf("features %+v", me.Features)
+	}
+	problems := `"problems":[{"problem_type":"Wind slab","size":"D2","cells":["N:ALP"]}]`
+	for _, bad := range []string{
+		`{"engine":"com1dfa","route":` + sampleRoute + `,` + problems + `,"dfa":{"mu":3}}`,
+		`{"engine":"com1dfa","route":` + sampleRoute + `,` + problems + `,"dfa":{"friction_model":"wetSnow"}}`,
+		`{"engine":"com1dfa","route":` + sampleRoute + `,` + problems + `,"dfa":{"entrainment":true}}`,
+		`{"engine":"flowpy","route":` + sampleRoute + `,` + problems + `,"dfa":{"mu":0.2}}`,
+	} {
+		if rec := tuner.do(http.MethodPost, path, bad); rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s: %d %s", bad, rec.Code, rec.Body.String())
+		}
+	}
+	body := `{"engine":"com1dfa","route":` + sampleRoute + `,` + problems + `,"dfa":{"friction_model":"Voellmy","xsi":2000}}`
+	if rec := tuner.do(http.MethodPost, path, body); rec.Code != http.StatusAccepted {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
+	}
+	waitRunout(t, tuner, path)
+	if com1dfa.calls() != 1 || flowpy.calls() != 0 {
+		t.Fatalf("com1dfa %d calls, flowpy %d", com1dfa.calls(), flowpy.calls())
+	}
+	want := runout.DefaultDFA
+	want.FrictionModel, want.Xsi = "Voellmy", 2000
+	com1dfa.mu.Lock()
+	asked := com1dfa.asked[0]
+	com1dfa.mu.Unlock()
+	if asked.DFA == nil || *asked.DFA != want {
+		t.Fatalf("asked dfa %+v", asked.DFA)
+	}
+	var answer struct {
+		Engine     string      `json:"engine"`
+		DFA        *runout.DFA `json:"dfa"`
+		DefaultDFA *runout.DFA `json:"default_dfa"`
+	}
+	_ = json.Unmarshal(tuner.do(http.MethodGet, path, "").Body.Bytes(), &answer)
+	if answer.Engine != "com1dfa" || answer.DFA == nil || *answer.DFA != want ||
+		answer.DefaultDFA == nil || *answer.DefaultDFA != runout.DefaultDFA {
+		t.Fatalf("answer %+v", answer)
 	}
 }

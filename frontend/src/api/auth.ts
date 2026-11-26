@@ -55,6 +55,12 @@ export function useAvaFrame(): boolean {
   return state.status === 'signed-in' && !!state.user.features?.avaframe
 }
 
+// Vertex's third engine, AvaFrame's com1DFA (COM1DFA_URL on the backend).
+export function useCom1DFA(): boolean {
+  const { state } = useAuth()
+  return state.status === 'signed-in' && !!state.user.features?.com1dfa
+}
+
 // The signed-in user, for components only shown when someone is.
 export function useUser(): Profile {
   const { state } = useAuth()

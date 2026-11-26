@@ -8091,6 +8091,32 @@ button.link-pick:hover {
   margin-top: 12px;
 }
 
+/* com1DFA's settings on Vertex (Com1DFASettings): the model settings'
+   layout, with plain sliders, since its settings don't all lean one way. */
+.dfa-friction {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-top: 12px;
+}
+
+.dfa .rm-unit {
+  width: auto;
+  min-width: 1.2em;
+}
+
+.dfa-range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.rm-tag.dfa-changed {
+  background: var(--well);
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+
 .rm-group {
   display: grid;
   gap: 16px;

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl'
-import { useAvaFrame } from '../api/auth'
+import { useAvaFrame, useCom1DFA } from '../api/auth'
 import { api, isNotFound } from '../api/client'
+import { cleanDFA, DEFAULT_DFA, dfaInRange, type DFASettings } from '../api/dfa'
 import { ASPECTS, PROBLEM_TYPES } from '../api/planForm'
 import { formatRoute } from '../api/route'
 import { loadPlannerDraft, PLANNER_KEY, savePlannerDraft } from '../api/routePlanner'
@@ -17,6 +18,7 @@ import {
   vertexRequest,
   type VertexProblem,
 } from '../api/vertex'
+import Com1DFASettings from '../components/Com1DFASettings'
 import RunoutFindings, { RUNOUT_ERRORS } from '../components/RunoutFindings'
 import RunoutModelSettings, { DEFAULT_MODEL } from '../components/RunoutModelSettings'
 import RunoutWorking from '../components/RunoutWorking'
@@ -42,9 +44,13 @@ import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 // reads its slider defaults from that run, and a missing one crashes it.
 //
 // An Engine switch picks what runs it: Flow-Py (the service the trip check
-// uses) or AvaFrame's com4FlowPy, where the server has it
-// (features.avaframe). Both take the same problems, settings, and filters,
-// and answer the same paths, crossings, and findings.
+// uses), AvaFrame's com4FlowPy (features.avaframe), or AvaFrame's com1DFA
+// (features.com1dfa), where the server has them. All take the same
+// problems, settings, and filters, and answer the same paths, crossings,
+// and findings. com1DFA simulates the flow from a friction model, so it has
+// a settings card of its own (com1DFA settings, sent as the run's dfa), and
+// it reads the path model's alpha and energy settings only through rules 1
+// and 2.
 
 const STORE = 'coldsmokelabs.vertex.v2'
 const POLL_MS = 5000
@@ -54,7 +60,17 @@ const SIZES = ['D1', 'D1.5', 'D2', 'D2.5', 'D3', 'D3.5', 'D4']
 const ENGINES: { id: RunoutEngine; label: string }[] = [
   { id: 'flowpy', label: 'Flow-Py' },
   { id: 'avaframe', label: 'AvaFrame' },
+  { id: 'com1dfa', label: 'com1DFA' },
 ]
+
+const ENGINE_HELP: Record<RunoutEngine, string> = {
+  flowpy: 'The Flow-Py service the trip check uses: paths from the problems’ start zones, with where the route crosses them.',
+  avaframe: 'AvaFrame’s com4FlowPy, on the same start zones, settings, and filters as Flow-Py, with the same crossings and findings.',
+  com1dfa:
+    'AvaFrame’s com1DFA simulates the flow itself: snow released on the same start zones slides down under a friction model, set under com1DFA settings. The alpha and energy settings count only through rules 1 and 2. A run takes longer than the others.',
+}
+
+const ENGINE_LABEL: Record<RunoutEngine, string> = { flowpy: 'Flow-Py', avaframe: 'AvaFrame', com1dfa: 'com1DFA' }
 
 // The filters, grouped as the run applies them.
 const FILTER_GROUPS: { title: string; filters: { key: keyof RunoutFilters; label: string; help: string }[] }[] = [
@@ -105,6 +121,8 @@ interface Saved {
   model: RunoutModel
   filters: RunoutFilters
   engine: RunoutEngine
+  // com1DFA's own settings, sent only with its engine.
+  dfa: DFASettings
   // Draw and list where the route itself is on a 30°+ slope.
   showSteep: boolean
   // The map layers turned off: problem ids, or 'merged'.
@@ -122,6 +140,7 @@ function start(): Saved {
     model: DEFAULT_MODEL,
     filters: ALL_FILTERS,
     engine: 'flowpy',
+    dfa: DEFAULT_DFA,
     showSteep: false,
     hidden: [],
     last: null,
@@ -141,7 +160,8 @@ function load(): Saved {
       problems: problems.length ? problems : fresh.problems,
       model: { ...DEFAULT_MODEL, ...(s.model ?? {}) },
       filters: { ...ALL_FILTERS, ...(s.filters ?? {}) },
-      engine: s.engine === 'avaframe' ? 'avaframe' : 'flowpy',
+      engine: s.engine === 'avaframe' || s.engine === 'com1dfa' ? s.engine : 'flowpy',
+      dfa: cleanDFA(s.dfa),
       showSteep: s.showSteep === true,
       hidden: Array.isArray(s.hidden) ? s.hidden : [],
       last: s.last?.status === 'done' ? s.last : null,
@@ -261,7 +281,10 @@ export default function VertexPage() {
   const [saved, setSaved] = useState<Saved>(load)
   const { problems, model, filters, showSteep, hidden } = saved
   const hasAvaFrame = useAvaFrame()
-  const engine: RunoutEngine = hasAvaFrame ? saved.engine : 'flowpy'
+  const hasCom1DFA = useCom1DFA()
+  const offered: Record<RunoutEngine, boolean> = { flowpy: true, avaframe: hasAvaFrame, com1dfa: hasCom1DFA }
+  const engine: RunoutEngine = offered[saved.engine] ? saved.engine : 'flowpy'
+  const { dfa } = saved
   const update = useCallback((patch: Partial<Saved>) => {
     setSaved((s) => {
       const next = { ...s, ...patch }
@@ -305,11 +328,12 @@ export default function VertexPage() {
   }, [pending, read])
 
   const body = useMemo(
-    () => (route ? vertexRequest(route, problems, model, filters, engine) : null),
-    [route, problems, model, filters, engine],
+    () => (route ? vertexRequest(route, problems, model, filters, engine, dfa) : null),
+    [route, problems, model, filters, engine, dfa],
   )
   const key = JSON.stringify(body)
-  const ready = !!body && problems.length > 0 && problems.every((p) => p.aspects.length > 0)
+  const ready =
+    !!body && problems.length > 0 && problems.every((p) => p.aspects.length > 0) && (engine !== 'com1dfa' || dfaInRange(dfa))
   const run = async () => {
     if (!body || !ready) return
     setStarting(true)
@@ -349,6 +373,8 @@ export default function VertexPage() {
   const addProblem = () => update({ problems: [...problems, newProblem(problems)] })
   const removeProblem = (id: string) => update({ problems: problems.filter((p) => p.id !== id) })
   const toggleLayer = (k: string) => update({ hidden: hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k] })
+  const missing = ENGINES.filter((e) => !offered[e.id]).map((e) => ENGINE_LABEL[e.id])
+  const dfaDefaults = runout?.default_dfa ?? DEFAULT_DFA
   const filtersOff = (Object.keys(ALL_FILTERS) as (keyof RunoutFilters)[]).filter((k) => !filters[k]).length
 
   return (
@@ -375,7 +401,7 @@ export default function VertexPage() {
                 type="button"
                 role="radio"
                 aria-checked={engine === e.id}
-                disabled={e.id === 'avaframe' && !hasAvaFrame}
+                disabled={!offered[e.id]}
                 onClick={() => update({ engine: e.id })}
               >
                 {e.label}
@@ -384,11 +410,8 @@ export default function VertexPage() {
           </div>
         </header>
         <p className="vx-help">
-          {!hasAvaFrame
-            ? 'This server has no AvaFrame service, so runs use Flow-Py.'
-            : engine === 'avaframe'
-              ? 'AvaFrame’s com4FlowPy, on the same start zones, settings, and filters as Flow-Py, with the same crossings and findings.'
-              : 'The Flow-Py service the trip check uses: paths from the problems’ start zones, with where the route crosses them.'}
+          {ENGINE_HELP[engine]}
+          {missing.length > 0 && ` This server has no ${missing.join(' or ')} service.`}
         </p>
       </section>
 
@@ -517,7 +540,7 @@ export default function VertexPage() {
           </button>
         </header>
         <p className="vx-help vx-filters-lede">
-          The rules that keep the answer to what matters. Turn one off to see what it removes. Both engines apply them.
+          The rules that keep the answer to what matters. Turn one off to see what it removes. Every engine applies them.
         </p>
         <div className="vx-filters">
           {FILTER_GROUPS.map((g) => (
@@ -549,8 +572,30 @@ export default function VertexPage() {
             Reset to defaults
           </button>
         </header>
+        {engine === 'com1dfa' && (
+          <p className="vx-help">
+            com1DFA reads these only through rules 1 and 2: which start zones can reach the route, and which flow goes on
+            to it. Its own flow is set under com1DFA settings.
+          </p>
+        )}
         <RunoutModelSettings model={model} defaults={defaults} problems={problems} onChange={(m) => update({ model: m })} />
       </section>
+
+      {engine === 'com1dfa' && (
+        <section className="vx-card" aria-labelledby="vx-dfa">
+          <header className="vx-card-head">
+            <h2 id="vx-dfa">com1DFA settings</h2>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => update({ dfa: dfaDefaults })}>
+              Reset to defaults
+            </button>
+          </header>
+          <p className="vx-help">
+            The dense flow model’s own settings: how much snow releases on each start cell, the friction it slides
+            under, and when the simulation ends. There’s no entrainment or forest yet.
+          </p>
+          <Com1DFASettings dfa={dfa} defaults={dfaDefaults} onChange={(d) => update({ dfa: d })} />
+        </section>
+      )}
 
       <div className="vx-runbar">
         <div className="vx-runbar-status">
@@ -562,6 +607,8 @@ export default function VertexPage() {
             <span className="vx-error" role="alert">{RUNOUT_ERRORS[runout.error ?? 'failed'] ?? RUNOUT_ERRORS.failed}</span>
           ) : !route ? (
             <span>Add a route in the Route planner first.</span>
+          ) : engine === 'com1dfa' && !dfaInRange(dfa) ? (
+            <span>Bring each com1DFA setting into its range.</span>
           ) : !ready ? (
             <span>
               Pick at least one aspect for{' '}

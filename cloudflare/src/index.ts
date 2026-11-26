@@ -20,6 +20,11 @@ const FLOWPY_HOST = 'flowpy.internal'
 // it, and only where RUNOUT_ENABLED is "true" (AVAFRAME_URL).
 const AVAFRAME_HOST = 'avaframe.internal'
 
+// The AvaFrame com1DFA service (com1dfa-service/), Vertex's third engine,
+// reached the same way, and only where RUNOUT_ENABLED is "true"
+// (COM1DFA_URL).
+const COM1DFA_HOST = 'com1dfa.internal'
+
 export class BackendContainer extends Container {
   defaultPort = 8080
   requiredPorts = [8080]
@@ -61,6 +66,12 @@ export class BackendContainer extends Container {
         await avaframe.startAndWaitForPorts()
         return avaframe.fetch(request)
       },
+      [COM1DFA_HOST]: async (request: Request, env: Env): Promise<Response> => {
+        if (env.RUNOUT_ENABLED !== 'true') return new Response('not found', { status: 404 })
+        const com1dfa = env.COM1DFA.getByName(INSTANCE_NAME)
+        await com1dfa.startAndWaitForPorts()
+        return com1dfa.fetch(request)
+      },
     }
   }
 }
@@ -95,10 +106,23 @@ export class AvaFrameContainer extends Container<Env> {
   }
 }
 
+// AvaFrame's com1DFA and its FastAPI wrapper, for Vertex: on demand, like
+// the others, and asleep five minutes after the last run. One simulation
+// runs on one core. It reads the USGS 3DEP elevation files over the
+// internet.
+export class Com1DFAContainer extends Container<Env> {
+  defaultPort = 8000
+  requiredPorts = [8000]
+  sleepAfter = '5m'
+  enableInternet = true
+  pingEndpoint = '/healthz'
+}
+
 interface Env {
   BACKEND: DurableObjectNamespace<BackendContainer>
   FLOWPY: DurableObjectNamespace<FlowPyContainer>
   AVAFRAME: DurableObjectNamespace<AvaFrameContainer>
+  COM1DFA: DurableObjectNamespace<Com1DFAContainer>
   ASSETS: Fetcher
   DATABASE_URL: string
   // Email for the sign-up and password reset codes (Cloudflare Email
@@ -160,6 +184,7 @@ async function toBackend(request: Request, env: Env): Promise<Response> {
     EMAIL_FROM: env.EMAIL_FROM ?? '',
     FLOWPY_URL: env.RUNOUT_ENABLED === 'true' ? `http://${FLOWPY_HOST}` : '',
     AVAFRAME_URL: env.RUNOUT_ENABLED === 'true' ? `http://${AVAFRAME_HOST}` : '',
+    COM1DFA_URL: env.RUNOUT_ENABLED === 'true' ? `http://${COM1DFA_HOST}` : '',
     RUNOUT_USERS: env.RUNOUT_USERS ?? '',
     RUNOUT_TUNERS: env.RUNOUT_TUNERS ?? '',
     PLAN_CHECK_ENABLED: env.PLAN_CHECK_ENABLED ?? 'false',

@@ -174,6 +174,29 @@ messages. The Oxford comma rule above still applies to STE text.
   the backend uses it only beside Flow-Py. The playground's Engine switch
   sends `engine: "avaframe"`; `features.avaframe` says whether it's there.
   Compose runs it as `avaframe` on :8002 (`make dev-avaframe`).
+  A fourth container, `com1dfa-service/` (FastAPI around AvaFrame's
+  com1DFA, the dense flow model, from the same fork and commit), is
+  Vertex's third engine (`engine: "com1dfa"`, `features.com1dfa`,
+  `runout.NewCom1DFAClient`, `COM1DFA_URL`, `Com1DFAContainer` at
+  `com1dfa.internal`, Compose's `com1dfa` on :8003, `make dev-com1dfa`). It
+  shares the pipeline with the other two, so its release cells, filters,
+  paths, and crossings are theirs; only the engine differs. com1DFA
+  simulates the flow (particles under a friction model) from the release
+  cells as a thickness raster; a cell is reached where the peak pressure
+  passes a limit, and rule 2's energy height is the peak speed's v²/2g. Its
+  own settings are the request's `dfa` (friction model, mu, xsi, release
+  depth, density, end time, stop, and pressure limit), with the same names,
+  defaults, and ranges in `app/dfa.py`, `internal/runout/dfa.go`, and
+  `frontend/src/api/dfa.ts` (`test/dfa.test.ts` checks the frontend's
+  against the service's); the backend refuses `dfa` for the other engines.
+  Two com1DFA gotchas, both handled in `app/runout.py`: its process pool's
+  worker died silently in the container and left the parent waiting
+  forever, so the service runs the one simulation in process; and release
+  cells at the DEM's edge or beside a hole make it corrupt memory and abort
+  (`free(): invalid next size`), so cells within 5 of either are left out.
+  It shares `test_dem.py` and `test_terrain.py`, but not `test_filters.py`,
+  whose alpha-based reach com1DFA doesn't follow
+  (`scripts/check_shared_python.sh`).
   Its runs use `AVAFRAME_NCPU` processes (`app/cores.py` writes AvaFrame's
   `local_avaframeCfg.ini` at startup, since AvaFrame reads its core count
   from there and its `auto` counts the host's cores). Innovate runs it on

@@ -46,6 +46,9 @@ type features struct {
 	// AvaFrame: Vertex can run AvaFrame too (this user tunes
 	// the model, and Options.AvaFrame is set).
 	AvaFrame bool `json:"avaframe"`
+	// Com1DFA: Vertex can run com1DFA too (this user tunes the model, and
+	// Options.Com1DFA is set).
+	Com1DFA bool `json:"com1dfa"`
 }
 
 func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uuid.UUID, status int) {
@@ -63,7 +66,8 @@ func (s *Server) writeProfile(w http.ResponseWriter, r *http.Request, userID uui
 		ProductNews: p.ProductNewsAt.Valid,
 		CreatedAt:   p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
 		Features: features{Community: s.opts.Community, Runout: s.runoutFor(p.Username), RunoutTuning: s.runoutTuningFor(p.Username), PlanCheck: s.opts.PlanCheck,
-			AvaFrame: s.opts.AvaFrame != nil && s.runoutTuningFor(p.Username)},
+			AvaFrame: s.opts.AvaFrame != nil && s.runoutTuningFor(p.Username),
+			Com1DFA:  s.opts.Com1DFA != nil && s.runoutTuningFor(p.Username)},
 	}
 	if p.AvatarUpdatedAt.Valid {
 		// The version changes with each upload, so browsers can cache an

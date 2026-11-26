@@ -44,6 +44,11 @@ type Config struct {
 	// pick: http://avaframe.internal behind the Worker, or
 	// http://avaframe:8000 in Docker Compose. It's used only with FlowPyURL.
 	AvaFrameURL string
+	// Com1DFAURL (COM1DFA_URL) is the AvaFrame com1DFA service
+	// (com1dfa-service/), Vertex's third engine: http://com1dfa.internal
+	// behind the Worker, or http://com1dfa:8000 in Docker Compose. It's
+	// used only with FlowPyURL.
+	Com1DFAURL string
 	// RunoutUsers (RUNOUT_USERS, comma-separated usernames) limits the
 	// avalanche paths to those accounts while they're tried out in
 	// production. Unset, everyone signed in has them (where FlowPyURL is set).
@@ -77,6 +82,7 @@ func Load() Config {
 		EmailLog:             getEnv("EMAIL_LOG", "false") == "true",
 		FlowPyURL:            getEnv("FLOWPY_URL", ""),
 		AvaFrameURL:          getEnv("AVAFRAME_URL", ""),
+		Com1DFAURL:           getEnv("COM1DFA_URL", ""),
 		RunoutUsers:          splitList(strings.ToLower(getEnv("RUNOUT_USERS", ""))),
 		RunoutTuners:         splitList(strings.ToLower(getEnv("RUNOUT_TUNERS", ""))),
 		PlanCheckEnabled:     getEnv("PLAN_CHECK_ENABLED", "false") == "true",

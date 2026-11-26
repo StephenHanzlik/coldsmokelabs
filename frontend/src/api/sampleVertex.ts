@@ -1,4 +1,5 @@
 import type { Feature, LineString, Polygon } from 'geojson'
+import { DEFAULT_DFA } from './dfa'
 import { runFor } from './runoutModel'
 import type { RouteRunout, RunoutFinding, RunoutPathProps, VertexRunRequest, RunoutSteepProps } from './types'
 
@@ -47,6 +48,7 @@ export function sampleRunout(req: VertexRunRequest, startedAt: string, done: boo
     steep: null,
     model,
     engine: req.engine,
+    ...(req.dfa ? { dfa: req.dfa, default_dfa: DEFAULT_DFA } : {}),
   }
   const line = req.route.features.find((f) => f.geometry.type === 'LineString')?.geometry as LineString | undefined
   if (!done || !line || line.coordinates.length < 2) return base

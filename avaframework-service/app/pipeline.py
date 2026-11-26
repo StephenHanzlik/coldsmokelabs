@@ -1,11 +1,12 @@
 """A route's avalanche paths, from the request to the answer, with the engine
 that spreads the paths passed in.
 
-Shared by both path services: the Flow-Py service (flowpy-service/) and the
-AvaFrame service (avaframework-service/), which keep identical copies of
-this file and of dem.py, model.py, paths.py, release.py, route.py, and
+Shared by the path services: the Flow-Py service (flowpy-service/), the
+AvaFrame com4FlowPy service (avaframework-service/), and the AvaFrame
+com1DFA service (com1dfa-service/), which keep identical copies of this
+file and of dem.py, model.py, paths.py, release.py, route.py, and
 terrain.py (scripts/check_shared_python.sh, run by `make check-shared`).
-Change one copy and copy it to the other.
+Change one copy and copy it to the others.
 
 The request's filters (FILTERS) say which of the rules that keep the answer
 to what matters are applied. Every one is on unless the request turns it

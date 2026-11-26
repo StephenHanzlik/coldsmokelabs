@@ -79,6 +79,9 @@ type Request struct {
 	// Which of the service's rules apply. Nil is every one, as a trip's run
 	// always asks, and keeps its input hash as it was before filters.
 	Filters *Filters `json:"filters,omitempty"`
+	// com1DFA's own settings, only for the com1DFA engine. Nil leaves it
+	// out, as every other request does, so their input hashes don't change.
+	DFA *DFA `json:"dfa,omitempty"`
 }
 
 // Filters turn the services' rules on and off (flowpy-service/app/pipeline.py,
