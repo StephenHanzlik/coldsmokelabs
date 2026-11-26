@@ -7890,7 +7890,7 @@ button.link-pick:hover {
 
 .runout-finding {
   display: grid;
-  grid-template-columns: auto 92px 1fr;
+  grid-template-columns: auto 112px 1fr;
   gap: 10px;
   align-items: baseline;
   width: 100%;
@@ -8464,6 +8464,430 @@ button.link-pick:hover {
   width: 16px;
   height: 4px;
   border-radius: 2px;
+}
+
+/* Vertex's problems: each a row in the well, edged in its map layer's colour. */
+.vx-problem {
+  border-left: 3px solid var(--vx-color, var(--ink));
+}
+
+.vx-problem-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 34px;
+  font: 600 13px var(--mono);
+  color: var(--ink-2);
+}
+
+.vx-problem-tag i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--vx-color);
+  opacity: 0.8;
+}
+
+.vx-problem-remove {
+  margin-left: auto;
+}
+
+.vx-problem .vx-alpha {
+  flex-basis: 100%;
+}
+
+.vx-add {
+  border-style: dashed;
+}
+
+/* The "how a problem shapes its paths" note, folded. */
+.vx-explain > summary {
+  width: max-content;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.vx-explain[open] > summary {
+  margin-bottom: 4px;
+}
+
+/* The map's layer toggles: one chip per problem (and the merged run), and
+   the route's steep stretches. A chip that's on shows its colour. */
+.vx-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 10px;
+}
+
+.vx-layer {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--ink-3);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.vx-layer input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vx-layer i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0.25;
+  transition: opacity 0.15s var(--ease);
+}
+
+.vx-layer-steep i {
+  height: 4px;
+}
+
+.vx-layer.is-on {
+  border-color: var(--field);
+  color: var(--ink);
+}
+
+.vx-layer.is-on i {
+  opacity: 0.85;
+}
+
+.vx-layer:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.vx-layer-count {
+  font-family: var(--mono);
+  color: var(--ink-3);
+}
+
+/* Vertex's filters: three groups of switches. */
+.vx-filters-lede {
+  margin: -4px 0 12px;
+}
+
+.vx-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.vx-filter-group {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  background: var(--well);
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.vx-filter-group legend {
+  float: left;
+  width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.vx-filter {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.vx-filter input {
+  appearance: none;
+  flex: 0 0 auto;
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin: 1px 0 0;
+  border-radius: 9px;
+  background: var(--step-ahead);
+  cursor: pointer;
+  transition: background 0.15s var(--ease);
+}
+
+.vx-filter input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s var(--ease);
+}
+
+.vx-filter input:checked {
+  background: var(--ink);
+}
+
+.vx-filter input:checked::after {
+  transform: translateX(12px);
+}
+
+.vx-filter input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.vx-filter-text {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.vx-filter-text strong {
+  font-weight: 600;
+}
+
+/* The findings, folded under their summary line. */
+.runout-fold {
+  margin: 12px 0 0;
+}
+
+.runout-fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.runout-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.runout-fold-empty {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.runout-fold .runout-summary {
+  margin: 0;
+}
+
+.runout-fold-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.runout-fold-hint::after {
+  content: ' ▾';
+}
+
+.runout-fold[open] .runout-fold-hint::after {
+  content: ' ▴';
+}
+
+.runout-fold-close,
+.runout-fold[open] .runout-fold-open {
+  display: none;
+}
+
+.runout-fold[open] .runout-fold-close {
+  display: inline;
+}
+
+.runout-fold[open] > summary {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.runout-fold[open] .runout-findings {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.runout-dots {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+
+.runout-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+/* The run bar's actions: the request peek and Run the model. */
+.vx-runbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.vxj {
+  position: relative;
+}
+
+.vxj-toggle {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ov-line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: 500 12px var(--font);
+  color: var(--ov-ink);
+  cursor: pointer;
+}
+
+.vxj-toggle span {
+  font-family: var(--mono);
+  color: var(--accent);
+}
+
+.vxj-toggle:hover,
+.vxj-toggle.is-open {
+  background: var(--ov-line);
+}
+
+.vxj-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(62vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: var(--ov);
+  color: var(--ov-ink);
+  border: 1px solid var(--ov-line);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+  animation: vxj-in 0.18s var(--ease);
+}
+
+@keyframes vxj-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vxj-panel {
+    animation: none;
+  }
+}
+
+.vxj-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--ov-line);
+  font-size: 12px;
+}
+
+.vxj-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+}
+
+.vxj-title strong {
+  color: var(--accent);
+}
+
+.vxj-size {
+  margin-left: 6px;
+  opacity: 0.6;
+}
+
+.vxj-full {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.vxj-copy {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  font: 600 12px var(--font);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.vxj-code {
+  flex: 1;
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  font: 12px/1.55 var(--mono);
+  white-space: pre;
+}
+
+.vxj-key {
+  color: #9fc6ea;
+}
+
+.vxj-str {
+  color: #d6f25c;
+}
+
+.vxj-num {
+  color: #f2b98c;
+}
+
+.vxj-lit {
+  color: #e7a0c8;
+}
+
+.vxj-more {
+  color: var(--ov-ink);
+  opacity: 0.5;
+  font-style: italic;
+}
+
+@media (max-width: 560px) {
+  .vx-runbar {
+    flex-wrap: wrap;
+  }
+
+  .vxj-panel {
+    position: fixed;
+    right: 16px;
+    left: 16px;
+    bottom: 80px;
+    width: auto;
+  }
 }
 
 /* The run bar carries the same working mark, phrases, and timer as Plan's

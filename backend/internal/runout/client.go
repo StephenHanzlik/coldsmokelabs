@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -43,18 +42,31 @@ const (
 	RefusedNoElevation = "no_elevation_data"
 )
 
-// Client calls the Flow-Py service at BaseURL: http://flowpy.internal in
-// production, which the Worker hands to the service's container
-// (cloudflare/src/index.ts); http://flowpy:8000 in Docker Compose.
+// Client calls a path service at BaseURL: the Flow-Py service
+// (NewClient) or the AvaFrame service (NewAvaFrameClient). Both take the
+// same request and answer the same shape, since they share everything but
+// the engine (flowpy-service/app/pipeline.py). Behind the Worker, BaseURL is
+// http://flowpy.internal or http://avaframe.internal, which it hands to the
+// service's container (cloudflare/src/index.ts); in Docker Compose, it's
+// http://flowpy:8000 or http://avaframe:8000.
 type Client struct {
 	BaseURL string
 	HTTP    *http.Client
+	// The service's name, in errors and the upstream log.
+	Name string
 }
 
-func NewClient(baseURL string) *Client {
+func NewClient(baseURL string) *Client { return newClient("flowpy", baseURL) }
+
+// NewAvaFrameClient calls the AvaFrame com4FlowPy service
+// (avaframework-service/), Vertex's second engine.
+func NewAvaFrameClient(baseURL string) *Client { return newClient("avaframe", baseURL) }
+
+func newClient(name, baseURL string) *Client {
 	return &Client{
 		BaseURL: strings.TrimRight(baseURL, "/"),
-		HTTP:    upstream.Client("flowpy", Timeout, upstream.FixedEndpoint("/runout")),
+		HTTP:    upstream.Client(name, Timeout, upstream.FixedEndpoint("/runout")),
+		Name:    name,
 	}
 }
 
@@ -70,12 +82,12 @@ func (c *Client) Calculate(ctx context.Context, req Request) (json.RawMessage, e
 	r.Header.Set("Content-Type", "application/json")
 	resp, err := c.HTTP.Do(r)
 	if err != nil {
-		return nil, fmt.Errorf("flowpy: %w", err)
+		return nil, fmt.Errorf("%s: %w", c.Name, err)
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, MaxResult+1))
 	if err != nil {
-		return nil, fmt.Errorf("flowpy: reading the answer: %w", err)
+		return nil, fmt.Errorf("%s: reading the answer: %w", c.Name, err)
 	}
 	if resp.StatusCode == http.StatusUnprocessableEntity {
 		var e struct {
@@ -87,14 +99,14 @@ func (c *Client) Calculate(ctx context.Context, req Request) (json.RawMessage, e
 		}
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("flowpy: status %d", resp.StatusCode)
+		return nil, fmt.Errorf("%s: status %d", c.Name, resp.StatusCode)
 	}
 	if len(data) > MaxResult {
-		return nil, errors.New("flowpy: the answer is too large to keep")
+		return nil, fmt.Errorf("%s: the answer is too large to keep", c.Name)
 	}
 	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(data, &obj); err != nil {
-		return nil, fmt.Errorf("flowpy: the answer isn't a JSON object: %w", err)
+		return nil, fmt.Errorf("%s: the answer isn't a JSON object: %w", c.Name, err)
 	}
 	return data, nil
 }

@@ -29,11 +29,22 @@ type RunResult struct {
 	Exponent           float64  `json:"exponent"`
 	Aspects            []string `json:"aspects"`
 	Paths              []Path   `json:"paths"`
+	// The runs a merged run stands for (Filters.MultiRun off), as sent.
+	MergedFrom []Run `json:"merged_from,omitempty"`
 }
 
 // asRun is what the run asked, to compare with a problem's.
 func (r RunResult) asRun() Run {
 	return Run{AlphaDeg: r.AlphaDeg, MaxZDeltaM: r.MaxZDeltaM, ReleaseSlopeMinDeg: r.ReleaseSlopeMinDeg, Exponent: r.Exponent, Aspects: r.Aspects}
+}
+
+// standsFor is whether the run answers a problem's run: it is that run, or
+// a merged run made from it.
+func (r RunResult) standsFor(want Run) bool {
+	if len(r.MergedFrom) > 0 {
+		return slices.ContainsFunc(r.MergedFrom, want.same)
+	}
+	return r.asRun().same(want)
 }
 
 // Path is an area a run's avalanches reach: one or more merged paths.
@@ -130,7 +141,7 @@ func MatchRuns(res Result, problems []Problem, m Model) map[string][]int {
 		want := m.RunFor(p)
 		want.Aspects = aspects
 		for _, run := range res.Runs {
-			if run.asRun().same(want) {
+			if run.standsFor(want) {
 				out[run.ID] = append(out[run.ID], i)
 				break
 			}

@@ -1,8 +1,12 @@
 package httpapi
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -14,12 +18,13 @@ import (
 )
 
 // Vertex (#/vertex): the Vertex engine, the avalanche path model,
-// with no trip, on one set of inputs: a route, one avalanche problem, and
-// the model settings, so testers can try settings on any route. The problem
-// makes exactly one run. There's no terrain exposure: the findings are
-// judged as "avoid", so every crossing of the problem's paths is flagged
-// (and every steep stretch, which the page shows only on request). Only accounts
-// in RUNOUT_TUNERS get it; everyone else gets 404.
+// with no trip, on one set of inputs: a route, up to vertexMaxProblems
+// avalanche problems, the model settings, and the filters, so testers can
+// try settings on any route. Each distinct problem makes one run (unless
+// the filters merge them). There's no terrain exposure: the findings are
+// judged as "avoid", so every crossing of the problems' paths is flagged
+// (and every steep stretch, which the page shows only on request). Only
+// accounts in RUNOUT_TUNERS get it; everyone else gets 404.
 //
 //   - POST starts a run and answers 202 with the pending run. It always
 //     runs (there's no stored run to answer instead), and replaces the
@@ -33,8 +38,14 @@ import (
 //
 // The body's engine picks what runs it: "flowpy" (the default, the Flow-Py
 // service the trip check uses) or "avaframe" (the AvaFrame com4FlowPy
-// service, Options.AvaFrame), whose answer has paths but no crossings, so
-// no findings yet. features.avaframe tells the page whether it's there.
+// service, Options.AvaFrame). Both take the same request and answer the
+// same shape, findings included. features.avaframe tells the page whether
+// AvaFrame is there. The body's filters (runout.Filters) go to either
+// service; any left out are on.
+
+// The most problems a Vertex run takes: one run each, and the services
+// take at most 8 runs.
+const vertexMaxProblems = 8
 
 // Vertex's engines.
 const (
@@ -83,6 +94,21 @@ func (p *vertexRuns) finish(user uuid.UUID, run *vertexRun, status string, resul
 	run.row.FinishedAt = pgtype.Timestamptz{Time: time.Now(), Valid: true}
 }
 
+// decodeRunoutFilters reads a body's filters: every one left out is on, and
+// an unknown one is refused.
+func decodeRunoutFilters(raw json.RawMessage) (runout.Filters, error) {
+	f := runout.AllFilters
+	if len(raw) == 0 || string(raw) == "null" {
+		return f, nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&f); err != nil {
+		return f, errors.New("invalid filters")
+	}
+	return f, nil
+}
+
 // requireRunoutTuning answers 404 to anyone runoutTuningFor turns away, as
 // if the routes didn't exist. It sits behind requireUser.
 func (s *Server) requireRunoutTuning(next http.Handler) http.Handler {
@@ -123,10 +149,11 @@ func (s *Server) postVertexRun(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		// A GeoJSON FeatureCollection with at least one LineString, as the
 		// Route planner keeps it.
-		Route   json.RawMessage `json:"route"`
-		Problem runout.Problem  `json:"problem"`
-		Model   json.RawMessage `json:"model"`
-		Engine  string          `json:"engine"`
+		Route    json.RawMessage  `json:"route"`
+		Problems []runout.Problem `json:"problems"`
+		Model    json.RawMessage  `json:"model"`
+		Filters  json.RawMessage  `json:"filters"`
+		Engine   string           `json:"engine"`
 	}
 	if !decodeBodyMax(w, r, maxRouteBodyBytes, &body) {
 		return
@@ -155,12 +182,22 @@ func (s *Server) postVertexRun(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	problems := []runout.Problem{body.Problem}
-	plan := runout.NewPlan(lines, problems, model)
-	if len(plan.Request.Runs) == 0 {
-		writeError(w, http.StatusBadRequest, "the problem needs a type and at least one aspect")
+	filters, err := decodeRunoutFilters(body.Filters)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	problems := body.Problems
+	if len(problems) == 0 || len(problems) > vertexMaxProblems {
+		writeError(w, http.StatusBadRequest, "send from 1 to "+strconv.Itoa(vertexMaxProblems)+" problems")
+		return
+	}
+	if slices.ContainsFunc(problems, func(p runout.Problem) bool { return !runout.Counts(p) }) {
+		writeError(w, http.StatusBadRequest, "each problem needs a type and at least one aspect")
+		return
+	}
+	plan := runout.NewPlan(lines, problems, model)
+	plan.Request.Filters = &filters
 
 	user := currentUserID(r)
 	if ok, wait := s.runoutStarts.Take(user.String()); !ok {
