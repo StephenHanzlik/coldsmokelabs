@@ -26,6 +26,9 @@ import { avalancheCenter } from './avalancheCenters'
 //   #/technical-notes/<id>  one note, such as tn-01
 //   #/vertex                Vertex, the Vertex engine with no trip (RUNOUT_TUNERS only;
 //                           #/flowpy-playground, its old address, opens it too)
+//   #/observer              Observer: the Workbench, on the first event (features.observer only)
+//   #/observer/<eventId>    the Workbench, on one avalanche event
+//   #/observer/dataset      the Dataset: every event, and each size class's parameter sets
 
 export type TripsRoute =
   | { kind: 'home' }
@@ -45,6 +48,7 @@ export type Route =
   | { view: 'privacy' }
   | { view: 'technical-notes'; note?: string }
   | { view: 'vertex' }
+  | { view: 'observer'; tab: 'workbench' | 'dataset'; eventId?: string }
   | { view: 'user'; username: string }
   | { view: 'trips'; sub: TripsRoute }
 
@@ -69,6 +73,10 @@ export function parseRoute(hash: string): Route {
     return { view: parts[0] }
   // Vertex's old address, from when it was the Flowpy Playground.
   if (parts[0] === 'flowpy-playground') return { view: 'vertex' }
+  if (parts[0] === 'observer') {
+    if (parts[1] === 'dataset') return { view: 'observer', tab: 'dataset' }
+    return parts[1] ? { view: 'observer', tab: 'workbench', eventId: parts[1] } : { view: 'observer', tab: 'workbench' }
+  }
   if (parts[0] === 'weather') return { view: 'conditions' }
   if (parts[0] === 'route-planner') {
     if (!parts[1]) return { view: 'route-planner' }
@@ -92,6 +100,8 @@ export function formatRoute(r: Route): string {
   if (r.view === 'route-planner')
     return r.tripId ? `#/route-planner/${encodeURIComponent(r.tripId)}${r.tool ? `/${r.tool}` : ''}` : '#/route-planner'
   if (r.view === 'technical-notes') return r.note ? `#/technical-notes/${encodeURIComponent(r.note)}` : '#/technical-notes'
+  if (r.view === 'observer')
+    return r.tab === 'dataset' ? '#/observer/dataset' : r.eventId ? `#/observer/${encodeURIComponent(r.eventId)}` : '#/observer'
   if (r.view !== 'trips') return `#/${r.view}`
   const s = r.sub
   if (s.kind === 'home') return '#/trips'

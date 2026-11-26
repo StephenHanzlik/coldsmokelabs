@@ -418,6 +418,8 @@ const MOCK_FEATURES = IS_DEMO
       runout_tuning: import.meta.env.VITE_MOCK_RUNOUT === '1',
       avaframe: import.meta.env.VITE_MOCK_RUNOUT === '1',
       com1dfa: import.meta.env.VITE_MOCK_RUNOUT === '1',
+      // The Observer mockup runs in the browser, so mock mode always has it.
+      observer: true,
     }
 const sampleProfile = (): Profile => ({
   id: USER,
