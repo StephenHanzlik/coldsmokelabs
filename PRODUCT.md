@@ -151,7 +151,7 @@ is no offline sync, and building one would be a deliberate future decision.
    the paper book on purpose. The paper book stays the tool on the tour, so
    ColdSmoke Labs works with it rather than competing with it.
 6. **Actionable, not alarmist.** A check that flags everything gets ignored.
-   Any signal the app raises (Buddy Check, the path model) must keep false
+   Any signal the app raises (Buddy Check, the Vertex engine) must keep false
    positives low without hiding real conflicts. Red signals only: never a
    green light, a score, or "safe."
 7. **No fudges.** Caution belongs in the model's physics and settings, chosen

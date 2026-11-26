@@ -1,8 +1,8 @@
 import type { Feature, LineString, Polygon } from 'geojson'
 import { runFor } from './runoutModel'
-import type { RouteRunout, RunoutFinding, RunoutPathProps, RunoutPlaygroundRequest, RunoutSteepProps } from './types'
+import type { RouteRunout, RunoutFinding, RunoutPathProps, VertexRunRequest, RunoutSteepProps } from './types'
 
-// Mock mode's Flow-Py playground: no Flow-Py, so a run makes up its paths.
+// Mock mode's Vertex: no Flow-Py, so a run makes up its paths.
 // The problem gets two paths beside the route. Their length and width follow
 // the settings, roughly as the model's would (the problem's size class's
 // lower alpha and more energy run farther, a lower exponent spreads wider, a
@@ -28,7 +28,7 @@ const offset = ([lon, lat]: number[], east: number, north: number): [number, num
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
-export function sampleRunout(req: RunoutPlaygroundRequest, startedAt: string, done: boolean): RouteRunout {
+export function sampleRunout(req: VertexRunRequest, startedAt: string, done: boolean): RouteRunout {
   const { model, problem } = req
   const base: RouteRunout = {
     status: done ? 'done' : 'pending',

@@ -39,7 +39,7 @@ export interface Features {
   // The Plan check is on (PLAN_CHECK_ENABLED; docs/plan-check.md). No screen
   // calls it yet.
   plan_check?: boolean
-  // The Flowpy Playground can run AvaFrame too (AVAFRAME_URL, tuners only).
+  // Vertex can run AvaFrame too (AVAFRAME_URL, tuners only).
   avaframe?: boolean
 }
 
@@ -592,18 +592,18 @@ export interface RouteRunout {
   // The settings this check was run with, and the defaults.
   model?: RunoutModel
   default_model?: RunoutModel
-  // The playground's engine; trip runs leave it out.
+  // Vertex's engine; trip runs leave it out.
   engine?: RunoutEngine
 }
 
-// What runs a playground run: the Flow-Py service, or AvaFrame's com4FlowPy
+// What runs a Vertex run: the Flow-Py service, or AvaFrame's com4FlowPy
 // (paths only, no findings yet).
 export type RunoutEngine = 'flowpy' | 'avaframe'
 
-// A Flow-Py playground run (backend runout_playground.go): a route, one
+// A Vertex run (backend vertex.go): a route, one
 // problem, and the settings. The problem makes one run; there's no terrain
 // exposure, so the findings are judged as 'avoid'.
-export interface RunoutPlaygroundRequest {
+export interface VertexRunRequest {
   route: RouteGeoJSON
   problem: { problem_type: string; size: string; cells: string[] }
   model: RunoutModel

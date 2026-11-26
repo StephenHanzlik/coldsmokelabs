@@ -1,11 +1,17 @@
-# Avalanche path model: how it works, its parameters, and what to improve
+# The Vertex engine: how it works, its parameters, and what to improve
+
+The Vertex engine is the avalanche path model: a product of its own,
+separate from Buddy Check, which is one of its clients
+(`docs/roadmap.md`, "Who we build for"). Its page in the app is Vertex
+(`#/vertex`). It has two engines: Flow-Py (below) and AvaFrame's
+com4FlowPy (`avaframework-service/`), picked by Vertex's Engine switch.
 
 The planned route's avalanche paths come from Flow-Py, run in its own
 Python container (`flowpy-service/`), called by the Go backend
 (`backend/internal/runout`, `internal/httpapi/route_runout.go` and
-`runout_playground.go`), and shown on the Flowpy Playground
-(`frontend/src/pages/FlowpyPlaygroundPage.tsx`). Plan had its own panel
-until the playground replaced it; the trip endpoints remain, unused by the
+`vertex.go`), and shown on Vertex
+(`frontend/src/pages/VertexPage.tsx`). Plan had its own panel
+until Vertex replaced it; the trip endpoints remain, unused by the
 app. This note covers the
 Python side in depth: what each piece does, what the map's three layers
 are and which plan inputs move them, the model's parameters, where the time
@@ -19,8 +25,8 @@ shown only to the accounts that get the check.
 ## The stack at a glance
 
 ```
-browser (Flowpy Playground)
-  └─ POST/GET /api/runout/playground                      Go backend
+browser (Vertex)
+  └─ POST/GET /api/vertex/run                      Go backend
        ├─ route, problems, exposure, and settings from the request
        │  (the trip endpoints, /api/trips/{id}/routes/planned/runout,
        │   read them from trip_routes and the Plan draft; no screen calls them now)
@@ -132,7 +138,7 @@ The runs come from the plan (`NewPlan` in `internal/runout/runout.go`):
   showed paths. It was dropped (November 2026) so a check answers one
   question: where the problems the plan names could reach the track. A
   plan with no problem has nothing to run, and the trip endpoint answers
-  409. The Flowpy Playground takes exactly one problem, so it makes one run.
+  409. Vertex takes exactly one problem, so it makes one run.
 
 Each path in the answer is matched back to the problems its run stands for
 (`MatchRuns` in `rules.go`), and the map's key reads:
@@ -236,12 +242,12 @@ again.
 
 **Trying settings out.** The accounts in `RUNOUT_TUNERS` (the backend's
 environment; `gnarls_von_powderborne` on Innovate, unset in production, and
-`*`, every account, in Compose and `make dev-backend`) get the Flowpy
-Playground (`#/flowpy-playground`): the model on the Route planner's route,
+`*`, every account, in Compose and `make dev-backend`) get Vertex
+(`#/vertex`): the model on the Route planner's route,
 with no trip. Every setting in the table above but cell size, steep
 stretch, and simplify is a slider there, from smaller paths to larger
 ones, and the problems and terrain exposure are set on the page too. Each
-run sends all of it (`POST /api/runout/playground`); the backend keeps
+run sends all of it (`POST /api/vertex/run`); the backend keeps
 each tester's last run in memory only. A trip's own run still takes a
 tuner's settings through its POST, keeps what it used
 (`route_runouts.model`), and says so in its answer (`model` and

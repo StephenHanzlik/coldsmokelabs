@@ -40,7 +40,7 @@ type Config struct {
 	// Compose. Unset, the planned route's avalanche paths are off.
 	FlowPyURL string
 	// AvaFrameURL (AVAFRAME_URL) is the AvaFrame com4FlowPy service
-	// (avaframework-service/), a second engine the Flowpy Playground can
+	// (avaframework-service/), a second engine Vertex can
 	// pick: http://avaframe.internal behind the Worker, or
 	// http://avaframe:8000 in Docker Compose. It's used only with FlowPyURL.
 	AvaFrameURL string

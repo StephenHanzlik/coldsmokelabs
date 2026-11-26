@@ -40,10 +40,14 @@ tiles, as the terrain elevation golden files do. Bump
 ## Who we build for
 
 Two products, weighted equally, with a clean line between them that already
-exists in the code: the HTTP boundary between the Go backend and
-`flowpy-service/`.
+exists in the code: the HTTP boundary between the Go backend and the path
+services (`flowpy-service/`, and `avaframework-service/` for AvaFrame).
 
-| | The app (ColdSmoke Labs) | The model (the route path check) |
+The model is named the **Vertex engine**. Its page in the app, where
+testers run it on any route, is **Vertex** (`#/vertex`). "The path check"
+below means the Vertex engine's check of a route.
+
+| | The app (ColdSmoke Labs) | The Vertex engine (the route path model) |
 |---|---|---|
 | What it is | Trip planner and logbook: Plan, Tour, and Reflect, plus the weather and route tools that feed a trip. | A route-aimed avalanche path model: Flow-Py (then com4FlowPy) with the reach filter, the energy trim, and the track rules. |
 | Licence | Proprietary (`LICENSE`). | Open source. Flow-Py is GPL-3.0 and com4FlowPy is EUPL-1.2, so the service's own code should be published under a compatible licence. |
@@ -52,6 +56,13 @@ exists in the code: the HTTP boundary between the Go backend and
 | What success looks like | A complete, connected record per trip, and tourers who come back each tour. | A cited, reproducible method that others run, critique, and extend. |
 | How it pays or grows | Free now. A paid tier, if ever, is for depth in the record and the tools, never for safety-relevant information. | Citations, contributions, upstream fixes, and credibility that flows back to the app. |
 | What it must never do | Make the go/no-go call, rate a party's risk, or claim accuracy. | Claim accuracy beyond what its validation shows. |
+
+**Buddy Check is part of the app, not of the Vertex engine.** Buddy Check
+reviews a group's plan: the Plan check first, then the rules that compare
+the plan with the data. The Vertex engine answers where avalanches can
+reach a route. Buddy Check reads those paths as one source of data, as any
+other client of the engine could. Each has its own name, its own release,
+and its own gates, so one can ship or change without the other.
 
 The two feed each other. The app's Reflect records (avalanches seen, where,
 how big) are the one validation source no other researcher has, and the
@@ -90,7 +101,7 @@ them). `/roadmap-check` runs this filter against a change. Run every roadmap ite
 | Technical notes (TN-01, TN-02, ...) | Read | Heavily. This is the legitimacy surface: the method, the citations, the figures, and the limits, in public. | Marketing tone. A note reads like a paper's methods section in plain words. |
 | Plan check findings | Operate | One line per finding, linked to its field, in the phase foot at Sign off. | Any pass badge, score, or "approved"; nothing that blocks sign-off. |
 | Buddy Check page | Operate | The red flag and warning treatment (needs a DESIGN.md rule first), the justification for each flag, and the link from each flag to its evidence. | Any green, any score, any summary verdict. |
-| Flowpy Playground | Operate, internal | Only what helps calibration: side-by-side runs and export of results. | Polish for the public; it's a tuning tool. |
+| Vertex (the Vertex engine's page) | Operate, internal | Only what helps calibration: side-by-side runs and export of results. | Polish for the public; it's a tuning tool. |
 | Landing | Persuade | The problem a tourer has, and the demo. | Model claims, until a paper backs them. |
 
 ## The plan, in phases
@@ -220,15 +231,15 @@ from the public repo, the manifest, and the reference set.
 ### Major feature: Buddy Check, step 1, the Plan check (December 2026 to February 2027)
 
 `docs/plan-check.md`. Buddy Check runs in two steps: this check first, and
-the physics (the path model and Phase 3's rules) only on a plan that passes
-it. A light check at Sign off plan that the group
+the data checks (Phase 3's rules, which read the Vertex engine's paths)
+only on a plan that passes it. A light check at Sign off plan that the group
 actually planned: the required fields are filled, the free text is a real
 answer about this trip (read by Clef-flash on Workers AI), and the plan
 doesn't contradict the day's rating (the danger picked below the zone's,
 or Committing terrain on a Considerable day). It never says a plan is
 good, and it doesn't block sign-off.
 
-It's the **gate in front of the model**: the path check and Buddy Check
+It's the **gate in front of the Vertex engine**: the path check and Buddy Check
 run only on a plan that passes. That keeps path estimates away from
 plans nobody thought through (the liability), and it keeps the Flow-Py
 container asleep for them (the compute). So it comes before any model

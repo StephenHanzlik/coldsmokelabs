@@ -4,7 +4,7 @@ import { RUNOUT_RED, RUNOUT_STEEP } from '../map/useRunoutLayers'
 import type { LngLatBoundsLike } from 'maplibre-gl'
 
 // A finished avalanche path run's map key, summary, and findings, under the
-// Flow-Py playground's map: where the route crosses the problem's paths,
+// Vertex's map: where the route crosses the problem's paths,
 // and, with showSteep, where the route itself is on a 30°+ slope. A finding
 // clicked calls onShow with the key to outline and the bounds to fit.
 

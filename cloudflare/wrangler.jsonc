@@ -44,8 +44,8 @@
       "instance_type": "standard-2",
       "max_instances": 1
     },
-    // The AvaFrame com4FlowPy service (avaframework-service/), the Flowpy
-    // Playground's second engine (AVAFRAME_HOST in src/index.ts). Like
+    // The AvaFrame com4FlowPy service (avaframework-service/), Vertex's
+    // second engine (AVAFRAME_HOST in src/index.ts). Like
     // Flow-Py: one instance, asleep when idle, and never started in
     // production while RUNOUT_ENABLED is off.
     {

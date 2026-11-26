@@ -43,7 +43,7 @@ type features struct {
 	RunoutTuning bool `json:"runout_tuning"`
 	// PlanCheck: the Plan check is on (Options.PlanCheck).
 	PlanCheck bool `json:"plan_check"`
-	// AvaFrame: the Flowpy Playground can run AvaFrame too (this user tunes
+	// AvaFrame: Vertex can run AvaFrame too (this user tunes
 	// the model, and Options.AvaFrame is set).
 	AvaFrame bool `json:"avaframe"`
 }

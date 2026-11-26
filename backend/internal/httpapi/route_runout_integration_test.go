@@ -453,10 +453,10 @@ func TestRouteRunoutTuning(t *testing.T) {
 	}
 }
 
-// The Flow-Py playground runs the model on a route, one problem, and
+// Vertex runs the model on a route, one problem, and
 // settings sent in the request, with no trip: one run. Only tuners get it;
 // a bad route, a problem with no aspects, or a bad setting is a 400.
-func TestRunoutPlayground(t *testing.T) {
+func TestVertex(t *testing.T) {
 	q := setupTestDB(t)
 	fake := &fakeRunout{}
 	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
@@ -466,7 +466,7 @@ func TestRunoutPlayground(t *testing.T) {
 		Runout:         fake,
 		RunoutTuners:   []string{"tuner"},
 	})
-	const path = "/api/runout/playground"
+	const path = "/api/vertex/run"
 
 	other, _ := signUp(t, h, "other@example.com", "other")
 	if rec := other.do(http.MethodGet, path, ""); rec.Code != http.StatusNotFound {
@@ -527,8 +527,8 @@ func TestRunoutPlayground(t *testing.T) {
 	}
 }
 
-// With an AvaFrame service, the playground runs it when asked, and says so.
-func TestRunoutPlaygroundAvaFrame(t *testing.T) {
+// With an AvaFrame service, Vertex runs it when asked, and says so.
+func TestVertexAvaFrame(t *testing.T) {
 	q := setupTestDB(t)
 	flowpy, avaframe := &fakeRunout{}, &fakeRunout{}
 	h := httpapi.NewRouter(q, nil, httpapi.Layers{}, httpapi.Options{
@@ -539,7 +539,7 @@ func TestRunoutPlaygroundAvaFrame(t *testing.T) {
 		AvaFrame:       avaframe,
 		RunoutTuners:   []string{"tuner"},
 	})
-	const path = "/api/runout/playground"
+	const path = "/api/vertex/run"
 	tuner, _ := signUp(t, h, "tuner@example.com", "tuner")
 	var me struct {
 		Features struct {

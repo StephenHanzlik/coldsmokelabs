@@ -49,7 +49,7 @@ export function useRunoutTuning(): boolean {
   return state.status === 'signed-in' && !!state.user.features?.runout_tuning
 }
 
-// The Flowpy Playground's second engine, AvaFrame (AVAFRAME_URL on the backend).
+// Vertex's second engine, AvaFrame (AVAFRAME_URL on the backend).
 export function useAvaFrame(): boolean {
   const { state } = useAuth()
   return state.status === 'signed-in' && !!state.user.features?.avaframe

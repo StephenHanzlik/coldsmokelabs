@@ -156,7 +156,7 @@ messages. The Oxford comma rule above still applies to STE text.
   image by piping a tar of `app/` into `docker run -i`.
   A third container, `avaframework-service/` (FastAPI around AvaFrame's
   com4FlowPy, installed from the user's AvaFrame fork at a pinned commit),
-  is the Flowpy Playground's second engine. Its API isn't Flow-Py's: it
+  is Vertex's second engine. Its API isn't Flow-Py's: it
   takes one run's settings and the route's lines, starts avalanches from
   steep cells anywhere within 1.5 km of the route (any aspect), and answers a GeoJSON
   FeatureCollection. `runout.AvaFrameClient` (`internal/runout/avaframe.go`)
@@ -880,11 +880,16 @@ messages. The Oxford comma rule above still applies to STE text.
   next layer. Mock mode places the Loveland Tour trip's entries
   on its track (`sampleTrackPoint`); other sample trips still bake their
   field record into the track as waypoints.
-- **The planned route's avalanche paths** (`POST`/`GET
+- **The Vertex engine: the planned route's avalanche paths** (`POST`/`GET
   /api/trips/{id}/routes/planned/runout`, `internal/httpapi/route_runout.go`,
-  `internal/runout`, and `flowpy-service/`). **No screen calls the trip
+  `internal/runout`, and `flowpy-service/`). The Vertex engine is a
+  product of its own, separate from Buddy Check, which is one of its
+  clients (`docs/roadmap.md`, "Who we build for"). Its page is Vertex
+  (`#/vertex`; the old `#/flowpy-playground` still opens it, and its
+  browser copy moved from `coldsmokelabs.flowpy-playground.v3` to
+  `coldsmokelabs.vertex.v1`). **No screen calls the trip
   endpoints now**: Plan's Avalanche paths panel (`RunoutCheck`) was removed
-  once the Flowpy Playground (below) took over trying the model, so the
+  once Vertex (below) took over trying the model, so the
   model is seen only there. The endpoints, `route_runouts`, and their tests
   stay for when a trip check comes back. A run takes minutes, so POST
   starts a job and answers 202, and GET reads the trip's one stored run
@@ -917,13 +922,13 @@ messages. The Oxford comma rule above still applies to STE text.
   track buffer) is a `runout.Model`; `DefaultModel` and the service's
   `app/model.py` hold the same defaults, so change both. The accounts in
   `RUNOUT_TUNERS` (`gnarls_von_powderborne` on Innovate, unset in production, `*`
-  for every account in Compose and `make dev-backend`) get the **Flowpy
-  Playground** (`#/flowpy-playground`, `pages/FlowpyPlaygroundPage.tsx`, in
+  for every account in Compose and `make dev-backend`) get **Vertex**
+  (`#/vertex`, `pages/VertexPage.tsx`, in
   the top bar for them only): the model with no trip. Its route is the Route
   planner's own (kept in the browser; the page links there to draw or load
   one), and one problem (one run, one kind of path) and the settings are
-  set on the page and sent whole to `POST /api/runout/playground`
-  (`internal/httpapi/runout_playground.go`; 404 for anyone else). Each
+  set on the page and sent whole to `POST /api/vertex/run`
+  (`internal/httpapi/vertex.go`; 404 for anyone else). Each
   tester's last run is kept in memory only (one backend instance), and the
   page keeps its inputs and last finished run in the browser. The page
   shows only what changes the run: no terrain exposure (it judges as
@@ -978,7 +983,7 @@ messages. The Oxford comma rule above still applies to STE text.
   `map/useRunoutLayers.ts` and lists the findings with
   `components/RunoutFindings.tsx`, and polls while a run is out. Mock mode
   shows it with `VITE_MOCK_RUNOUT=1` and makes up a run's paths
-  (`api/samplePlayground.ts`). Where the check is open to everyone (no
+  (`api/sampleVertex.ts`). Where the check is open to everyone (no
   `RUNOUT_USERS`), the Terms add USGS 3DEP and the modeled paths to the data
   that may be wrong, and the Privacy Policy says the server reads elevation
   files for the route's area (`runout` in `/api/auth/options`).

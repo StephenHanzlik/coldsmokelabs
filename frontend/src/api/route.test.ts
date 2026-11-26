@@ -15,3 +15,11 @@ describe('Route planner routes', () => {
     expect(formatRoute({ view: 'route-planner', tripId: 't1' })).toBe('#/route-planner/t1')
   })
 })
+
+describe('Vertex routes', () => {
+  it('lives at #/vertex, and its old address still opens it', () => {
+    expect(formatRoute({ view: 'vertex' })).toBe('#/vertex')
+    expect(parseRoute('#/vertex')).toEqual({ view: 'vertex' })
+    expect(parseRoute('#/flowpy-playground')).toEqual({ view: 'vertex' })
+  })
+})

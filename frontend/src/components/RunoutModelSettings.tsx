@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { alphaKey, energyKey, isLoose, isWet, sizeClass, type SizeClass } from '../api/runoutModel'
 import type { RunoutModel } from '../api/types'
 
-// The avalanche path model's settings, on the Flow-Py playground. Each
+// The avalanche path model's settings, on Vertex. Each
 // setting is a slider from smaller paths (blue) to larger ones (red), with a
 // notch at the default, and a number box for an exact value. The settings
 // are grouped by what they do, under a meter of how far the shown set leans

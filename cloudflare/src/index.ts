@@ -15,8 +15,8 @@ const INSTANCE_NAME = 'singleton'
 // where RUNOUT_ENABLED is "true".
 const FLOWPY_HOST = 'flowpy.internal'
 
-// The AvaFrame com4FlowPy service (avaframework-service/), the Flowpy
-// Playground's second engine, reached the same way: only the backend calls
+// The AvaFrame com4FlowPy service (avaframework-service/), Vertex's
+// second engine, reached the same way: only the backend calls
 // it, and only where RUNOUT_ENABLED is "true" (AVAFRAME_URL).
 const AVAFRAME_HOST = 'avaframe.internal'
 
@@ -77,8 +77,8 @@ export class FlowPyContainer extends Container {
   pingEndpoint = '/healthz'
 }
 
-// AvaFrame's com4FlowPy and its FastAPI wrapper, for the Flowpy
-// Playground: on demand, like Flow-Py, and asleep five minutes after the
+// AvaFrame's com4FlowPy and its FastAPI wrapper, for Vertex:
+// on demand, like Flow-Py, and asleep five minutes after the
 // last run. It reads the USGS 3DEP elevation files over the internet.
 export class AvaFrameContainer extends Container {
   defaultPort = 8000

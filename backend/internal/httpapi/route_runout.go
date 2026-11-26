@@ -89,7 +89,7 @@ type runoutAnswer struct {
 	// settings (RUNOUT_TUNERS).
 	Model        runout.Model `json:"model"`
 	DefaultModel runout.Model `json:"default_model"`
-	// The playground's engine: "flowpy" or "avaframe". Trip runs leave it out.
+	// Vertex's engine: "flowpy" or "avaframe". Trip runs leave it out.
 	Engine string `json:"engine,omitempty"`
 }
 
@@ -349,7 +349,7 @@ func (s *Server) runRouteRunout(row db.RouteRunout, req runout.Request) {
 }
 
 // calculateRunout runs a request through an engine (s.runout, or the
-// playground's AvaFrame), one at a time across
+// AvaFrame on Vertex), one at a time across
 // the backend, with its own context: it runs after a POST has answered. It
 // answers the run's status, and the result when done or the error code when
 // failed. what names the run in the log.

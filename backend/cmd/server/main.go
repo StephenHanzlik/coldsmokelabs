@@ -74,11 +74,11 @@ func main() {
 		paths = runout.NewClient(cfg.FlowPyURL)
 		log.Printf("startup: avalanche paths via the Flow-Py service (limited to %d users; 0 means everyone)", len(cfg.RunoutUsers))
 	}
-	// AvaFrame, the playground's second engine, only beside Flow-Py.
+	// AvaFrame, Vertex's second engine, only beside Flow-Py.
 	var avaframe runout.Calculator
 	if cfg.FlowPyURL != "" && cfg.AvaFrameURL != "" {
 		avaframe = runout.NewAvaFrameClient(cfg.AvaFrameURL)
-		log.Println("startup: the Flowpy Playground can also run AvaFrame")
+		log.Println("startup: Vertex can also run AvaFrame")
 	}
 	// The Plan check: its rules always, its text check with a Workers AI token.
 	var planText workersai.Decider
