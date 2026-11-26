@@ -11,6 +11,7 @@ import {
   ENGINES,
   FLOW_RANGES,
   SAVED_PITS,
+  START_SLOPE,
   SWEEP_SIZE,
   TRIGGERS,
   WEAK_LAYERS,
@@ -27,12 +28,20 @@ import {
   scoreRun,
   scoredRuns,
   signedM,
+  knownMask,
+  startMask,
+  sweepInputs,
+  sweepState,
+  SWEEP_COUNTS,
+  SWEEP_HOURS,
+  type StartMask,
   type AvEvent,
   type Engine,
   type ObserverStore,
   type Params,
   type Ring,
   type ScoredRun,
+  allEvents,
 } from '../api/observer'
 import { formatTripDay } from '../api/format'
 import TopoMap, { FIT } from '../map/TopoMap'
@@ -72,6 +81,63 @@ function boundsOf(ev: AvEvent): LngLatBoundsLike | null {
     [Math.min(...lons), Math.min(...lats)],
     [Math.max(...lons), Math.max(...lats)],
   ]
+}
+
+function SweepDialog({ ev, at, stale, onRun, onClose }: { ev: AvEvent; at: string | null; stale: boolean; onRun: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+  const when = at ? formatTripDay(at.slice(0, 10)) : null
+  return (
+    <dialog
+      ref={ref}
+      className="zone-warning ob-sweep-dialog"
+      aria-labelledby="ob-sweep-title"
+      aria-describedby="ob-sweep-text"
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current.close()}
+    >
+      <h2 id="ob-sweep-title">Run the sweep on {ev.code}?</h2>
+      <div id="ob-sweep-text" className="ob-sweep-text">
+        <p>
+          The sweep runs every set in the shared grid on this event, each from REL as drawn: {SWEEP_COUNTS.com4flowpy} com4FlowPy
+          sets (alpha 16° to 32°, exponent 4 to 12) and {SWEEP_COUNTS.com1dfa} com1DFA sets (mu 0.10 to 0.45, xsi 500 to 4,000),{' '}
+          {SWEEP_SIZE} runs in all.
+        </p>
+        <p>
+          Every event runs the same sets, so the sweep is what lets this event count toward its size class in the Dataset. Your
+          tests aren’t touched. The new sweep replaces the last one.
+        </p>
+        <p>
+          It’s expensive: about {SWEEP_HOURS} hours of compute on one core with the real engines. It runs in the background.
+        </p>
+        <p className="ob-sweep-need">
+          {!at
+            ? 'This event hasn’t been swept yet.'
+            : stale
+              ? `The outlines or the snowpack have changed since the last sweep, on ${when}.`
+              : `Nothing the sweep reads has changed since the last one, on ${when}, so the results would be the same.`}
+        </p>
+      </div>
+      <div className="btn-row">
+        <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => {
+            onRun()
+            ref.current?.close()
+          }}
+        >
+          Run the sweep
+        </button>
+      </div>
+    </dialog>
+  )
 }
 
 const sameParams = (a: Params, b: Params) => a.engine === b.engine && paramsKey(a) === paramsKey(b)
@@ -190,7 +256,10 @@ function FitHud({ ev, run, fit, changed }: { ev: AvEvent; run: ScoredRun | null;
     <section className="ob-hud" aria-label="Fit of the run shown">
       <header className="ob-hud-head">
         <span className="mono">{run.code}</span>
-        <span>{ENGINE_LABEL[run.params.engine]}</span>
+        <span>
+          {ENGINE_LABEL[run.params.engine]}
+          {run.params.release ? ' · from start cells' : ''}
+        </span>
       </header>
       <dl className="ob-hud-figs">
         <div className="ob-hud-iou">
@@ -380,6 +449,30 @@ export default function ObserverWorkbench({
   const [sweep, setSweep] = useState<{ eventId: string; started: number; done: number } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [terrainError, setTerrainError] = useState<string | null>(null)
+  const [showMask, setShowMask] = useState(false)
+
+  // Vertex's start cells around the release, read from the terrain once per outline.
+  const [mask, setMask] = useState<{ rel: Ring; mask: StartMask | null; error: boolean } | null>(null)
+  const curMask = mask && ev.rel && mask.rel === ev.rel ? mask : null
+  useEffect(() => {
+    const rel = ev.rel
+    if (!rel) return
+    const known = knownMask(rel)
+    if (known) {
+      setMask({ rel, mask: known, error: false })
+      return
+    }
+    let live = true
+    setMask({ rel, mask: null, error: false })
+    startMask(rel).then(
+      (m) => live && setMask({ rel, mask: m, error: false }),
+      () => live && setMask({ rel, mask: null, error: true }),
+    )
+    return () => {
+      live = false
+    }
+  }, [ev.rel])
+  const startCells = curMask?.mask ?? null
 
   const runs = useMemo(() => scoredRuns(ev, store), [ev, store])
   const best = store.best[ev.id]
@@ -464,7 +557,14 @@ export default function ObserverWorkbench({
       const done = Math.min(SWEEP_SIZE, Math.round(((Date.now() - sweep.started) / SWEEP_MS) * SWEEP_SIZE))
       if (done >= SWEEP_SIZE) {
         window.clearInterval(t)
-        update((s) => ({ ...s, swept: { ...s.swept, [sweep.eventId]: new Date().toISOString() } }))
+        update((s) => {
+          const e = allEvents(s).find((x) => x.id === sweep.eventId)
+          return {
+            ...s,
+            swept: { ...s.swept, [sweep.eventId]: new Date().toISOString() },
+            sweptInputs: e ? { ...s.sweptInputs, [sweep.eventId]: sweepInputs(e) } : s.sweptInputs,
+          }
+        })
         setSweep(null)
         setNotice(`The sweep finished: ${SWEEP_SIZE} runs added.`)
       } else setSweep((w) => (w ? { ...w, done } : w))
@@ -476,7 +576,8 @@ export default function ObserverWorkbench({
     setSweep({ eventId: ev.id, started: Date.now(), done: 0 })
     setNotice(null)
   }
-  const sweptAt = store.swept[ev.id] ?? (ev.sample ? runs.find((r) => r.source === 'sweep')?.at : undefined)
+  const swept = sweepState(ev, store)
+  const [confirmSweep, setConfirmSweep] = useState(false)
 
   const pick = (r: ScoredRun) => {
     setSelectedBy((m) => ({ ...m, [ev.id]: r.id }))
@@ -512,6 +613,8 @@ export default function ObserverWorkbench({
     showSim,
     showRel: true,
     showObs: true,
+    mask: startCells?.grid ?? null,
+    showMask,
   })
   usePolygonTool(map, tool, kind === 'rel' ? ev.rel : ev.obs, onOutline)
   // Resize the map when the drawer folds or opens.
@@ -701,6 +804,7 @@ export default function ObserverWorkbench({
               toggles={[
                 { label: 'Fit', pressed: showFit && showSim, onToggle: () => setShowFit((v) => !v) },
                 { label: 'Run', pressed: showSim, onToggle: () => setShowSim((v) => !v) },
+                { label: 'Start cells', pressed: showMask, onToggle: () => setShowMask((v) => !v) },
               ]}
             />
             <FitHud ev={ev} run={shown} fit={fit} changed={changed} />
@@ -724,6 +828,11 @@ export default function ObserverWorkbench({
             <li>
               <i className="ob-sq" style={{ background: 'rgba(239,138,20,0.51)' }} aria-hidden="true" /> Overshot
             </li>
+            {showMask && (
+              <li>
+                <i className="ob-sq ob-sq-stipple" aria-hidden="true" /> Start cells ({START_SLOPE.min}° to {START_SLOPE.max}°)
+              </li>
+            )}
           </ul>
         </div>
 
@@ -891,7 +1000,29 @@ export default function ObserverWorkbench({
                       <dt>Alpha at the toe</dt>
                       <dd>{obs ? `${fmt(obs.alpha_deg, 1)}°` : '–'}</dd>
                     </div>
+                    <div>
+                      <dt>REL in the start cells</dt>
+                      <dd>
+                        {!ev.rel ? '–' : startCells ? pct(startCells.share) : curMask?.error ? 'Not read' : '…'}
+                        {startCells && (
+                          <small>
+                            {' '}
+                            {startCells.in_cells} of {startCells.rel_cells} cells
+                          </small>
+                        )}
+                      </dd>
+                    </div>
                   </dl>
+                  <p className="rm-help ob-stats-note">
+                    The share of the release on {START_SLOPE.min}° to {START_SLOPE.max}° slopes, where Vertex would start a
+                    path: a check on the release rule, apart from the runout. Slope only, by Horn’s method on a 10 m grid; an
+                    observed event names no problem aspects.{' '}
+                    {ev.rel && (
+                      <button type="button" className="link-btn" onClick={() => setShowMask(true)} disabled={showMask}>
+                        {showMask ? 'Shown on the map' : 'Show them on the map'}
+                      </button>
+                    )}
+                  </p>
 
                   <label className="field">
                     <span className="field-label">Notes</span>
@@ -914,6 +1045,39 @@ export default function ObserverWorkbench({
                       ))}
                     </div>
                     <span className="rm-help">{ENGINES.find((e) => e.id === params.engine)?.help}</span>
+                  </div>
+
+                  <div className="field">
+                    <span className="field-label" id="ob-release">
+                      Start from
+                    </span>
+                    <div className="segmented segmented-sm" role="radiogroup" aria-labelledby="ob-release">
+                      <button type="button" role="radio" aria-checked={!params.release} onClick={() => setParams({ ...params, release: undefined })}>
+                        REL as drawn
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={!!params.release}
+                        disabled={!startCells || startCells.top_m === null}
+                        onClick={() => startCells?.top_m != null && setParams({ ...params, release: { kind: 'mask', top_m: Math.round(startCells.top_m * 10) / 10 } })}
+                      >
+                        Start cells
+                      </button>
+                    </div>
+                    <span className="rm-help">
+                      {params.release
+                        ? `Starts from Vertex’s start cells near the release, the highest at ${Math.round(params.release.top_m * 3.28084).toLocaleString()} ft, as a trip check would. The fit then tests the release rule and the runout together.`
+                        : !ev.rel
+                          ? 'Draw the release first.'
+                          : !startCells
+                            ? curMask?.error
+                              ? 'The terrain for the start cells didn’t load, so only REL is offered.'
+                              : 'Reading the start cells from the terrain…'
+                            : startCells.top_m === null
+                              ? 'No start cells near the release, so only REL is offered.'
+                              : 'Starts from the release as drawn, so the fit tests only the runout settings. The sweep always starts here.'}
+                    </span>
                   </div>
 
                   {params.engine === 'com4flowpy' ? (
@@ -1018,21 +1182,33 @@ export default function ObserverWorkbench({
             <div className="ob-runbar">
               <div className="ob-runbar-status">{status}</div>
               <div className="ob-runbar-actions">
-                <button
-                  type="button"
-                  className="btn btn-quiet btn-sm"
-                  onClick={queueSweep}
-                  disabled={!ready || !!sweep}
-                  title={sweptAt ? `Swept ${formatTripDay(sweptAt.slice(0, 10))}` : undefined}
-                >
-                  {sweptAt ? 'Sweep again' : `Queue the sweep (${SWEEP_SIZE})`}
-                </button>
+                <p className="ob-sweepline">
+                  {sweep?.eventId === ev.id ? (
+                    <span>Sweeping…</span>
+                  ) : (
+                    <>
+                      <span className={swept.stale ? 'is-stale' : ''}>
+                        {!swept.at
+                          ? 'Not swept yet'
+                          : swept.stale
+                            ? `Sweep out of date (${formatTripDay(swept.at.slice(0, 10))})`
+                            : `Swept ${formatTripDay(swept.at.slice(0, 10))} · ${SWEEP_SIZE} runs`}
+                      </span>
+                      <button type="button" className="link-btn" onClick={() => setConfirmSweep(true)} disabled={!ready || !!sweep}>
+                        Run the sweep…
+                      </button>
+                    </>
+                  )}
+                </p>
                 <button type="button" className="btn btn-accent btn-sm" onClick={runTest} disabled={!ready || !!job}>
                   {running ? 'Running…' : 'Run test'}
                 </button>
               </div>
             </div>
           </aside>
+        )}
+        {confirmSweep && (
+          <SweepDialog ev={ev} at={swept.at} stale={swept.stale} onRun={queueSweep} onClose={() => setConfirmSweep(false)} />
         )}
       </div>
     </div>

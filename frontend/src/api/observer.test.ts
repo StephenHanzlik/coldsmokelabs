@@ -10,9 +10,32 @@ import {
   overlap,
   scoredRuns,
   setScores,
+  simulate,
   sizeClassOf,
+  startMask,
   sweepGrid,
+  type Ring,
 } from './observer'
+import type { TileReader } from '../map/terrainElevation'
+
+// Synthetic z13 tiles: a plane falling to the south at `deg`, at about this latitude.
+const LAT = 39.8
+const plane =
+  (deg: number): TileReader =>
+  async (z, _x, y) => {
+    const mpp = ((40075016.686 / (256 * 2 ** z)) * Math.cos((LAT * Math.PI) / 180))
+    const out = new Float64Array(256 * 256)
+    for (let r = 0; r < 256; r++) out.fill(5000 - Math.tan((deg * Math.PI) / 180) * (y * 256 + r) * mpp, r * 256, r * 256 + 256)
+    return out
+  }
+
+const square: Ring = [
+  [-105.76, 39.8],
+  [-105.758, 39.8],
+  [-105.758, 39.799],
+  [-105.76, 39.799],
+  [-105.76, 39.8],
+]
 
 describe('Observer mockup', () => {
   it('builds the sample events on their fall lines', () => {
@@ -66,5 +89,24 @@ describe('Observer mockup', () => {
     console.log(`D2: ${d2.length} events, ${Date.now() - t} ms; leader α ${l.params.flow.alpha} exp ${l.params.flow.exponent} ${l.iou.toFixed(3)}; dfa μ ${ld.params.dfa.mu} ξ ${ld.params.dfa.xsi} ${ld.iou.toFixed(3)}`)
     expect(l.n).toBe(d2.length)
     expect(l.iou).toBeGreaterThan(0.5)
+  })
+
+  it('finds the release on a 35° slope all in the start cells, and none of it on flat ground', async () => {
+    const steep = await startMask(square, plane(35))
+    expect(steep.rel_cells).toBeGreaterThan(10)
+    expect(steep.share).toBe(1)
+    expect(steep.top_m).not.toBeNull()
+    const flat = await startMask([...square.slice(0, 4).map(([a, b]) => [a + 0.01, b] as [number, number]), [square[0][0] + 0.01, square[0][1]]], plane(5))
+    expect(flat.share).toBe(0)
+    expect(flat.top_m).toBeNull()
+  })
+
+  it('runs further from start cells above the crown, and shorter from below it', () => {
+    const ev = SAMPLE_EVENTS[0]
+    const p = defaultParams(ev.size)
+    const z0 = ev.line![0][2]
+    const base = simulate(ev, p)!.toe
+    expect(simulate(ev, { ...p, release: { kind: 'mask', top_m: z0 + 40 } })!.toe).toBeGreaterThan(base)
+    expect(simulate(ev, { ...p, release: { kind: 'mask', top_m: z0 - 40 } })!.toe).toBeLessThan(base)
   })
 })

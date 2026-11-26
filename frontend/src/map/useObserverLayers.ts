@@ -21,6 +21,8 @@ const FIT_RGBA: Record<number, [number, number, number, number]> = {
   1: [28, 31, 34, 92],
   2: [47, 106, 163, 120],
   3: [239, 138, 20, 130],
+  // Start cells: a stipple in the release's crimson, every other cell, so it reads apart from the fit's fills.
+  4: [179, 38, 30, 105],
 }
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -43,7 +45,7 @@ function fitImage(grid: FitGrid): string {
     const row = grid.rows - 1 - j
     for (let i = 0; i < grid.cols; i++) {
       const v = grid.cells[j * grid.cols + i]
-      if (!v) continue
+      if (!v || (v === 4 && (i + j) % 2)) continue
       const k = (row * grid.cols + i) * 4
       const [r, g, b, a] = FIT_RGBA[v]
       img.data[k] = r
@@ -74,7 +76,9 @@ const corners = (g: FitGrid | null): [[number, number], [number, number], [numbe
 function addLayers(map: MapLibreMap) {
   for (const id of ['ob-rel', 'ob-obs', 'ob-sim', 'ob-draft', 'ob-handles']) map.addSource(id, { type: 'geojson', data: EMPTY })
   map.addSource('ob-fit', { type: 'image', url: BLANK, coordinates: corners(null) })
+  map.addSource('ob-mask', { type: 'image', url: BLANK, coordinates: corners(null) })
   const under = map.getLayer('route-casing') ? 'route-casing' : undefined
+  map.addLayer({ id: 'ob-mask', type: 'raster', source: 'ob-mask', paint: { 'raster-opacity': 1, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } }, under)
   map.addLayer({ id: 'ob-fit', type: 'raster', source: 'ob-fit', paint: { 'raster-opacity': 1, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } }, under)
   map.addLayer({ id: 'ob-sim-fill', type: 'fill', source: 'ob-sim', paint: { 'fill-color': SIM_COLOR, 'fill-opacity': 0.28 } }, under)
   map.addLayer({ id: 'ob-rel-fill', type: 'fill', source: 'ob-rel', paint: { 'fill-color': REL_COLOR, 'fill-opacity': 0.12 } }, under)
@@ -112,6 +116,9 @@ export interface LayerState {
   showSim: boolean
   showRel: boolean
   showObs: boolean
+  // Vertex's start cells around the release.
+  mask?: FitGrid | null
+  showMask?: boolean
 }
 
 export function useObserverLayers(map: MapLibreMap | null, s: LayerState) {
@@ -131,6 +138,14 @@ export function useObserverLayers(map: MapLibreMap | null, s: LayerState) {
     const on = s.showFit && s.showSim && s.grid
     src.updateImage({ url: on && s.grid ? fitImage(s.grid) : BLANK, coordinates: corners(on ? s.grid : null) })
   }, [map, s.grid, s.showFit, s.showSim])
+
+  useEffect(() => {
+    if (!map) return
+    ensure(map)
+    const src = map.getSource('ob-mask') as ImageSource
+    const m = s.showMask ? (s.mask ?? null) : null
+    src.updateImage({ url: m ? fitImage(m) : BLANK, coordinates: corners(m) })
+  }, [map, s.mask, s.showMask])
 }
 
 export type PolyKind = 'rel' | 'obs'

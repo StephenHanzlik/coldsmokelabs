@@ -19,6 +19,7 @@
 import { DEFAULT_MODEL, alphaKey } from './runoutModel'
 import type { SizeClass } from './runoutModel'
 import { OBSERVER_PATHS } from './observerPaths'
+import { Sampler, browserTiles, type TileReader } from '../map/terrainElevation'
 
 export type Engine = 'com4flowpy' | 'com1dfa'
 export const ENGINES: { id: Engine; label: string; help: string }[] = [
@@ -48,6 +49,9 @@ export interface Params {
   engine: Engine
   flow: FlowParams
   dfa: DfaParams
+  // Where the run starts: the release as drawn (left out), or Vertex's start
+  // cells near it, whose highest elevation the energy line starts from.
+  release?: { kind: 'mask'; top_m: number }
 }
 
 export type LonLat = [number, number]
@@ -350,8 +354,7 @@ const G = 9.81
 const tanD = (d: number) => Math.tan((d * Math.PI) / 180)
 
 /** com4FlowPy's stand-in: the toe where the energy line meets the ground. */
-function flowToe(p: Profile, flow: FlowParams, forestFrom: number | null): number {
-  const z0 = p.z[0]
+function flowToe(p: Profile, flow: FlowParams, forestFrom: number | null, z0 = p.z[0]): number {
   const t = tanD(flow.alpha)
   const extra = flow.forest && forestFrom !== null ? tanD(flow.alpha + flow.forest_weight * 4) - t : 0
   let prev = 0
@@ -368,13 +371,16 @@ function flowToe(p: Profile, flow: FlowParams, forestFrom: number | null): numbe
 }
 
 /** com1DFA's stand-in: a block sliding under Voellmy friction down the profile. */
-function dfaSlide(p: Profile, dfa: DfaParams): { toe: number; vMax: number; speed: (s: number) => number } {
+function dfaSlide(p: Profile, dfa: DfaParams, z0 = p.z[0]): { toe: number; vMax: number; speed: (s: number) => number } {
   const h = Math.min(3, Math.max(0.2, (dfa.thickness_cm / 100) * Math.sqrt(dfa.density / 250)))
   const ds = 2
-  let v2 = 0
+  // Snow released above the crown arrives with some speed; below it, the slide starts late.
+  let v2 = 2 * G * Math.max(0, z0 - p.z[0]) * 0.5
+  const startAt = z0 < p.z[0] ? p.s[p.z.findIndex((z) => z <= z0)] ?? 0 : 0
   let vMax = 0
   const speeds: number[] = []
-  let s = 0
+  let s = startAt
+  for (let k = 0; k < startAt; k += ds) speeds.push(0)
   for (; s < p.length; s += ds) {
     const dz = at(p, s).z - at(p, s + ds).z
     const theta = Math.atan2(dz, ds)
@@ -403,9 +409,10 @@ function dfaFor(ev: AvEvent, d: DfaParams): DfaParams {
 export function simulate(ev: AvEvent, params: Params): Simulation | null {
   if (!ev.line || ev.line.length < 3) return null
   const p = profileOf(ev.line)
+  const z0 = params.release?.kind === 'mask' ? params.release.top_m : p.z[0]
   if (params.engine === 'com4flowpy') {
     const f = params.flow
-    const toe = Math.min(p.length, flowToe(p, f, ev.forest_from_m) * (1 + (f.exponent - 8) * 0.012))
+    const toe = Math.min(p.length, flowToe(p, f, ev.forest_from_m, z0) * (1 + (f.exponent - 8) * 0.012))
     const spread = (8 / f.exponent) ** 0.35
     const ring = corridor(p, toe, (s) => {
       const w = terrainHalfWidth(p, s, ev.size, ev.id)
@@ -415,7 +422,7 @@ export function simulate(ev: AvEvent, params: Params): Simulation | null {
     return { ring, toe }
   }
   const d = dfaFor(ev, params.dfa)
-  const { toe, vMax, speed } = dfaSlide(p, d)
+  const { toe, vMax, speed } = dfaSlide(p, d, z0)
   const ring = corridor(p, toe, (s) => terrainHalfWidth(p, s, ev.size, ev.id) * (0.82 + 0.3 * Math.min(1, speed(s) / 18)))
   return { ring, toe, vMax, pMax: (d.density * vMax * vMax) / 1000 }
 }
@@ -578,9 +585,10 @@ const geomKey = (ev: AvEvent) =>
   `${ev.id}|${ev.obs ? ev.obs.length + ':' + ev.obs[0].join(',') + ':' + ev.obs[Math.floor(ev.obs.length / 2)].join(',') : '-'}|${ev.line?.length ?? 0}|${ev.slab_cm}|${ev.density}|${ev.forest_from_m}`
 
 export const paramsKey = (p: Params) =>
-  p.engine === 'com4flowpy'
+  (p.engine === 'com4flowpy'
     ? `f:${p.flow.alpha}:${p.flow.exponent}:${p.flow.forest ? p.flow.forest_weight : 0}`
-    : `d:${p.dfa.mu}:${p.dfa.xsi}:${p.dfa.override ? `${p.dfa.thickness_cm}:${p.dfa.density}` : 'ev'}`
+    : `d:${p.dfa.mu}:${p.dfa.xsi}:${p.dfa.override ? `${p.dfa.thickness_cm}:${p.dfa.density}` : 'ev'}`) +
+  (p.release?.kind === 'mask' ? `:m${p.release.top_m}` : '')
 
 export function cachedScore(ev: AvEvent, params: Params): Score | null {
   const k = `${geomKey(ev)}|${paramsKey(params)}`
@@ -636,10 +644,10 @@ export const SWEEP_SIZE = sweepGrid('com4flowpy').length + sweepGrid('com1dfa').
 export function paramsLabel(p: Params, ev?: AvEvent): string {
   if (p.engine === 'com4flowpy') {
     const f = p.flow
-    return `α ${fmt(f.alpha, 1)}° · exp ${fmt(f.exponent, 1)}${f.forest ? ` · forest ${fmt(f.forest_weight, 2)}` : ''}`
+    return `α ${fmt(f.alpha, 1)}° · exp ${fmt(f.exponent, 1)}${f.forest ? ` · forest ${fmt(f.forest_weight, 2)}` : ''}${p.release ? ' · start cells' : ''}`
   }
   const d = ev ? dfaFor(ev, p.dfa) : p.dfa
-  return `μ ${fmt(d.mu, 3)} · ξ ${fmt(d.xsi, 0)}${p.dfa.override ? ` · ${d.thickness_cm} cm · ${d.density} kg/m³` : ''}`
+  return `μ ${fmt(d.mu, 3)} · ξ ${fmt(d.xsi, 0)}${p.dfa.override ? ` · ${d.thickness_cm} cm · ${d.density} kg/m³` : ''}${p.release ? ' · start cells' : ''}`
 }
 
 export const fmt = (n: number, places: number) => String(Number(n.toFixed(places)))
@@ -771,9 +779,11 @@ export interface ObserverStore {
   best: Record<string, string>
   // Event id to when its sweep finished (events logged here).
   swept: Record<string, string>
+  // Event id to what the sweep read (sweepInputs) when it last ran here.
+  sweptInputs: Record<string, string>
 }
 
-export const emptyStore = (): ObserverStore => ({ events: [], edits: {}, runs: [], best: {}, swept: {} })
+export const emptyStore = (): ObserverStore => ({ events: [], edits: {}, runs: [], best: {}, swept: {}, sweptInputs: {} })
 
 export function loadStore(): ObserverStore {
   try {
@@ -786,6 +796,7 @@ export function loadStore(): ObserverStore {
       runs: Array.isArray(s.runs) ? s.runs : [],
       best: s.best && typeof s.best === 'object' ? s.best : {},
       swept: s.swept && typeof s.swept === 'object' ? s.swept : {},
+      sweptInputs: s.sweptInputs && typeof s.sweptInputs === 'object' ? s.sweptInputs : {},
     }
   } catch {
     return emptyStore()
@@ -992,4 +1003,132 @@ export function warmScores(events: AvEvent[], onProgress: (done: number, total: 
   return () => {
     stopped = true
   }
+}
+
+// ---------------------------------------------------------------------------
+// The start mask: Vertex's start cells around an event's release, to see
+// how much of what released the release rule would have started from. The
+// slope comes from the terrain tiles by Horn's 3 x 3 kernel on a 10 m grid
+// (the roadmap's one slope method); the rule here is the slope alone, 30° to
+// 60°, since an observed event names no problem aspects.
+
+export const START_SLOPE = { min: 30, max: 60 }
+const MASK_CELL = 10
+const MASK_MARGIN = 120
+// How far from the release a start cell can set the top of a "start cells" run.
+const MASK_NEAR = 60
+
+export interface StartMask {
+  // The share of the release's cells that are start cells.
+  share: number
+  rel_cells: number
+  in_cells: number
+  // The highest start cell within MASK_NEAR of the release, m, or null for none.
+  top_m: number | null
+  // Start cells are 4.
+  grid: FitGrid
+}
+
+const ringKey = (r: Ring) => r.map((p) => p.join(',')).join(';')
+const maskPending = new Map<string, Promise<StartMask>>()
+const maskDone = new Map<string, StartMask>()
+
+/** The start mask already worked out for a release, if it has been. */
+export const knownMask = (rel: Ring | null) => (rel ? maskDone.get(ringKey(rel)) : undefined)
+
+export function startMask(rel: Ring, read: TileReader = browserTiles): Promise<StartMask> {
+  const key = ringKey(rel)
+  let p = maskPending.get(key)
+  if (!p) {
+    p = computeMask(rel, read).then((m) => {
+      maskDone.set(key, m)
+      return m
+    })
+    p.catch(() => maskPending.delete(key))
+    maskPending.set(key, p)
+  }
+  return p
+}
+
+async function computeMask(rel: Ring, read: TileReader): Promise<StartMask> {
+  const f = frame(rel[0][0], rel[0][1])
+  const xy = closed(rel).map(f.toXY)
+  const xs = xy.map((q) => q[0])
+  const ys = xy.map((q) => q[1])
+  const rx0 = Math.min(...xs)
+  const rx1 = Math.max(...xs)
+  const ry0 = Math.min(...ys)
+  const ry1 = Math.max(...ys)
+  const minX = rx0 - MASK_MARGIN
+  const minY = ry0 - MASK_MARGIN
+  const cols = Math.ceil((rx1 - rx0 + 2 * MASK_MARGIN) / MASK_CELL)
+  const rows = Math.ceil((ry1 - ry0 + 2 * MASK_MARGIN) / MASK_CELL)
+  const W = cols + 2
+  const pos: LonLat[] = []
+  for (let j = -1; j <= rows; j++) for (let i = -1; i <= cols; i++) pos.push(f.toLL(minX + (i + 0.5) * MASK_CELL, minY + (j + 0.5) * MASK_CELL))
+  const sampler = new Sampler(read)
+  await sampler.prefetch(pos)
+  const z = await Promise.all(pos.map(([lon, lat]) => sampler.elevation(lon, lat)))
+  const Z = (i: number, j: number) => z[(j + 1) * W + (i + 1)]
+  const inRel = new Uint8Array(cols * rows)
+  fill(xy, minX, minY, MASK_CELL, cols, rows, inRel, 1)
+  const cells = new Uint8Array(cols * rows)
+  let relN = 0
+  let inN = 0
+  let top: number | null = null
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      // Rows run south to north, so j + 1 is the row to the north.
+      const a = Z(i - 1, j + 1)
+      const b = Z(i, j + 1)
+      const c = Z(i + 1, j + 1)
+      const d = Z(i - 1, j)
+      const e = Z(i + 1, j)
+      const g = Z(i - 1, j - 1)
+      const h = Z(i, j - 1)
+      const k = Z(i + 1, j - 1)
+      const dzdx = (c + 2 * e + k - (a + 2 * d + g)) / (8 * MASK_CELL)
+      const dzdy = (a + 2 * b + c - (g + 2 * h + k)) / (8 * MASK_CELL)
+      const slope = (Math.atan(Math.hypot(dzdx, dzdy)) * 180) / Math.PI
+      const start = slope >= START_SLOPE.min && slope <= START_SLOPE.max
+      const idx = j * cols + i
+      if (start) cells[idx] = 4
+      if (inRel[idx]) {
+        relN++
+        if (start) inN++
+      }
+      const x = minX + (i + 0.5) * MASK_CELL
+      const y = minY + (j + 0.5) * MASK_CELL
+      if (start && x > rx0 - MASK_NEAR && x < rx1 + MASK_NEAR && y > ry0 - MASK_NEAR && y < ry1 + MASK_NEAR) top = Math.max(top ?? -Infinity, Z(i, j))
+    }
+  }
+  return {
+    share: relN ? inN / relN : 0,
+    rel_cells: relN,
+    in_cells: inN,
+    top_m: top,
+    grid: { cols, rows, cells, sw: f.toLL(minX, minY), ne: f.toLL(minX + cols * MASK_CELL, minY + rows * MASK_CELL) },
+  }
+}
+
+// ---------------------------------------------------------------------------
+// When a sweep is out of date. A sweep reads the outlines, the path, and the
+// snowpack (com1DFA's slab), so it needs running again only when one of
+// those changes, or the engines do. Rarely, and it's expensive.
+
+export const SWEEP_COUNTS = { com4flowpy: SWEEP_ALPHAS.length * SWEEP_EXPONENTS.length, com1dfa: SWEEP_MUS.length * SWEEP_XSIS.length }
+// The real engines' time per run on one core, for the cost in the confirmation.
+export const RUN_MINUTES: Record<Engine, number> = { com4flowpy: 2, com1dfa: 10 }
+export const SWEEP_HOURS = Math.round((SWEEP_COUNTS.com4flowpy * RUN_MINUTES.com4flowpy + SWEEP_COUNTS.com1dfa * RUN_MINUTES.com1dfa) / 60)
+
+export const sweepInputs = (ev: AvEvent) =>
+  [ev.rel ? ringKey(ev.rel) : '-', ev.obs ? ringKey(ev.obs) : '-', ev.line?.length ?? 0, ev.slab_cm, ev.density].join('|')
+
+/** When the event was last swept, and whether what the sweep reads has changed since. */
+export function sweepState(ev: AvEvent, store: ObserverStore): { at: string | null; stale: boolean } {
+  const at = store.swept[ev.id] ?? (ev.sample ? sampleSweptAt(ev) : null)
+  if (!at) return { at: null, stale: false }
+  const original = SAMPLE_EVENTS.find((e) => e.id === ev.id)
+  const ran = store.sweptInputs[ev.id] ?? (original ? sweepInputs(original) : undefined)
+  return { at, stale: ran !== undefined && ran !== sweepInputs(ev) }
 }

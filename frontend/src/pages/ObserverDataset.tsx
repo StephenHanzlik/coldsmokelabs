@@ -8,6 +8,7 @@ import type { SizeClass } from '../api/runoutModel'
 import {
   ENGINE_LABEL,
   ENGINES,
+  START_SLOPE,
   SWEEP_ALPHAS,
   SWEEP_EXPONENTS,
   SWEEP_MUS,
@@ -26,6 +27,7 @@ import {
   setScores,
   signedM,
   sizeClassOf,
+  startMask,
   trend,
   type AvEvent,
   type Engine,
@@ -308,6 +310,26 @@ export default function ObserverDataset({
   const [picked, setPicked] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
 
+  // Each event's release against Vertex's start cells, read from the terrain one event at a time.
+  const [shares, setShares] = useState<Record<string, number | null>>({})
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      for (const e of events) {
+        if (!e.rel || !live) continue
+        const rel = e.rel
+        const share = await startMask(rel).then(
+          (m) => m.share,
+          () => null,
+        )
+        if (live) setShares((x) => ({ ...x, [e.id]: share }))
+      }
+    })()
+    return () => {
+      live = false
+    }
+  }, [events])
+
   const filtered = useMemo(() => events.filter((e) => e.obs && e.line && matches(e, filters)), [events, filters])
   const inClass = useMemo(() => filtered.filter((e) => sizeClassOf(e.size) === size), [filtered, size])
   const counts = useMemo(() => Object.fromEntries(CLASSES.map((c) => [c, filtered.filter((e) => sizeClassOf(e.size) === c).length])), [filtered])
@@ -428,8 +450,14 @@ export default function ObserverDataset({
           <dd>{totals ? pct(totals.medianBest) : '…'}</dd>
         </div>
         <div>
-          <dt>Grid sets per sweep</dt>
-          <dd>{(SWEEP_ALPHAS.length * SWEEP_EXPONENTS.length + SWEEP_MUS.length * SWEEP_XSIS.length).toLocaleString()}</dd>
+          <dt>REL in start cells, median</dt>
+          <dd>
+            {(() => {
+              const got = filtered.map((e) => shares[e.id]).filter((x): x is number => typeof x === 'number')
+              return got.length ? pct(median(got)) : '…'
+            })()}
+            <small> {START_SLOPE.min}° to {START_SLOPE.max}°</small>
+          </dd>
         </div>
       </dl>
 
@@ -510,6 +538,7 @@ export default function ObserverDataset({
                     <th>Event</th>
                     <th>Date</th>
                     <th>Problem</th>
+                    <th className="ob-num">REL in start cells</th>
                     <th className="ob-num">IoU, set</th>
                     <th className="ob-num">ΔL, set</th>
                     <th>Best run</th>
@@ -536,6 +565,7 @@ export default function ObserverDataset({
                             {e.size} {e.problem.toLowerCase()}
                             <span className="ob-ev-zone">{e.character}</span>
                           </td>
+                          <td className="ob-num">{e.id in shares ? (shares[e.id] === null ? 'Not read' : pct(shares[e.id] as number)) : '…'}</td>
                           <td className="ob-num">{s ? pct(s.iou) : '–'}</td>
                           <td className="ob-num">{s ? signedM(s.dl_m) : '–'}</td>
                           <td>
@@ -566,7 +596,7 @@ export default function ObserverDataset({
                         </tr>
                         {on && (
                           <tr className="ob-events-open">
-                            <td colSpan={8}>
+                            <td colSpan={9}>
                               <EventRuns ev={e} store={store} engine={engine} me={me} />
                             </td>
                           </tr>
