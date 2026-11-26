@@ -138,14 +138,38 @@ def _convert_raw_geojson_to_geometric_shape(body) -> BaseGeometry:
     return wgs84_geom
 
 def _get_local_utm_crs_for_geometry(geometry: BaseGeometry) -> pyproj.CRS:
+    """
+    Figures out which map grid Coordinate Reference System (CRS) to use based on location. Finds the right Universal Transverse Mercator (UTM) zone code for your shape's location 
+    and returns a CRS identifier (e.g. EPSG:32613 for Colorado). CRS defines what a pair of x, y numbers actually mean on earth.  It pairs a "datum" (which models earths shape and anchors
+    the coordinate grid) with a "coordinate system" (which defines axes, units, and wether coordinates are angular or flat).
+
+    EPSG:4326 is a complete CRS definition.  
+
+    Datum (WGS 84): Defines the mathematical model of Earth's shape (the WGS 84 reference ellipsoid) and anchors its center to Earth's mass.
+
+    Coordinate System (Ellpsodial 2D): Defines the axes, order, units -- specifically geodetic latitude (North/South, -90° to +90°) and 
+    geodetic longitude (East/West, -180° to +180°) measured in degrees.
+    """
     centroid = geometry.centroid
     return _utm_crs_for_lonlat(centroid.x, centroid.y)
 
 def _project_wgs84_geometric_shape_to_local_utm(wqs84_geometry, utm_crs) -> BaseGeometry:
+    """
+    Universal Transverse Mercator (UTM) is a projected Coordinate Reference System (CRS) framework.  Coordinates measure horizontal position in meters using
+    a flat 2D grid divided into 60 north-south zones, each 6° of longitude wide.  Instead of stretching one map projection across the entire globe,
+    which causes heavy distortion, UTM applies a local projection tailed to a narrow strip so distances, areas, and shapes stay accurate in that zone.
+    """
     project_to_utm = pyproj.Transformer.from_crs(
         "EPSG:4326", utm_crs, always_xy=True
     ).transform
     return shapely_transform(project_to_utm, wqs84_geometry)
+
+def _extract_utm_bounds_arrays(utm_geom: BaseGeometry) -> tuple[np.ndarray, np.ndarray]:
+    """Return (x_coords, y_coords) 1D float64 arrays from a UTM geometry's bounds."""
+    minx, miny, maxx, maxy = utm_geom.bounds
+    x_coords = np.array([minx, maxx], dtype=np.float64)
+    y_coords = np.array([miny, maxy], dtype=np.float64)
+    return x_coords, y_coords
 
 def run_com4flowpy(
     grid: dem.Grid,
@@ -269,25 +293,17 @@ def _prepare_grid_and_release(body: dict, read_dem: Callable[[tuple[float, float
     if wgs84_geom.is_empty:
         raise BadRequest("Geometry cannot be empty")
 
-    # 2. Project WGS84 geometry into the route's local UTM zone (metres)
     utm_crs = _get_local_utm_crs_for_geometry(wgs84_geom)
-    geom_utm = _project_wgs84_geometric_shape_to_local_utm(wgs84_geom, utm_crs)
-
-
-    # Extract all vertices as 1D arrays for dem.window(x, y, buffer_m)
-    minx, miny, maxx, maxy = geom_utm.bounds
-    x_coords = np.array([minx, maxx], dtype=np.float64)
-    y_coords = np.array([miny, maxy], dtype=np.float64)
-
+    utm_geom = _project_wgs84_geometric_shape_to_local_utm(wgs84_geom, utm_crs)
 
     # Pad bounding box to allow room for avalanche runout (e.g., 1,500m)
+    # TODO: should we remove this from the request body?  Seems like it is an internal implementaion detail and no part of 
+    # the contract with Cold Smoke Labs.  Should probably just come from config
     runout_pad_m = float(body.get("runout_pad_m", 1500.0))
-    minx, miny, maxx, maxy = geom_utm.buffer(runout_pad_m).bounds
 
     # 3. Compute snapped window and fetch/warp 3DEP DEM (or call mock reader in tests)
-    # runout_pad_m = float(body.get("runout_pad_m", 1500.0))
     try:
-        bounds = dem.window(x_coords, y_coords, buffer_m=runout_pad_m)
+        bounds = dem.window(*_extract_utm_bounds_arrays(utm_geom), buffer_m=runout_pad_m)
         grid = read_dem(bounds, utm_crs)
     except (dem.TooLargeError, dem.NoElevationError) as exc:
         raise BadRequest(str(exc)) from exc
@@ -300,7 +316,7 @@ def _prepare_grid_and_release(body: dict, read_dem: Callable[[tuple[float, float
     min_slope_deg = float(body.get("min_slope", 28.0))
     max_slope_deg = float(body.get("max_slope", 60.0))
 
-    release_zone = geom_utm.buffer(release_buffer_m)
+    release_zone = utm_geom.buffer(release_buffer_m)
     zone_mask = rasterize(
         [(release_zone, 1)],
         out_shape=grid.dem.shape,
