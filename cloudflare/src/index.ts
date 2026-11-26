@@ -80,12 +80,19 @@ export class FlowPyContainer extends Container {
 // AvaFrame's com4FlowPy and its FastAPI wrapper, for Vertex:
 // on demand, like Flow-Py, and asleep five minutes after the
 // last run. It reads the USGS 3DEP elevation files over the internet.
-export class AvaFrameContainer extends Container {
+// AVAFRAME_NCPU is how many processes a run uses; keep it equal to the
+// instance type's vCPU in wrangler.jsonc.
+export class AvaFrameContainer extends Container<Env> {
   defaultPort = 8000
   requiredPorts = [8000]
   sleepAfter = '5m'
   enableInternet = true
   pingEndpoint = '/healthz'
+
+  constructor(ctx: ConstructorParameters<typeof Container<Env>>[0], env: Env) {
+    super(ctx, env)
+    this.envVars = { AVAFRAME_NCPU: env.AVAFRAME_NCPU ?? '1' }
+  }
 }
 
 interface Env {
@@ -119,6 +126,9 @@ interface Env {
   // Comma-separated usernames that can set the model's settings from the
   // app (the backend's RUNOUT_TUNERS). Unset, no one can.
   RUNOUT_TUNERS?: string
+  // How many cores the AvaFrame container's runs use (its instance type's
+  // vCPU). Unset, one.
+  AVAFRAME_NCPU?: string
   // "true" turns on the Plan check (the backend's PLAN_CHECK_ENABLED). On
   // for Innovate only. Its text check calls Workers AI's REST API with
   // CLOUDFLARE_ACCOUNT_ID and the secret CLOUDFLARE_AI_TOKEN (an API token

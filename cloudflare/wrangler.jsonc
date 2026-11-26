@@ -108,6 +108,8 @@
   //                      technical notes, and the playground's AvaFrame
   //   RUNOUT_USERS       limits the paths to these usernames; unset, all
   //   RUNOUT_TUNERS      usernames that can set the model's settings
+  //   AVAFRAME_NCPU      cores for AvaFrame's runs, its container's vCPU
+  //                      (unset, one)
   //   PLAN_CHECK_ENABLED "true" turns on the Plan check (docs/plan-check.md)
   //   NOINDEX            "true" keeps search engines out
   //
@@ -167,7 +169,9 @@
           "name": "coldsmokelabs-innovate-avaframecontainer",
           "class_name": "AvaFrameContainer",
           "image": "../avaframework-service/Dockerfile",
-          "instance_type": "standard-2",
+          // 4 vCPU, to try runs on 4 cores (AVAFRAME_NCPU below). Production
+          // stays on standard-2 and one core.
+          "instance_type": "standard-4",
           "max_instances": 1
         }
       ],
@@ -213,6 +217,7 @@
         "COMMUNITY_ENABLED": "true",
         "RUNOUT_ENABLED": "true",
         "RUNOUT_TUNERS": "gnarls_von_powderborne",
+        "AVAFRAME_NCPU": "4",
         "PLAN_CHECK_ENABLED": "true",
         "NOINDEX": "true",
         "EMAIL_FROM": "no-reply@coldsmokelabs.io"

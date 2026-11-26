@@ -5,7 +5,10 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
-from . import dem, runout
+from . import cores, dem, runout
+
+# Before any run: com4FlowPy's process count (AVAFRAME_NCPU, see cores.py).
+cores.pin_from_env()
 
 app = FastAPI(title="AvaFrame runout", docs_url=None, redoc_url=None, openapi_url=None)
 _one_at_a_time = asyncio.Semaphore(1)
