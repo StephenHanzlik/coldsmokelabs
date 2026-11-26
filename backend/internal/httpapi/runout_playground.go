@@ -30,10 +30,22 @@ import (
 // Each user's last run is kept in memory only, which assumes the single
 // backend instance (as the rate limits do): a restart forgets it. The page
 // keeps a finished run in the browser.
+//
+// The body's engine picks what runs it: "flowpy" (the default, the Flow-Py
+// service the trip check uses) or "avaframe" (the AvaFrame com4FlowPy
+// service, Options.AvaFrame), whose answer has paths but no crossings, so
+// no findings yet. features.avaframe tells the page whether it's there.
+
+// The playground's engines.
+const (
+	engineFlowPy   = "flowpy"
+	engineAvaFrame = "avaframe"
+)
 
 type playgroundRun struct {
-	row db.RouteRunout
-	in  runoutInputs
+	row    db.RouteRunout
+	in     runoutInputs
+	engine string
 }
 
 type playgroundRuns struct {
@@ -98,7 +110,13 @@ func (s *Server) getRunoutPlayground(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, nil)
 		return
 	}
-	writeJSON(w, http.StatusOK, runoutAnswerFor(run.row, run.in, true))
+	writeJSON(w, http.StatusOK, playgroundAnswer(run))
+}
+
+func playgroundAnswer(run *playgroundRun) runoutAnswer {
+	a := runoutAnswerFor(run.row, run.in, true)
+	a.Engine = run.engine
+	return a
 }
 
 func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
@@ -108,8 +126,23 @@ func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
 		Route   json.RawMessage `json:"route"`
 		Problem runout.Problem  `json:"problem"`
 		Model   json.RawMessage `json:"model"`
+		Engine  string          `json:"engine"`
 	}
 	if !decodeBodyMax(w, r, maxRouteBodyBytes, &body) {
+		return
+	}
+	engine := s.runout
+	switch body.Engine {
+	case "", engineFlowPy:
+		body.Engine = engineFlowPy
+	case engineAvaFrame:
+		if s.opts.AvaFrame == nil {
+			writeError(w, http.StatusBadRequest, "this server has no AvaFrame service")
+			return
+		}
+		engine = s.opts.AvaFrame
+	default:
+		writeError(w, http.StatusBadRequest, "the engine must be flowpy or avaframe")
 		return
 	}
 	lines := runout.RouteLines(body.Route)
@@ -141,12 +174,13 @@ func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
 			Status:    runoutPending,
 			StartedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
 		},
-		in: runoutInputs{model: model, plan: plan, problems: problems},
+		in:     runoutInputs{model: model, plan: plan, problems: problems},
+		engine: body.Engine,
 	}
 	s.playground.put(user, run)
-	answer := runoutAnswerFor(run.row, run.in, true)
+	answer := playgroundAnswer(run)
 	go func() {
-		status, result, code := s.calculateRunout(plan.Request, "playground")
+		status, result, code := s.calculateRunout(engine, plan.Request, "playground "+body.Engine)
 		s.playground.finish(user, run, status, result, code)
 	}()
 	writeJSON(w, http.StatusAccepted, answer)

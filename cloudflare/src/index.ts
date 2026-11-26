@@ -15,6 +15,11 @@ const INSTANCE_NAME = 'singleton'
 // where RUNOUT_ENABLED is "true".
 const FLOWPY_HOST = 'flowpy.internal'
 
+// The AvaFrame com4FlowPy service (avaframework-service/), the Flowpy
+// Playground's second engine, reached the same way: only the backend calls
+// it, and only where RUNOUT_ENABLED is "true" (AVAFRAME_URL).
+const AVAFRAME_HOST = 'avaframe.internal'
+
 export class BackendContainer extends Container {
   defaultPort = 8080
   requiredPorts = [8080]
@@ -50,6 +55,12 @@ export class BackendContainer extends Container {
         await flowpy.startAndWaitForPorts()
         return flowpy.fetch(request)
       },
+      [AVAFRAME_HOST]: async (request: Request, env: Env): Promise<Response> => {
+        if (env.RUNOUT_ENABLED !== 'true') return new Response('not found', { status: 404 })
+        const avaframe = env.AVAFRAME.getByName(INSTANCE_NAME)
+        await avaframe.startAndWaitForPorts()
+        return avaframe.fetch(request)
+      },
     }
   }
 }
@@ -66,9 +77,21 @@ export class FlowPyContainer extends Container {
   pingEndpoint = '/healthz'
 }
 
+// AvaFrame's com4FlowPy and its FastAPI wrapper, for the Flowpy
+// Playground: on demand, like Flow-Py, and asleep five minutes after the
+// last run. It reads the USGS 3DEP elevation files over the internet.
+export class AvaFrameContainer extends Container {
+  defaultPort = 8000
+  requiredPorts = [8000]
+  sleepAfter = '5m'
+  enableInternet = true
+  pingEndpoint = '/healthz'
+}
+
 interface Env {
   BACKEND: DurableObjectNamespace<BackendContainer>
   FLOWPY: DurableObjectNamespace<FlowPyContainer>
+  AVAFRAME: DurableObjectNamespace<AvaFrameContainer>
   ASSETS: Fetcher
   DATABASE_URL: string
   // Email for the sign-up and password reset codes (Cloudflare Email
@@ -126,6 +149,7 @@ async function toBackend(request: Request, env: Env): Promise<Response> {
     CLOUDFLARE_EMAIL_TOKEN: env.CLOUDFLARE_EMAIL_TOKEN ?? '',
     EMAIL_FROM: env.EMAIL_FROM ?? '',
     FLOWPY_URL: env.RUNOUT_ENABLED === 'true' ? `http://${FLOWPY_HOST}` : '',
+    AVAFRAME_URL: env.RUNOUT_ENABLED === 'true' ? `http://${AVAFRAME_HOST}` : '',
     RUNOUT_USERS: env.RUNOUT_USERS ?? '',
     RUNOUT_TUNERS: env.RUNOUT_TUNERS ?? '',
     PLAN_CHECK_ENABLED: env.PLAN_CHECK_ENABLED ?? 'false',

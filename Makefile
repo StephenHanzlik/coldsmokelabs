@@ -1,8 +1,10 @@
-.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-flowpy flowpy-test test-data test-data-remove db-version db-migrate db-reset indexnow
+.PHONY: up down build sqlc test logs mock mock-logs dev-db dev-db-down dev-db-reset dev-sqlc dev-backend dev-frontend dev-mock dev-test dev-flowpy dev-avaframe flowpy-test avaframe-test test-data test-data-remove db-version db-migrate db-reset indexnow
 
 DEV_DATABASE_URL := postgres://coldsmokelabs:coldsmokelabs@localhost:5432/coldsmokelabs?sslmode=disable
 # The Flow-Py runout service as `make dev-flowpy` serves it.
 DEV_FLOWPY_URL := http://localhost:8001
+# The AvaFrame service as `make dev-avaframe` serves it.
+DEV_AVAFRAME_URL := http://localhost:8002
 
 ## --- Full stack in Docker (no local Go/Node/sqlc needed) -------------------
 
@@ -73,17 +75,25 @@ dev-sqlc:
 # CLOUDFLARE_AI_TOKEN from your shell, when set. CLOUDFLARE_EMAIL_TOKEN is
 # blanked so local dev always logs the sign-up codes and never emails them.
 dev-backend:
-	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 SIGNUP_ENABLED=true COMMUNITY_ENABLED=true EMAIL_LOG=true CLOUDFLARE_EMAIL_TOKEN= FLOWPY_URL=$(DEV_FLOWPY_URL) RUNOUT_TUNERS='*' PLAN_CHECK_ENABLED=true go run ./cmd/server
+	cd backend && DATABASE_URL=$(DEV_DATABASE_URL) PORT=8080 COOKIE_SECURE=false ALLOWED_ORIGINS=http://localhost:5173 SIGNUP_ENABLED=true COMMUNITY_ENABLED=true EMAIL_LOG=true CLOUDFLARE_EMAIL_TOKEN= FLOWPY_URL=$(DEV_FLOWPY_URL) AVAFRAME_URL=$(DEV_AVAFRAME_URL) RUNOUT_TUNERS='*' PLAN_CHECK_ENABLED=true go run ./cmd/server
 
 # The Flow-Py runout service in Docker on :8001, for make dev-backend. A
 # route's run reads the USGS elevation files, so it needs the internet.
 dev-flowpy:
 	docker compose up -d --build flowpy
 
+# The AvaFrame service in Docker on :8002, for make dev-backend.
+dev-avaframe:
+	docker compose up -d --build avaframe
+
 # The runout service's Python tests, in its image (a few minutes: Flow-Py
 # runs on a made-up slope).
 flowpy-test:
 	docker build --target test flowpy-service
+
+# The AvaFrame service's Python tests, in its image.
+avaframe-test:
+	docker build --target test avaframework-service
 
 dev-frontend:
 	cd frontend && npm install && VITE_API_URL=http://localhost:8080 npm run dev

@@ -154,6 +154,19 @@ messages. The Oxford comma rule above still applies to STE text.
   a change to Flow-Py itself goes in the fork, with a new pinned commit.
   Colima can't bind-mount the scratchpad, so run ad hoc Python against the
   image by piping a tar of `app/` into `docker run -i`.
+  A third container, `avaframework-service/` (FastAPI around AvaFrame's
+  com4FlowPy, installed from the user's AvaFrame fork at a pinned commit),
+  is the Flowpy Playground's second engine. Its API isn't Flow-Py's: it
+  takes one run's settings and the route's lines, starts avalanches from
+  steep cells near the route (any aspect), and answers a GeoJSON
+  FeatureCollection. `runout.AvaFrameClient` (`internal/runout/avaframe.go`)
+  makes one call per run and turns the answers into a `runout.Result` with
+  paths only (no crossings, release aspects, or steep stretches, so no
+  findings). The Worker reaches it at `avaframe.internal`
+  (`AvaFrameContainer`, `AVAFRAME_URL`, only where `RUNOUT_ENABLED`), and
+  the backend uses it only beside Flow-Py. The playground's Engine switch
+  sends `engine: "avaframe"`; `features.avaframe` says whether it's there.
+  Compose runs it as `avaframe` on :8002 (`make dev-avaframe`).
 
 ## Hard-won gotchas — don't re-derive these
 

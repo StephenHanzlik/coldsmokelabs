@@ -89,6 +89,8 @@ type runoutAnswer struct {
 	// settings (RUNOUT_TUNERS).
 	Model        runout.Model `json:"model"`
 	DefaultModel runout.Model `json:"default_model"`
+	// The playground's engine: "flowpy" or "avaframe". Trip runs leave it out.
+	Engine string `json:"engine,omitempty"`
 }
 
 type runoutSource struct {
@@ -334,7 +336,7 @@ func runoutCutOff(row db.RouteRunout) bool {
 // the POST's response is sent. If a later run replaced it meanwhile, the
 // outcome is dropped.
 func (s *Server) runRouteRunout(row db.RouteRunout, req runout.Request) {
-	status, result, code := s.calculateRunout(req, "trip "+row.TripID.String())
+	status, result, code := s.calculateRunout(s.runout, req, "trip "+row.TripID.String())
 	params := db.FinishRouteRunoutParams{TripID: row.TripID, InputHash: row.InputHash, StartedAt: row.StartedAt,
 		Status: status, Result: result, Error: code}
 	// A fresh context: the run's may have run out, but the outcome still
@@ -346,11 +348,12 @@ func (s *Server) runRouteRunout(row db.RouteRunout, req runout.Request) {
 	}
 }
 
-// calculateRunout runs a request through the service, one at a time across
+// calculateRunout runs a request through an engine (s.runout, or the
+// playground's AvaFrame), one at a time across
 // the backend, with its own context: it runs after a POST has answered. It
 // answers the run's status, and the result when done or the error code when
 // failed. what names the run in the log.
-func (s *Server) calculateRunout(req runout.Request, what string) (status string, result json.RawMessage, code *string) {
+func (s *Server) calculateRunout(engine runout.Calculator, req runout.Request, what string) (status string, result json.RawMessage, code *string) {
 	queued, cancelQueue := context.WithTimeout(context.Background(), runoutQueueWait)
 	defer cancelQueue()
 	failed := runoutErrFailed
@@ -359,7 +362,7 @@ func (s *Server) calculateRunout(req runout.Request, what string) (status string
 		defer func() { <-s.runoutSlots }()
 		ctx, cancel := context.WithTimeout(context.Background(), runout.Timeout)
 		defer cancel()
-		result, err := s.runout.Calculate(ctx, req)
+		result, err := engine.Calculate(ctx, req)
 		if err == nil {
 			return runoutDone, result, nil
 		}

@@ -182,13 +182,19 @@ func TestClefFindings(t *testing.T) {
 		t.Fatalf("findings: %s", got)
 	}
 	// Every question's raw score comes back, low or not.
-	if len(res.Scores) != 9 || res.Scores["route.meaningful"] != 0.05 || res.Scores["weather_factors.meaningful"] != 0.9 || res.Thresholds == nil {
+	if len(res.Scores) != 11 || res.Scores["route.meaningful"] != 0.05 || res.Scores["weather_factors.meaningful"] != 0.9 || res.Thresholds == nil {
 		t.Fatalf("scores: %v %v", res.Scores, res.Thresholds)
 	}
-	// Nine questions: seven fields, the sign-off's specificity, and the
-	// summary against the danger.
-	if len(fake.asked) != 9 {
+	// Eleven questions: seven fields, the sign-off's specificity, competence,
+	// and awareness, and the summary against the danger. Competence and
+	// awareness are scored only; they make no finding yet.
+	if len(fake.asked) != 11 {
 		t.Fatalf("asked %d", len(fake.asked))
+	}
+	for _, id := range []string{"confidence_statement.competent", "confidence_statement.aware"} {
+		if _, ok := fake.asked[id]; !ok {
+			t.Fatalf("%s not asked", id)
+		}
 	}
 	// No names go to the model.
 	b, _ := json.Marshal(fake.state)

@@ -42,6 +42,9 @@ type Options struct {
 	// service). Nil turns the routes off (they answer 404), as in
 	// production until the app shows them.
 	Runout runout.Calculator
+	// AvaFrame is the Flowpy Playground's second engine (the AvaFrame
+	// com4FlowPy service). Nil, the playground runs Flow-Py only.
+	AvaFrame runout.Calculator
 	// RunoutUsers, when not empty, limits the avalanche path routes to these
 	// usernames (lowercase); everyone else gets 404, as if they didn't exist.
 	RunoutUsers []string
