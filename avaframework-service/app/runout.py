@@ -311,8 +311,10 @@ def _prepare_grid_and_release(body: dict, read_dem: Callable[[tuple[float, float
     if grid.dem.size == 0 or grid.dem.shape[0] > 2000 or grid.dem.shape[1] > 2000:
         raise BadRequest("Requested window is empty or exceeds maximum 2000x2000 cell limit")
 
-    # 4. Build binary release mask (e.g., buffer route centerline + filter by steepness)
-    release_buffer_m = float(body.get("release_buffer_m", 30.0))
+    # 4. Build binary release mask (e.g., buffer route centerline + filter by steepness).
+    # The release zone defaults to the whole 1.5 km margin, so slopes above the
+    # route release too, not only those beside the track.
+    release_buffer_m = float(body.get("release_buffer_m", 1500.0))
     min_slope_deg = float(body.get("min_slope", 28.0))
     max_slope_deg = float(body.get("max_slope", 60.0))
 

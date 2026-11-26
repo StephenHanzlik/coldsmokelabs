@@ -16,8 +16,8 @@ import (
 // AvaFrameClient calls the AvaFrame com4FlowPy service
 // (avaframework-service/), a second engine for the Flowpy Playground. Its
 // API isn't the Flow-Py service's: it takes one run's settings and a route,
-// starts avalanches from steep cells within a buffer of the route (aspects
-// aren't used), and answers a GeoJSON FeatureCollection of where they reach.
+// starts avalanches from steep cells within 1.5 km of the route (aspects
+// aren't used), keeps all of their flow, even where it misses the route, and answers a GeoJSON FeatureCollection of where they reach.
 // This client turns a Request into one call per run and the answers into a
 // Result, so the rest of the backend sees the same shape from both engines.
 // The answer has no crossings, release aspects, or steep stretches yet, so
