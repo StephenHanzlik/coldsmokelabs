@@ -15,11 +15,11 @@ import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
 import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 
-// Vertex (#/flowpy-playground), for the accounts that tune
+// Vertex (#/vertex), for the accounts that tune
 // the avalanche path model (RUNOUT_TUNERS). No trip, and one set of inputs:
 // the route is the Route planner's own (kept in this browser), and one
 // avalanche problem and the model settings are set here and sent with the
-// run (POST /api/runout/playground). The problem makes one run, so the map
+// run (POST /api/vertex/run). The problem makes one run, so the map
 // shows one kind of path. Only what changes the run is offered; the route's
 // own 30°+ stretches are a map toggle, off by default. The inputs and the
 // last finished run are kept in this browser too, so a reload or a trip to
@@ -32,7 +32,10 @@ import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 // (features.avaframe). AvaFrame takes the same settings but answers paths
 // only: no crossings, so no findings, and it ignores the aspects.
 
-const STORE = 'coldsmokelabs.flowpy-playground.v3'
+const STORE = 'coldsmokelabs.vertex.v1'
+// The same shape, from when Vertex was the Flowpy Playground: read once if
+// there's nothing under STORE yet, so a tester keeps their inputs.
+const OLD_STORE = 'coldsmokelabs.flowpy-playground.v3'
 const POLL_MS = 5000
 
 const SIZES = ['D1', 'D1.5', 'D2', 'D2.5', 'D3', 'D3.5', 'D4']
@@ -42,14 +45,14 @@ const ENGINES: { id: RunoutEngine; label: string }[] = [
   { id: 'avaframe', label: 'AvaFrame' },
 ]
 
-interface PlaygroundProblem {
+interface VertexProblem {
   problem_type: string
   size: string
   aspects: string[]
 }
 
 interface Saved {
-  problem: PlaygroundProblem
+  problem: VertexProblem
   model: RunoutModel
   engine: RunoutEngine
   // Draw and list where the route itself is on a 30°+ slope.
@@ -70,7 +73,7 @@ const START: Saved = {
 
 function load(): Saved {
   try {
-    const raw = window.localStorage.getItem(STORE)
+    const raw = window.localStorage.getItem(STORE) ?? window.localStorage.getItem(OLD_STORE)
     if (!raw) return START
     const s = JSON.parse(raw) as Partial<Saved>
     return {
@@ -90,13 +93,13 @@ function save(s: Saved) {
   try {
     window.localStorage.setItem(STORE, JSON.stringify(s))
   } catch {
-    // Storage full or blocked: the playground still works until the page closes.
+    // Storage full or blocked: Vertex still works until the page closes.
   }
 }
 
 // What the problem does to the run, in a line: its size class and why, and
 // that class's alpha angle and energy cap.
-function problemEffect(p: PlaygroundProblem, m: RunoutModel): string {
+function problemEffect(p: VertexProblem, m: RunoutModel): string {
   if (!p.aspects.length) return 'Pick at least one aspect to run.'
   const { sizeClass, alphaDeg, maxZDeltaM, releaseSlopeMinDeg, exponent } = runFor(m, p)
   const named = Math.ceil(maxSize(p.size)) || 2
@@ -111,10 +114,10 @@ function problemEffect(p: PlaygroundProblem, m: RunoutModel): string {
 
 // The Plan form's shape, with every aspect in one band: the model drops the
 // bands, so one is as good as another.
-const asPlanProblem = (p: PlaygroundProblem) => ({ problem_type: p.problem_type, size: p.size, cells: p.aspects.map((a) => `${a}:ALP`) })
+const asPlanProblem = (p: VertexProblem) => ({ problem_type: p.problem_type, size: p.size, cells: p.aspects.map((a) => `${a}:ALP`) })
 
 // The Red Lady Bowl plan (public/samples), put into the Route planner, for
-// trying the playground without drawing a route first.
+// trying Vertex without drawing a route first.
 async function loadSampleRoute() {
   const res = await fetch('/samples/red-lady-bowl-planned.json')
   if (!res.ok) throw new Error('The sample route didn’t load.')
@@ -137,7 +140,7 @@ function useRoute(): [RouteGeoJSON | null, () => void] {
   return [route, () => setRoute(loadPlannerDraft().geojson)]
 }
 
-export default function FlowpyPlaygroundPage() {
+export default function VertexPage() {
   const [saved, setSaved] = useState<Saved>(load)
   const { problem, model, showSteep } = saved
   const hasAvaFrame = useAvaFrame()
@@ -166,7 +169,7 @@ export default function FlowpyPlaygroundPage() {
   // The server's run, if it has one; otherwise the last finished one kept here.
   const read = useCallback(async () => {
     try {
-      const r = await api.getRunoutPlayground()
+      const r = await api.getVertexRun()
       if (!alive.current || !r) return
       setRunout(r)
       if (r.status === 'done') update({ last: r })
@@ -191,7 +194,7 @@ export default function FlowpyPlaygroundPage() {
     setStarting(true)
     setError(null)
     try {
-      const r = await api.startRunoutPlayground({ route, problem: asPlanProblem(problem), model, engine })
+      const r = await api.startVertexRun({ route, problem: asPlanProblem(problem), model, engine })
       update({ ran: key })
       if (alive.current) setRunout(r)
     } catch (e) {
@@ -217,16 +220,16 @@ export default function FlowpyPlaygroundPage() {
   }
 
   const defaults = runout?.default_model ?? DEFAULT_MODEL
-  const setProblem = (p: Partial<PlaygroundProblem>) => update({ problem: { ...problem, ...p } })
+  const setProblem = (p: Partial<VertexProblem>) => update({ problem: { ...problem, ...p } })
   const toggleAspect = (a: string) => {
     const has = problem.aspects.includes(a)
     setProblem({ aspects: ASPECTS.filter((x) => (x === a ? !has : problem.aspects.includes(x))) })
   }
 
   return (
-    <div className="page fp">
+    <div className="page vx">
       <h1 className="page-title">Vertex</h1>
-      <p className="fp-lede">
+      <p className="vx-lede">
         Try the avalanche path model on any route, with no trip. Draw or load the route in the Route planner, set one
         avalanche problem and the model here, and run it. Each run takes a few minutes.
       </p>
@@ -236,10 +239,10 @@ export default function FlowpyPlaygroundPage() {
         </p>
       )}
 
-      <section className="fp-card" aria-labelledby="fp-engine">
-        <header className="fp-card-head">
-          <h2 id="fp-engine">Engine</h2>
-          <div className="segmented segmented-sm" role="radiogroup" aria-labelledby="fp-engine">
+      <section className="vx-card" aria-labelledby="vx-engine">
+        <header className="vx-card-head">
+          <h2 id="vx-engine">Engine</h2>
+          <div className="segmented segmented-sm" role="radiogroup" aria-labelledby="vx-engine">
             {ENGINES.map((e) => (
               <button
                 key={e.id}
@@ -254,7 +257,7 @@ export default function FlowpyPlaygroundPage() {
             ))}
           </div>
         </header>
-        <p className="fp-help">
+        <p className="vx-help">
           {!hasAvaFrame
             ? 'This server has no AvaFrame service, so runs use Flow-Py.'
             : engine === 'avaframe'
@@ -263,30 +266,30 @@ export default function FlowpyPlaygroundPage() {
         </p>
       </section>
 
-      <section className="fp-card" aria-labelledby="fp-route">
-        <header className="fp-card-head">
-          <h2 id="fp-route">Route</h2>
+      <section className="vx-card" aria-labelledby="vx-route">
+        <header className="vx-card-head">
+          <h2 id="vx-route">Route</h2>
           <a className="btn btn-sm" href={formatRoute({ view: 'route-planner' })}>
             {route ? 'Change it in the Route planner' : 'Draw or load one in the Route planner'}
           </a>
         </header>
         <TopoMap
-          className="fp-map"
-          label="Playground map"
+          className="vx-map"
+          label="Vertex map"
           view={bounds ? { bounds } : { center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM }}
           cooperative
           onReady={setMap}
           fit={FIT}
           veil={route ? null : { label: 'No route yet' }}
         />
-        <label className="fp-check">
+        <label className="vx-check">
           <input type="checkbox" checked={showSteep} onChange={(e) => update({ showSteep: e.target.checked })} />
           <i style={{ background: RUNOUT_STEEP }} />
           Show where the route is on a 30°+ slope
         </label>
         {!route && (
-          <p className="fp-help fp-sample">
-            The playground uses the Route planner’s route, kept in this browser.{' '}
+          <p className="vx-help vx-sample">
+            Vertex uses the Route planner’s route, kept in this browser.{' '}
             <button
               type="button"
               className="btn btn-quiet btn-sm"
@@ -297,7 +300,7 @@ export default function FlowpyPlaygroundPage() {
           </p>
         )}
         {done && (
-          <div className="fp-results">
+          <div className="vx-results">
             {saved.ran !== key && (
               <p className="callout">The route, the problem, or the settings have changed since this run. Run again to see them.</p>
             )}
@@ -306,11 +309,11 @@ export default function FlowpyPlaygroundPage() {
         )}
       </section>
 
-      <section className="fp-card" aria-labelledby="fp-problem">
-        <header className="fp-card-head">
-          <h2 id="fp-problem">Avalanche problem</h2>
+      <section className="vx-card" aria-labelledby="vx-problem">
+        <header className="vx-card-head">
+          <h2 id="vx-problem">Avalanche problem</h2>
         </header>
-        <div className="fp-explain">
+        <div className="vx-explain">
           <p>The problem decides where paths can start and how far they run:</p>
           <ul>
             <li>
@@ -334,7 +337,7 @@ export default function FlowpyPlaygroundPage() {
             </li>
           </ul>
         </div>
-        <div className="fp-problem">
+        <div className="vx-problem">
           <select aria-label="Problem type" value={problem.problem_type} onChange={(e) => setProblem({ problem_type: e.target.value })}>
             {PROBLEM_TYPES.map((t) => (
               <option key={t}>{t}</option>
@@ -345,7 +348,7 @@ export default function FlowpyPlaygroundPage() {
               <option key={s}>{s}</option>
             ))}
           </select>
-          <div className="fp-aspects" role="group" aria-label="Aspects">
+          <div className="vx-aspects" role="group" aria-label="Aspects">
             {ASPECTS.map((a) => (
               <button
                 key={a}
@@ -358,13 +361,13 @@ export default function FlowpyPlaygroundPage() {
               </button>
             ))}
           </div>
-          <span className="fp-alpha">{problemEffect(problem, model)}</span>
+          <span className="vx-alpha">{problemEffect(problem, model)}</span>
         </div>
       </section>
 
-      <section className="fp-card" aria-labelledby="fp-model">
-        <header className="fp-card-head">
-          <h2 id="fp-model">Model settings</h2>
+      <section className="vx-card" aria-labelledby="vx-model">
+        <header className="vx-card-head">
+          <h2 id="vx-model">Model settings</h2>
           <button type="button" className="btn btn-quiet btn-sm" onClick={() => update({ model: defaults })}>
             Reset to defaults
           </button>
@@ -372,20 +375,20 @@ export default function FlowpyPlaygroundPage() {
         <RunoutModelSettings model={model} defaults={defaults} problem={problem} onChange={(m) => update({ model: m })} />
       </section>
 
-      <div className="fp-runbar">
-        <div className="fp-runbar-status">
+      <div className="vx-runbar">
+        <div className="vx-runbar-status">
           {pending ? (
-            <RunoutWorking className="fp-working" startedAt={runout?.started_at ?? null} />
+            <RunoutWorking className="vx-working" startedAt={runout?.started_at ?? null} />
           ) : error ? (
-            <span className="fp-error" role="alert">{error}</span>
+            <span className="vx-error" role="alert">{error}</span>
           ) : runout?.status === 'failed' ? (
-            <span className="fp-error" role="alert">{RUNOUT_ERRORS[runout.error ?? 'failed'] ?? RUNOUT_ERRORS.failed}</span>
+            <span className="vx-error" role="alert">{RUNOUT_ERRORS[runout.error ?? 'failed'] ?? RUNOUT_ERRORS.failed}</span>
           ) : !route ? (
             <span>Add a route in the Route planner first.</span>
           ) : !ready ? (
             <span>Pick at least one aspect for the problem.</span>
           ) : done ? (
-            <RunoutWorking className="fp-working" startedAt={done.started_at} finishedAt={done.finished_at} />
+            <RunoutWorking className="vx-working" startedAt={done.started_at} finishedAt={done.finished_at} />
           ) : (
             <span>Ready to run.</span>
           )}

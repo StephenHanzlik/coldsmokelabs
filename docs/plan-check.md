@@ -1,8 +1,8 @@
 # Plan check: Buddy Check's first step
 
 Buddy Check (`docs/buddy-check.md`) runs in two steps. The Plan check runs
-first. Only a plan that passes goes on to the second step, the physics: the
-path model and the terrain checks. This brief is the first step.
+first. Only a plan that passes goes on to the second step, the data
+checks, which read the Vertex engine's paths and the terrain. This brief is the first step.
 
 A feature brief, written November 2026. The first backend slice is built
 (`internal/workersai`, `internal/plancheck`, and
@@ -25,8 +25,8 @@ It has two jobs:
    fix it. It's the friend who says "you left the turnaround time blank"
    before Buddy Check is the friend who says "this stretch crosses a 38°
    slope."
-2. **A gate on the expensive and weighty checks.** The avalanche path check
-   and Buddy Check run only on a plan that passes. That keeps the app from
+2. **A gate on the expensive and weighty checks.** The Vertex engine's
+   path check and Buddy Check run only on a plan that passes. That keeps the app from
    handing path estimates to someone who typed "asdf" in every box (the
    liability the user wants to avoid), and it keeps the Flow-Py container
    asleep for plans nobody thought through.

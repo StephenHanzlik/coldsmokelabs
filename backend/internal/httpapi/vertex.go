@@ -13,7 +13,7 @@ import (
 	"coldsmokelabs/internal/runout"
 )
 
-// Vertex (#/flowpy-playground): the avalanche path model
+// Vertex (#/vertex): the Vertex engine, the avalanche path model,
 // with no trip, on one set of inputs: a route, one avalanche problem, and
 // the model settings, so testers can try settings on any route. The problem
 // makes exactly one run. There's no terrain exposure: the findings are
@@ -36,24 +36,24 @@ import (
 // service, Options.AvaFrame), whose answer has paths but no crossings, so
 // no findings yet. features.avaframe tells the page whether it's there.
 
-// The playground's engines.
+// Vertex's engines.
 const (
 	engineFlowPy   = "flowpy"
 	engineAvaFrame = "avaframe"
 )
 
-type playgroundRun struct {
+type vertexRun struct {
 	row    db.RouteRunout
 	in     runoutInputs
 	engine string
 }
 
-type playgroundRuns struct {
+type vertexRuns struct {
 	mu   sync.Mutex
-	runs map[uuid.UUID]*playgroundRun
+	runs map[uuid.UUID]*vertexRun
 }
 
-func (p *playgroundRuns) get(user uuid.UUID) *playgroundRun {
+func (p *vertexRuns) get(user uuid.UUID) *vertexRun {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if run := p.runs[user]; run != nil {
@@ -63,17 +63,17 @@ func (p *playgroundRuns) get(user uuid.UUID) *playgroundRun {
 	return nil
 }
 
-func (p *playgroundRuns) put(user uuid.UUID, run *playgroundRun) {
+func (p *vertexRuns) put(user uuid.UUID, run *vertexRun) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.runs == nil {
-		p.runs = map[uuid.UUID]*playgroundRun{}
+		p.runs = map[uuid.UUID]*vertexRun{}
 	}
 	p.runs[user] = run
 }
 
 // finish records a run's outcome, unless a later run replaced it.
-func (p *playgroundRuns) finish(user uuid.UUID, run *playgroundRun, status string, result json.RawMessage, errCode *string) {
+func (p *vertexRuns) finish(user uuid.UUID, run *vertexRun, status string, result json.RawMessage, errCode *string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.runs[user] != run {
@@ -104,22 +104,22 @@ func (s *Server) requireRunoutTuning(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Server) getRunoutPlayground(w http.ResponseWriter, r *http.Request) {
-	run := s.playground.get(currentUserID(r))
+func (s *Server) getVertexRun(w http.ResponseWriter, r *http.Request) {
+	run := s.vertex.get(currentUserID(r))
 	if run == nil {
 		writeJSON(w, http.StatusOK, nil)
 		return
 	}
-	writeJSON(w, http.StatusOK, playgroundAnswer(run))
+	writeJSON(w, http.StatusOK, vertexAnswer(run))
 }
 
-func playgroundAnswer(run *playgroundRun) runoutAnswer {
+func vertexAnswer(run *vertexRun) runoutAnswer {
 	a := runoutAnswerFor(run.row, run.in, true)
 	a.Engine = run.engine
 	return a
 }
 
-func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
+func (s *Server) postVertexRun(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		// A GeoJSON FeatureCollection with at least one LineString, as the
 		// Route planner keeps it.
@@ -168,7 +168,7 @@ func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusTooManyRequests, "You’ve run the model a lot in a short time. Try again "+inAbout(wait)+".")
 		return
 	}
-	run := &playgroundRun{
+	run := &vertexRun{
 		row: db.RouteRunout{
 			InputHash: plan.Hash(),
 			Status:    runoutPending,
@@ -177,11 +177,11 @@ func (s *Server) postRunoutPlayground(w http.ResponseWriter, r *http.Request) {
 		in:     runoutInputs{model: model, plan: plan, problems: problems},
 		engine: body.Engine,
 	}
-	s.playground.put(user, run)
-	answer := playgroundAnswer(run)
+	s.vertex.put(user, run)
+	answer := vertexAnswer(run)
 	go func() {
-		status, result, code := s.calculateRunout(engine, plan.Request, "playground "+body.Engine)
-		s.playground.finish(user, run, status, result, code)
+		status, result, code := s.calculateRunout(engine, plan.Request, "vertex "+body.Engine)
+		s.vertex.finish(user, run, status, result, code)
 	}()
 	writeJSON(w, http.StatusAccepted, answer)
 }

@@ -1,6 +1,6 @@
 import type {
   PlanCheckResult, AuthOptions, BBox, PointForecast, RouteForecast, RoadWeatherResult, SnotelResult, CommunityTrip, CommunityTripRow, Profile, PublicProfile, RemotePlanDraft, PlanEvent, PlanSnapshot, Reflection, Observation, RouteGeoJSON, RouteKind, RouteRunout,
-  RunoutPlaygroundRequest, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
+  VertexRunRequest, ShareSummary, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { mockApi } from './mock'
 import { zonesOfCenter } from './centerForecast'
 import { fromCommunityRow } from './community'
@@ -189,8 +189,8 @@ const httpApi = {
   // Vertex (RUNOUT_TUNERS only; 404 for anyone else): the
   // caller's last run, or null; and a new run on the route, problems,
   // exposure, and settings sent.
-  getRunoutPlayground: () => request<RouteRunout | null>('/api/runout/playground'),
-  startRunoutPlayground: (body: RunoutPlaygroundRequest) => request<RouteRunout>('/api/runout/playground', json('POST', body)),
+  getVertexRun: () => request<RouteRunout | null>('/api/vertex/run'),
+  startVertexRun: (body: VertexRunRequest) => request<RouteRunout>('/api/vertex/run', json('POST', body)),
   deleteRoute: (tripId: string, kind: RouteKind) =>
     request<void>(`/api/trips/${tripId}/routes/${kind}`, { method: 'DELETE' }),
 

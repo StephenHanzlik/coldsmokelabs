@@ -47,6 +47,16 @@ second step, the data checks below, which spend minutes of compute and
 show avalanche paths. A plan nobody thought through never gets path
 estimates.
 
+## Buddy Check and the Vertex engine
+
+The avalanche paths come from the **Vertex engine**
+(`docs/avalanche-path-model.md`), a separate product with its own name,
+release, and gates. Buddy Check is one of its clients. It reads the
+engine's paths and the route's steep stretches as one source of data,
+beside the terrain and the weather, and compares them with the plan. The
+engine answers where avalanches can reach; Buddy Check says where the plan
+and the data disagree. Either can change or ship without the other.
+
 ## Who uses it, and when
 
 A planner at a desk, the evening before a tour, with the plan filled in

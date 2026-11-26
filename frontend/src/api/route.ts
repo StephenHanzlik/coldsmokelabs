@@ -24,7 +24,8 @@ import { avalancheCenter } from './avalancheCenters'
 //   #/terms, #/privacy      the Terms of Service and the Privacy Policy
 //   #/technical-notes       the technical notes (for RUNOUT_USERS only)
 //   #/technical-notes/<id>  one note, such as tn-01
-//   #/flowpy-playground     the avalanche path model with no trip (for RUNOUT_TUNERS only)
+//   #/vertex                Vertex, the Vertex engine with no trip (RUNOUT_TUNERS only;
+//                           #/flowpy-playground, its old address, opens it too)
 
 export type TripsRoute =
   | { kind: 'home' }
@@ -43,7 +44,7 @@ export type Route =
   | { view: 'terms' }
   | { view: 'privacy' }
   | { view: 'technical-notes'; note?: string }
-  | { view: 'flowpy-playground' }
+  | { view: 'vertex' }
   | { view: 'user'; username: string }
   | { view: 'trips'; sub: TripsRoute }
 
@@ -63,9 +64,11 @@ export function parseRoute(hash: string): Route {
     parts[0] === 'profile' ||
     parts[0] === 'terms' ||
     parts[0] === 'privacy' ||
-    parts[0] === 'flowpy-playground'
+    parts[0] === 'vertex'
   )
     return { view: parts[0] }
+  // Vertex's old address, from when it was the Flowpy Playground.
+  if (parts[0] === 'flowpy-playground') return { view: 'vertex' }
   if (parts[0] === 'weather') return { view: 'conditions' }
   if (parts[0] === 'route-planner') {
     if (!parts[1]) return { view: 'route-planner' }

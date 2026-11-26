@@ -5,7 +5,7 @@ import { IS_DEMO, leaveDemo } from '../api/demo'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
-export type View = 'home' | 'trips' | 'conditions' | 'route-planner' | 'technical-notes' | 'flowpy-playground' | 'signin' | 'signup' | 'profile'
+export type View = 'home' | 'trips' | 'conditions' | 'route-planner' | 'technical-notes' | 'vertex' | 'signin' | 'signup' | 'profile'
 
 // The signed-in user's avatar and name (just the avatar on the landing page),
 // opening their profile; or a sign-in link. Nothing while the session is still
@@ -122,7 +122,7 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
   const { state } = useAuth()
   const conditions = state.status === 'signed-in'
   const notes = useRunout()
-  const playground = useRunoutTuning()
+  const vertex = useRunoutTuning()
   // Sign in and sign up show no Trips link: the trips need an account first.
   const trips = view !== 'signin' && view !== 'signup'
   return (
@@ -192,11 +192,11 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
                   Technical notes
                 </button>
               )}
-              {playground && (
+              {vertex && (
                 <button
                   className="topbar-link topbar-extra"
-                  aria-current={view === 'flowpy-playground' ? 'page' : undefined}
-                  onClick={() => onNavigate('flowpy-playground')}
+                  aria-current={view === 'vertex' ? 'page' : undefined}
+                  onClick={() => onNavigate('vertex')}
                 >
                   Vertex
                 </button>
@@ -204,7 +204,7 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
               <MoreMenu
                 items={[
                   ...(notes ? [{ view: 'technical-notes' as const, label: 'Technical notes' }] : []),
-                  ...(playground ? [{ view: 'flowpy-playground' as const, label: 'Vertex' }] : []),
+                  ...(vertex ? [{ view: 'vertex' as const, label: 'Vertex' }] : []),
                 ]}
                 view={view}
                 onNavigate={onNavigate}

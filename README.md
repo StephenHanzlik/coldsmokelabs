@@ -195,7 +195,7 @@ The backend reads these access settings from the environment:
 | `EMAIL_LOG`       | `false`                 | `true` writes each email to the log instead of sending it. Local dev only: the codes would sit in production logs. |
 | `FLOWPY_URL`      | (none)                  | The Flow-Py runout service, for the planned route's avalanche paths. Unset, those routes answer 404. Compose sets `http://flowpy:8000`, `make dev-backend` sets `http://localhost:8001`, and the Worker sets `http://flowpy.internal` where `RUNOUT_ENABLED` is `true`. |
 | `RUNOUT_USERS`    | (none)                  | Comma-separated usernames. Set, only those accounts get the avalanche paths; everyone else gets 404. Unset, everyone signed in does (where `FLOWPY_URL` is set). |
-| `RUNOUT_TUNERS`   | (none)                  | Comma-separated usernames that can set the avalanche path model's settings on the app's Vertex page (`#/flowpy-playground`) and run it on any route there. `*` is every account. Unset, no one can. Compose and `make dev-backend` set `*`; Innovate names `gnarls_von_powderborne`, and production leaves it unset. |
+| `RUNOUT_TUNERS`   | (none)                  | Comma-separated usernames that can set the avalanche path model's settings on the app's Vertex page (`#/vertex`) and run it on any route there. `*` is every account. Unset, no one can. Compose and `make dev-backend` set `*`; Innovate names `gnarls_von_powderborne`, and production leaves it unset. |
 
 ## Data model
 

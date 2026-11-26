@@ -43,7 +43,7 @@ type Options struct {
 	// production until the app shows them.
 	Runout runout.Calculator
 	// AvaFrame is Vertex's second engine (the AvaFrame
-	// com4FlowPy service). Nil, the playground runs Flow-Py only.
+	// com4FlowPy service). Nil, Vertex runs Flow-Py only.
 	AvaFrame runout.Calculator
 	// RunoutUsers, when not empty, limits the avalanche path routes to these
 	// usernames (lowercase); everyone else gets 404, as if they didn't exist.
@@ -78,8 +78,8 @@ type Server struct {
 	runout       runout.Calculator
 	runoutStarts *auth.Limiter
 	runoutSlots  chan struct{}
-	// Each tester's last Vertex run (runout_playground.go).
-	playground playgroundRuns
+	// Each tester's last Vertex run (vertex.go).
+	vertex vertexRuns
 	// The Plan checks each user may run (plan_check.go).
 	planChecks *auth.Limiter
 }
@@ -181,12 +181,12 @@ func (s *Server) routes() http.Handler {
 			r.Get("/api/users/{username}/avatar", s.getUserAvatar)
 		})
 
-		// Vertex (runout_playground.go): the avalanche
+		// Vertex (vertex.go): the avalanche
 		// path model on any route, with no trip, for RUNOUT_TUNERS only.
-		r.Route("/api/runout/playground", func(r chi.Router) {
+		r.Route("/api/vertex/run", func(r chi.Router) {
 			r.Use(s.requireRunoutTuning)
-			r.Get("/", s.getRunoutPlayground)
-			r.Post("/", s.postRunoutPlayground)
+			r.Get("/", s.getVertexRun)
+			r.Post("/", s.postVertexRun)
 		})
 
 		r.Route("/api/trips", func(r chi.Router) {
