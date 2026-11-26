@@ -44,6 +44,13 @@ COPY --from=builder /wheels /wheels
 RUN pip install --no-cache-dir --no-index /wheels/*.whl \
  && rm -rf /wheels
 
+# AvaFrame takes its core count from its general config (nCPU = auto, 50% of
+# the cores), not from com4FlowPy's. On the Worker's standard-2 instance
+# (1 vCPU) that is floor(0.5) = 0 processes, and Pool(0) fails. It also
+# reads cpu_count(), which counts the host's cores, not the container's
+# share. Pin it to one core with AvaFrame's own override file.
+RUN printf '[MAIN]\nnCPU = 1\n' > "$(python -c 'import avaframe, os; print(os.path.dirname(avaframe.__file__))')/local_avaframeCfg.ini"
+
 # Surface EUPL license, source commit, and warm Numba cache across all com4FlowPy submodules
 RUN mkdir -p /opt/avaframe /opt/numba_cache \
  && python -c "import importlib.metadata as m, shutil; \
@@ -66,7 +73,12 @@ COPY tests ./tests
 RUN python -m pytest -q tests
 
 FROM base
-RUN useradd --system --uid 10001 avaframe
+# The avaframe user needs to write the Numba cache: com4FlowPy's kernels are
+# compiled with cache=True, and Numba refuses to run them ("no locator
+# available") when NUMBA_CACHE_DIR isn't writable. The home folder is for
+# matplotlib's config.
+RUN useradd --system --uid 10001 --create-home avaframe \
+ && chown -R avaframe /opt/numba_cache
 USER avaframe
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
