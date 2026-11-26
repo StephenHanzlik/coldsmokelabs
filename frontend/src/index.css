@@ -1173,7 +1173,7 @@ legend {
   outline-color: var(--accent);
 }
 
-/* More (TopBar's MoreMenu): Technical notes and the Flowpy Playground
+/* More (TopBar's MoreMenu): Technical notes and Vertex
    up to 1040px, where their own links hide (with both, the bar needs about
    990px). A graphite list hangs from the
    bar's bottom edge, right-aligned so it stays on screen. */
@@ -8268,7 +8268,7 @@ button.link-pick:hover {
   color: var(--ink-2);
 }
 
-/* The Flow-Py playground page. */
+/* The Vertex page. */
 .fp-lede {
   max-width: 68ch;
   margin-bottom: 20px;

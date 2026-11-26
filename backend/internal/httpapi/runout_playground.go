@@ -13,7 +13,7 @@ import (
 	"coldsmokelabs/internal/runout"
 )
 
-// The Flow-Py playground (#/flowpy-playground): the avalanche path model
+// Vertex (#/flowpy-playground): the avalanche path model
 // with no trip, on one set of inputs: a route, one avalanche problem, and
 // the model settings, so testers can try settings on any route. The problem
 // makes exactly one run. There's no terrain exposure: the findings are

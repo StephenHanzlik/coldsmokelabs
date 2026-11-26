@@ -15,7 +15,7 @@ import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
 import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 
-// The Flow-Py playground (#/flowpy-playground), for the accounts that tune
+// Vertex (#/flowpy-playground), for the accounts that tune
 // the avalanche path model (RUNOUT_TUNERS). No trip, and one set of inputs:
 // the route is the Route planner's own (kept in this browser), and one
 // avalanche problem and the model settings are set here and sent with the
@@ -225,7 +225,7 @@ export default function FlowpyPlaygroundPage() {
 
   return (
     <div className="page fp">
-      <h1 className="page-title">Flowpy Playground</h1>
+      <h1 className="page-title">Vertex</h1>
       <p className="fp-lede">
         Try the avalanche path model on any route, with no trip. Draw or load the route in the Route planner, set one
         avalanche problem and the model here, and run it. Each run takes a few minutes.

@@ -405,8 +405,8 @@ interface MockAuth {
 }
 // Community is on in mock mode; VITE_MOCK_COMMUNITY=0 turns it off, to see
 // the app as production shows it while COMMUNITY_ENABLED is unset.
-// Mock mode has no Flow-Py service, so the technical notes and the Flow-Py
-// playground are off unless VITE_MOCK_RUNOUT=1 turns them on (the
+// Mock mode has no Flow-Py service, so the technical notes and
+// Vertex are off unless VITE_MOCK_RUNOUT=1 turns them on (the
 // playground's runs then make up their paths).
 // The demo shows what a new account in production gets: none of the three.
 const MOCK_FEATURES = IS_DEMO

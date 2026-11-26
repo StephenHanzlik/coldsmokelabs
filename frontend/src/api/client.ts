@@ -186,7 +186,7 @@ const httpApi = {
       points: f.points.map((p) => ({ ...p, distance_m: placed.find((q) => q.role === p.role)?.distance_m ?? null })),
     }))
   },
-  // The Flow-Py playground (RUNOUT_TUNERS only; 404 for anyone else): the
+  // Vertex (RUNOUT_TUNERS only; 404 for anyone else): the
   // caller's last run, or null; and a new run on the route, problems,
   // exposure, and settings sent.
   getRunoutPlayground: () => request<RouteRunout | null>('/api/runout/playground'),

@@ -2,7 +2,7 @@ import type { Feature, LineString, Polygon } from 'geojson'
 import { runFor } from './runoutModel'
 import type { RouteRunout, RunoutFinding, RunoutPathProps, RunoutPlaygroundRequest, RunoutSteepProps } from './types'
 
-// Mock mode's Flow-Py playground: no Flow-Py, so a run makes up its paths.
+// Mock mode's Vertex: no Flow-Py, so a run makes up its paths.
 // The problem gets two paths beside the route. Their length and width follow
 // the settings, roughly as the model's would (the problem's size class's
 // lower alpha and more energy run farther, a lower exponent spreads wider, a

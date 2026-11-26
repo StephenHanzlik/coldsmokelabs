@@ -453,7 +453,7 @@ func TestRouteRunoutTuning(t *testing.T) {
 	}
 }
 
-// The Flow-Py playground runs the model on a route, one problem, and
+// Vertex runs the model on a route, one problem, and
 // settings sent in the request, with no trip: one run. Only tuners get it;
 // a bad route, a problem with no aspects, or a bad setting is a 400.
 func TestRunoutPlayground(t *testing.T) {

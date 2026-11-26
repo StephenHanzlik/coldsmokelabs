@@ -14,7 +14,7 @@ import (
 )
 
 // AvaFrameClient calls the AvaFrame com4FlowPy service
-// (avaframework-service/), a second engine for the Flowpy Playground. Its
+// (avaframework-service/), a second engine for Vertex. Its
 // API isn't the Flow-Py service's: it takes one run's settings and a route,
 // starts avalanches from steep cells within 1.5 km of the route (aspects
 // aren't used), keeps all of their flow, even where it misses the route, and answers a GeoJSON FeatureCollection of where they reach.

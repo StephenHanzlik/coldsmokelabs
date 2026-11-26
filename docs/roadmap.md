@@ -90,7 +90,7 @@ them). `/roadmap-check` runs this filter against a change. Run every roadmap ite
 | Technical notes (TN-01, TN-02, ...) | Read | Heavily. This is the legitimacy surface: the method, the citations, the figures, and the limits, in public. | Marketing tone. A note reads like a paper's methods section in plain words. |
 | Plan check findings | Operate | One line per finding, linked to its field, in the phase foot at Sign off. | Any pass badge, score, or "approved"; nothing that blocks sign-off. |
 | Buddy Check page | Operate | The red flag and warning treatment (needs a DESIGN.md rule first), the justification for each flag, and the link from each flag to its evidence. | Any green, any score, any summary verdict. |
-| Flowpy Playground | Operate, internal | Only what helps calibration: side-by-side runs and export of results. | Polish for the public; it's a tuning tool. |
+| Vertex | Operate, internal | Only what helps calibration: side-by-side runs and export of results. | Polish for the public; it's a tuning tool. |
 | Landing | Persuade | The problem a tourer has, and the demo. | Model claims, until a paper backs them. |
 
 ## The plan, in phases

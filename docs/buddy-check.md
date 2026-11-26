@@ -67,7 +67,7 @@ It runs at the end of **Plan**:
 ## The page
 
 The button opens a page for the trip (for example `#/trips/<id>/buddy-check`),
-built like the Flowpy Playground but with no settings: one large map with
+built like Vertex but with no settings: one large map with
 the route, and the flags under it.
 
 - **The map** draws each flag where it applies: the stretch of route, the

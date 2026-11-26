@@ -3,7 +3,7 @@
 The planned route's avalanche paths come from Flow-Py, run in its own
 Python container (`flowpy-service/`), called by the Go backend
 (`backend/internal/runout`, `internal/httpapi/route_runout.go` and
-`runout_playground.go`), and shown on the Flowpy Playground
+`runout_playground.go`), and shown on Vertex
 (`frontend/src/pages/FlowpyPlaygroundPage.tsx`). Plan had its own panel
 until the playground replaced it; the trip endpoints remain, unused by the
 app. This note covers the
@@ -19,7 +19,7 @@ shown only to the accounts that get the check.
 ## The stack at a glance
 
 ```
-browser (Flowpy Playground)
+browser (Vertex)
   └─ POST/GET /api/runout/playground                      Go backend
        ├─ route, problems, exposure, and settings from the request
        │  (the trip endpoints, /api/trips/{id}/routes/planned/runout,
@@ -132,7 +132,7 @@ The runs come from the plan (`NewPlan` in `internal/runout/runout.go`):
   showed paths. It was dropped (November 2026) so a check answers one
   question: where the problems the plan names could reach the track. A
   plan with no problem has nothing to run, and the trip endpoint answers
-  409. The Flowpy Playground takes exactly one problem, so it makes one run.
+  409. Vertex takes exactly one problem, so it makes one run.
 
 Each path in the answer is matched back to the problems its run stands for
 (`MatchRuns` in `rules.go`), and the map's key reads:
@@ -236,8 +236,8 @@ again.
 
 **Trying settings out.** The accounts in `RUNOUT_TUNERS` (the backend's
 environment; `gnarls_von_powderborne` on Innovate, unset in production, and
-`*`, every account, in Compose and `make dev-backend`) get the Flowpy
-Playground (`#/flowpy-playground`): the model on the Route planner's route,
+`*`, every account, in Compose and `make dev-backend`) get Vertex
+(`#/flowpy-playground`): the model on the Route planner's route,
 with no trip. Every setting in the table above but cell size, steep
 stretch, and simplify is a slider there, from smaller paths to larger
 ones, and the problems and terrain exposure are set on the page too. Each

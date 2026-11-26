@@ -50,8 +50,8 @@ function DemoActions() {
   )
 }
 
-// On narrower screens there's no room for Technical notes and the Flowpy
-// Playground beside the three main links, so they fold under a More button
+// On narrower screens there's no room for Technical notes and
+// Vertex beside the three main links, so they fold under a More button
 // (shown only up to 1040px, where those two links hide). It closes on a pick,
 // on Escape, and on a tap anywhere else.
 function MoreMenu({
@@ -198,13 +198,13 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
                   aria-current={view === 'flowpy-playground' ? 'page' : undefined}
                   onClick={() => onNavigate('flowpy-playground')}
                 >
-                  Flowpy Playground
+                  Vertex
                 </button>
               )}
               <MoreMenu
                 items={[
                   ...(notes ? [{ view: 'technical-notes' as const, label: 'Technical notes' }] : []),
-                  ...(playground ? [{ view: 'flowpy-playground' as const, label: 'Flowpy Playground' }] : []),
+                  ...(playground ? [{ view: 'flowpy-playground' as const, label: 'Vertex' }] : []),
                 ]}
                 view={view}
                 onNavigate={onNavigate}
