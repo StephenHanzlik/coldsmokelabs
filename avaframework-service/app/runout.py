@@ -205,7 +205,6 @@ def run_com4flowpy(
 
             cfg = cfgUtils.getModuleConfig(com4FlowPy)
             cfg["GENERAL"]["avalancheDir"] = str(avadir)
-            cfg["GENERAL"]["nCPU"] = "1"
             cfg["GENERAL"]["engine"] = "numba"
             cfg["GENERAL"]["alpha"] = str(alpha)
             cfg["GENERAL"]["exp"] = str(exp)
