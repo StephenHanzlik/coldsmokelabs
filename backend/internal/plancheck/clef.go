@@ -138,6 +138,16 @@ func clefQuestions(in Input) map[string]workersai.Question {
 			Instructions: "Does plan.confidence_statement refer to something particular to this trip: the group, the place or route, " +
 				"or the day's conditions or avalanche problems? Answer no only if it is generic enough to fit any trip on any day.",
 		}
+
+		qs["confidence_statement.competent"] = workersai.Question{
+			Type:         "noul",
+			Instructions: "Does plan.confidence_statement sound like the group is prepared and competent? Answer no if there is no specific evidence that is convincing the group can take on a challenging backcountry ski objective in dangerous conditions",
+		}
+
+		qs["confidence_statement.aware"] = workersai.Question{
+			Type:         "noul",
+			Instructions: "Does plan.confidence_statement sound like the group has anticipated avalanche problems and has techinques to manage them? Answer no if there is no specific evidence that the group has a specific plan to navigate complex and dangerous avalanche terrain",
+		}
 	}
 	if filled(f.AdvisoryKeyMessage) && f.ForecastDanger != nil && dangerNames[*f.ForecastDanger] != "" {
 		qs["advisory_key_message.agrees"] = workersai.Question{

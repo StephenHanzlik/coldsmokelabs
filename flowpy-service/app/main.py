@@ -16,6 +16,10 @@ from fastapi.responses import JSONResponse
 from . import dem, runout
 
 app = FastAPI(title="Flow-Py runout", docs_url=None, redoc_url=None, openapi_url=None)
+# consider using asyncio.Semaphore for better thread safety
+# semaphore will "queue" the thread lock requests in memory instead of allocating a thread to it
+# line this does.  Fast API uses a JS event loop type approach and has 40 threads to allocate
+# if our upstream ever stopped using semaphore we could get overloaded
 _one_at_a_time = threading.Lock()
 
 

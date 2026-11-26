@@ -11,3 +11,8 @@
 # Impeccable live-mode helper state (machine-local)
 .impeccable/live/app-root.json
 **/.impeccable/live/roots.json
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
