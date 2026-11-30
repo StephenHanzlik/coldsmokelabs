@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NO_RATING_COLOR, UNRATED_COLOR, centerRatings, expiredCount, layerTime, ratingDay, zoneClock, zoneRating, zonesForMap, zonesOfCenter } from './centerForecast'
+import { NO_RATING_COLOR, UNRATED_COLOR, centerRatings, expiredCount, layerTime, ratingFit, zoneClock, zoneDate, zoneFill, zoneNoon, zoneRating, zonesForMap, zonesOfCenter } from './centerForecast'
 import { sampleCenterZones } from './sampleConditions'
 import type { ForecastZones, RouteGeoJSON } from './types'
 
@@ -50,12 +50,56 @@ describe('centerForecast', () => {
     expect(zoneRating(unrated, now).advice).toBeTruthy()
   })
 
-  it('tells today, a later day, and a past day apart', () => {
-    const d = new Date(2026, 10, 21, 9, 0)
-    expect(ratingDay(null, d)).toBe('today')
-    expect(ratingDay('2026-11-21', d)).toBe('today')
-    expect(ratingDay('2026-11-28', d)).toBe('later')
-    expect(ratingDay('2026-11-20', d)).toBe('past')
+  // Windows as the live feed gave them on 2026-11-30 (UTC, no zone mark).
+  const windowed = (start: string | null, end: string | null, timezone: string, level = 2) => {
+    const zone = sampleCenterZones('caic', now).features[0]
+    return { ...zone, properties: { ...zone.properties, danger_level: level, start_date: start, end_date: end, timezone } }
+  }
+  // CAIC publishes at 4:30 p.m. for the next day.
+  const caic = windowed('2026-11-30T23:30:00', '2026-12-01T23:30:00', 'America/Denver')
+  // ESAC publishes at 7 a.m. for that day.
+  const esac = windowed('2026-11-30T15:00:00', '2026-12-01T15:00:00', 'America/Los_Angeles')
+
+  it('finds noon of a day on a zone’s clock, either side of daylight time', () => {
+    expect(zoneNoon('2026-11-30', 'America/Denver').toISOString()).toBe('2026-11-30T19:00:00.000Z')
+    expect(zoneNoon('2026-07-01', 'America/Denver').toISOString()).toBe('2026-07-01T18:00:00.000Z')
+    expect(zoneNoon('2026-03-08', 'America/Los_Angeles').toISOString()).toBe('2026-03-08T19:00:00.000Z')
+    expect(zoneDate(new Date('2026-12-01T05:00:00Z'), 'America/Denver')).toBe('2026-11-30')
+  })
+
+  it('matches an evening rating to the next day, not to today', () => {
+    // 6 p.m. MST on Nov 30: CAIC's rating out is Dec 1's.
+    const evening = new Date('2026-12-01T01:00:00Z')
+    const r = zoneRating(caic, evening)
+    expect(ratingFit(r, '2026-12-01', evening)).toBe('covers')
+    expect(ratingFit(r, '2026-11-30', evening)).toBe('other')
+    expect(ratingFit(r, '2026-12-03', evening)).toBe('other')
+    expect(ratingFit(r, null, evening)).toBe('other')
+  })
+
+  it('matches a morning rating to its own day', () => {
+    const morning = new Date('2026-11-30T16:00:00Z')
+    const r = zoneRating(esac, morning)
+    expect(ratingFit(r, '2026-11-30', morning)).toBe('covers')
+    expect(ratingFit(r, null, morning)).toBe('covers')
+    expect(ratingFit(r, '2026-12-01', morning)).toBe('other')
+    expect(ratingFit(r, '2026-11-28', morning)).toBe('past')
+  })
+
+  it('takes a zone with no rating out as today’s word, and no other day’s', () => {
+    const d = new Date('2026-11-30T18:00:00Z')
+    const r = zoneRating(windowed(null, null, 'America/Denver', -1), d)
+    expect(ratingFit(r, '2026-11-30', d)).toBe('covers')
+    expect(ratingFit(r, '2026-12-02', d)).toBe('other')
+    expect(ratingFit(r, '2026-11-29', d)).toBe('past')
+  })
+
+  it('fills a zone grey once its rating expires, as the map does', () => {
+    const before = new Date('2026-12-01T20:00:00Z')
+    const after = new Date('2026-12-02T00:00:00Z')
+    expect(zoneFill(caic, before)).toBe(caic.properties.color)
+    expect(zoneFill(caic, after)).toBe(NO_RATING_COLOR)
+    expect(zoneFill(windowed(null, null, 'America/Denver', -1), before)).toBe(UNRATED_COLOR)
   })
 })
 

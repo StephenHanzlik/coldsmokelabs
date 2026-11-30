@@ -36,6 +36,8 @@ export interface ZoneRating {
   advice: string | null
   issued: Date | null
   expires: Date | null
+  /** The zone's own clock (IANA), for showing its times. */
+  timeZone: string
   /** The rating ran out and the next one isn't in yet. */
   expired: boolean
   /** The center has stopped forecasting this zone for the season. */
@@ -59,6 +61,7 @@ export function zoneRating(z: Zone, now: Date): ZoneRating {
     advice: expired ? null : p.travel_advice?.trim() || null,
     issued,
     expires,
+    timeZone: p.timezone,
     expired,
     offSeason,
     warning: !expired && !!p.warning?.product,
@@ -90,25 +93,75 @@ export function centerRatings(zones: ForecastZones, route: RouteGeoJSON | null |
   return { onRoute: !!own, ratings }
 }
 
-/**
- * Whether today's ratings say anything about the trip's day. They're
- * today's; a trip on a later day gets a note to check that morning's, and
- * a trip already past gets nothing, since today's rating isn't its rating.
- * Dates are the trip's local "YYYY-MM-DD".
- */
-export function ratingDay(tripDate: string | null, now: Date): 'today' | 'later' | 'past' {
-  if (!tripDate) return 'today'
-  const today = localDate(now)
-  return tripDate === today ? 'today' : tripDate > today ? 'later' : 'past'
+/** A moment's calendar date on a zone's clock: "2026-11-30". */
+export function zoneDate(d: Date, timeZone: string): string {
+  try {
+    return d.toLocaleDateString('en-CA', { timeZone })
+  } catch {
+    return d.toLocaleDateString('en-CA')
+  }
 }
 
-const localDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+// How far a zone's clock runs from UTC at `d`, in ms (MST is -7 h).
+function zoneOffset(d: Date, timeZone: string): number {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    }).formatToParts(d)
+    const n = (t: string) => Number(parts.find((x) => x.type === t)?.value)
+    return Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second')) - d.getTime()
+  } catch {
+    return -d.getTimezoneOffset() * 60_000
+  }
+}
+
+/** Noon of a "YYYY-MM-DD" day on a zone's clock: the middle of a touring day. */
+export function zoneNoon(day: string, timeZone: string): Date {
+  const [y, m, d] = day.split('-').map(Number)
+  const guess = Date.UTC(y, m - 1, d, 12)
+  // Twice, so a day that changes to or from daylight time lands right.
+  const once = guess - zoneOffset(new Date(guess), timeZone)
+  return new Date(guess - zoneOffset(new Date(once), timeZone))
+}
+
+/**
+ * Whether a rating speaks for the trip's day. Centers publish at different
+ * hours: most in the morning for that day, CAIC at 4:30 p.m. for the next.
+ * So "today" by the calendar isn't the test: the rating covers the trip when
+ * noon of the trip's day, on the zone's clock, falls inside it. A rating
+ * that doesn't is "other"; for a trip already past, it's "past", since the
+ * live rating isn't that day's. A trip with no date means today.
+ */
+export function ratingFit(r: ZoneRating, tripDate: string | null, now: Date): 'covers' | 'other' | 'past' {
+  const today = zoneDate(now, r.timeZone)
+  const day = tripDate ?? today
+  if (r.issued && r.expires) {
+    const noon = zoneNoon(day, r.timeZone).getTime()
+    if (r.issued.getTime() <= noon && noon < r.expires.getTime()) return 'covers'
+  } else if (day === today) {
+    // No window to test (no rating out): today's word is still today's.
+    return 'covers'
+  }
+  return day < today ? 'past' : 'other'
+}
 
 // An expired rating's fill: the feed's grey. A zone the center doesn't
 // rate is filled blue instead, so the two never look alike.
 export const NO_RATING_COLOR = '#888888'
 export const UNRATED_COLOR = '#6f9cf7'
+
+/** A zone's fill at `now`: its danger color while rated, grey once expired, blue with no rating. */
+export function zoneFill(z: Zone, now: Date): string {
+  const r = zoneRating(z, now)
+  return r.level ? z.properties.color : r.expired ? NO_RATING_COLOR : UNRATED_COLOR
+}
 
 /**
  * The layer as the Conditions map draws it at `now`: each zone keeps the
@@ -128,7 +181,7 @@ export function zonesForMap(fc: ForecastZones, now: Date): ForecastZones {
           ...f.properties,
           cs_index: i,
           cs_level: r.level ?? -1,
-          cs_fill: r.level ? f.properties.color : r.expired ? NO_RATING_COLOR : UNRATED_COLOR,
+          cs_fill: zoneFill(f, now),
           cs_expired: r.expired,
           cs_extreme: r.level === 5,
         },

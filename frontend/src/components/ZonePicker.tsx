@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ForecastZones } from "../api/types";
+import { zoneFill, zoneRating } from "../api/centerForecast";
 
 // Picks a forecast zone of one center. Zones with distinct names are listed
 // by name. A center whose zones repeat a name (CAIC's are all "CAIC zone")
@@ -57,6 +58,9 @@ export default function ZonePicker({
   }, [zones]);
   const mapMode = useMemo(() => zonesNeedMap(zones), [zones]);
   const chosen = list.find((z) => z.id === value) ?? null;
+  // Filled as the Conditions map fills them: an expired rating is grey and
+  // a zone with no rating blue, never the feed's leftover color.
+  const now = new Date();
 
   if (!mapMode) {
     return (
@@ -103,7 +107,7 @@ export default function ZonePicker({
                 <path
                   d={pathOf(z.feature.geometry)}
                   className={`zone-pick-zone${z.id === value ? " is-on" : ""}`}
-                  style={{ fill: z.feature.properties.color ?? "#fff", fillOpacity: z.feature.properties.fillOpacity ?? 0.6 }}
+                  style={{ fill: zoneFill(z.feature, now), fillOpacity: z.feature.properties.fillOpacity ?? 0.6 }}
                   onClick={() => !disabled && onChange(z.id)}
                 >
                   <title>{`Zone ${z.number}`}</title>
@@ -115,7 +119,7 @@ export default function ZonePicker({
                   textAnchor="middle"
                   dominantBaseline="middle"
                   // The map is drawn in degrees, so the label is sized in them: about 11px on screen.
-                  style={{ fontSize: width * 0.035, fill: z.feature.properties.font_color ?? "var(--ink)" }}
+                  style={{ fontSize: width * 0.035, fill: (zoneRating(z.feature, now).level && z.feature.properties.font_color) || "var(--ink)" }}
                 >
                   {z.number}
                 </text>
