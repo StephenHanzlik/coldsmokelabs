@@ -912,7 +912,11 @@ messages. The Oxford comma rule above still applies to STE text.
   only drag with `midpoints: { draggable: true }` (plain `true` inserts on a
   click, and a drag pans the map). A trip map with nothing on it opens on
   `DEFAULT_CENTER` at `DEFAULT_ZOOM` 13 (`frontend/src/map/PickMap.tsx`); the
-  trip's state and region are meant to choose the spot later.
+  trip's state and region are meant to choose the spot later. The Route
+  planner already does: opened on a trip with nothing drawn, it fits the
+  trip's avalanche center's whole area (`CENTER_BOUNDS`, no closer than
+  zoom 9), as the Conditions map does from Plan, and falls back to the
+  profile's city for a trip with no center.
 - **One route prompt, one rule.** `RoutePrompt` (the boxed invite above the
   map) asks for the routes a phase expects that the trip lacks: Plan expects
   the planned route; Tour (in the entry form, above its map) and Reflect
