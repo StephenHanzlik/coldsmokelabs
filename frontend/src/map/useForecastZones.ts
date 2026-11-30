@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, MapGeoJSONFeature, Popup } from 'maplibre-gl'
-import type { ForecastZones } from '../api/types'
+import type { ForecastZoneProperties, ForecastZones } from '../api/types'
 import { maplibregl } from './maplibre'
 import { zonesForMap } from '../api/centerForecast'
 import { zoneCard } from './zoneCard'
@@ -30,6 +30,8 @@ const EXTREME_STROKE = '#d0021b'
 /** Draws the forecast zones on the map; null clears them. `shown` hides them without clearing. */
 export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones | null, shown: boolean) {
   const popupRef = useRef<Popup | null>(null)
+  // The open card's zone, so the minute's redraw can redraw the card too.
+  const openRef = useRef<ForecastZoneProperties | null>(null)
   // The zones as fetched, for a clicked zone's card.
   const zonesRef = useRef(zones)
   zonesRef.current = zones
@@ -72,6 +74,7 @@ export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones |
       const zone = typeof index === 'number' ? zonesRef.current?.features[index] : undefined
       if (!zone) return
       popupRef.current?.remove()
+      openRef.current = zone.properties
       popupRef.current = new maplibregl.Popup({ maxWidth: '300px', offset: 8, className: 'zc-popup' })
         .setLngLat(e.lngLat)
         .setDOMContent(zoneCard(zone.properties, new Date()))
@@ -91,10 +94,15 @@ export function useForecastZones(map: MapLibreMap | null, zones: ForecastZones |
     }
   }, [map])
 
-  // Drawn as of now, and again each minute, so a rating greys out when it expires.
+  // Drawn as of now, and again each minute, so a rating greys out when it
+  // expires, in an open card too.
   useEffect(() => {
     if (!map || !map.getSource(SOURCE)) return
-    const draw = () => (map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(zones ? zonesForMap(zones, new Date()) : EMPTY)
+    const draw = () => {
+      const now = new Date()
+      ;(map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(zones ? zonesForMap(zones, now) : EMPTY)
+      if (popupRef.current?.isOpen() && openRef.current) popupRef.current.setDOMContent(zoneCard(openRef.current, now))
+    }
     draw()
     if (!zones) return
     const timer = window.setInterval(draw, 60_000)

@@ -670,8 +670,16 @@ messages. The Oxford comma rule above still applies to STE text.
   in for avalanche training and judgment; it stays when the card is folded.
   Avalanche.org asks that ratings expire, and the layer's dates are UTC
   with no zone mark: past `end_date`, a rating and its advice read as No
-  rating. The ratings are today's, so a trip on a later day gets a note to
-  read that morning's forecast, and a past trip gets no card. Mock mode
+  rating. The card doesn't take the feed's rating as "today's": centers
+  publish at different hours (most in the morning for that day, CAIC at
+  4:30 p.m. for the next), so a rating speaks for the trip when noon of
+  the trip's day, on the zone's clock, falls between its issue and expiry
+  (`ratingFit`). Then it's titled for that day; otherwise "Current
+  ratings," with a note giving the rating's window, and a past trip gets
+  no card. Its times are on the zone's clock (`zoneClock`), as on the
+  Conditions map, and it checks expiry each minute. A signed-off plan's
+  card is titled with the sign-off time. The zone picker fills zones as
+  the map does (`zoneFill`), never in an expired rating's color. Mock mode
   makes up two zones per center (`sampleCenterZones`), though the
   Conditions map's zones still need the backend. Everything New trip asks (name, place, center,
   date, and start time) stays editable: "Edit details" in the trip header
