@@ -869,7 +869,13 @@ messages. The Oxford comma rule above still applies to STE text.
   destructive size, when it ran, aspect, slope, crown depth, and whether
   anyone was caught, and "Outline the avalanche" draws one polygon on the
   entry map, crown to toe (`map/useDrawOutline.ts`, Terra Draw, red, not
-  the plan's grey hatching). It all rides in `observations.data.avalanche`
+  the plan's grey hatching). The form is kept short on purpose: type, size,
+  and trigger are dropdowns up front; when it ran, aspect, slope, and crown
+  fold under More details (open when an entry has any); and People is one
+  "Someone was caught" box that reveals how far, so unticked records
+  nothing. It once had a chip row per field and a compass, which ran to two
+  and a half phone screens. The outline's button is dashed, with the red
+  key, so it reads as a step of its own. It all rides in `observations.data.avalanche`
   (`api/avalanche.ts`); no migration. The outline's start zone, toe, and
   length are read from the terrain tiles around its edge when it's drawn
   and saved with it, and an outline with no point puts the entry's pin at

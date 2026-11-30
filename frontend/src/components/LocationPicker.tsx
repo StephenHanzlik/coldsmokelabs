@@ -127,10 +127,11 @@ export default function LocationPicker({
             </button>
           ) : (
             <>
-              <button type="button" className="link-btn" onClick={() => setOutlineMode('draw')}>
+              <button type="button" className="btn btn-dashed btn-sm outline-start" onClick={() => setOutlineMode('draw')}>
+                <i className="area-key area-key-avalanche" aria-hidden="true" />
                 Outline the avalanche
               </button>
-              <span className="help">Crown to debris. It’s optional.</span>
+              <span className="help">Draw it on the map, from the crown to the toe of the debris. It’s optional.</span>
             </>
           )}
           {outlineHelp && <span className="help outline-help">{outlineHelp}</span>}
