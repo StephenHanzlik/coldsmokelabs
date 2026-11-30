@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { useAuth, useRunout, useRunoutTuning } from '../api/auth'
+import { useAuth, useObserver, useRunout, useRunoutTuning } from '../api/auth'
 import { INNOVATE_NOTE, IS_INNOVATE } from '../api/site'
 import { IS_DEMO, leaveDemo } from '../api/demo'
 import Avatar from './Avatar'
 import Icon from './Icon'
 
-export type View = 'home' | 'trips' | 'conditions' | 'route-planner' | 'technical-notes' | 'vertex' | 'signin' | 'signup' | 'profile'
+export type View = 'home' | 'trips' | 'conditions' | 'route-planner' | 'technical-notes' | 'vertex' | 'observer' | 'signin' | 'signup' | 'profile'
 
 // The signed-in user's avatar and name (just the avatar on the landing page),
 // opening their profile; or a sign-in link. Nothing while the session is still
@@ -123,6 +123,7 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
   const conditions = state.status === 'signed-in'
   const notes = useRunout()
   const vertex = useRunoutTuning()
+  const observer = useObserver()
   // Sign in and sign up show no Trips link: the trips need an account first.
   const trips = view !== 'signin' && view !== 'signup'
   return (
@@ -201,10 +202,20 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
                   Vertex
                 </button>
               )}
+              {observer && (
+                <button
+                  className="topbar-link topbar-extra"
+                  aria-current={view === 'observer' ? 'page' : undefined}
+                  onClick={() => onNavigate('observer')}
+                >
+                  Observer
+                </button>
+              )}
               <MoreMenu
                 items={[
                   ...(notes ? [{ view: 'technical-notes' as const, label: 'Technical notes' }] : []),
                   ...(vertex ? [{ view: 'vertex' as const, label: 'Vertex' }] : []),
+                  ...(observer ? [{ view: 'observer' as const, label: 'Observer' }] : []),
                 ]}
                 view={view}
                 onNavigate={onNavigate}

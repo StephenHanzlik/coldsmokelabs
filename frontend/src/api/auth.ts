@@ -61,6 +61,13 @@ export function useCom1DFA(): boolean {
   return state.status === 'signed-in' && !!state.user.features?.com1dfa
 }
 
+// The Observer pages (#/observer), for observers who log avalanches and
+// test the model against them. Mock mode only, so far.
+export function useObserver(): boolean {
+  const { state } = useAuth()
+  return state.status === 'signed-in' && !!state.user.features?.observer
+}
+
 // The signed-in user, for components only shown when someone is.
 export function useUser(): Profile {
   const { state } = useAuth()

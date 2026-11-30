@@ -44,6 +44,9 @@ export interface Features {
   avaframe?: boolean
   // Vertex can run AvaFrame's com1DFA too (COM1DFA_URL, tuners only).
   com1dfa?: boolean
+  // The Observer pages: logging observed avalanches and testing the model
+  // against them. Only mock mode sets it so far; no backend sends it.
+  observer?: boolean
 }
 
 export type TripStatus = 'plan' | 'tour' | 'reflect' | 'submitted'

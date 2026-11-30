@@ -17,6 +17,7 @@ import SiteFooter from './components/SiteFooter'
 import { PrivacyPage, TermsPage } from './pages/LegalPage'
 import TechnicalNotesPage from './pages/TechnicalNotesPage'
 import VertexPage from './pages/VertexPage'
+import ObserverPage from './pages/ObserverPage'
 
 // `?capture` hides the mock banner, for product screenshots taken in mock mode.
 // The demo says so in the top bar instead.
@@ -27,7 +28,8 @@ const SHOW_MOCK_BANNER = USING_MOCK_API && !IS_DEMO && !new URLSearchParams(wind
 const needsAccount = (r: Route) =>
   r.view === 'trips' || r.view === 'profile' || r.view === 'user' || r.view === 'conditions' || r.view === 'route-planner' ||
   r.view === 'technical-notes' ||
-  r.view === 'vertex'
+  r.view === 'vertex' ||
+  r.view === 'observer'
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
@@ -95,7 +97,10 @@ export default function App() {
   }, [])
   const auth = useMemo<Auth>(() => ({ state: authState, setUser, signOut }), [authState, setUser, signOut])
 
-  const go = (v: View) => navigate(v === 'trips' ? { view: 'trips', sub: { kind: 'home' } } : { view: v })
+  const go = (v: View) =>
+    navigate(
+      v === 'trips' ? { view: 'trips', sub: { kind: 'home' } } : v === 'observer' ? { view: 'observer', tab: 'workbench' } : { view: v },
+    )
   const signedIn = authState.status === 'signed-in'
   const gated = needsAccount(route) && !signedIn
 
@@ -163,6 +168,13 @@ export default function App() {
     // goes to the trips, as if the page didn't exist.
     page = authState.status === 'signed-in' && authState.user.features?.runout_tuning ? (
       <VertexPage />
+    ) : (
+      <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
+    )
+  } else if (route.view === 'observer') {
+    // Only for observer accounts; anyone else goes to the trips.
+    page = authState.status === 'signed-in' && authState.user.features?.observer ? (
+      <ObserverPage tab={route.tab} eventId={route.eventId} />
     ) : (
       <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
     )
