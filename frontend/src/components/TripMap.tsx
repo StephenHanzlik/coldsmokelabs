@@ -10,6 +10,7 @@ import { MapPin, useRecordPins } from '../map/useRecordPins'
 import { DrawMode, useDrawAreas } from '../map/useDrawAreas'
 import { TurnaroundPin, useTurnaroundPin } from '../map/useTurnaroundPin'
 import { useCheckInPins } from '../map/useCheckInPins'
+import { Rings, useDrawOutline } from '../map/useDrawOutline'
 
 // One trip on one map, built up through the phases: the planned route, the
 // recorded track once there is one (with the plan dashed beneath it), and the
@@ -47,6 +48,14 @@ export interface TripMapEdit {
   onLine?: (points: LinePoint[]) => void
 }
 
+/** An avalanche's outline being drawn on Tour's entry map. */
+export interface OutlineEdit {
+  outline: Rings | null
+  mode: DrawMode
+  onChange: (outline: Rings) => void
+  onFinish?: () => void
+}
+
 /** The route line being drawn, for the bar above the map. */
 export interface LineDrawing {
   drawing: boolean
@@ -68,6 +77,7 @@ export default function TripMap({
   edit,
   toggles,
   bar,
+  outline,
 }: {
   layers: TripMapLayers
   label: string
@@ -78,6 +88,8 @@ export default function TripMap({
   toggles?: MapToggle[]
   /** Above the map, with the route line being drawn (Plan's tool bar). */
   bar?: (line: LineDrawing) => ReactNode
+  /** An avalanche's outline, drawn and reshaped here (Tour). */
+  outline?: OutlineEdit
 }) {
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const { recorded, pins } = layers
@@ -106,7 +118,10 @@ export default function TripMap({
     () => edit?.setTool('off'),
   )
   useRecordPins(map, pins)
-  usePickMarker(pick ? map : null, pick?.point ?? null, pick?.onPick ?? noop)
+  useDrawOutline(outline ? map : null, outline?.mode ?? 'off', outline?.outline ?? null, outline?.onChange ?? noop, outline?.onFinish)
+  // While an outline is being drawn or reshaped, a click is its, not the point's.
+  const outlining = !!outline && outline.mode !== 'off'
+  usePickMarker(pick ? map : null, pick?.point ?? null, pick && !outlining ? pick.onPick : noop)
   // Drawing starts up only on a map that has areas or can draw them.
   useDrawAreas(areas.length > 0 || edit ? map : null, drawMode(edit?.tool), areas, edit?.onAreas ?? noop, () =>
     edit?.setTool('off'),
@@ -149,6 +164,7 @@ export default function TripMap({
       ...overlayLines.flatMap((l) => l.geometry.coordinates),
       ...waypoints.map((w) => w.geometry.coordinates),
       ...pins.map((p) => p.at),
+      ...pins.flatMap((p) => p.outline?.[0] ?? []),
     ])
   }, [main, overlay, pins, drawnPlan, recorded])
   // ...and everything on the map, which it opens on. Areas, the turnaround,
@@ -162,8 +178,9 @@ export default function TripMap({
         ...(turnaround ? [turnaround.at] : []),
         ...checkIns.map((p) => p.at),
         ...(saved ?? []),
+        ...(outline?.outline?.[0] ?? []),
       ]),
-    [recordBounds, areas, turnaround, checkIns, saved],
+    [recordBounds, areas, turnaround, checkIns, saved, outline?.outline],
   )
 
   // Pins' labels run right of them, so leave room there.
@@ -191,7 +208,7 @@ export default function TripMap({
     <>
       {bar?.(line)}
       <TopoMap
-        className={`${pick || (edit && edit.tool !== 'off') ? 'is-pick ' : ''}${className}`}
+        className={`${pick || outlining || (edit && edit.tool !== 'off') ? 'is-pick ' : ''}${className}`}
         label={label}
         view={view}
         cooperative
@@ -228,6 +245,12 @@ export function TripMapLegend({ layers }: { layers: TripMapLayers }) {
         <span>
           <i className="pin-key" aria-hidden="true" />
           Observation
+        </span>
+      )}
+      {pins.some((p) => p.outline) && (
+        <span>
+          <i className="area-key area-key-avalanche" aria-hidden="true" />
+          Avalanche
         </span>
       )}
       {hasTests && (
