@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import type { ForecastZones } from "../api/types";
-import { zoneFill, zoneRating } from "../api/centerForecast";
+import { zoneFill } from "../api/centerForecast";
 
 // Picks a forecast zone of one center. Zones with distinct names are listed
 // by name. A center whose zones repeat a name (CAIC's are all "CAIC zone")
-// shows its zones on a small map instead, numbered north to south, so the
-// user taps the shape they tour in. One quiet line says what is chosen.
+// shows its zones on a small map instead, so the user taps the shape they
+// tour in, and the chosen one is outlined. Zones go by the feed's own name
+// everywhere, as on the Conditions map; nothing numbers them. One quiet
+// line says what is chosen.
 
 /** True when the zones can't be told apart by name, so the map is the picker. */
 export function zonesNeedMap(zones: ForecastZones): boolean {
@@ -18,20 +20,9 @@ function rings(geometry: { type: string; coordinates: unknown }): number[][][] {
   return polys.flat();
 }
 
-function centerOf(geometry: { type: string; coordinates: unknown }): [number, number] {
-  const pts = rings(geometry).flat();
-  return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
-}
-
-/** A zone's label as the picker shows it: its number on the map, or its name when names are distinct. */
+/** A zone's name, as the feed gives it ("CAIC zone"), or "" when it isn't among these zones. */
 export function zoneLabel(zones: ForecastZones, id: string): string {
-  if (!zonesNeedMap(zones)) return zones.features.find((f) => String(f.id) === id)?.properties.name ?? "";
-  const numbered = zones.features
-    .filter((f) => f.id != null)
-    .map((f) => ({ id: String(f.id), lat: centerOf(f.geometry)[1] }))
-    .sort((a, b) => b.lat - a.lat);
-  const i = numbered.findIndex((z) => z.id === id);
-  return i < 0 ? "" : `Zone ${i + 1}`;
+  return zones.features.find((f) => String(f.id) === id)?.properties.name ?? "";
 }
 
 export default function ZonePicker({
@@ -50,11 +41,7 @@ export default function ZonePicker({
   const [open, setOpen] = useState(false);
   const list = useMemo(() => {
     const withId = zones.features.filter((f) => f.id != null);
-    // North to south, so the numbers match a reader's eye on the map.
-    return withId
-      .map((f) => ({ id: String(f.id), name: f.properties.name, feature: f, center: centerOf(f.geometry) }))
-      .sort((a, b) => b.center[1] - a.center[1])
-      .map((z, i) => ({ ...z, number: i + 1 }));
+    return withId.map((f) => ({ id: String(f.id), name: f.properties.name, feature: f }));
   }, [zones]);
   const mapMode = useMemo(() => zonesNeedMap(zones), [zones]);
   const chosen = list.find((z) => z.id === value) ?? null;
@@ -93,7 +80,7 @@ export default function ZonePicker({
     <div className="zone-pick">
       <div className="zone-pick-row">
         <span>
-          Touring zone: <strong>{chosen ? `Zone ${chosen.number}` : "not chosen"}</strong>
+          Touring zone: <strong>{chosen ? chosen.name : "not chosen"}</strong>
         </span>
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => setOpen(!open)} disabled={disabled} aria-expanded={open}>
           {open ? (chosen ? "Done" : "Cancel") : chosen ? "Change" : "Choose"}
@@ -110,19 +97,8 @@ export default function ZonePicker({
                   style={{ fill: zoneFill(z.feature, now), fillOpacity: z.feature.properties.fillOpacity ?? 0.6 }}
                   onClick={() => !disabled && onChange(z.id)}
                 >
-                  <title>{`Zone ${z.number}`}</title>
+                  <title>{z.name}</title>
                 </path>
-                <text
-                  x={project(z.center)[0]}
-                  y={project(z.center)[1]}
-                  className={`zone-pick-num${z.id === value ? " is-on" : ""}`}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  // The map is drawn in degrees, so the label is sized in them: about 11px on screen.
-                  style={{ fontSize: width * 0.035, fill: (zoneRating(z.feature, now).level && z.feature.properties.font_color) || "var(--ink)" }}
-                >
-                  {z.number}
-                </text>
               </g>
             ))}
           </svg>

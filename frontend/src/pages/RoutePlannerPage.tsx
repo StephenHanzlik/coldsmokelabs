@@ -15,6 +15,7 @@ import { Field } from '../components/Form'
 import { RouteStats, useRouteGpxUrl } from '../components/RouteMapField'
 import RouteWeather from '../components/RouteWeather'
 import { DEFAULT_CENTER } from '../map/PickMap'
+import { CENTER_BOUNDS } from '../api/avalancheCenters'
 import TopoMap, { FIT, TopoView } from '../map/TopoMap'
 import { withTerrainElevations } from '../map/terrainElevation'
 import { useCheckInPins } from '../map/useCheckInPins'
@@ -47,6 +48,8 @@ const HOME_ZOOM = 11
 
 /** Fitting a route: clear of the chips, and of the slope key that shows under them. */
 const PLANNER_FIT = { ...FIT, padding: { ...FIT.padding, top: 84 } }
+/** Opening on a trip's avalanche center: its whole area, as the Conditions map opens, no closer than zoom 9. */
+const CENTER_FIT = { ...PLANNER_FIT, maxZoom: 9 }
 
 type Tool = 'route' | 'areas' | 'check-in' | 'turnaround'
 
@@ -123,6 +126,7 @@ interface PlannerTrip {
   title: string
   start_date: string | null
   start_time: string | null
+  avalanche_center: string | null
 }
 
 /** Map changes this close together undo as one step: a drag, a burst of edits. */
@@ -220,12 +224,17 @@ function Planner({
   const lineMode: DrawMode = tool !== 'route' ? 'off' : !hasRoute ? 'draw' : savedLine ? 'edit' : 'off'
   const areaMode: DrawMode = tool !== 'areas' ? 'off' : reshapingAreas ? 'edit' : 'draw'
 
-  // With nothing on it yet, the map opens on the profile's city, as Conditions does.
-  const { home, waited } = useHome(hasPlannerWork(draft))
+  // With nothing on it yet, a trip's map opens on its avalanche center's
+  // whole area, as the Conditions map does from Plan; otherwise (no trip, or
+  // a trip with no center) on the profile's city.
+  const centerBox = trip?.avalanche_center ? CENTER_BOUNDS[trip.avalanche_center] : undefined
   const [opening] = useState<TopoView | null>(() => {
     const b = draftBounds(draft)
-    return b ? { bounds: b } : null
+    return b ? { bounds: b } : centerBox ? { bounds: centerBox } : null
   })
+  // Fixed at opening, as the view is: drawing later doesn't change the fit.
+  const [onCenter] = useState(() => !draftBounds(draft) && !!centerBox)
+  const { home, waited } = useHome(hasPlannerWork(draft) || !!opening)
   const view: TopoView =
     opening ?? (home ? { center: [home.longitude, home.latitude], zoom: HOME_ZOOM } : { center: DEFAULT_CENTER, zoom: HOME_ZOOM })
 
@@ -473,7 +482,7 @@ function Planner({
             className={`planner-map${tool !== 'route' || lineMode === 'draw' ? ' is-pick' : ''}`}
             label="Route planner map"
             view={view}
-            fit={PLANNER_FIT}
+            fit={onCenter ? CENTER_FIT : PLANNER_FIT}
             slopeKey="always"
             cooperative
             onReady={setMap}

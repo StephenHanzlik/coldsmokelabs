@@ -9389,18 +9389,6 @@ fieldset.section-body {
   stroke-width: 3px;
 }
 
-.zone-pick-num {
-  font-family: var(--font);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  fill: var(--ink);
-  pointer-events: none;
-}
-
-.zone-pick-num.is-on {
-  font-weight: 800;
-}
-
 /* Plan's pop-up when the planned route leaves the saved zone. */
 .zone-warning {
   width: min(420px, calc(100vw - 32px));
