@@ -144,16 +144,21 @@ export default function ForecastChart({
           {heads.map((c, i) => {
             const cx = (x(i * 24 - 72) + x(i * 24 - 48)) / 2
             const isAnchor = i === 3
-            // On a phone a column can't hold "Trip day" in bold: the day's
-            // name heads it, and the label goes small underneath.
-            const tight = mode === 'day' && x(24) - x(0) < 64
+            // On a phone a column can't hold "Trip day" or "Next 24 h" in
+            // bold. For a trip, the day's name heads it, and the label goes
+            // small underneath; for now, it reads "0–24 ahead" like the rest,
+            // and "h ahead" is too wide, so the hours go.
+            const tight = x(24) - x(0) < 64
+            const head = isAnchor && !tight ? anchorLabel : c.head
+            const short = tight && mode === 'now' ? c.sub.replace(/^h /, '') : c.sub
+            const sub = !isAnchor ? short : mode === 'day' ? (tight ? anchorLabel : c.head) : tight ? short : '0–24 h'
             return (
               <g key={i}>
                 <text className="fc-c-head" x={cx} y={11} textAnchor="middle">
-                  {isAnchor && !tight ? anchorLabel : c.head}
+                  {head}
                 </text>
                 <text className="fc-c-sub" x={cx} y={23} textAnchor="middle">
-                  {isAnchor ? (mode === 'day' ? (tight ? anchorLabel : c.head) : '0–24 h') : c.sub}
+                  {sub}
                 </text>
               </g>
             )

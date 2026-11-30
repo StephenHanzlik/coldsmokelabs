@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IS_DEMO, demoKey } from '../api/demo'
+import { IS_DEMO, clearDemo, demoKey, enterDemo, leaveDemo } from '../api/demo'
 import Icon, { IconName } from './Icon'
 
 // The demo's guide: one graphite card at the top of each part of the app,
@@ -15,6 +15,9 @@ interface Guide {
   body: string
 }
 
+// Touch screens tap; a mouse clicks.
+const ACT = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'Tap' : 'Click'
+
 const GUIDES: Record<GuideId, Guide> = {
   trips: {
     icon: 'mark',
@@ -29,7 +32,7 @@ const GUIDES: Record<GuideId, Guide> = {
   tour: {
     icon: 'phase-tour',
     title: 'Tour: the day, written up',
-    body: 'Back home, enter what you noted in the field: weather, red flags, snow pits, and tests. Click the map to place each entry where it happened, over the route and the GPS track.',
+    body: `Back home, enter what you noted in the field: weather, red flags, snow pits, and tests. ${ACT} the map to place each entry where it happened, over the route and the GPS track.`,
   },
   reflect: {
     icon: 'phase-reflect',
@@ -39,12 +42,12 @@ const GUIDES: Record<GuideId, Guide> = {
   conditions: {
     icon: 'pin',
     title: 'Conditions: one map, three layers',
-    body: 'Click anywhere for a forecast at that spot’s elevation, or switch to the avalanche forecast or SNOTEL. In the demo, the avalanche zones are live; the weather and SNOTEL readings are mock data. Create a free account to see real SNOTEL and weather data.',
+    body: `${ACT} anywhere for a forecast at that spot’s elevation, or switch to the avalanche forecast or SNOTEL. In the demo, the avalanche zones are live; the weather and SNOTEL readings are mock data. Create a free account to see real SNOTEL and weather data.`,
   },
   'route-planner': {
     icon: 'route',
     title: 'Route planner: draw the day',
-    body: 'Click to draw a route, or load a GPX file. Read its slope angles, its profile, and the weather forecast for the trailhead and summit, then start a trip and it becomes the plan’s route. The demo’s weather is made up.',
+    body: `${ACT} to draw a route, or load a GPX file. Read its slope angles, its profile, and the weather forecast at the trailhead, mid-route, and summit, then start a trip and it becomes the plan’s route. The demo’s weather is made up.`,
   },
 }
 
@@ -81,6 +84,24 @@ export default function DemoGuide({ id }: { id: GuideId }) {
       <div className="demo-guide-text">
         <h2>{g.title}</h2>
         <p>{g.body}</p>
+        {id === 'trips' && (
+          // The top bar's Leave demo is hidden on a phone, so the first
+          // guide carries the way out, and a way to begin again.
+          <p className="demo-guide-actions">
+            <button
+              type="button"
+              onClick={() => {
+                clearDemo()
+                enterDemo()
+              }}
+            >
+              Start over
+            </button>
+            <button type="button" onClick={() => leaveDemo('#/')}>
+              Leave demo
+            </button>
+          </p>
+        )}
       </div>
       <button type="button" className="demo-guide-close" onClick={close} aria-label="Close this guide">
         <Icon name="x" size={16} />

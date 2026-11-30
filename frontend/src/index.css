@@ -687,6 +687,25 @@ legend {
   outline-offset: -4px;
 }
 
+/* Five levels side by side need about 420 px. On a phone they stack, each
+   a full-width row with its color bar along the bottom. */
+@media (max-width: 560px) {
+  .danger-scale {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .danger-level + .danger-level {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .danger-level span {
+    height: 40px;
+  }
+}
+
 .danger-level input:checked:focus-visible + span {
   outline-color: var(--accent);
 }
@@ -1755,6 +1774,10 @@ legend {
 
 .trip-edit .form-foot {
   justify-content: flex-end;
+}
+
+.trip-edit .form-foot .help {
+  margin-right: auto;
 }
 
 .trip-delete-link:hover,
@@ -2909,6 +2932,17 @@ legend {
 .pf {
   width: 440px;
   max-width: calc(100vw - 72px);
+}
+
+/* On a phone the card takes the width its holder is given: the map's. */
+.pf-popup-narrow .pf {
+  width: 100%;
+  max-width: none;
+}
+
+/* Over the map's chips (.topo-slope, z-index 3), which would cover its top. */
+.pf-popup-narrow {
+  z-index: 4;
 }
 
 .wx-icon {
@@ -9066,6 +9100,26 @@ header .demo-guide {
   font-size: 13px;
   line-height: 1.5;
   text-wrap: pretty;
+}
+
+.demo-guide .demo-guide-actions {
+  display: flex;
+  gap: 4px 20px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.demo-guide-actions button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .demo-guide-close {

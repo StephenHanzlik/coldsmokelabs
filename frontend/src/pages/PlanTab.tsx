@@ -71,7 +71,7 @@ function sectionSummary(form: PlanningForm, id: PlanSectionId): string {
     case 'terrain': {
       const parts = [exposureShort(form.terrain_exposure)]
       const n = form.avoid_map_areas.length
-      if (n) parts.push(`${n} ${n === 1 ? 'slope' : 'slopes'} to stay off`)
+      if (n) parts.push(`${n} ${n === 1 ? 'slope' : 'slopes'} to avoid`)
       if (form.turnaround_time) parts.push(`turn around ${form.turnaround_time}`)
       return parts.filter(Boolean).join(' · ')
     }
@@ -710,11 +710,11 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, o
                 </p>
               )}
             </Field>
-            <Field label="Slopes to stay off" htmlFor={`${ids}-avoid`}>
+            <Field label="Slopes to avoid" htmlFor={`${ids}-avoid`}>
               <textarea id={`${ids}-avoid`} className="input" rows={2} value={form.avoid_areas} onChange={(e) => update('avoid_areas', e.target.value)} />
               {form.avoid_map_areas.length > 0 && (
                 <div className="plan-map-list">
-                  <AreaList areas={form.avoid_map_areas} onChange={(areas) => update('avoid_map_areas', areas)} label="Slopes to stay off, on the trip map" />
+                  <AreaList areas={form.avoid_map_areas} onChange={(areas) => update('avoid_map_areas', areas)} label="Slopes to avoid, on the trip map" />
                 </div>
               )}
               {/* There can be any number, so the invite stays under the list. */}
@@ -856,8 +856,8 @@ export default function PlanTab({ trip, sheet, header, onStatusChange, onGoTo, o
               </>
             }
           >
-            Signing off moves the trip to Tour, where you write up the day from your field book. You can keep editing the plan
-            afterwards.
+            Signing off moves the trip to Tour, where you write up the day from your field book. Signing off locks the plan.
+            You can reopen it to change it.
           </PhaseFoot>
         )}
       </div>

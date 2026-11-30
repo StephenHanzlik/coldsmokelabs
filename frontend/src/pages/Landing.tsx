@@ -185,7 +185,7 @@ export default function Landing({ onStartTrip }: Props) {
           name="Plan"
           heading="Prepare before you leave."
           lede="Every section of the plan is its own card, and the overview fills in as you go, so the whole trip is readable at a glance."
-          points={['Who’s going, and what each person wants from the day', 'The forecast’s problems, placed by aspect and elevation', 'A route drawn on the map, with the slopes to stay off', 'What happens if something goes wrong']}
+          points={['Who’s going, and what each person wants from the day', 'The forecast’s problems, placed by aspect and elevation', 'A route drawn on the map, with the slopes to avoid', 'What happens if something goes wrong']}
         >
           <figure className="lp-panel lp-shot" aria-label="Example plan">
             <div className="lp-panel-head">
@@ -207,7 +207,7 @@ export default function Landing({ onStartTrip }: Props) {
         <Phase
           name="Tour"
           heading="Write up the day while it’s fresh."
-          lede="Your hand notes become entries with a time, a place, and a reason they matter."
+          lede="Your hand notes become entries with a time and a place on the trip map."
           points={['Field observations and red flags', 'Snow profiles, layer by layer, and stability tests', 'Plan changes and tactics used to reduce risk']}
         >
           <div className="lp-panel" aria-label="Example field record">

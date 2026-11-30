@@ -184,15 +184,19 @@ func TestCreateTripAvalancheCenter(t *testing.T) {
 	if code, got := center(`{"title":"Mt Hood","state":"OR","avalanche_center":"nwac","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`); code != http.StatusCreated || got == nil || *got != "nwac" {
 		t.Errorf("OR with nwac: got %d %v, want 201 nwac", code, got)
 	}
-	// Every trip has a center: N/A, sent as null, as "", or left out, is refused.
+	// N/A, sent as null, as "", or left out, saves none (and so no zone).
 	for _, body := range []string{
-		`{"title":"No center","state":"CO","avalanche_center":null,"avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`,
-		`{"title":"No center","state":"CO","avalanche_center":"","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`,
-		`{"title":"No center","state":"CO","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":"06:30"}`,
+		`{"title":"No center","state":"CO","avalanche_center":null,"start_date":"2026-12-05"}`,
+		`{"title":"No center","state":"CO","avalanche_center":"","start_date":"2026-12-05"}`,
+		`{"title":"No center","state":"CO","start_date":"2026-12-05"}`,
 	} {
-		if code, got := center(body); code != http.StatusBadRequest || got != nil {
-			t.Errorf("%s: got %d %v, want 400", body, code, got)
+		if code, got := center(body); code != http.StatusCreated || got != nil {
+			t.Errorf("%s: got %d %v, want 201 null", body, code, got)
 		}
+	}
+	// A trip needs a day.
+	if code, _ := center(`{"title":"No date","state":"CO","avalanche_center":"caic"}`); code != http.StatusBadRequest {
+		t.Errorf("no date: got %d, want 400", code)
 	}
 	// A center has to exist and cover the trip's state.
 	for _, body := range []string{
@@ -223,13 +227,21 @@ func TestCreateTripOtherPlaceAndStartTime(t *testing.T) {
 		_ = json.Unmarshal(rec.Body.Bytes(), &got)
 		return rec.Code, got
 	}
-	// Other has no center, so no zone: every trip needs a listed state, and it is refused.
-	if code, _ := create(`{"title":"Spruce Peak","state":null,"state_other":"  Vermont ","avalanche_center":null,"start_time":"06:30"}`); code != http.StatusBadRequest {
-		t.Errorf("Other: got %d, want 400", code)
+	str := func(p *string) string {
+		if p == nil {
+			return "<nil>"
+		}
+		return *p
 	}
-	// A start time is required.
-	if code, _ := create(`{"title":"Berthoud","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":""}`); code != http.StatusBadRequest {
-		t.Errorf("CO, blank time: got %d, want 400", code)
+
+	// Other: the typed place, trimmed, with no state and no center.
+	code, got := create(`{"title":"Spruce Peak","state":null,"state_other":"  Vermont ","avalanche_center":null,"start_date":"2026-12-05","start_time":"06:30"}`)
+	if code != http.StatusCreated || got.State != nil || str(got.StateOther) != "Vermont" || got.AvalancheCenter != nil || str(got.StartTime) != "06:30" {
+		t.Errorf("Other: got %d state=%s other=%s center=%s time=%s", code, str(got.State), str(got.StateOther), str(got.AvalancheCenter), str(got.StartTime))
+	}
+	// The start time is optional: a blank one saves none.
+	if code, got := create(`{"title":"Berthoud","state":"CO","avalanche_center":"caic","avalanche_zone":"zone-1","start_date":"2026-12-05","start_time":""}`); code != http.StatusCreated || got.StartTime != nil || got.StateOther != nil {
+		t.Errorf("CO, blank time: got %d other=%s time=%s", code, str(got.StateOther), str(got.StartTime))
 	}
 
 	for _, body := range []string{
@@ -373,18 +385,23 @@ func TestEditTripDetails(t *testing.T) {
 	}
 	same("edit all", got, "Alta", "UT", "<nil>", "uac", "2026-12-12", "07:15")
 
-	// Every field is required: clearing one, or moving to Other, is refused and changes nothing.
-	for _, body := range []string{
-		`{"start_time":null}`,
-		`{"avalanche_center":null,"start_date":""}`,
-		`{"state":null,"state_other":"British Columbia"}`,
-	} {
-		if code, _ := patch(owner, body); code != http.StatusBadRequest {
-			t.Errorf("%s: got %d, want 400", body, code)
-		}
+	// Fields left out keep their values; null clears an optional one.
+	_, got = patch(owner, `{"start_time":null}`)
+	same("clear start time", got, "Alta", "UT", "<nil>", "uac", "2026-12-12", "<nil>")
+	_, got = patch(owner, `{"avalanche_center":null,"avalanche_zone":null}`)
+	same("no center", got, "Alta", "UT", "<nil>", "<nil>", "2026-12-12", "<nil>")
+	// The day is required.
+	if code, _ := patch(owner, `{"start_date":""}`); code != http.StatusBadRequest {
+		t.Errorf("clear date: got %d, want 400", code)
 	}
-	// Fields left out keep their values.
-	_, got = patch(owner, `{"state":"CO","avalanche_center":"caic"}`)
+
+	// To Other and back.
+	code, got = patch(owner, `{"state":null,"state_other":"British Columbia","avalanche_center":null,"avalanche_zone":null}`)
+	if code != http.StatusOK {
+		t.Fatalf("to Other: %d", code)
+	}
+	same("to Other", got, "Alta", "<nil>", "British Columbia", "<nil>", "2026-12-12", "<nil>")
+	_, got = patch(owner, `{"state":"CO","state_other":null,"avalanche_center":"caic","start_time":"07:15"}`)
 	same("back to CO", got, "Alta", "CO", "<nil>", "caic", "2026-12-12", "07:15")
 
 	// The whole result is checked, as a new trip is: refused edits change nothing.
