@@ -1,5 +1,6 @@
 import type { Observation, ObservationType, SnowProfileTest, SnowTestType, Trip, TripStatus } from './types'
 import { SnowProfileData, profileOf, profileTitle } from './snowProfile'
+import { avalancheFacts, avalancheOf } from './avalanche'
 
 // --- Trips -------------------------------------------------------------------
 
@@ -90,6 +91,8 @@ export interface FieldEntry {
   profile?: SnowProfileData
   // Where it was, [lon, lat], when a point was picked: puts it on the trip map.
   point?: [number, number]
+  // An avalanche's outline, crown to toe, as [lon, lat] rings.
+  outline?: [number, number][][]
 }
 
 const pointOf = (lat: number | null, lon: number | null): [number, number] | undefined =>
@@ -121,6 +124,8 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
       continue
     }
     const type = OBSERVATION_TYPES.find((t) => t.value === o.observation_type)
+    const avalanche = o.observation_type === 'avalanche' ? avalancheOf(o.data) : null
+    const facts = avalanche ? avalancheFacts(avalanche) : []
     entries.push({
       id: o.id,
       kind: 'observation',
@@ -128,7 +133,9 @@ export function buildFieldRecord(observations: Observation[], tests: SnowProfile
       badges: [{ label: type?.label ?? 'Observation', tone: o.observation_type === 'red_flag' ? 'flag' : undefined }],
       title: firstLine(o.notes) || `${type?.label ?? 'General'} observation`,
       body: (o.notes ?? '').split('\n').slice(1).join('\n').trim() || undefined,
+      facts: facts.length ? facts : undefined,
       point: pointOf(o.latitude, o.longitude),
+      outline: avalanche?.outline?.length ? avalanche.outline : undefined,
     })
   }
 

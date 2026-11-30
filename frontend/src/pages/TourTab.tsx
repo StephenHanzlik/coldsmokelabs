@@ -42,6 +42,21 @@ import type { TripMapLayers } from '../components/TripMap'
 import { useTripRoutes } from '../api/useTripRoutes'
 import { pinsOf } from '../map/useRecordPins'
 import { PhaseFrame, PhaseProps } from './TripWorkspace'
+import {
+  AVALANCHE_AGES,
+  AVALANCHE_INVOLVEMENT,
+  AVALANCHE_SIZES,
+  AVALANCHE_TRIGGERS,
+  AVALANCHE_TYPES,
+  OutlineStats,
+  avalancheOf,
+  cleanAvalanche,
+  outlineStats,
+  outlineSummary,
+  roundRings,
+} from '../api/avalanche'
+import { Sampler, browserTiles } from '../map/terrainElevation'
+import type { Rings } from '../map/useDrawOutline'
 
 type EntryForm = 'observation' | 'test' | 'profile' | 'note'
 
@@ -53,6 +68,26 @@ const ENTRY_FORMS: { id: EntryForm; label: string }[] = [
 ]
 
 const emptyPlace = (): PlaceValue => ({ lat: null, lon: null })
+
+// An avalanche observation's details as the form holds them: numbers as
+// typed, empty strings for nothing picked.
+interface AvalancheForm {
+  type: string
+  trigger: string
+  size: string
+  age: string
+  aspect: string
+  slope: string
+  crown: string
+  involvement: string
+  outline: Rings | null
+}
+
+const emptyAvalanche = (): AvalancheForm => ({
+  type: '', trigger: '', size: '', age: '', aspect: '', slope: '', crown: '', involvement: '', outline: null,
+})
+
+const avalancheTouched = (a: AvalancheForm) => Object.values(a).some((v) => v !== '' && v !== null)
 
 type NoteKind = (typeof FIELD_NOTE_KINDS)[number]['value']
 
@@ -71,6 +106,7 @@ interface FormState {
   obsType: ObservationType
   obsText: string
   obsPlace: PlaceValue
+  avalanche: AvalancheForm
   testType: SnowTestType
   testResult: string
   testAspect: string
@@ -116,6 +152,22 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const [obsType, setObsType] = useState<ObservationType>('avalanche')
   const [obsText, setObsText] = useState('')
   const [obsPlace, setObsPlace] = useState<PlaceValue>(emptyPlace)
+  const [avalanche, setAvalanche] = useState<AvalancheForm>(emptyAvalanche)
+  const setAvy = (patch: Partial<AvalancheForm>) => setAvalanche((a) => ({ ...a, ...patch }))
+  // Read from the outline's edge on the terrain tiles: the start zone, the
+  // toe, and how far apart they are. Null while reading, or when a tile fails.
+  const [outlineRead, setOutlineRead] = useState<OutlineStats | null>(null)
+  useEffect(() => {
+    setOutlineRead(null)
+    const rings = avalanche.outline
+    if (!rings) return
+    let alive = true
+    const sampler = new Sampler(browserTiles)
+    outlineStats(rings, (lon, lat) => sampler.elevation(lon, lat).catch(() => null)).then((st) => alive && setOutlineRead(st))
+    return () => {
+      alive = false
+    }
+  }, [avalanche.outline])
 
   const [testType, setTestType] = useState<SnowTestType>('extended_column_test')
   const [testResult, setTestResult] = useState('')
@@ -188,7 +240,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const entryMap: EntryMap = { layers, routes }
 
   const filled: Record<EntryForm, boolean> = {
-    observation: obsText.trim().length > 0,
+    observation: obsText.trim().length > 0 || (obsType === 'avalanche' && avalancheTouched(avalanche)),
     test: testResult.trim().length > 0 || testNotes.trim().length > 0,
     profile: profile.layers.length > 0 && !isBelowGround(profile),
     note: noteText.trim().length > 0,
@@ -196,7 +248,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
   const canSubmit = !saving && filled[mode]
 
   const snapshot = (): FormState => ({
-    mode, when, obsType, obsText, obsPlace, testType, testResult, testAspect, testSlope, testElevFt, testNotes, testPlace, noteKind, noteText, profile,
+    mode, when, obsType, obsText, obsPlace, avalanche, testType, testResult, testAspect, testSlope, testElevFt, testNotes, testPlace, noteKind, noteText, profile,
   })
 
   function restore(s: FormState) {
@@ -205,6 +257,7 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
     setObsType(s.obsType)
     setObsText(s.obsText)
     setObsPlace(s.obsPlace)
+    setAvalanche(s.avalanche)
     setTestType(s.testType)
     setTestResult(s.testResult)
     setTestAspect(s.testAspect)
@@ -237,6 +290,18 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
       setObsType(o.observation_type)
       setObsText(o.notes ?? '')
       setObsPlace({ lat: o.latitude, lon: o.longitude })
+      const a = avalancheOf(o.data) ?? {}
+      setAvalanche({
+        type: a.type ?? '',
+        trigger: a.trigger ?? '',
+        size: a.size ?? '',
+        age: a.age ?? '',
+        aspect: a.aspect ?? '',
+        slope: numberInput(a.slope_angle_deg ?? null),
+        crown: numberInput(a.crown_depth_cm ?? null),
+        involvement: a.involvement ?? '',
+        outline: a.outline?.length ? a.outline : null,
+      })
     } else if (t && e.kind === 'profile') {
       const saved = profileOf(t.results)
       setProfile({
@@ -302,16 +367,44 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
           : api.createSnowTest(trip.id, body)
     try {
       if (mode === 'observation') {
+        // An avalanche keeps its details; another type drops any it had.
+        const { avalanche: _was, ...rest } = extras
+        const details =
+          obsType === 'avalanche'
+            ? cleanAvalanche({
+                type: avalanche.type,
+                trigger: avalanche.trigger,
+                size: avalanche.size,
+                age: avalanche.age,
+                aspect: avalanche.aspect,
+                slope_angle_deg: avalanche.slope ? Number(avalanche.slope) : undefined,
+                crown_depth_cm: avalanche.crown ? Number(avalanche.crown) : undefined,
+                involvement: avalanche.involvement,
+                outline: avalanche.outline ? roundRings(avalanche.outline) : undefined,
+                top_m: outlineRead?.top_m,
+                toe_m: outlineRead?.toe_m,
+                length_m: outlineRead?.length_m,
+              })
+            : undefined
+        // An outline with no point puts the pin at its start zone (or its
+        // first corner, the crown, when the tiles can't say).
+        const ring = details?.outline?.[0]
+        const pin: [number, number] | null = obsPlace.lat != null && obsPlace.lon != null
+          ? [obsPlace.lon, obsPlace.lat]
+          : ring
+            ? (outlineRead?.top_at ?? ring[0])
+            : null
         await save('observation', {
           observation_type: obsType,
           observed_at: at,
           notes: obsText.trim(),
-          latitude: obsPlace.lat ?? undefined,
-          longitude: obsPlace.lon ?? undefined,
-          data: editing ? extras : undefined,
+          latitude: pin?.[1],
+          longitude: pin?.[0],
+          data: details ? { ...rest, avalanche: details } : editing ? rest : undefined,
         })
         setObsText('')
         setObsPlace(emptyPlace())
+        setAvalanche(emptyAvalanche())
       } else if (mode === 'test') {
         await save('test', {
           test_type: testType,
@@ -488,7 +581,23 @@ export default function TourTab({ trip, sheet, header, onStatusChange, onGoTo }:
                     onChange={(e) => setObsText(e.target.value)}
                   />
                 </Field>
-                <LocationPicker value={obsPlace} onChange={setObsPlace} map={entryMap} />
+                {obsType === 'avalanche' && (
+                  <AvalancheFields ids={ids} value={avalanche} onChange={setAvy} />
+                )}
+                <LocationPicker
+                  value={obsPlace}
+                  onChange={setObsPlace}
+                  map={entryMap}
+                  outline={
+                    obsType === 'avalanche'
+                      ? {
+                          value: avalanche.outline,
+                          onChange: (outline) => setAvy({ outline }),
+                          summary: avalanche.outline ? (outlineRead ? outlineSummary(outlineRead) : 'Reading the terrain…') : undefined,
+                        }
+                      : undefined
+                  }
+                />
               </>
             )}
 
@@ -719,5 +828,78 @@ function DeleteEntryConfirm({ entry, onDelete, onCancel }: { entry: FieldEntry; 
         </button>
       </div>
     </div>
+  )
+}
+
+// One optional pick from a few chips: a click on the picked one clears it.
+function ChipChoice({
+  name,
+  legend,
+  options,
+  value,
+  onChange,
+}: {
+  name: string
+  legend: string
+  options: { value: string; label: string }[]
+  value: string
+  onChange: (v: string) => void
+}) {
+  return (
+    <fieldset className="field">
+      <legend className="field-label">{legend}</legend>
+      <div className="chip-row">
+        {options.map((o) => (
+          <label key={o.value} className="chip-radio">
+            <input
+              type="radio"
+              name={name}
+              checked={value === o.value}
+              onChange={() => onChange(o.value)}
+              onClick={() => value === o.value && onChange('')}
+            />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+// What's worth writing down about an avalanche, beyond what was seen: its
+// kind, what set it off, its size, when it ran, the slope it ran on, and
+// whether anyone was caught. All optional; the outline is drawn on the map
+// below.
+function AvalancheFields({ ids, value, onChange }: { ids: string; value: AvalancheForm; onChange: (patch: Partial<AvalancheForm>) => void }) {
+  const asOptions = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }))
+  return (
+    <fieldset className="avalanche-details">
+      <legend className="field-label">The avalanche <span className="field-help">— all optional</span></legend>
+      <ChipChoice name={`${ids}-atype`} legend="Type" options={asOptions(AVALANCHE_TYPES)} value={value.type} onChange={(type) => onChange({ type })} />
+      <ChipChoice name={`${ids}-atrig`} legend="Trigger" options={AVALANCHE_TRIGGERS} value={value.trigger} onChange={(trigger) => onChange({ trigger })} />
+      <ChipChoice name={`${ids}-asize`} legend="Size" options={asOptions(AVALANCHE_SIZES)} value={value.size} onChange={(size) => onChange({ size })} />
+      <ChipChoice name={`${ids}-aage`} legend="When it ran" options={AVALANCHE_AGES} value={value.age} onChange={(age) => onChange({ age })} />
+      <div className="test-where">
+        <div className="field">
+          <span className="field-label">Aspect{value.aspect && <span className="field-help"> — {ASPECT_NAMES[value.aspect]}</span>}</span>
+          <CompassPicker selected={value.aspect ? [value.aspect] : []} onToggle={(a) => onChange({ aspect: value.aspect === a ? '' : a })} label="Aspect" />
+        </div>
+        <div className="test-nums">
+          <Field label="Slope angle" htmlFor={`${ids}-aslope`}>
+            <div className="input-unit">
+              <input id={`${ids}-aslope`} className="input" type="number" min={0} max={90} inputMode="numeric" value={value.slope} onChange={(e) => onChange({ slope: e.target.value })} />
+              <span>°</span>
+            </div>
+          </Field>
+          <Field label="Crown depth" htmlFor={`${ids}-acrown`}>
+            <div className="input-unit">
+              <input id={`${ids}-acrown`} className="input" type="number" min={0} inputMode="numeric" value={value.crown} onChange={(e) => onChange({ crown: e.target.value })} />
+              <span>cm</span>
+            </div>
+          </Field>
+        </div>
+      </div>
+      <ChipChoice name={`${ids}-apeople`} legend="People" options={AVALANCHE_INVOLVEMENT} value={value.involvement} onChange={(involvement) => onChange({ involvement })} />
+    </fieldset>
   )
 }

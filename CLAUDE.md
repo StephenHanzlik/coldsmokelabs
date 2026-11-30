@@ -863,6 +863,19 @@ messages. The Oxford comma rule above still applies to STE text.
   count the record, so deleting OBS-01 renumbers the rest; Reflect links
   entries by ID and drops deleted ones. Elevation is stored to a tenth of a
   metre so whole feet read back as entered.
+- **An avalanche observation has details and an outline.** With the type
+  Avalanche, Tour's form asks (all optional) its type (Plan's
+  `PROBLEM_TYPES`, so it can be set against the plan's problems), trigger,
+  destructive size, when it ran, aspect, slope, crown depth, and whether
+  anyone was caught, and "Outline the avalanche" draws one polygon on the
+  entry map, crown to toe (`map/useDrawOutline.ts`, Terra Draw, red, not
+  the plan's grey hatching). It all rides in `observations.data.avalanche`
+  (`api/avalanche.ts`); no migration. The outline's start zone, toe, and
+  length are read from the terrain tiles around its edge when it's drawn
+  and saved with it, and an outline with no point puts the entry's pin at
+  its start zone. Every map that shows the record's pins draws the
+  outlines too (`useRecordOutlines` in `useRecordPins`). These are the
+  observed paths the Vertex engine could one day be checked against.
 - **A snow profile can be imported from SnowPilot** (Tour's Snow profile
   form, Import from SnowPilot; `frontend/src/api/snowpilotImport.ts`). It
   reads both of SnowPilot's downloads, CAAML v6 and its own

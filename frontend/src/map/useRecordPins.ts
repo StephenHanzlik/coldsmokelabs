@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl'
+import type { FeatureCollection, Polygon } from 'geojson'
 import type { EntryKind, FieldEntry } from '../api/records'
 import { maplibregl } from './maplibre'
 import { staggerLabels } from './pinStack'
@@ -19,10 +20,61 @@ export interface MapPin {
   title: string
   kind: EntryKind
   at: [number, number] // [lon, lat]
+  // An avalanche's outline, crown to toe, drawn under its pin.
+  outline?: [number, number][][]
 }
 
 export const pinsOf = (record: FieldEntry[]): MapPin[] =>
-  record.flatMap((e) => (e.point ? [{ id: e.id, code: e.code, title: e.title, kind: e.kind, at: e.point }] : []))
+  record.flatMap((e) =>
+    e.point ? [{ id: e.id, code: e.code, title: e.title, kind: e.kind, at: e.point, ...(e.outline ? { outline: e.outline } : {}) }] : [],
+  )
+
+// Avalanches drawn in the field record: a thin red wash with a solid red
+// edge, unlike the plan's grey hatched slopes to avoid. Under the routes, so
+// the track stays readable across a slide.
+const OUTLINE_SOURCE = 'record-outlines'
+const OUTLINE_RED = '#a3321b'
+
+const outlineData = (pins: MapPin[]): FeatureCollection<Polygon> => ({
+  type: 'FeatureCollection',
+  features: pins.flatMap((p) =>
+    p.outline ? [{ type: 'Feature' as const, properties: { id: p.id }, geometry: { type: 'Polygon' as const, coordinates: p.outline } }] : [],
+  ),
+})
+
+/** The avalanches' outlines on the map, kept in step with `pins`. */
+export function useRecordOutlines(map: MapLibreMap | null, pins: MapPin[]) {
+  useEffect(() => {
+    if (!map) return
+    const data = outlineData(pins)
+    const source = map.getSource(OUTLINE_SOURCE) as GeoJSONSource | undefined
+    if (source) {
+      source.setData(data)
+      return
+    }
+    if (!data.features.length) return
+    const before = ['overlay-casing', 'route-casing'].find((id) => map.getLayer(id))
+    map.addSource(OUTLINE_SOURCE, { type: 'geojson', data })
+    map.addLayer({ id: `${OUTLINE_SOURCE}-fill`, type: 'fill', source: OUTLINE_SOURCE, paint: { 'fill-color': OUTLINE_RED, 'fill-opacity': 0.16 } }, before)
+    map.addLayer(
+      { id: `${OUTLINE_SOURCE}-edge`, type: 'line', source: OUTLINE_SOURCE, layout: { 'line-join': 'round' }, paint: { 'line-color': OUTLINE_RED, 'line-width': 1.6, 'line-opacity': 0.9 } },
+      before,
+    )
+  }, [map, pins])
+
+  useEffect(
+    () => () => {
+      if (!map) return
+      try {
+        for (const id of [`${OUTLINE_SOURCE}-edge`, `${OUTLINE_SOURCE}-fill`]) if (map.getLayer(id)) map.removeLayer(id)
+        if (map.getSource(OUTLINE_SOURCE)) map.removeSource(OUTLINE_SOURCE)
+      } catch {
+        // The map may already be gone.
+      }
+    },
+    [map],
+  )
+}
 
 function pinEl(pin: MapPin): HTMLElement {
   const el = document.createElement('div')
@@ -41,6 +93,7 @@ function pinEl(pin: MapPin): HTMLElement {
  * picking map a new entry can go right beside an old one.
  */
 export function useRecordPins(map: MapLibreMap | null, pins: MapPin[]) {
+  useRecordOutlines(map, pins)
   useEffect(() => {
     if (!map) return
     const markers = pins.map((pin) => new maplibregl.Marker({ element: pinEl(pin) }).setLngLat(pin.at).addTo(map))

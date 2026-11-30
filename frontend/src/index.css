@@ -9554,3 +9554,39 @@ fieldset.section-body {
   padding: 18px 0 22px;
   text-align: center;
 }
+
+/* An avalanche drawn in the field record (useRecordOutlines, useDrawOutline):
+   a thin red wash inside a solid red edge. */
+.area-key.area-key-avalanche {
+  border: 1.5px solid var(--danger);
+  background: rgb(163 50 27 / 0.16);
+}
+
+.outline-actions {
+  margin-top: 4px;
+}
+
+.outline-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+
+.outline-help {
+  flex-basis: 100%;
+}
+
+/* Tour's avalanche details, under the observation's text. */
+.avalanche-details {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--well);
+}
+
+.avalanche-details > legend {
+  padding: 0 4px;
+}
