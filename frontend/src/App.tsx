@@ -107,7 +107,12 @@ export default function App() {
           Loading…
         </p>
       ) : (
-        <AuthPage onDone={() => {}} reason={sessionEnded ? 'Your session ended. Sign in again to pick up where you were.' : undefined} />
+        <AuthPage
+          // Start a trip on the landing page leads here: a new visitor most
+          // likely has no account yet.
+          initialMode={route.view === 'trips' && route.sub.kind === 'new' ? 'signup' : 'signin'}
+          onDone={() => {}}
+          reason={sessionEnded ? 'Your session ended. Sign in again to pick up where you were.' : undefined} />
       )
   } else if (route.view === 'signin' || route.view === 'signup') {
     page = signedIn ? (

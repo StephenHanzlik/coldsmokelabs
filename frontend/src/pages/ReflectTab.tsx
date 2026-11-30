@@ -470,7 +470,9 @@ export default function ReflectTab({ trip, sheet, header, onStatusChange, onGoTo
               </>
             }
           >
-            Submitting finishes the trip. You can still edit the reflection afterwards.
+            Submitting finishes the trip.
+            {!community && ' Nothing is sent anywhere, and the trip stays private to you.'} You can still edit the reflection
+            afterwards.
             {loadPlanDraft(trip.id).snapshot && ' The forecast saved at sign-off stays with this trip.'}
           </PhaseFoot>
         )}

@@ -1757,6 +1757,10 @@ legend {
   justify-content: flex-end;
 }
 
+.trip-edit .form-foot .help {
+  margin-right: auto;
+}
+
 .trip-delete-link:hover,
 .trip-delete-link[aria-expanded='true'] {
   color: var(--danger);

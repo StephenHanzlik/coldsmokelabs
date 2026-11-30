@@ -37,9 +37,9 @@ func TestTripZone(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("zone kept without center: %d %s", rec.Code, rec.Body.String())
 	}
-	// Every trip has a zone, so clearing it is refused.
+	// The zone is optional, so it can be cleared.
 	rec = owner.do(http.MethodPatch, path, `{"title":"Zoned","state":"CO","avalanche_center":"caic","avalanche_zone":null}`)
-	if rec.Code != http.StatusBadRequest {
+	if rec.Code != http.StatusOK {
 		t.Fatalf("clear zone: %d %s", rec.Code, rec.Body.String())
 	}
 

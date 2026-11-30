@@ -92,21 +92,24 @@ func tripDetails(req createTripRequest) (db.UpdateTripDetailsParams, string) {
 	if zone != nil && (center == nil || !zoneID.MatchString(*zone)) {
 		return d, "avalanche_zone needs an avalanche_center, and must be a zone id"
 	}
-	// Every field is required: the forecast is always the trip's zone, and a
-	// zone needs a center in a listed state. A trip in Other has no center.
+	// A trip needs a name, a place, and a day. The place is a listed state,
+	// whose center may be N/A, or a typed place (Other) with no center. The
+	// zone and the start time are optional: Plan's ratings card offers the
+	// zone, and with no center Plan points to avalanche.org.
 	switch {
 	case state != nil && other != nil:
 		return d, "give state or state_other, not both"
 	case other != nil:
-		return d, "a trip needs a listed state with an avalanche_center and avalanche_zone"
+		if utf8.RuneCountInString(*other) > 100 {
+			return d, "state_other must be at most 100 characters"
+		}
+		if center != nil {
+			return d, "a trip with state_other has no avalanche_center"
+		}
 	case state == nil || !usStates[*state]:
-		return d, "state must be a two-letter US state code"
-	case center == nil:
-		return d, "avalanche_center is required"
-	case !centerCovers(*center, *state):
+		return d, "state must be a two-letter US state code, or give state_other"
+	case center != nil && !centerCovers(*center, *state):
 		return d, "avalanche_center must be a center that covers the trip's state"
-	case zone == nil:
-		return d, "avalanche_zone is required"
 	}
 	startDate, err := parseDate(req.StartDate)
 	if err != nil {
@@ -116,10 +119,7 @@ func tripDetails(req createTripRequest) (db.UpdateTripDetailsParams, string) {
 		return d, "start_date is required"
 	}
 	startTime := nonEmpty(req.StartTime)
-	if startTime == nil {
-		return d, "start_time is required"
-	}
-	if !clockTime.MatchString(*startTime) {
+	if startTime != nil && !clockTime.MatchString(*startTime) {
 		return d, "start_time must be HH:MM"
 	}
 	return db.UpdateTripDetailsParams{

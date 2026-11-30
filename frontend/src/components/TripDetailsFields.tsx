@@ -38,17 +38,27 @@ export function detailsOf(trip: Trip): TripDetailsDraft {
   }
 }
 
-// Every field is required: the forecast is always the trip's zone, and a zone
-// needs a center in a listed state.
-export const detailsReady = (d: TripDetailsDraft) =>
-  d.title.trim() !== '' &&
-  d.state !== '' &&
-  d.state !== OTHER &&
-  d.center !== '' &&
-  d.center !== NONE &&
-  d.zone !== '' &&
-  d.startDate !== '' &&
-  d.startTime !== ''
+// What a trip still needs before it can be saved: a name, a place, and a
+// day. The center may be N/A and the place Other, for tourers outside the
+// listed states; Plan then points to avalanche.org. The zone and the start
+// time are optional: Plan's ratings card offers the zone again.
+export function detailsMissing(d: TripDetailsDraft): string[] {
+  const missing: string[] = []
+  if (d.title.trim() === '') missing.push('a name')
+  if (d.state === '') missing.push('a state')
+  else if (d.state === OTHER && d.other.trim() === '') missing.push('where the trip is')
+  if (d.startDate === '') missing.push('a date')
+  return missing
+}
+
+export const detailsReady = (d: TripDetailsDraft) => detailsMissing(d).length === 0
+
+// "Add a name, a state, and a date to create the trip."
+export function missingLine(missing: string[], action: string): string {
+  const list =
+    missing.length <= 2 ? missing.join(' and ') : `${missing.slice(0, -1).join(', ')}, and ${missing[missing.length - 1]}`
+  return `Add ${list} to ${action}.`
+}
 
 // What the API takes: every field, so a move to Other clears the state and
 // center, and a cleared date or time is cleared on the trip too.
@@ -140,6 +150,8 @@ export default function TripDetailsFields({
                 {name}
               </option>
             ))}
+            <option disabled>──────────</option>
+            <option value={OTHER}>Other</option>
           </select>
         </Field>
         <Field label="Avalanche center" htmlFor={`${id}-center`}>
@@ -156,6 +168,7 @@ export default function TripDetailsFields({
                 {c.abbr} — {c.name}
               </option>
             ))}
+            {state && <option value={NONE}>N/A: no avalanche center</option>}
           </select>
         </Field>
       </div>
@@ -191,7 +204,7 @@ export default function TripDetailsFields({
             disabled={disabled}
           />
         </Field>
-        <Field label="Start time" htmlFor={`${id}-time`}>
+        <Field label="Start time" help="— optional" htmlFor={`${id}-time`}>
           <input
             id={`${id}-time`}
             className="input"

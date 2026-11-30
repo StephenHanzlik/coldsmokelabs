@@ -14,7 +14,7 @@ import { phaseOf, sheetNumbers } from '../api/records'
 import type { TripsRoute } from '../api/route'
 import { useAuth, useCommunity } from '../api/auth'
 import { Card } from '../components/Form'
-import TripDetailsFields, { EMPTY_DETAILS, TripDetailsDraft, detailsInput, detailsReady } from '../components/TripDetailsFields'
+import TripDetailsFields, { EMPTY_DETAILS, TripDetailsDraft, detailsInput, detailsMissing, detailsReady, missingLine } from '../components/TripDetailsFields'
 import Icon from '../components/Icon'
 import { OverviewCard } from '../components/Overview'
 import TripWorkspace, { PhaseFrame } from './TripWorkspace'
@@ -116,6 +116,7 @@ function NewTripForm({
   }
 
   const ready = detailsReady(details) && !saving
+  const missing = detailsMissing(details)
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
@@ -203,6 +204,10 @@ function NewTripForm({
           {planned && <PlannedRouteLine planned={planned} />}
           {error && <p className="callout callout-error">{error}</p>}
           <div className="form-foot">
+            {/* Says why Create trip is greyed out, rather than leaving it a puzzle. */}
+            <p className="help" id="new-trip-missing" aria-live="polite">
+              {missing.length > 0 && missingLine(missing, 'create the trip')}
+            </p>
             <div className="btn-row">
               <button type="button" className="btn btn-quiet" onClick={onCancel}>
                 Cancel
@@ -220,7 +225,7 @@ function NewTripForm({
                   </span>
                 </span>
               ) : (
-                <button type="submit" className="btn btn-accent" disabled={!ready}>
+                <button type="submit" className="btn btn-accent" disabled={!ready} aria-describedby="new-trip-missing">
                   {saving ? 'Creating…' : 'Create trip'}
                 </button>
               )}

@@ -111,7 +111,7 @@ export const TERRAIN_EXPOSURES = [
     value: 'limited',
     short: 'Some avalanche terrain',
     description:
-      'A few avalanche slopes, each chosen before you leave, with the rest of the route kept clear of them. Stay off the big paths and the start zones, and watch for terrain traps, cornices overhead, and small slopes that are easy to overlook. Takes experience and careful route finding.',
+      'A few avalanche slopes, each chosen before you leave, with the rest of the route kept clear of them. Stay off the big paths and the start zones, and watch for terrain traps, cornices overhead, and small slopes that are easy to overlook.',
   },
   {
     value: 'committing',

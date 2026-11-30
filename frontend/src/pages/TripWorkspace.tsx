@@ -6,7 +6,7 @@ import { formatTripDay } from '../api/format'
 import { PHASES, Phase, phaseOf } from '../api/records'
 import type { TripDetailsInput } from '../api/client'
 import { useCommunity } from '../api/auth'
-import TripDetailsFields, { TripDetailsDraft, detailsInput, detailsOf, detailsReady } from '../components/TripDetailsFields'
+import TripDetailsFields, { TripDetailsDraft, detailsInput, detailsMissing, detailsOf, detailsReady, missingLine } from '../components/TripDetailsFields'
 import Icon from '../components/Icon'
 import DemoGuide from '../components/DemoGuide'
 import PlanTab from './PlanTab'
@@ -167,6 +167,7 @@ function EditTripDetails({ trip, onUpdate, onDone }: { trip: Trip; onUpdate: (in
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const ready = detailsReady(details) && !saving
+  const missing = detailsMissing(details)
 
   async function handleSave(e: FormEvent) {
     e.preventDefault()
@@ -198,6 +199,11 @@ function EditTripDetails({ trip, onUpdate, onDone }: { trip: Trip; onUpdate: (in
         </p>
       )}
       <div className="form-foot">
+        {missing.length > 0 && (
+          <p className="help" aria-live="polite">
+            {missingLine(missing, 'save the details')}
+          </p>
+        )}
         <div className="btn-row">
           <button type="button" className="btn btn-quiet btn-sm" onClick={onDone} disabled={saving}>
             Cancel
