@@ -831,60 +831,87 @@ function DeleteEntryConfirm({ entry, onDelete, onCancel }: { entry: FieldEntry; 
   )
 }
 
-// One optional pick from a few chips: a click on the picked one clears it.
-function ChipChoice({
-  name,
-  legend,
+// One optional pick from a list: the blank option leaves it unrecorded.
+function SelectField({
+  id,
+  label,
   options,
   value,
   onChange,
 }: {
-  name: string
-  legend: string
+  id: string
+  label: string
   options: { value: string; label: string }[]
   value: string
   onChange: (v: string) => void
 }) {
   return (
-    <fieldset className="field">
-      <legend className="field-label">{legend}</legend>
-      <div className="chip-row">
+    <Field label={label} htmlFor={id}>
+      <select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Not recorded</option>
         {options.map((o) => (
-          <label key={o.value} className="chip-radio">
-            <input
-              type="radio"
-              name={name}
-              checked={value === o.value}
-              onChange={() => onChange(o.value)}
-              onClick={() => value === o.value && onChange('')}
-            />
-            <span>{o.label}</span>
-          </label>
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
         ))}
-      </div>
-    </fieldset>
+      </select>
+    </Field>
   )
 }
 
-// What's worth writing down about an avalanche, beyond what was seen: its
-// kind, what set it off, its size, when it ran, the slope it ran on, and
-// whether anyone was caught. All optional; the outline is drawn on the map
-// below.
+const AVALANCHE_ASPECTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+const AVALANCHE_CAUGHT = AVALANCHE_INVOLVEMENT.filter((o) => o.value !== 'none')
+
+// What's worth writing down about an avalanche, beyond what was seen. Most
+// slides seen on a tour get a type, a size, and a trigger, often from across
+// the valley, so those lead; when it ran, its aspect, slope, and crown fold
+// under More details, open when the entry has any of them. Whether anyone was
+// caught is one box, ticked to say how far. All optional; the outline is
+// drawn on the map below.
 function AvalancheFields({ ids, value, onChange }: { ids: string; value: AvalancheForm; onChange: (patch: Partial<AvalancheForm>) => void }) {
   const asOptions = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }))
+  const caught = value.involvement !== '' && value.involvement !== 'none'
+  const hasMore = !!(value.age || value.aspect || value.slope || value.crown)
   return (
     <fieldset className="avalanche-details">
       <legend className="field-label">The avalanche <span className="field-help">— all optional</span></legend>
-      <ChipChoice name={`${ids}-atype`} legend="Type" options={asOptions(AVALANCHE_TYPES)} value={value.type} onChange={(type) => onChange({ type })} />
-      <ChipChoice name={`${ids}-atrig`} legend="Trigger" options={AVALANCHE_TRIGGERS} value={value.trigger} onChange={(trigger) => onChange({ trigger })} />
-      <ChipChoice name={`${ids}-asize`} legend="Size" options={asOptions(AVALANCHE_SIZES)} value={value.size} onChange={(size) => onChange({ size })} />
-      <ChipChoice name={`${ids}-aage`} legend="When it ran" options={AVALANCHE_AGES} value={value.age} onChange={(age) => onChange({ age })} />
-      <div className="test-where">
-        <div className="field">
-          <span className="field-label">Aspect{value.aspect && <span className="field-help"> — {ASPECT_NAMES[value.aspect]}</span>}</span>
-          <CompassPicker selected={value.aspect ? [value.aspect] : []} onToggle={(a) => onChange({ aspect: value.aspect === a ? '' : a })} label="Aspect" />
-        </div>
-        <div className="test-nums">
+      <div className="avalanche-lead">
+        <SelectField id={`${ids}-atype`} label="Type" options={asOptions(AVALANCHE_TYPES)} value={value.type} onChange={(type) => onChange({ type })} />
+        <SelectField id={`${ids}-asize`} label="Size" options={asOptions(AVALANCHE_SIZES)} value={value.size} onChange={(size) => onChange({ size })} />
+        <SelectField id={`${ids}-atrig`} label="Trigger" options={AVALANCHE_TRIGGERS} value={value.trigger} onChange={(trigger) => onChange({ trigger })} />
+      </div>
+      <div className="avalanche-caught">
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={caught}
+            onChange={(e) => onChange({ involvement: e.target.checked ? 'caught' : '' })}
+          />
+          <span>Someone was caught</span>
+        </label>
+        {caught && (
+          <SelectField
+            id={`${ids}-apeople`}
+            label="How far"
+            options={AVALANCHE_CAUGHT}
+            value={value.involvement}
+            onChange={(involvement) => onChange({ involvement: involvement || 'caught' })}
+          />
+        )}
+      </div>
+      <details className="avalanche-more" open={hasMore || undefined}>
+        <summary>
+          More details <span className="field-help">— when it ran, aspect, slope, and crown</span>
+        </summary>
+        <div className="avalanche-more-grid">
+          <SelectField id={`${ids}-aage`} label="When it ran" options={AVALANCHE_AGES} value={value.age} onChange={(age) => onChange({ age })} />
+          <SelectField
+            id={`${ids}-aaspect`}
+            label="Aspect"
+            options={AVALANCHE_ASPECTS.map((a) => ({ value: a, label: `${a} · ${ASPECT_NAMES[a]}` }))}
+            value={value.aspect}
+            onChange={(aspect) => onChange({ aspect })}
+          />
           <Field label="Slope angle" htmlFor={`${ids}-aslope`}>
             <div className="input-unit">
               <input id={`${ids}-aslope`} className="input" type="number" min={0} max={90} inputMode="numeric" value={value.slope} onChange={(e) => onChange({ slope: e.target.value })} />
@@ -898,8 +925,7 @@ function AvalancheFields({ ids, value, onChange }: { ids: string; value: Avalanc
             </div>
           </Field>
         </div>
-      </div>
-      <ChipChoice name={`${ids}-apeople`} legend="People" options={AVALANCHE_INVOLVEMENT} value={value.involvement} onChange={(involvement) => onChange({ involvement })} />
+      </details>
     </fieldset>
   )
 }
