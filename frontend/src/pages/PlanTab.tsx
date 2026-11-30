@@ -1058,7 +1058,8 @@ function ZoneWarning({ zoneName, onClose }: { zoneName: string; onClose: () => v
     >
       <h2 id="zone-warning-title">The route leaves the zone</h2>
       <p id="zone-warning-text">
-        Part of the planned route is outside {zoneName}. The ratings and the weather on this plan are for {zoneName} only. Check the route, or change the zone.
+        Part of the planned route is outside the {zoneName} you chose. The ratings and the weather on this plan are for that zone
+        only. Check the route, or change the zone.
       </p>
       <div className="btn-row">
         <button type="button" className="btn btn-primary" onClick={() => ref.current?.close()}>
