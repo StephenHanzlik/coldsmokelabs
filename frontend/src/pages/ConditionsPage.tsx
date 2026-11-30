@@ -163,11 +163,24 @@ export default function ConditionsPage({ center }: { center?: string }) {
   function openForecast(lat: number, lon: number) {
     if (!map) return
     popupRef.current?.remove()
-    // Above the pick pin, which stands about 40 px tall.
-    const popup = new maplibregl.Popup({ className: 'pf-popup', maxWidth: '480px', offset: [0, -38], focusAfterOpen: false })
+    // Above the pick pin, which stands about 40 px tall. On a narrow map (a
+    // phone) the card can't fit beside the point, so it sits centered above
+    // it at the map's width, and the map moves the point near its foot so the
+    // card has room above.
+    const box = map.getContainer()
+    const narrow = box.clientWidth < 520
+    popupEl.style.width = narrow ? `${box.clientWidth - 40}px` : ''
+    const popup = new maplibregl.Popup({
+      className: narrow ? 'pf-popup pf-popup-narrow' : 'pf-popup',
+      maxWidth: '480px',
+      offset: [0, -38],
+      focusAfterOpen: false,
+      ...(narrow ? { anchor: 'bottom' as const } : {}),
+    })
       .setLngLat([lon, lat])
       .setDOMContent(popupEl)
       .addTo(map)
+    if (narrow) map.easeTo({ center: [lon, lat], offset: [0, Math.max(0, box.clientHeight / 2 - 56)], duration: 400 })
     popup.on('close', () => {
       if (popupRef.current !== popup) return
       popupRef.current = null
