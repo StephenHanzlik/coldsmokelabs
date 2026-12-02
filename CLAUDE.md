@@ -796,9 +796,9 @@ messages. The Oxford comma rule above still applies to STE text.
   A fresh demo database writes its Plan drafts over any older ones. Everything it keeps sits under
   `coldsmokelabs.demo.*` (`demoKey`, used by `planStore`, the snow profile
   drafts, and the Route planner), so it never touches a real account's
-  drafts in the same browser. New trip's form works (places, centers, and
-  zones), but its Create trip does nothing and says so on hover or focus
-  (`.demo-lock`). Weather and SNOTEL are the mock's made-up
+  drafts in the same browser. New trip works: a trip made in the demo lives in
+  the demo's browser database with the sample trips, and Start over clears
+  it. Weather and SNOTEL are the mock's made-up
   data and say so; the avalanche zones are real, from the one public route,
   `GET /api/demo/avalanche-zones` (the same cached handler). Graphite guide
   cards (`components/DemoGuide.tsx`) sit atop Trips, each phase, Conditions,

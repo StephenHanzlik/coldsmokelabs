@@ -20,7 +20,6 @@ import { OverviewCard } from '../components/Overview'
 import TripWorkspace, { PhaseFrame } from './TripWorkspace'
 import TripsHome from './TripsHome'
 import DemoGuide from '../components/DemoGuide'
-import { IS_DEMO } from '../api/demo'
 
 /** The Route planner's work, once it has a route to start a trip with. */
 type Planned = PlannerDraft & { geojson: RouteGeoJSON }
@@ -120,7 +119,7 @@ function NewTripForm({
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
-    if (!ready || IS_DEMO) return
+    if (!ready) return
     setSaving(true)
     setError(null)
     let trip: Trip
@@ -212,23 +211,9 @@ function NewTripForm({
               <button type="button" className="btn btn-quiet" onClick={onCancel}>
                 Cancel
               </button>
-              {IS_DEMO ? (
-                // The demo's form works, so a visitor can try the places and
-                // centers, but it creates nothing. Not `disabled`, which
-                // would take the hover and focus that show the tip.
-                <span className="demo-lock">
-                  <button type="submit" className="btn btn-accent" aria-disabled="true" aria-describedby="demo-lock-tip">
-                    Create trip
-                  </button>
-                  <span id="demo-lock-tip" role="tooltip" className="demo-lock-tip">
-                    You can’t create a new trip in the demo.
-                  </span>
-                </span>
-              ) : (
-                <button type="submit" className="btn btn-accent" disabled={!ready} aria-describedby="new-trip-missing">
-                  {saving ? 'Creating…' : 'Create trip'}
-                </button>
-              )}
+              <button type="submit" className="btn btn-accent" disabled={!ready} aria-describedby="new-trip-missing">
+                {saving ? 'Creating…' : 'Create trip'}
+              </button>
             </div>
           </div>
         </form>
