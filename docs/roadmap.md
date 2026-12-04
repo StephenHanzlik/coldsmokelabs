@@ -14,6 +14,20 @@ the International Snow Science Workshop (ISSW). That bar is the organizing
 idea of this document. Every model step below either produces evidence a
 reviewer would ask for, or it waits.
 
+**Priority update, late November 2026.** The order of work is now:
+
+1. The Plan, Tour, and Reflect logbook, launched as it is.
+2. The **Observer workspace**: professional observers record avalanches
+   they saw (release and debris outlines, a linked pit, and the event's
+   size and problem), and background sweeps score com4FlowPy and com1DFA
+   settings against them, by size class. This is Phase 2 made into a
+   product, and its plan is `docs/observer-calibration-plan.md`.
+3. Route checks for tourers (the path check and Buddy Check's data
+   checks), held back until the sweeps have calibrated the settings.
+
+Vertex stays as it is, behind its flags, with nothing new added to it.
+Phase 1's slope method still comes first, since the sweeps calibrate on it.
+
 ## Known issue: two slope methods
 
 **Flagged November 2026; fix in Phase 1, step 2.** The slope angle is
@@ -153,9 +167,13 @@ every test above passing in CI.
 
 The model's settings are a first guess (D1 to D5 alpha and energy cap).
 Calibration needs observed avalanches with a known size and a mapped
-runout.
+runout. The Observer workspace (`docs/observer-calibration-plan.md`) is
+how the app collects and scores them: one shared grid of settings run on
+every event, and each set judged by its median score over a size class.
 
 1. **Build the reference set.** Sources, in order of value:
+   - Professional observers' records in the Observer workspace: mapped
+     release and debris outlines with a pit beside them.
    - Observed avalanches with mapped outlines from US avalanche centers'
      public observation pages (check each center's terms; ask, as with the
      National Avalanche Center email).
