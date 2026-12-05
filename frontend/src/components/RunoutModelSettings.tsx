@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { alphaKey, energyKey, isLoose, isWet, sizeClass, type SizeClass } from '../api/runoutModel'
-import type { RunoutModel } from '../api/types'
+import type { RunoutEngine, RunoutModel } from '../api/types'
 
 // The avalanche path model's settings, on Vertex. Each
 // setting is a slider from smaller paths (blue) to larger ones (red), with a
@@ -13,7 +13,9 @@ import type { RunoutModel } from '../api/types'
 // Only the settings that change a run are shown: each size class has its
 // own alpha angle and energy cap, and only the problems' classes appear; a
 // loose problem shows its own release floor, and a wet one its own exponent,
-// in place of the usual ones (both, when the problems mix them).
+// in place of the usual ones (both, when the problems mix them). com1DFA
+// simulates the flow, so it reads no spread settings (the exponents and the
+// flux limit, which only Flow-Py's routing reads), and they're hidden for it.
 
 export { DEFAULT_MODEL } from '../api/runoutModel'
 
@@ -207,25 +209,28 @@ export function specsFor(p: Problem) {
   )
 }
 
-/** The settings any of these problems' runs read, in MODEL_SPECS order. */
-export function specsForAll(ps: Problem[]) {
+/** The settings any of these problems' runs read on this engine, in
+ * MODEL_SPECS order. */
+export function specsForAll(ps: Problem[], engine: RunoutEngine = 'flowpy') {
   const read = new Set(ps.flatMap(specsFor))
-  return MODEL_SPECS.filter((s) => read.has(s))
+  return MODEL_SPECS.filter((s) => read.has(s) && !(engine === 'com1dfa' && s.group === 'spread'))
 }
 
 export default function RunoutModelSettings({
   model,
   defaults,
   problems,
+  engine,
   onChange,
 }: {
   model: RunoutModel
   defaults: RunoutModel
-  // Only the settings their runs read are shown.
+  // Only the settings their runs read, on this engine, are shown.
   problems: Problem[]
+  engine: RunoutEngine
   onChange: (model: RunoutModel) => void
 }) {
-  const specs = specsForAll(problems)
+  const specs = specsForAll(problems, engine)
   const leans = specs.map((s) => lean(s, model[s.key], defaults[s.key]))
   const overall = leans.reduce((a, b) => a + b, 0) / leans.length
   const atDefault = leans.every((l) => l === 0)
@@ -263,7 +268,7 @@ export default function RunoutModelSettings({
         ))}
       </div>
       <div className="rm-groups">
-        {GROUPS.map((g) => (
+        {GROUPS.filter((g) => specs.some((s) => s.group === g.id)).map((g) => (
           <section key={g.id} className="rm-group" aria-label={g.title}>
             <header>
               <h4>{g.title}</h4>

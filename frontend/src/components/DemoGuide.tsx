@@ -7,7 +7,7 @@ import Icon, { IconName } from './Icon'
 // closed, once per browser; starting the demo over brings them back. Only
 // the demo shows them (api/demo.ts).
 
-export type GuideId = 'trips' | 'plan' | 'tour' | 'reflect' | 'conditions' | 'route-planner'
+export type GuideId = 'trips' | 'plan' | 'tour' | 'reflect' | 'conditions' | 'route-planner' | 'vertex'
 
 interface Guide {
   icon: IconName
@@ -48,6 +48,11 @@ const GUIDES: Record<GuideId, Guide> = {
     icon: 'route',
     title: 'Route planner: draw the day',
     body: `${ACT} to draw a route, or load a GPX file. Read its slope angles, its profile, and the weather forecast at the trailhead, mid-route, and summit, then start a trip and it becomes the plan’s route. The demo’s weather is made up.`,
+  },
+  vertex: {
+    icon: 'mark',
+    title: 'Runout modeling: where avalanches could reach the route',
+    body: 'Draw a route in the Route planner, add the avalanche problems, and run the model to see the paths that could cross it. In the demo, the paths are made up in seconds. Create a free account to run the real models: we start a Docker container for the model on demand, and it reads the 10 m USGS elevation data around your route. A real run takes a few minutes.',
   },
 }
 

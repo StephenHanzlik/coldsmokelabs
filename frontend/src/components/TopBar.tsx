@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useAuth, useRunout, useRunoutTuning } from '../api/auth'
+import { useAuth, useRunoutTuning, useTechnicalNotes } from '../api/auth'
 import { INNOVATE_NOTE, IS_INNOVATE } from '../api/site'
 import { IS_DEMO, leaveDemo } from '../api/demo'
 import Avatar from './Avatar'
@@ -121,7 +121,7 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
   // elsewhere only once signed in.
   const { state } = useAuth()
   const conditions = state.status === 'signed-in'
-  const notes = useRunout()
+  const notes = useTechnicalNotes()
   const vertex = useRunoutTuning()
   // Sign in and sign up show no Trips link: the trips need an account first.
   const trips = view !== 'signin' && view !== 'signup'
@@ -198,13 +198,13 @@ export default function TopBar({ view, onNavigate }: { view: Current; onNavigate
                   aria-current={view === 'vertex' ? 'page' : undefined}
                   onClick={() => onNavigate('vertex')}
                 >
-                  Vertex
+                  Runout modeling
                 </button>
               )}
               <MoreMenu
                 items={[
                   ...(notes ? [{ view: 'technical-notes' as const, label: 'Technical notes' }] : []),
-                  ...(vertex ? [{ view: 'vertex' as const, label: 'Vertex' }] : []),
+                  ...(vertex ? [{ view: 'vertex' as const, label: 'Runout modeling' }] : []),
                 ]}
                 view={view}
                 onNavigate={onNavigate}

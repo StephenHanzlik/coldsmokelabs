@@ -36,6 +36,16 @@ export function useRunout(): boolean {
   return state.status === 'signed-in' && !!state.user.features?.runout
 }
 
+// The technical notes are hidden from every account for now, whatever
+// features.runout says: no link, and #/technical-notes goes to the trips.
+// Set this to true to bring them back.
+export const TECHNICAL_NOTES = false
+
+export function useTechnicalNotes(): boolean {
+  const runout = useRunout()
+  return TECHNICAL_NOTES && runout
+}
+
 // Buddy Check's first step, the Plan check (PLAN_CHECK_ENABLED on the backend).
 export function usePlanCheck(): boolean {
   const { state } = useAuth()

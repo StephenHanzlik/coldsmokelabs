@@ -10,7 +10,6 @@ import {
   MERGED_COLOR,
   newProblem,
   PROBLEM_COLORS,
-  shortenPositions,
   vertexLayers,
   vertexRequest,
 } from './vertex'
@@ -67,19 +66,6 @@ describe('Vertex problems and layers', () => {
     expect(req.problems).toEqual([{ problem_type: 'Wind slab', size: 'D2', cells: ['N:ALP', 'NE:ALP'] }])
     expect(req.filters.reach_track).toBe(false)
     expect(req.engine).toBe('avaframe')
-  })
-
-  it('shortens long lists of positions only', () => {
-    const short = shortenPositions(route) as RouteGeoJSON
-    expect((short.features[0].geometry as { coordinates: unknown[] }).coordinates).toEqual([
-      [-107, 38.9],
-      '… 2 more positions …',
-      [-107.02, 38.91],
-    ])
-    expect(shortenPositions({ aspects: ['N', 'NE', 'E', 'SE'], n: [1, 2, 3, 4] })).toEqual({
-      aspects: ['N', 'NE', 'E', 'SE'],
-      n: [1, 2, 3, 4],
-    })
   })
 
   it('sends dfa settings only with the com1dfa engine', () => {

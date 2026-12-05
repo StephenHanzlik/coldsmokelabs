@@ -34,9 +34,8 @@
     // The Flow-Py runout service (flowpy-service/), which only the backend
     // reaches (FLOWPY_HOST in src/index.ts). One instance, one run at a
     // time, on a whole vCPU: Flow-Py is single-threaded Python, and CPU is
-    // billed only while it runs. It sleeps when idle. Production keeps the
-    // class but turns the paths off (RUNOUT_ENABLED below), so it never
-    // starts there; removing it would take a deleted_classes migration.
+    // billed only while it runs. It sleeps when idle, and starts only where
+    // RUNOUT_ENABLED (below) is on.
     {
       "name": "coldsmokelabs-flowpycontainer",
       "class_name": "FlowPyContainer",
@@ -46,8 +45,8 @@
     },
     // The AvaFrame com4FlowPy service (avaframework-service/), Vertex's
     // second engine (AVAFRAME_HOST in src/index.ts). Like
-    // Flow-Py: one instance, asleep when idle, and never started in
-    // production while RUNOUT_ENABLED is off.
+    // Flow-Py: one instance, asleep when idle, and started only where
+    // RUNOUT_ENABLED is on.
     {
       "name": "coldsmokelabs-avaframecontainer",
       "class_name": "AvaFrameContainer",
@@ -57,8 +56,8 @@
     },
     // The AvaFrame com1DFA service (com1dfa-service/), Vertex's third
     // engine (COM1DFA_HOST in src/index.ts). Like the others: one
-    // instance, asleep when idle, and never started in production while
-    // RUNOUT_ENABLED is off. A simulation runs on one core.
+    // instance, asleep when idle, and started only where RUNOUT_ENABLED is
+    // on. A simulation runs on one core.
     {
       "name": "coldsmokelabs-com1dfacontainer",
       "class_name": "Com1DFAContainer",
@@ -117,9 +116,10 @@
   ],
 
   // The feature flags, one set per environment (env.innovate has the
-  // other). Production has open sign-up and the features that are ready;
-  // Community and the avalanche paths (with the technical notes and the
-  // model settings) are tested on Innovate first.
+  // other). Production has open sign-up and the features that are ready,
+  // Runout modeling (the avalanche paths, every engine, and the model
+  // settings) for every account among them; Community and
+  // the Plan check are tested on Innovate first.
   //
   //   SIGNUP_ENABLED     "true" opens sign-up (it also needs email, below)
   //   COMMUNITY_ENABLED  "true" turns on Community and public profiles
@@ -127,7 +127,8 @@
   //                      technical notes, and Vertex's AvaFrame engines
   //                      (com4FlowPy and com1DFA)
   //   RUNOUT_USERS       limits the paths to these usernames; unset, all
-  //   RUNOUT_TUNERS      usernames that can set the model's settings
+  //   RUNOUT_TUNERS      usernames that get Runout modeling (#/vertex) and
+  //                      can set the model's settings; "*" is everyone
   //   AVAFRAME_NCPU      cores for AvaFrame's runs, its container's vCPU
   //                      (unset, one)
   //   PLAN_CHECK_ENABLED "true" turns on the Plan check (docs/plan-check.md)
@@ -142,7 +143,8 @@
   "vars": {
     "SIGNUP_ENABLED": "true",
     "COMMUNITY_ENABLED": "false",
-    "RUNOUT_ENABLED": "false",
+    "RUNOUT_ENABLED": "true",
+    "RUNOUT_TUNERS": "*",
     "PLAN_CHECK_ENABLED": "false",
     "EMAIL_FROM": "no-reply@coldsmokelabs.io"
   },

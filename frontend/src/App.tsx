@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SIGNED_OUT_EVENT, USING_MOCK_API, api } from './api/client'
 import { IS_DEMO } from './api/demo'
 import DemoGuide from './components/DemoGuide'
-import { Auth, AuthContext, AuthState } from './api/auth'
+import { Auth, AuthContext, AuthState, TECHNICAL_NOTES } from './api/auth'
 import { Route, navigate, parseRoute } from './api/route'
 import type { Profile } from './api/types'
 import AuthPage from './pages/AuthPage'
@@ -151,9 +151,10 @@ export default function App() {
       <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />
     )
   } else if (route.view === 'technical-notes') {
-    // Only for the accounts that get the avalanche path check; anyone else
-    // goes to the trips, as if the page didn't exist.
-    page = authState.status === 'signed-in' && authState.user.features?.runout ? (
+    // Hidden for now (TECHNICAL_NOTES); then only for the accounts that get
+    // the avalanche path check. Anyone else goes to the trips, as if the
+    // page didn't exist.
+    page = TECHNICAL_NOTES && authState.status === 'signed-in' && authState.user.features?.runout ? (
       <TechnicalNotesPage key={route.note ?? 'index'} note={route.note} />
     ) : (
       <Redirect to={{ view: 'trips', sub: { kind: 'home' } }} />

@@ -408,9 +408,11 @@ interface MockAuth {
 // Mock mode has no Flow-Py service, so the technical notes and
 // Vertex are off unless VITE_MOCK_RUNOUT=1 turns them on
 // (Vertex's runs then make up their paths).
-// The demo shows what a new account in production gets: none of the three.
+// The demo has production's flags: Runout modeling (Vertex) with every
+// engine, its runs making up their paths as above, but no Community or Plan
+// check. The technical notes are hidden everywhere (TECHNICAL_NOTES).
 const MOCK_FEATURES = IS_DEMO
-  ? { community: false, runout: false, runout_tuning: false, plan_check: false }
+  ? { community: false, runout: true, runout_tuning: true, avaframe: true, com1dfa: true, plan_check: false }
   : {
       community: import.meta.env.VITE_MOCK_COMMUNITY !== '0',
       plan_check: true,
