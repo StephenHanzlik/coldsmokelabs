@@ -72,4 +72,18 @@ describe('specsForAll', () => {
     expect(keys).toContain('loose_release_slope_min_deg')
     expect(new Set(keys).size).toBe(keys.length)
   })
+
+  it('leaves out the spread settings for com1DFA, which reads none of them', () => {
+    const ps = [
+      { problem_type: 'Wind slab', size: 'D2' },
+      { problem_type: 'Wet loose', size: 'D3' },
+    ]
+    const flowpy = specsForAll(ps, 'avaframe').map((s) => s.key)
+    const com1dfa = specsForAll(ps, 'com1dfa').map((s) => s.key)
+    for (const k of ['exponent', 'wet_exponent', 'flux_threshold'] as const) {
+      expect(flowpy).toContain(k)
+      expect(com1dfa).not.toContain(k)
+    }
+    expect(com1dfa).toEqual(flowpy.filter((k) => !['exponent', 'wet_exponent', 'flux_threshold'].includes(k)))
+  })
 })

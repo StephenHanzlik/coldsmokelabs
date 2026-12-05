@@ -120,15 +120,3 @@ export function layeredPaths(run: RouteRunout | null, ran: VertexProblem[], hidd
   return { type: 'FeatureCollection', features }
 }
 
-const isPosition = (v: unknown) => Array.isArray(v) && v.length >= 2 && v.every((n) => typeof n === 'number')
-
-/** The request with each long list of positions shortened to its first and
- * last, and a count between, so the rest of it reads at a glance. */
-export function shortenPositions(v: unknown): unknown {
-  if (Array.isArray(v)) {
-    if (v.length > 3 && v.every(isPosition)) return [v[0], `… ${v.length - 2} more positions …`, v[v.length - 1]]
-    return v.map(shortenPositions)
-  }
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shortenPositions(x)]))
-  return v
-}

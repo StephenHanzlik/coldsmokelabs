@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { formatRoute } from '../api/route'
+import { TECHNICAL_NOTES } from '../api/auth'
 import WorkingMark from './WorkingMark'
 
 // What the avalanche path check says while it runs: a working phrase that
@@ -90,9 +91,11 @@ export default function RunoutWorking({
             ? `Finished at ${new Date(end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}, from start to paths on the map.`
             : 'It takes a few minutes for each avalanche problem.'}{' '}
           {/* A new tab, so the check stays in view. */}
-          <a href={formatRoute({ view: 'technical-notes', note: 'tn-01' })} target="_blank" rel="noopener">
-            How this works
-          </a>
+          {TECHNICAL_NOTES && (
+            <a href={formatRoute({ view: 'technical-notes', note: 'tn-01' })} target="_blank" rel="noopener">
+              How this works
+            </a>
+          )}
         </p>
       </div>
     </div>

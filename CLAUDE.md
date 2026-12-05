@@ -63,7 +63,9 @@ Two cloud environments, each its own Worker, containers, and Neon database
 and **Innovate**, the testing site, at innovate.coldsmokelabs.io
 (`INNOVATE_DATABASE_URL`, `env.innovate` in `cloudflare/wrangler.jsonc`).
 Both have open sign-up and no test data. Innovate shows what production
-hides: Community, the avalanche paths, and the technical notes. The flags
+hides: Community and the Plan check. Both show Runout modeling (the
+avalanche paths) to every account; the technical notes are hidden in
+both for now (`TECHNICAL_NOTES` in `api/auth.ts`). The flags
 are the `vars` blocks in `wrangler.jsonc`, one per environment, listed in a
 comment there; the Worker passes them to the backend, and the frontend
 learns them from `/api/me`'s `features` (and `/api/auth/options` when signed
@@ -77,7 +79,8 @@ Builds connection: a plain `wrangler deploy` skips the migrations, and
 it once ran new code on an old schema for an hour. A new feature that
 isn't ready gets a flag off in production and on in Innovate. The legal
 pages describe a flagged feature only where it's on: the avalanche paths
-when they're open to everyone (no `RUNOUT_USERS`), as on Innovate.
+when they're open to everyone (no `RUNOUT_USERS`), as in both
+environments.
 
 ## Writing style
 
@@ -775,8 +778,9 @@ messages. The Oxford comma rule above still applies to STE text.
   trips (`frontend/src/api/sampleRoutes.ts`), once per stored mock database.
 - **The demo needs no account** (`frontend/src/api/demo.ts`). The
   landing's Try the demo (or any `#/demo` link) runs the whole app on the
-  mock API, picked when the page loads, with production's flags (no
-  Community, avalanche paths, or technical notes). It lasts for the tab
+  mock API, picked when the page loads, with production's flags: Runout
+  modeling, whose runs make up their paths in seconds (its guide card says
+  so), but no Community or Plan check. It lasts for the tab
   (sessionStorage); entering, leaving, and Start over reload the page, so
   the two APIs never mix. Its four trips (`api/demoData.ts`), one in each
   phase, sit on fixed Saturdays from January to March 2025, so nothing
@@ -950,8 +954,9 @@ messages. The Oxford comma rule above still applies to STE text.
   /api/trips/{id}/routes/planned/runout`, `internal/httpapi/route_runout.go`,
   `internal/runout`, and `flowpy-service/`). The Vertex engine is a
   product of its own, separate from Buddy Check, which is one of its
-  clients (`docs/roadmap.md`, "Who we build for"). Its page is Vertex
-  (`#/vertex`; the old `#/flowpy-playground` still opens it, and its
+  clients (`docs/roadmap.md`, "Who we build for"). Its page is Vertex,
+  titled **Runout modeling** in the top bar and on the page (the code
+  keeps the Vertex name; `#/vertex`; the old `#/flowpy-playground` still opens it, and its
   browser copy moved from `coldsmokelabs.flowpy-playground.v3` to
   `coldsmokelabs.vertex.v1`). **No screen calls the trip
   endpoints now**: Plan's Avalanche paths panel (`RunoutCheck`) was removed
@@ -987,17 +992,18 @@ messages. The Oxford comma rule above still applies to STE text.
   exponent, flux threshold, and energy cap, the release slopes, and the
   track buffer) is a `runout.Model`; `DefaultModel` and the service's
   `app/model.py` hold the same defaults, so change both. The accounts in
-  `RUNOUT_TUNERS` (`gnarls_von_powderborne` on Innovate, unset in production, `*`
-  for every account in Compose and `make dev-backend`) get **Vertex**
+  `RUNOUT_TUNERS` (`gnarls_von_powderborne` on Innovate, `*` for every
+  account in production, Compose, and `make dev-backend`) get **Vertex**
   (`#/vertex`, `pages/VertexPage.tsx`, in
   the top bar for them only): the model with no trip. Its route is the Route
   planner's own (kept in the browser; the page links there to draw or load
   one), and up to 8 problems (one run each, each a map layer in its own
   colour with its own toggle), the settings, and the filters are set on
   the page and sent whole to `POST /api/vertex/run`
-  (`internal/httpapi/vertex.go`; 404 for anyone else). The run bar's
-  Request button shows that body as JSON (`components/VertexRequestPeek.tsx`),
-  and the findings fold under their summary line. Each
+  (`internal/httpapi/vertex.go`; 404 for anyone else). Each engine shows
+  only the settings it reads: com1DFA settings only for com1DFA, and the
+  spread (exponents and flux limit) only for Flow-Py and AvaFrame
+  (`specsForAll`). The findings fold under their summary line. Each
   tester's last run is kept in memory only (one backend instance), and the
   page keeps its inputs and last finished run in the browser. The page
   shows only what changes the run: no terrain exposure (it judges as
@@ -1032,7 +1038,7 @@ messages. The Oxford comma rule above still applies to STE text.
   (`standard-2`, asleep when idle) through an outbound intercept, which
   needs `@cloudflare/containers` 0.2 or later and `ContainerProxy` exported.
   It's behind `RUNOUT_ENABLED`; without `FLOWPY_URL` the routes answer
-  404. It's on for Innovate and off for production. `RUNOUT_USERS`
+  404. It's on for Innovate and production (since December 2026). `RUNOUT_USERS`
   (comma-separated usernames, checked by `requireRunout`) can limit it to
   those accounts, everyone else getting 404; Innovate leaves it unset, so
   everyone there gets it.
@@ -1047,6 +1053,10 @@ messages. The Oxford comma rule above still applies to STE text.
   the reader-facing side of `docs/avalanche-path-model.md`; keep the two
   agreeing when the model changes.
   `api/energyLine.test.ts` checks the numbers its figure and table quote.
+  **The notes are hidden from every account for now**: `TECHNICAL_NOTES`
+  (`api/auth.ts`) is false, which drops the top bar link and the running
+  check's "How this works" link, and sends `#/technical-notes` to the
+  trips. Set it to true to bring them back.
   Mock mode shows the notes with `VITE_MOCK_RUNOUT=1`. The running check
   links to TN-01 ("How this works"). The playground draws the paths with
   `map/useRunoutLayers.ts` and lists the findings with

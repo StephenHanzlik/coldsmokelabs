@@ -22,7 +22,8 @@ import Com1DFASettings from '../components/Com1DFASettings'
 import RunoutFindings, { RUNOUT_ERRORS } from '../components/RunoutFindings'
 import RunoutModelSettings, { DEFAULT_MODEL } from '../components/RunoutModelSettings'
 import RunoutWorking from '../components/RunoutWorking'
-import VertexRequestPeek from '../components/VertexRequestPeek'
+import DemoGuide from '../components/DemoGuide'
+import { IS_DEMO, demoKey } from '../api/demo'
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from '../map/PickMap'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
@@ -36,8 +37,7 @@ import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 // on its own and makes its own run (unless the filters merge them), and
 // each is a layer on the map in its own colour, shown or hidden by its own
 // toggle (api/vertex.ts). Only what changes the run is offered; the route's
-// own 30°+ stretches are a map toggle, off by default. The request being
-// built can be read as JSON from the run bar. The inputs and the last
+// own 30°+ stretches are a map toggle, off by default. The inputs and the last
 // finished run are kept in this browser too, so a reload or a trip to the
 // planner keeps them. A stored run carries the model's defaults as they
 // were then, so bump the key whenever RunoutModel gains a setting: the page
@@ -50,9 +50,11 @@ import { RUNOUT_STEEP, useRunoutLayers } from '../map/useRunoutLayers'
 // and findings. com1DFA simulates the flow from a friction model, so it has
 // a settings card of its own (com1DFA settings, sent as the run's dfa), and
 // it reads the path model's alpha and energy settings only through rules 1
-// and 2.
+// and 2. Each engine shows only the settings it reads: com1DFA's card only
+// for com1DFA, and the spread (exponent and flux) only for the other two.
 
-const STORE = 'coldsmokelabs.vertex.v2'
+// The demo keeps its own copy (demoKey), which Start over clears.
+const STORE = demoKey('coldsmokelabs.vertex.v2')
 const POLL_MS = 5000
 
 const SIZES = ['D1', 'D1.5', 'D2', 'D2.5', 'D3', 'D3.5', 'D4']
@@ -379,7 +381,8 @@ export default function VertexPage() {
 
   return (
     <div className="page vx">
-      <h1 className="page-title">Vertex</h1>
+      <h1 className="page-title">Runout modeling</h1>
+      <DemoGuide id="vertex" />
       <p className="vx-lede">
         Try the avalanche path model on any route, with no trip. Draw or load the route in the Route planner, add the
         avalanche problems, set the model and its filters here, and run it. Each problem is a layer on the map. Each run
@@ -578,7 +581,13 @@ export default function VertexPage() {
             to it. Its own flow is set under com1DFA settings.
           </p>
         )}
-        <RunoutModelSettings model={model} defaults={defaults} problems={problems} onChange={(m) => update({ model: m })} />
+        <RunoutModelSettings
+          model={model}
+          defaults={defaults}
+          problems={problems}
+          engine={engine}
+          onChange={(m) => update({ model: m })}
+        />
       </section>
 
       {engine === 'com1dfa' && (
@@ -621,9 +630,8 @@ export default function VertexPage() {
           )}
         </div>
         <div className="vx-runbar-actions">
-          {body && <VertexRequestPeek body={body} />}
           <button type="button" className="btn btn-accent" onClick={() => void run()} disabled={!ready || starting || pending || off}>
-            {starting ? 'Starting…' : pending ? 'Running…' : 'Run the model'}
+            {starting ? 'Starting…' : pending ? 'Running…' : IS_DEMO ? 'Run model demo' : 'Run the model'}
           </button>
         </div>
       </div>
