@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { Trip } from '../api/types'
 import { STATUSES } from '../api/records'
 import {
@@ -141,6 +141,15 @@ function YourTrips({
   const f = useYourList(trips, sheets)
   const summaries = useOwnSummaries(trips)
   const open = useOpenSet()
+  // Your trips opens with every report expanded, once the trips arrive;
+  // after that, rows fold and open as usual. Each report still loads only
+  // when it nears the screen (Lazy in TripsTable).
+  const expanded = useRef(false)
+  useEffect(() => {
+    if (expanded.current || loading || trips.length === 0) return
+    expanded.current = true
+    open.set(trips.map((t) => t.id))
+  }, [loading, trips, open])
 
   if (error) return <LoadError message={`Couldn’t load trips. ${error}`} onRetry={onRetry} />
   if (loading) return <Skeleton label="Loading trips" />

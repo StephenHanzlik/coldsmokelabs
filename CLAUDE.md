@@ -715,7 +715,9 @@ messages. The Oxford comma rule above still applies to STE text.
   as if it's off until that answers. The
   Trips page has Your trips and Community tabs (`#/trips`,
   `#/trips/community`), each one sortable, filterable table whose rows open
-  into a trip report. `GET /api/community/trips`
+  into a trip report. Your trips opens with every row's report expanded
+  (once the trips arrive; each report still loads only as it nears the
+  screen), and Community with every row folded. `GET /api/community/trips`
   (`internal/httpapi/community.go`) lists trips with a `trip_shares` row that
   are submitted (status `submitted`; trips in Plan, Tour, or Reflect stay
   private even with one),
