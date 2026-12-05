@@ -98,8 +98,10 @@ function oneLine(geojson: RouteGeoJSON): RouteGeoJSON {
 /** The turnaround's label: its time first, which the pin is for, then its name. */
 const turnaroundTitle = (title: string, time: string) => [time, title.trim()].filter(Boolean).join(' · ')
 
-export default function RoutePlannerPage({ tripId, tool }: { tripId?: string; tool?: PlannerTool }) {
-  return tripId ? <TripRouteView tripId={tripId} tool={tool} /> : <Planner store={sketchStore} />
+// Opened from Runout modeling (#/route-planner?from=vertex), the planner
+// offers a way back to it, as a trip's planner offers Back to the plan.
+export default function RoutePlannerPage({ tripId, tool, from }: { tripId?: string; tool?: PlannerTool; from?: 'vertex' }) {
+  return tripId ? <TripRouteView tripId={tripId} tool={tool} /> : <Planner store={sketchStore} backToVertex={from === 'vertex'} />
 }
 
 /**
@@ -145,11 +147,13 @@ function Planner({
   trip,
   initialTool = 'route',
   pinned,
+  backToVertex = false,
 }: {
   store: PlannerStore
   trip?: PlannerTrip
   initialTool?: Tool
   pinned?: PinnedWeather | null
+  backToVertex?: boolean
 }) {
   const ids = useId()
   const [draft, setDraftState] = useState<PlannerDraft>(() => store.load())
@@ -490,7 +494,7 @@ function Planner({
         )}
       </div>
 
-      {(trip || hasPlannerWork(draft)) && (
+      {(trip || backToVertex || hasPlannerWork(draft)) && (
         <section className="planner-details" aria-label={trip ? `${trip.title}: planned route` : 'Your route'}>
           <header className="planner-head">
             {trip ? (
@@ -514,14 +518,21 @@ function Planner({
                   Back to the plan
                 </a>
               ) : (
-                <button
-                  type="button"
-                  className="btn btn-accent"
-                  onClick={() => navigate({ view: 'trips', sub: { kind: 'new', withRoute: true } })}
-                  disabled={!draft.geojson || elevating}
-                >
-                  Start a trip
-                </button>
+                <>
+                  {backToVertex && (
+                    <a className="btn btn-primary" href={formatRoute({ view: 'vertex' })}>
+                      Back to Runout modeling
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-accent"
+                    onClick={() => navigate({ view: 'trips', sub: { kind: 'new', withRoute: true } })}
+                    disabled={!draft.geojson || elevating}
+                  >
+                    Start a trip
+                  </button>
+                </>
               )}
             </div>
           </header>

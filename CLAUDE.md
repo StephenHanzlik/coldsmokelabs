@@ -779,8 +779,13 @@ messages. The Oxford comma rule above still applies to STE text.
 - **The demo needs no account** (`frontend/src/api/demo.ts`). The
   landing's Try the demo (or any `#/demo` link) runs the whole app on the
   mock API, picked when the page loads, with production's flags: Runout
-  modeling, whose runs make up their paths in seconds (its guide card says
-  so), but no Community or Plan check. It lasts for the tab
+  modeling, but no Community or Plan check. The demo's Runout modeling is
+  fixed (`api/demoVertex.ts`): the Red Lady Bowl planned route, with no
+  link to the Route planner, opened on one problem (a persistent slab,
+  D3, on E slopes) every time, and every run answered, after the mock's
+  few seconds, by one real Flow-Py run of that problem on that route
+  (`api/demoVertexRun.json`; `demoVertex.test.ts` checks that they agree,
+  so replace all three together). Its guide card says so. It lasts for the tab
   (sessionStorage); entering, leaving, and Start over reload the page, so
   the two APIs never mix. Its four trips (`api/demoData.ts`), one in each
   phase, sit on fixed Saturdays from January to March 2025, so nothing
@@ -997,7 +1002,8 @@ messages. The Oxford comma rule above still applies to STE text.
   (`#/vertex`, `pages/VertexPage.tsx`, in
   the top bar for them only): the model with no trip. Its route is the Route
   planner's own (kept in the browser; the page links there to draw or load
-  one), and up to 8 problems (one run each, each a map layer in its own
+  one, as `#/route-planner?from=vertex`, which gives the planner a Back to
+  Runout modeling button, as a trip's planner has Back to the plan), and up to 8 problems (one run each, each a map layer in its own
   colour with its own toggle), the settings, and the filters are set on
   the page and sent whole to `POST /api/vertex/run`
   (`internal/httpapi/vertex.go`; 404 for anyone else). Each engine shows

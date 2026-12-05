@@ -52,7 +52,7 @@ const GUIDES: Record<GuideId, Guide> = {
   vertex: {
     icon: 'mark',
     title: 'Runout modeling: where avalanches could reach the route',
-    body: 'Draw a route in the Route planner, add the avalanche problems, and run the model to see the paths that could cross it. In the demo, the paths are made up in seconds. Create a free account to run the real models: we start a Docker container for the model on demand, and it reads the 10 m USGS elevation data around your route. A real run takes a few minutes.',
+    body: 'Add the avalanche problems and run the model to see the paths that could cross the Red Lady Bowl route. In the demo, every run shows the same sample answer, in seconds. Create a free account to run the real models: we start a Docker container for the model on demand, and it reads the 10 m USGS elevation data around your route. A real run can take up to a few minutes.',
   },
 }
 
