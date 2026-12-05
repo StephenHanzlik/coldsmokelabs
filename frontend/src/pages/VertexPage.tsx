@@ -642,7 +642,7 @@ export default function VertexPage() {
         </div>
         <div className="vx-runbar-actions">
           <button type="button" className="btn btn-accent" onClick={() => void run()} disabled={!ready || starting || pending || off}>
-            {starting ? 'Starting…' : pending ? 'Running…' : IS_DEMO ? 'Run model demo' : 'Run the model'}
+            {starting ? 'Starting…' : pending ? 'Running…' : IS_DEMO ? 'Run demo' : 'Run the model'}
           </button>
         </div>
       </div>
