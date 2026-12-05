@@ -17,6 +17,8 @@ import { avalancheCenter } from './avalancheCenters'
 //                           (Plan's Conditions section's link)
 //   #/route-planner/<id>/<tool>  the same, opened on one tool (areas,
 //                           check-in, or turnaround: Plan's invites to draw them)
+//   #/route-planner?from=vertex  the Route planner, opened from Runout
+//                           modeling, with a button back to it
 //   #/signin                sign in (or reset a forgotten password)
 //   #/signup                create an account (sign-in when sign-up is closed)
 //   #/profile               your profile
@@ -37,7 +39,8 @@ export type TripsRoute =
 export type Route =
   | { view: 'home' }
   | { view: 'conditions'; center?: string }
-  | { view: 'route-planner'; tripId?: string; tool?: PlannerTool }
+  // from: the page that opened the planner, which it offers a way back to.
+  | { view: 'route-planner'; tripId?: string; tool?: PlannerTool; from?: 'vertex' }
   | { view: 'signin' }
   | { view: 'signup' }
   | { view: 'profile' }
@@ -55,7 +58,8 @@ export type PlannerTool = 'areas' | 'check-in' | 'turnaround'
 const PLANNER_TOOLS: PlannerTool[] = ['areas', 'check-in', 'turnaround']
 
 export function parseRoute(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
+  const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
+  const parts = path.split('/').filter(Boolean).map(decodeURIComponent)
   // Only a known center counts; anything else (an old trip id) is the plain page.
   if (parts[0] === 'conditions') return avalancheCenter(parts[1]) ? { view: 'conditions', center: parts[1] } : { view: 'conditions' }
   if (
@@ -71,7 +75,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'flowpy-playground') return { view: 'vertex' }
   if (parts[0] === 'weather') return { view: 'conditions' }
   if (parts[0] === 'route-planner') {
-    if (!parts[1]) return { view: 'route-planner' }
+    if (!parts[1]) return new URLSearchParams(query).get('from') === 'vertex' ? { view: 'route-planner', from: 'vertex' } : { view: 'route-planner' }
     const tool = PLANNER_TOOLS.find((t) => t === parts[2])
     return tool ? { view: 'route-planner', tripId: parts[1], tool } : { view: 'route-planner', tripId: parts[1] }
   }
@@ -90,7 +94,11 @@ export function formatRoute(r: Route): string {
   if (r.view === 'user') return `#/u/${encodeURIComponent(r.username)}`
   if (r.view === 'conditions') return r.center ? `#/conditions/${encodeURIComponent(r.center)}` : '#/conditions'
   if (r.view === 'route-planner')
-    return r.tripId ? `#/route-planner/${encodeURIComponent(r.tripId)}${r.tool ? `/${r.tool}` : ''}` : '#/route-planner'
+    return r.tripId
+      ? `#/route-planner/${encodeURIComponent(r.tripId)}${r.tool ? `/${r.tool}` : ''}`
+      : r.from
+        ? `#/route-planner?from=${r.from}`
+        : '#/route-planner'
   if (r.view === 'technical-notes') return r.note ? `#/technical-notes/${encodeURIComponent(r.note)}` : '#/technical-notes'
   if (r.view !== 'trips') return `#/${r.view}`
   const s = r.sub

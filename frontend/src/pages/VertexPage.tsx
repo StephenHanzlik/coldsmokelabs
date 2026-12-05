@@ -24,6 +24,7 @@ import RunoutModelSettings, { DEFAULT_MODEL } from '../components/RunoutModelSet
 import RunoutWorking from '../components/RunoutWorking'
 import DemoGuide from '../components/DemoGuide'
 import { IS_DEMO, demoKey } from '../api/demo'
+import { DEMO_VERTEX_PROBLEM, DEMO_VERTEX_ROUTE } from '../api/demoVertex'
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from '../map/PickMap'
 import TopoMap, { FIT } from '../map/TopoMap'
 import { useRouteLayers } from '../map/useRouteLayers'
@@ -153,6 +154,8 @@ function start(): Saved {
 
 function load(): Saved {
   const fresh = start()
+  // The demo opens on its sample's problem every time, with nothing kept.
+  if (IS_DEMO) return { ...fresh, problems: [newProblem([], DEMO_VERTEX_PROBLEM)] }
   try {
     const raw = window.localStorage.getItem(STORE)
     if (!raw) return fresh
@@ -207,9 +210,11 @@ async function loadSampleRoute() {
   savePlannerDraft({ ...loadPlannerDraft(), geojson, file_name: 'Red Lady Bowl.json' })
 }
 
+// The Route planner's route; in the demo, always the Red Lady Bowl plan.
 function useRoute(): [RouteGeoJSON | null, () => void] {
-  const [route, setRoute] = useState(() => loadPlannerDraft().geojson)
+  const [route, setRoute] = useState(() => (IS_DEMO ? DEMO_VERTEX_ROUTE : loadPlannerDraft().geojson))
   useEffect(() => {
+    if (IS_DEMO) return
     const reread = () => setRoute(loadPlannerDraft().geojson)
     const onStorage = (e: StorageEvent) => e.key === PLANNER_KEY && reread()
     window.addEventListener('focus', reread)
@@ -219,7 +224,7 @@ function useRoute(): [RouteGeoJSON | null, () => void] {
       window.removeEventListener('storage', onStorage)
     }
   }, [])
-  return [route, () => setRoute(loadPlannerDraft().geojson)]
+  return [route, () => setRoute(IS_DEMO ? DEMO_VERTEX_ROUTE : loadPlannerDraft().geojson)]
 }
 
 function ProblemEditor({
@@ -383,11 +388,14 @@ export default function VertexPage() {
     <div className="page vx">
       <h1 className="page-title">Runout modeling</h1>
       <DemoGuide id="vertex" />
-      <p className="vx-lede">
-        Try the avalanche path model on any route, with no trip. Draw or load the route in the Route planner, add the
-        avalanche problems, set the model and its filters here, and run it. Each problem is a layer on the map. Each run
-        takes a few minutes.
-      </p>
+      {/* The demo's guide card says it all there. */}
+      {!IS_DEMO && (
+        <p className="vx-lede">
+          Try the avalanche path model on any route, with no trip. Draw or load the route in the Route planner, add the
+          avalanche problems, set the model and its filters here, and run it. Each problem is a layer on the map. Each run
+          takes a few minutes.
+        </p>
+      )}
       {off && (
         <p className="callout callout-error" role="alert">
           The server has no Flow-Py service, or this account can’t tune the model.
@@ -421,9 +429,12 @@ export default function VertexPage() {
       <section className="vx-card" aria-labelledby="vx-route">
         <header className="vx-card-head">
           <h2 id="vx-route">Route</h2>
-          <a className="btn btn-sm" href={formatRoute({ view: 'route-planner' })}>
-            {route ? 'Change it in the Route planner' : 'Draw or load one in the Route planner'}
-          </a>
+          {/* The demo's route is fixed. Elsewhere the planner offers a way back here. */}
+          {!IS_DEMO && (
+            <a className="btn btn-sm" href={formatRoute({ view: 'route-planner', from: 'vertex' })}>
+              {route ? 'Change it in the Route planner' : 'Draw or load one in the Route planner'}
+            </a>
+          )}
         </header>
         <TopoMap
           className="vx-map"

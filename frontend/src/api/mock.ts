@@ -1,4 +1,5 @@
 import { MOCK_RUN_MS, sampleRunout } from './sampleVertex'
+import { demoRunout } from './demoVertex'
 import type { Api } from './client'
 import type { PlanCheckFinding, CommunityTripRow, VertexRunRequest, Reflection, Observation, Profile, SnowProfileTest, Trip, TripRoute, TripShare, ForecastZones, Place } from './types'
 import { emptyPlanningForm, PlanningForm } from './planForm'
@@ -670,11 +671,15 @@ export const mockApi: Api = {
   // server without the service does, and the Plan panel stays hidden.
   // No Flow-Py in mock mode: a Vertex run makes up its paths
   // (sampleVertex.ts), after a few seconds' wait.
-  getVertexRun: () =>
-    delay(vertexRun ? sampleRunout(vertexRun.req, vertexRun.at, Date.now() - Date.parse(vertexRun.at) >= MOCK_RUN_MS) : null),
+  // The demo answers every run with the same real one (api/demoVertex.ts).
+  getVertexRun: () => {
+    if (!vertexRun) return delay(null)
+    const done = Date.now() - Date.parse(vertexRun.at) >= MOCK_RUN_MS
+    return delay(IS_DEMO ? demoRunout(vertexRun.at, done, MOCK_RUN_MS) : sampleRunout(vertexRun.req, vertexRun.at, done))
+  },
   startVertexRun: (req: VertexRunRequest) => {
     vertexRun = { req, at: new Date().toISOString() }
-    return delay(sampleRunout(req, vertexRun.at, false))
+    return delay(IS_DEMO ? demoRunout(vertexRun.at, false, MOCK_RUN_MS) : sampleRunout(req, vertexRun.at, false))
   },
   // The Route planner's route: the same made-up storm, around its day.
   getPlannerRouteForecast: (geojson, date) => delay(sampleRouteForecast(geojson, date)),

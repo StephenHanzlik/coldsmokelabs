@@ -14,6 +14,13 @@ describe('Route planner routes', () => {
     expect(parseRoute('#/route-planner/t1/nope')).toEqual({ view: 'route-planner', tripId: 't1' })
     expect(formatRoute({ view: 'route-planner', tripId: 't1' })).toBe('#/route-planner/t1')
   })
+
+  it('remembers that Runout modeling opened it', () => {
+    const hash = formatRoute({ view: 'route-planner', from: 'vertex' })
+    expect(hash).toBe('#/route-planner?from=vertex')
+    expect(parseRoute(hash)).toEqual({ view: 'route-planner', from: 'vertex' })
+    expect(parseRoute('#/route-planner?from=elsewhere')).toEqual({ view: 'route-planner' })
+  })
 })
 
 describe('Vertex routes', () => {
