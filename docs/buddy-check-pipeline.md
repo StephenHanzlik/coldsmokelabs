@@ -1,7 +1,7 @@
 # Buddy Check data pipeline
 
 How a trip's route and plan reach the avalanche path model, with the Plan
-check beside it. The diagram is Mermaid, which GitHub renders.
+check inside the Go backend. The diagram is Mermaid, which GitHub renders.
 
 ```mermaid
 flowchart TB
@@ -9,9 +9,15 @@ flowchart TB
         RP["Route planner<br/>User draws a route"]
         TP["Trip planner<br/>Forecast danger, avalanche problems:<br/>type, size, aspect + elevation band"]
     end
-    BE["2. Go Backend"]
-    RP ----->|"GeoJSON<br/>PUT /trips/{id}/route"| BE
-    TP ----->|"Plan draft JSON<br/>PUT /api/trips/{id}/plan/draft"| BE
+
+    subgraph BE["2. Go Backend"]
+        R["Rules in Go<br/>required fields filled,<br/>danger not below the zone's rating,<br/>no committing terrain at Considerable+"]
+        C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
+        RUN["Build the runout request<br/>one run per problem"]
+        R -.-> C -.-> RUN
+    end
+    RP -->|"GeoJSON<br/>PUT /trips/{id}/route"| RUN
+    TP -->|"Plan draft JSON<br/>PUT /trips/{id}/plan"| R
 
     subgraph FA["3. FastAPI layer (avaframework-service)"]
         P["Prepare terrain<br/>DEM for route + 1.5 km buffer<br/>Raster for slope angle and aspect<br/>Track with a 10 m buffer"]
@@ -20,19 +26,13 @@ flowchart TB
     end
     M["4. Model: AvaFrame com4FlowPy"]
 
-    BE <-->|"Request: route lines, one run per problem, model settings<br/>POST http://avaframe.internal/runout<br/>Response: path polygons, route crossings"| FA
+    RUN <-->|"Request: route lines, one run per problem, model settings<br/>POST http://avaframe.internal/runout<br/>Response: path polygons, route crossings"| FA
     P --> B
     B -->|"release.tif"| M
     M -->|"reached cells + energy"| A
 
-    E["<b>Aside: Plan check (System 1, lightweight)</b><br/>Go Backend: POST /api/trips/{id}/plan/check<br/>reads the stored Plan draft"]
-    R["Rules in Go<br/>required fields filled,<br/>danger not below the zone's rating,<br/>no committing terrain at Considerable+"]
-    C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
-    E -.-> R -.-> C
-    TP -.->|"Plan draft"| E
-    C -.-> BE
     classDef aside fill:#fff,stroke:#999,stroke-dasharray: 5 5
-    class E,R,C aside
+    class R,C aside
 ```
 
 ## Notes
@@ -59,8 +59,8 @@ flowchart TB
   `avaframe.internal`. Today a trip's run
   (`POST /api/trips/{id}/routes/planned/runout`) uses Flow-Py; com4FlowPy
   runs only from Vertex's Engine switch (`POST /api/vertex/run`).
-- **The Plan check is an aside.** `POST /api/trips/{id}/plan/check` runs the
+- **The Plan check is the dotted boxes in the Go Backend.** `POST /api/trips/{id}/plan/check` runs the
   Go rules and Clef-flash's yes/no questions on the stored draft
   (`docs/plan-check.md`). No screen calls it yet, it's on only in Innovate
-  (`PLAN_CHECK_ENABLED`), and it doesn't gate the path check yet. The dotted line from Clef-flash
-  to the Go Backend is that idea, not working code.
+  (`PLAN_CHECK_ENABLED`), and it doesn't gate the path check yet. The dotted arrow from Clef-flash
+  to the runout request is that idea, not working code.
