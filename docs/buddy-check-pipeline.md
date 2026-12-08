@@ -10,8 +10,8 @@ flowchart TB
         TP["Trip planner<br/>Forecast danger, avalanche problems:<br/>type, size, aspect + elevation band"]
     end
     BE["2. Go Backend"]
-    RP -->|"GeoJSON<br/>PUT /trips/{id}/route"| BE
-    TP -->|"Plan draft JSON<br/>PUT /api/trips/{id}/plan/draft"| BE
+    RP ----->|"GeoJSON<br/>PUT /trips/{id}/route"| BE
+    TP ----->|"Plan draft JSON<br/>PUT /api/trips/{id}/plan/draft"| BE
 
     subgraph FA["3. FastAPI layer (avaframework-service)"]
         P["Prepare terrain<br/>DEM for route + 1.5 km buffer<br/>Raster for slope angle and aspect<br/>Track with a 10 m buffer"]
@@ -30,7 +30,7 @@ flowchart TB
     C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
     E -.-> R -.-> C
     TP -.->|"Plan draft"| E
-    BE <-.-|"Idea, not built yet:<br/>gate the runout"| C
+    C -.-> BE
     classDef aside fill:#fff,stroke:#999,stroke-dasharray: 5 5
     class E,R,C aside
 ```
