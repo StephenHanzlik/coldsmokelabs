@@ -13,10 +13,10 @@ flowchart TB
     subgraph BE["2. Go Backend"]
         RUN["Build the runout request<br/>one run per problem"]
         R["Rules in Go<br/>required fields filled,<br/>danger not below the zone's rating,<br/>no committing terrain at Considerable+"]
-        C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
     end
     RP -->|"GeoJSON<br/>PUT /trips/{id}/route"| RUN
     TP -->|"Plan draft JSON<br/>PUT /trips/{id}/plan"| R
+    C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
     R -.-> C -.-> RUN
 
     subgraph FA["3. FastAPI layer (avaframework-service)"]
@@ -32,7 +32,7 @@ flowchart TB
     M -->|"reached cells + energy"| A
 
     classDef aside fill:#fff,stroke:#999,stroke-dasharray: 5 5
-    class R,C aside
+    class C aside
 ```
 
 ## Notes
@@ -59,7 +59,7 @@ flowchart TB
   `avaframe.internal`. Today a trip's run
   (`POST /api/trips/{id}/routes/planned/runout`) uses Flow-Py; com4FlowPy
   runs only from Vertex's Engine switch (`POST /api/vertex/run`).
-- **The Plan check is the dotted boxes in the Go Backend.** `POST /api/trips/{id}/plan/check` runs the
+- **The Plan check is Rules in Go and the dotted Clef-flash box.** `POST /api/trips/{id}/plan/check` runs the
   Go rules and Clef-flash's yes/no questions on the stored draft
   (`docs/plan-check.md`). No screen calls it yet, it's on only in Innovate
   (`PLAN_CHECK_ENABLED`), and it doesn't gate the path check yet. The dotted arrow from Clef-flash
