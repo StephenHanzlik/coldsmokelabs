@@ -15,14 +15,14 @@ flowchart TB
 
     subgraph FA["3. FastAPI layer (avaframework-service)"]
         P["Prepare terrain<br/>DEM for route + 1.5 km buffer<br/>Raster for slope angle and aspect<br/>Track with a 10 m buffer"]
-        B["Filter before the model<br/>start cells on 30-60 deg slopes,<br/>on the problem's aspects,<br/>that can reach the track"]
+        B["Release mask<br/>Slope 30-60 deg<br/>Problem's aspects<br/>Can reach the track"]
         A["Filter after the model<br/>keep only paths that reach the track"]
     end
     M["4. Model: AvaFrame com4FlowPy"]
 
     BE <-->|"Request: route lines, one run per problem, model settings<br/>POST http://avaframe.internal/runout<br/>Response: path polygons, route crossings"| FA
     P --> B
-    B -->|"start cells"| M
+    B -->|"release.tif"| M
     M -->|"reached cells + energy"| A
 
     E["<b>Aside: Plan check (System 1, lightweight)</b><br/>Go Backend: POST /api/trips/{id}/plan/check<br/>reads the stored Plan draft"]
