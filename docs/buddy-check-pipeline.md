@@ -18,7 +18,7 @@ flowchart TB
     RP --- GJ --> RUN
     PJ["Plan draft JSON<br/>PUT /trips/{id}/plan"]
     TP --- PJ --> R
-    C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
+    C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? prepared?<br/>agrees with the danger?"]
     R -.-> C -.-> RUN
 
     subgraph FA["3. FastAPI layer (avaframework-service)"]
