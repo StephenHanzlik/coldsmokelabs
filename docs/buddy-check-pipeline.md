@@ -21,7 +21,7 @@ flowchart TB
     C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? prepared?<br/>agrees with the danger?"]
     R -.-> C -.-> RUN
 
-    subgraph FA["3. FastAPI layer (avaframework-service)"]
+    subgraph FA["3. FastAPI layer"]
         P["Prepare terrain<br/>DEM for route + 1.5 km buffer<br/>Raster for slope angle and aspect<br/>Track with a 10 m buffer"]
         B["Release mask<br/>Slope 30-60 deg<br/>Problem's aspects<br/>Could reach the track (energy line)"]
         A["Filter after the model<br/>Keep only the parts of paths<br/>that reach the track"]
