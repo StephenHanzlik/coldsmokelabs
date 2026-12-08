@@ -7,10 +7,10 @@ check beside it. The diagram is Mermaid, which GitHub renders.
 flowchart TB
     subgraph FE["1. Frontend"]
         RP["Route planner<br/>User draws a route"]
-        TP["Trip planner (Plan tab)<br/>Forecast danger, avalanche problems:<br/>type, size, aspect + elevation band"]
+        TP["Trip planner<br/>Forecast danger, avalanche problems:<br/>type, size, aspect + elevation band"]
     end
     BE["2. Go Backend"]
-    RP -->|"GeoJSON<br/>PUT /api/trips/{id}/routes/planned"| BE
+    RP -->|"GeoJSON<br/>PUT /trips/{id}/route"| BE
     TP -->|"Plan draft JSON<br/>PUT /api/trips/{id}/plan/draft"| BE
 
     subgraph FA["3. FastAPI layer (avaframework-service)"]
