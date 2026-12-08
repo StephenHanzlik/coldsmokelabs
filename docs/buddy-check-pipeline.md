@@ -6,18 +6,18 @@ check inside the Go backend. The diagram is Mermaid, which GitHub renders.
 ```mermaid
 flowchart TB
     subgraph FE["1. Frontend"]
-        RP["Route planner<br/>User draws a route"]
         TP["Trip planner<br/>Forecast danger, avalanche problems:<br/>type, size, aspect + elevation band"]
+        RP["Route planner<br/>User draws a route"]
     end
 
     subgraph BE["2. Go Backend"]
+        RUN["Build the runout request<br/>one run per problem"]
         R["Rules in Go<br/>required fields filled,<br/>danger not below the zone's rating,<br/>no committing terrain at Considerable+"]
         C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
-        RUN["Build the runout request<br/>one run per problem"]
-        R -.-> C -.-> RUN
     end
     RP -->|"GeoJSON<br/>PUT /trips/{id}/route"| RUN
     TP -->|"Plan draft JSON<br/>PUT /trips/{id}/plan"| R
+    R -.-> C -.-> RUN
 
     subgraph FA["3. FastAPI layer (avaframework-service)"]
         P["Prepare terrain<br/>DEM for route + 1.5 km buffer<br/>Raster for slope angle and aspect<br/>Track with a 10 m buffer"]
