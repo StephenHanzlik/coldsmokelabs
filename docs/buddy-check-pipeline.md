@@ -1,0 +1,66 @@
+# Buddy Check data pipeline
+
+How a trip's route and plan reach the avalanche path model, with the Plan
+check beside it. The diagram is Mermaid, which GitHub renders.
+
+```mermaid
+flowchart TB
+    subgraph FE["1. Frontend"]
+        RP["Route planner<br/>User draws a route"]
+        TP["Trip planner (Plan tab)<br/>Forecast danger, avalanche problems:<br/>type, size, aspect + elevation band"]
+    end
+    BE["2. Go Backend"]
+    RP -->|"GeoJSON<br/>PUT /api/trips/{id}/routes/planned"| BE
+    TP -->|"Plan draft JSON<br/>PUT /api/trips/{id}/plan/draft"| BE
+
+    subgraph FA["3. FastAPI layer (avaframework-service)"]
+        P["Prepare terrain<br/>DEM for route + 1.5 km, slope, aspect<br/>track = route + 10 m"]
+        B["Filter before the model<br/>start cells on 30-60 deg slopes,<br/>on the problem's aspects,<br/>that can reach the track"]
+        A["Filter after the model<br/>keep only paths that reach the track"]
+    end
+    M["4. Model: AvaFrame com4FlowPy"]
+
+    BE <-->|"Request: route lines, one run per problem, model settings<br/>POST http://avaframe.internal/runout<br/>Response: path polygons, route crossings"| FA
+    P --> B
+    B -->|"start cells"| M
+    M -->|"reached cells + energy"| A
+
+    E["<b>Aside: Plan check (System 1, lightweight)</b><br/>Go Backend: POST /api/trips/{id}/plan/check<br/>reads the stored Plan draft"]
+    R["Rules in Go<br/>required fields filled,<br/>danger not below the zone's rating,<br/>no committing terrain at Considerable+"]
+    C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
+    PF["Findings<br/>never says a plan is good"]
+    E -.-> R -.-> C -.-> PF
+    TP ~~~ E
+    classDef aside fill:#fff,stroke:#999,stroke-dasharray: 5 5
+    class E,R,C,PF aside
+```
+
+## Notes
+
+- **The route arrives as GeoJSON.** The browser parses a GPX, KML, or
+  GeoJSON file (or a line drawn in the Route planner) into a
+  FeatureCollection of LineStrings and stores it through
+  `PUT /api/trips/{id}/routes/planned`. The backend's `runout.RouteLines`
+  keeps only [lon, lat]; the service reads the ground from USGS 3DEP.
+- **The plan arrives whole.** `PUT /api/trips/{id}/plan/draft` stores the
+  Plan form as one JSON document. Each avalanche problem becomes one run:
+  its aspects, and the alpha angle and energy cap of its size class. The
+  elevation band is dropped (there are no treeline elevations yet), and the
+  forecast danger isn't used by the path model; only the Plan check reads it.
+- **The FastAPI layer filters around the model**
+  (`avaframework-service/app/pipeline.py`, shared with `flowpy-service/`).
+  Before the model, start cells must be on 30° to 60° slopes (35° for loose
+  problems), face the problem's aspects (`aspects`), and be able to reach the
+  track by the energy-line rule (`reach_release`, `need_height`). After it,
+  only cells with the energy to go on to the track (`reach_onward`) and
+  paths that touch it (`reach_track`) are kept. The track is the route plus
+  10 m on each side.
+- **com4FlowPy only, for now.** The diagram shows AvaFrame's com4FlowPy at
+  `avaframe.internal`. Today a trip's run
+  (`POST /api/trips/{id}/routes/planned/runout`) uses Flow-Py; com4FlowPy
+  runs only from Vertex's Engine switch (`POST /api/vertex/run`).
+- **The Plan check is an aside.** `POST /api/trips/{id}/plan/check` runs the
+  Go rules and Clef-flash's yes/no questions on the stored draft
+  (`docs/plan-check.md`). No screen calls it yet, it's on only in Innovate
+  (`PLAN_CHECK_ENABLED`), and it doesn't gate the path check yet, so the
+  diagram draws no link between them.
