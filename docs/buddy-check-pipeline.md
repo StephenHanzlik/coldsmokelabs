@@ -28,7 +28,7 @@ flowchart TB
     end
     M["4. Model: AvaFrame com4FlowPy"]
 
-    RUN <-->|"Request: route lines, one run per problem, model settings<br/>POST /runout"| FA
+    RUN <-->|"Draw runout polygon<br/>POST /runout"| FA
     P --> B
     B -->|"release.tif"| M
     M -->|"reached cells + energy"| A
