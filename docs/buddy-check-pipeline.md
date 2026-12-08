@@ -28,11 +28,11 @@ flowchart TB
     E["<b>Aside: Plan check (System 1, lightweight)</b><br/>Go Backend: POST /api/trips/{id}/plan/check<br/>reads the stored Plan draft"]
     R["Rules in Go<br/>required fields filled,<br/>danger not below the zone's rating,<br/>no committing terrain at Considerable+"]
     C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
-    PF["Findings<br/>never says a plan is good"]
-    E -.-> R -.-> C -.-> PF
-    TP ~~~ E
+    E -.-> R -.-> C
+    TP -.->|"Plan draft"| E
+    BE <-.-|"Idea, not built yet:<br/>gate the runout"| C
     classDef aside fill:#fff,stroke:#999,stroke-dasharray: 5 5
-    class E,R,C,PF aside
+    class E,R,C aside
 ```
 
 ## Notes
@@ -62,5 +62,5 @@ flowchart TB
 - **The Plan check is an aside.** `POST /api/trips/{id}/plan/check` runs the
   Go rules and Clef-flash's yes/no questions on the stored draft
   (`docs/plan-check.md`). No screen calls it yet, it's on only in Innovate
-  (`PLAN_CHECK_ENABLED`), and it doesn't gate the path check yet, so the
-  diagram draws no link between them.
+  (`PLAN_CHECK_ENABLED`), and it doesn't gate the path check yet. The dotted line from Clef-flash
+  to the Go Backend is that idea, not working code.
