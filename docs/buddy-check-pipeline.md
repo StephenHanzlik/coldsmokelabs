@@ -12,10 +12,12 @@ flowchart TB
 
     subgraph BE["2. Go Backend"]
         RUN["Build the runout request<br/>one run per problem"]
-        R["Rules in Go<br/>required fields filled,<br/>danger not below the zone's rating,<br/>no committing terrain at Considerable+"]
+        R["Rules in Go<br/>required fields filled,<br/>danger not below the zone's rating,<br/>no committing terrain at > Considerable"]
     end
-    RP -->|"GeoJSON<br/>PUT /trips/{id}/route"| RUN
-    TP -->|"Plan draft JSON<br/>PUT /trips/{id}/plan"| R
+    GJ["GeoJSON<br/>PUT /trips/{id}/route"]
+    RP --- GJ --> RUN
+    PJ["Plan draft JSON<br/>PUT /trips/{id}/plan"]
+    TP --- PJ --> R
     C["Clef-flash (Workers AI)<br/>yes/no questions on the free text:<br/>meaningful? specific to this trip?<br/>agrees with the danger?"]
     R -.-> C -.-> RUN
 
@@ -33,6 +35,8 @@ flowchart TB
 
     classDef aside fill:#fff,stroke:#999,stroke-dasharray: 5 5
     class C aside
+    classDef edgeLabel fill:#e8e8e8,stroke:none
+    class GJ,PJ edgeLabel
 ```
 
 ## Notes
