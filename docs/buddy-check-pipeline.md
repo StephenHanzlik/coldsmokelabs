@@ -14,7 +14,7 @@ flowchart TB
     TP -->|"Plan draft JSON<br/>PUT /api/trips/{id}/plan/draft"| BE
 
     subgraph FA["3. FastAPI layer (avaframework-service)"]
-        P["Prepare terrain<br/>DEM for route + 1.5 km, slope, aspect<br/>track = route + 10 m"]
+        P["Prepare terrain<br/>DEM for route + 1.5 km buffer<br/>Raster for slope angle and aspect<br/>Track with a 10 m buffer"]
         B["Filter before the model<br/>start cells on 30-60 deg slopes,<br/>on the problem's aspects,<br/>that can reach the track"]
         A["Filter after the model<br/>keep only paths that reach the track"]
     end
