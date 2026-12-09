@@ -28,7 +28,8 @@ flowchart TB
     end
     M["4. Model: AvaFrame com4FlowPy"]
 
-    RUN <-->|"Draw runout polygon<br/>POST /runout"| FA
+    DR["Draw runout polygon<br/>POST /runout"]
+    RUN --- DR --> FA
     P --> B
     B -->|"release.tif"| M
     M -->|"reached cells + energy"| A
@@ -36,7 +37,7 @@ flowchart TB
     classDef aside fill:#fff,stroke:#999,stroke-dasharray: 5 5
     class C aside
     classDef edgeLabel fill:#e8e8e8,stroke:none
-    class GJ,PJ edgeLabel
+    class GJ,PJ,DR edgeLabel
 ```
 
 ## Notes
